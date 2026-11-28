@@ -7091,3 +7091,8 @@ tools added (team_find, projects_guard: 479), the tool list under 100,000 charac
   (tests/test_releases.py, tests/test_releases_rules.py).
 - A release opened as a read-only copy: no guard.json, versions or presence written in it, even after an app
   write there.
+- The suites on this branch (Linux, 2026-11-28): unit 6,605 passed, 44 skipped, 9 failed, each a known local
+  one (the four data.py tests in test_projects, test_script_export, test_updater, test_connection_drivers,
+  test_performance's million rows, test_desktop_shell under load: 4 passed on its own once the front end was
+  built); the browser suite on the Release build, 230 passed, 7 skipped; bUnit 373 passed; ruff, ruff format,
+  mypy (the one known error at sab_canvas.py:622), dotnet build -warnaserror and dotnet format clean.
