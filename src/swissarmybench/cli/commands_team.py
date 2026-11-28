@@ -34,24 +34,33 @@ def team_status(a: dict[str, Any]) -> Any:
 
 @command(
     "team_join",
-    "Join a team's repository (on Allow). "
-    "Join a team: its repository copied here, the library and shared projects folder pointed at it, the "
-    "checklist; waits for Allow",
-    req("repository", "owner/name."),
+    "Join a team's repository or team folder (on Allow). "
+    "Join a team: a repository copied here, or a team folder (a share) used directly; the library and shared "
+    "projects folder pointed at it, the checklist; waits for Allow",
+    opt("repository", "owner/name."),
+    opt("folder", "A team folder's whole path."),
 )
 def team_join(a: dict[str, Any]) -> Any:
-    return api.call("POST", "/team/join", {"repository": a["repository"]}, timeout=600)
+    body = {"folder": a["folder"]} if a.get("folder") else {"repository": a.get("repository")}
+    return api.call("POST", "/team/join", body, timeout=600)
 
 
 @command(
     "team_start",
     "Start a team: a new private repository (on Allow). "
     "Start a team: a new private repository, this library pushed to it, then joined; waits for Allow",
-    req("name", "The new repository's name."),
+    req("name", "The new repository's or team's name."),
     opt("owner", "One of the account's organisations (default: the account)."),
     opt("private", "false: a public repository.", "bool"),
+    opt("folder", "A team folder there instead (a share's path)."),
+    opt("copy", "Team folder: true copies this library in once; none asks.", "bool"),
 )
 def team_start(a: dict[str, Any]) -> Any:
+    if a.get("folder"):
+        body: dict[str, Any] = {"folder": a["folder"], "name": a["name"]}
+        if a.get("copy") is not None:
+            body["copy"] = bool(a["copy"])
+        return api.call("POST", "/team/start", body, timeout=600)
     body = {"name": a["name"], "owner": a.get("owner"), "private": a.get("private") is not False}
     return api.call("POST", "/team/start", body, timeout=600)
 
@@ -65,3 +74,15 @@ def team_start(a: dict[str, Any]) -> Any:
 def team_leave(a: dict[str, Any]) -> Any:
     body = {} if a.get("keep") is None else {"keep": bool(a["keep"])}
     return api.call("POST", "/team/leave", body, timeout=200)
+
+
+@command(
+    "team_find",
+    "Find team folders on this computer (on Allow). "
+    "Find team folders: network drives, shares, synced folders, known ones; name, path, reachable, projects",
+    opt("cancel", "true: stop the running search.", "bool"),
+)
+def team_find(a: dict[str, Any]) -> Any:
+    if a.get("cancel"):
+        return api.call("POST", "/team/find/cancel")
+    return api.call("POST", "/team/find", {}, timeout=60)

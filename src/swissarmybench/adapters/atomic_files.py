@@ -7,6 +7,11 @@ step, so a reader sees the old file or the new one, never half of one.
 
 The file's mode: `mode` when given (0o600: a token, a blade's code); otherwise an existing file keeps
 its own, and a new one gets the system's default (the umask's).
+
+Two seams every write passes (2026-11-28, a project guarded by the app and a team folder on a share):
+`WATCHERS` are told of each write before and after it (the project guard keeps the version and the
+fingerprint; a watcher's failure never fails the write), and `FROZEN` folders refuse every write with their
+sentence (a team folder that cannot be reached, and its last read copy: never written to a stale guess).
 """
 
 from __future__ import annotations
@@ -18,7 +23,52 @@ import secrets
 import stat
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+
+
+class Watcher(Protocol):
+    def before(self, path: Path) -> None: ...
+
+    def after(self, path: Path, body: bytes | None) -> None: ...
+
+
+WATCHERS: list[Watcher] = []
+FROZEN: dict[str, str] = {}  # a folder (os.path.normcase'd, absolute) -> the sentence a write is refused with
+
+
+def folder_key(path: Path | str) -> str:
+    return os.path.normcase(os.path.abspath(os.path.expanduser(str(path))))
+
+
+def frozen_words(path: Path | str) -> str | None:
+    """The sentence a write under a frozen folder is refused with (None: it may be written)."""
+    if not FROZEN:
+        return None
+    key = folder_key(path)
+    for folder, words in list(FROZEN.items()):
+        if key == folder or key.startswith(folder.rstrip(os.sep) + os.sep):
+            return words
+    return None
+
+
+def _before(path: Path) -> None:
+    words = frozen_words(path)
+    if words:
+        raise PermissionError(words)
+    for watcher in list(WATCHERS):
+        try:
+            watcher.before(path)
+        except Exception:  # noqa: S112 (a watcher never fails a write)
+            continue
+
+
+def _after(path: Path, body: bytes | None) -> None:
+    for watcher in list(WATCHERS):
+        try:
+            watcher.after(path, body)
+        except Exception:  # noqa: S112
+            continue
+
 
 _FLAGS = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
 
@@ -47,6 +97,7 @@ def _mode_for(path: Path, mode: int | None) -> int | None:
 def replacing(path: Path, mode: int | None = None) -> Iterator[Path]:
     """A temporary path to write the new file at; moved over `path` when the block ends, removed when
     it raises. The folder is made when missing."""
+    _before(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     kept = _mode_for(path, mode)
     temporary, descriptor = _temporary(path, 0o600 if kept is not None else 0o666)
@@ -59,6 +110,7 @@ def replacing(path: Path, mode: int | None = None) -> Iterator[Path]:
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+    _after(path, None)
 
 
 def as_bytes(data: str | bytes, encoding: str = "utf-8", newline: str | None = None) -> bytes:
@@ -91,6 +143,7 @@ def write_atomic(
                 return False
         except OSError:
             pass
+    _before(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     kept = _mode_for(target, mode)
     temporary, descriptor = _temporary(target, 0o600 if kept is not None else 0o666)
@@ -105,6 +158,7 @@ def write_atomic(
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise
+    _after(target, body)
     return True
 
 

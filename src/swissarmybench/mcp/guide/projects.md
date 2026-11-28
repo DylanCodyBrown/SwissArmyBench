@@ -31,6 +31,15 @@ on a tick, into `.sab/data/`, which Git ignores (`.gitignore`, `.sab/.gitignore`
 - Opening or making a shared project whose connections only work on this machine says so once (the
   portability rule): teammates and a Function App can't use them.
 
+## Guarded by the app (`projects_guard`)
+Every project keeps each file's fingerprint in `.sab/guard.json` and its last versions in `.sab/versions/`
+(10 a file, 50 MB a project). A file changed, deleted or added outside Swiss Army Bench is said in one line.
+- `projects_guard()`: `files` (each `path`, `state` changed|deleted|added, `restore`, `by`), `words`, and
+  `presence` (who else is in the project now: `here`, `words`; read only).
+- `projects_guard(action="keep"|"restore"|"diff", paths=[...], project?)`: Keep their change, Put mine back
+  (another project's: Allow), Show the difference (`mine`, `theirs`).
+- A save over a file someone changed is refused: Reload, or Keep mine (`force`).
+
 ## Open, new, save, close
 - `project_new(name, type?, folder?)`: the folder made in the projects folder (or `folder`, or `path`: a
   new or empty folder), scaffolded (data.ipynb with the open tables, data.py, .gitignore, README.md, the

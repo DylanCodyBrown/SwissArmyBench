@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import os
 import platform
+import socket
 import sys
 import tempfile
 import time
@@ -58,7 +59,9 @@ from swissarmybench.adapters.intellisense import JediWorld, Linters, ProjectModu
 from swissarmybench.adapters.library import LibraryFolder
 from swissarmybench.adapters.live_updates import LiveUpdates
 from swissarmybench.adapters.local_api import LocalApiFiles
+from swissarmybench.adapters.presence import PresenceFiles
 from swissarmybench.adapters.project_explorer import ExplorerFiles, ExplorerSettings
+from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.adapters.projects import ProjectFiles
 from swissarmybench.adapters.sab_files import RecentProjects, SabArchive
 from swissarmybench.adapters.scaffold import ScaffoldFiles
@@ -76,6 +79,7 @@ from swissarmybench.adapters.state_files import (
 from swissarmybench.adapters.structure_files import Codecs as StructureCodecs
 from swissarmybench.adapters.structure_files import StructureFiles, rows_to_table
 from swissarmybench.adapters.team import TeamFiles
+from swissarmybench.adapters.team_scan import TeamFinder
 from swissarmybench.adapters.tunnels import TunnelFiles
 from swissarmybench.adapters.updates import HttpFeed, UpdateSwitchFile, WhatsNewFiles, take_failure_note
 from swissarmybench.adapters.variables import (
@@ -167,9 +171,11 @@ from swissarmybench.services.lineage import Lineage
 from swissarmybench.services.local_api import LocalApi
 from swissarmybench.services.modes import Modes
 from swissarmybench.services.navigation import Navigation
+from swissarmybench.services.presence import Presence
 from swissarmybench.services.processes import ProcessRegistry, Sessions
 from swissarmybench.services.profile import Profiles
 from swissarmybench.services.project_explorer import ProjectExplorer
+from swissarmybench.services.project_guard import ProjectGuard
 from swissarmybench.services.project_outline import CardPortability, ProjectOutline, saved_dashboards
 from swissarmybench.services.project_python import NeedSources, ProjectInstalls, ProjectPython
 from swissarmybench.services.project_scope import ProjectScope, ProjectUse, UseSources
@@ -240,6 +246,8 @@ class Services:
     call_stats: CallStats
     changes: ChangeLog
     collaboration: Collaboration
+    presence: Presence
+    project_guard: ProjectGuard
     apis: Apis
     structures: Structures
     api_explorer: ApiExplorer
@@ -302,8 +310,7 @@ class Services:
     # The project modes and the extensions that are on (extensions.py): their routes beside the base's.
     modes: Modes
     switched_on: list[Any]  # the extensions' own modules, each one switched on here
-    # What an extension builds its own services from (services/hooks.py: what it hands back), beside the
-    # use cases above: the Workbench's documents, a project's files, the export's writer, the run events.
+    # What an extension builds its own services from: the Workbench's documents, files, the writer, events.
     hooks: Hooks
     data_export: DataExport
     documents: Any
@@ -432,23 +439,19 @@ def _extensions(ws: Workspace, live: LiveUpdates, approvals: Approvals, install_
     )
 
 
-def _team(
-    ws: Workspace, hooks: Hooks, library: Library, project_explorer: ProjectExplorer, library_setup: Any,
-    file_manager: Any, approvals: Approvals, state_dir: Path, state_file: Callable[[str], Path | None],
-) -> Team:  # fmt: skip
-    """Settings' Team box: one GitHub repository for the team library and its projects/ (team.json: the
-    team joined, the folders before it). The GitHub work is the built-in Git feature's (hooks.team)."""
+def _team(b: Built, file_manager: Any) -> Team:
+    """Settings' Team box: a GitHub repository (the Git feature's hooks.team) or a team folder on a share, for
+    the team library and its projects/ (team.json: the team joined, the folders before it); Find team folders
+    walks this computer's drives, shares and synced folders (SWISSARMYBENCH_FIND_HOME, _SYSTEM: tests)."""
+    finder = TeamFinder(
+        home=b.settings.find_home, system=b.settings.find_system, dialogs=b.state_file("dialogs.json"),
+        projects=lambda: [r["path"] for r in b.recent_projects.all()], known=lambda: b.team.known_folders(),
+    )  # fmt: skip
     return Team(
-        ws,
-        hooks,
-        library,
-        project_explorer,
-        library_setup,
-        JsonFile(state_file("team.json")),
-        TeamFiles(file_manager.show),
-        str(state_dir),
-        approvals,
-    )
+        b.ws, b.hooks, b.library, b.project_explorer, b.library_setup, JsonFile(b.state_file("team.json")),
+        TeamFiles(file_manager.show), str(b.state_dir), b.approvals, finder=finder,
+        me=lambda: b.collaboration.me().name if b.has("collaboration") else "",
+    )  # fmt: skip
 
 
 def _sharing(ws: Workspace, hooks: Hooks, approvals: Approvals, state_dir: Path, port: int) -> Sharing:
@@ -686,6 +689,8 @@ class Built:
     extensions: Extensions
     team: Team
     collaboration: Collaboration
+    presence: Presence
+    project_guard: ProjectGuard
     sharing: Sharing
     updates: Updates
     claude_files: ClaudeFiles
@@ -839,9 +844,8 @@ def _adapters(b: Built) -> None:
         b.connection, settings.max_dataset_bytes, settings.max_total_bytes, settings.max_datasets
     )
     b.live = LiveUpdates()
-    # The library (Plans/library.plan.md): this computer's connections, APIs, vaults, blades, relationship
-    # sets, variables and colours, in one folder made to be a Git repository, whatever project is open;
-    # Settings points it elsewhere (library.json: the path only). README.md and .gitignore made on first use.
+    # The library (Plans/library.plan.md): connections, APIs, vaults, blades, sets, variables, colours in one
+    # folder made to be a Git repository; Settings points it elsewhere (library.json). README.md on first use.
     b.library_folder = LibraryFolder(settings.library_dir, b.state_file("library.json"))
     library_folder = b.library_folder
     # A key vault's secret names as last read here (the library's local/vault-names/: names only, never a
@@ -998,8 +1002,7 @@ def _models_and_cells(b: Built) -> None:
         table_reader.planned_arrow_stream,  # type: ignore[arg-type]
     )
     b.project_files = ProjectFiles()
-    # What the extensions that are on hand back once they are built (services/hooks.py): the documents the
-    # Workbench windows hold, what stops with a kernel or a window, a canvas, an app's file.
+    # What the extensions hand back once built (services/hooks.py): documents, a canvas, what stops with what.
     b.hooks = hooks = Hooks()
     b.data_export = DataExport(
         b.project_files,
@@ -1587,14 +1590,7 @@ def _app_life(b: Built) -> None:
     b.update_helper = UpdateHelper(info_file_path(), state_dir / "update_failed.json")
     # The Extensions page: the library's folder extensions (the built-in features have nothing to install).
     b.extensions = _extensions(ws, live, approvals, b.blades.install)
-    # Settings' Team box: one GitHub repository for the team library and its projects/ (team.json: the team
-    # joined, the folders before it). The GitHub work is the built-in Git feature's.
-    b.team = _team(
-        ws, b.hooks, b.library, b.project_explorer, b.library_setup, file_manager, approvals, state_dir,
-        state_file,
-    )  # fmt: skip
-    # Share a running app with your organization (Microsoft Dev Tunnels; the third way data leaves this
-    # computer, on the user's click): devtunnel in the state folder's devtunnel/, got on the first share.
+    b.team = _team(b, file_manager)
     b.sharing = _sharing(ws, b.hooks, approvals, state_dir, b.port)
     open_work = partial(
         what_is_open,
@@ -1621,8 +1617,7 @@ def _editors_and_claude(b: Built) -> None:
     b.agent = AgentService(ws, b.approvals, b.tickets)
     catalog = partial(catalog_of, b.catalogs)
     used_in = b.project_use.places
-    # One Jedi world and one set of linters: the editors' intelligence's, and the Scripts IDE's (never a
-    # second).
+    # One Jedi world and one set of linters: the editors' intelligence's and the Scripts IDE's.
     jedi_world = JediWorld()
     linters = Linters(run_text)
     b.intellisense = Intellisense(
@@ -1752,16 +1747,14 @@ def _outline_dialogs_and_life(b: Built) -> None:
         scope_tables=b.project_tables.used,
         portability=CardPortability(lambda: b.connection_usage.overview()["connections"]),
     )
-    # The system's own file dialog on the user's click (server/dialog_runner.py), and the page's own picker's
-    # quick places and recent folders per kind of pick (dialogs.json: paths only).
+    # The system's file dialog on the user's click, the picker's places and recent folders (dialogs.json).
     b.file_dialogs = FileDialogs(
         dialog_runner.DialogRunner(),
         JsonFile(b.state_file("dialogs.json")),
         partial(_picker_places, b),
         is_folder,
     )
-    # The server's life follows the app's windows (services/lifecycle.py): before it stops, the open
-    # project's unsaved changes are saved as Autosave does; with Autosave off, the stop waits.
+    # The server's life follows the app's windows: the open project saved first (Autosave), else it waits.
     b.lifecycle = Lifecycle(
         windows=b.live.windows,
         busy=lambda: ["a VS Code window"] if b.live.openers() else [],
@@ -1910,6 +1903,13 @@ def _doors(b: Built) -> None:
         system_name=system_name(), hooks=b.hooks, team=b.team, explorer=b.project_explorer,
     )  # fmt: skip
     b.sab_projects.opened.append(b.collaboration.opened)
+    # Who is here (.sab/presence/); the guard (.sab/guard.json, .sab/versions/: every atomic write tells it).
+    me, folder = (lambda: b.collaboration.me().name), b.sab_projects.open_folder
+    guard = GuardFiles(folder).watch()  # told of every atomic write from here on
+    b.presence = Presence(ws, PresenceFiles(), folder, me, socket.gethostname(), b.screen.read)
+    b.project_guard = ProjectGuard(ws, guard, folder, b.approvals, b.presence.saved_by)
+    b.code_files.saved_by = b.presence.saved_by
+    b.code_files.listeners.append(b.presence.wrote)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,
         kernel_for=workbench.kernel_for,

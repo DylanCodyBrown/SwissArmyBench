@@ -42,6 +42,8 @@ class CodeFiles:
         self._seen: dict[str, tuple[Stamp | None, str | None]] = {}
         # Told of each write of the app's (a made file saved by hand: services/project_scope.py saw).
         self.listeners: list[Callable[[str, str], None]] = []
+        # Who saved a file just now, when a teammate's presence file says so (None: nobody said).
+        self.saved_by: Callable[[str], str | None] = lambda path: None
 
     async def touched(self, path: str, who: str = "user") -> str | None:
         """The app wrote `path` (or took it away): said now, to every window. Its new hash."""
@@ -87,8 +89,10 @@ class CodeFiles:
             if before is not None and before[1] == digest:
                 continue  # touched, the same text
             said.append(path)
+            name = self.saved_by(path)  # a teammate's app on a share saved it (services/presence.py)
             await self.ws.live.broadcast(
                 {"type": "file_changed", "path": path, "hash": digest, "by": "outside"}
+                | ({"name": name} if name else {})
             )
         return said
 

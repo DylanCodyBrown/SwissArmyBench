@@ -60,3 +60,27 @@ def projects_folders(a: dict[str, Any]) -> Any:
         return api.call("GET", "/projects/folder")
     body = {"default": True} if a.get("default") else {"folder": a.get("folder") or ""}
     return api.call("POST", "/projects/folder", body | {"which": a.get("which") or "local"})
+
+
+@command(
+    "projects_guard",
+    "Files changed outside the app; keep or put back. "
+    "The guard: files changed, deleted or added outside Swiss Army Bench, who is here; keep, restore "
+    "(another project's: on Allow) or diff by path",
+    opt("action", "status (default), keep, restore or diff."),
+    opt("paths", "Files inside the project.", "json"),
+    opt("project", "Another project's folder (default: the open one)."),
+)
+def projects_guard(a: dict[str, Any]) -> Any:
+    action = a.get("action") or "status"
+    if action == "status":
+        found: dict[str, Any] = api.call(
+            "GET", "/project/guard" + (f"?{urlencode({'project': a['project']})}" if a.get("project") else "")
+        )
+        return found | {"presence": api.call("GET", "/presence")}
+    body = {
+        "action": action,
+        "paths": a.get("paths"),
+        **({"project": a["project"]} if a.get("project") else {}),
+    }
+    return api.call("POST", "/project/guard", body)
