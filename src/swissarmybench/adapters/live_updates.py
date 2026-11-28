@@ -56,6 +56,8 @@ class LiveUpdates:
         self.changes = 0
         # Told each notice as it goes out (the Environment follows what its list is made of).
         self.listeners: list[Callable[[dict[str, Any]], None]] = []
+        # Told when one of the app's windows comes to the front (a feature's look on focus: Releases).
+        self.focused: list[Callable[[], None]] = []
         # With no VS Code window to ask: the address shown elsewhere (the desktop app, else the browser);
         # True when it was. The running server sets it (server/__main__.py); none in tests.
         self.fallback: Callable[[str], bool] | None = None
@@ -130,6 +132,8 @@ class LiveUpdates:
         if websocket in self._workbenches:
             self._workbenches.remove(websocket)
             self._workbenches.append(websocket)
+        for listener in self.focused:
+            listener()
 
     def windows(self) -> int:
         """How many of the app's windows are connected (the desktop app's, a browser's tabs)."""

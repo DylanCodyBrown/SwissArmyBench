@@ -1,35 +1,45 @@
-# Git
+# Releases (Git)
 
-Built in (`app_mode(areas=true)` lists the `scm` area): the team library folder and
-the shared projects folder sync with GitHub through GitHub's web API: no Git on the computer. Its `github_` tools
-sync; its `scm_` tools are the Source Control page (VS Code's Source Control view and graph).
+Built in (`app_mode(areas=true)` lists the `scm` area, named Releases): a project's versions released to GitHub
+through GitHub's web API, with no Git on the computer (the owner, 2026-11-28: "the git page becomes a way to bump
+versions only not track progress"). The project folder is a checked-out branch; GitHub's releases are the main
+line ("Essentially we can treat the file share as a checked out branch. And we need to know when rebase is
+needed"). The project's `base` is the release it was last released from or rebased onto (`.sab/project.json`
+`version` and `base`).
 
 ## Signing in
-- `github_status`: who is signed in (never the token), each folder (`which`: `library`, the team library folder;
-  `shared`, the shared projects folder), its repository and branch and its words: Not connected, Up to date,
-  3 changes to push, 2 behind: Pull, Conflicts: 2. `remote=true` asks GitHub (at most once a minute).
-- Joining a team is `team_join` (guide topic library). Signing in and out is the user's own (Settings, Team: a token or Sign in with GitHub). You cannot.
-- `github_repositories`: the signed-in user's repositories.
+- Signing in and out is the user's own (a token or Sign in with GitHub, on the Releases page or Settings, Team).
+  You cannot. `github_status` says who is signed in (never the token); `github_repositories` lists repositories.
 
-## Clone, connect, pull, push (each waits for the user's Allow)
-- `github_clone(repository, which, folder?)`: into an empty or new folder, which then becomes that folder.
-- `github_connect(repository, which)`: an existing folder linked; nothing written. Pull brings GitHub's files;
-  a file different on both sides comes as a conflict.
-- `github_pull(which)`: GitHub's changes; a file changed on both sides is merged by lines, else the local
-  file stays and GitHub's is saved beside it as `<name>.theirs` (a conflict: the user keeps what they want,
-  deletes the `.theirs`, then pushes).
-- `github_push(which, message?, path?)`: one commit, fast-forward only; refused while GitHub is ahead (pull
-  first) or a conflict waits, or when a file looks like it holds a secret (it names the file). `path`: a shared
-  project's folder, only its files. `.gitignore`, `local/`, `.sab/data/` and files over 50 MB never go.
+## Releases (`releases_`)
+- `releases_status(remote?, look?, check?)`: the open project's repository, base, the releases newest first (each
+  one's notes and files changed with line counts), the unreleased changes since the base, `behind` (a newer
+  release: "Behind 1.4.0: rebase needed", the files it changed, `overlap`: the ones you changed too), the next
+  numbers, `checking` (Check for new releases). `look=true` looks for new releases now (at most once a minute);
+  `check=false` turns the look off (waits for Allow).
+- `releases_connect(repository | create)`: point the project at a repository, or a new private one; empty: none.
+  No file moves. Waits for Allow.
+- `releases_release(notes, bump?)`: the whole project as one commit "Release 1.3.0: <notes>", tagged v1.3.0, a
+  GitHub Release. `bump`: patch, minor or major (the first: major 1.0.0 or minor 0.1.0). What never goes:
+  .gitignore's files, `.sab/data/`, `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`,
+  `local/`, files over 50 MB. Refused while behind ("Rebase onto 1.4.0 first"), while a conflict waits, or when a
+  file looks like it holds a secret (it names the file). Waits for Allow.
+- `releases_rebase(dry_run?, anyway?)`: the newer release's changes into the open project's folder, file by file:
+  taken (only they changed it), kept (only you), merged (both, by lines), conflict (yours kept, theirs beside it as
+  `<name>.theirs`). Every file it touches is backed up first in `.sab/backup/<date>/`. `dry_run=true` lists each
+  file and writes nothing: run it first and tell the user. Someone else with the project open: refused unless
+  `anyway`. `releases_rebase(path, keep=theirs|mine)` ends a conflict.
+- `releases_diff(path, version?, conflict?)`: unified text: a release against the one before, the base against
+  here (no version), or a conflict's yours against theirs.
+- `releases_open(version)`: a released version as a read-only copy (the state folder's `releases/`), opened as the
+  project; the working project is never written. `releases_copy(version, name?)`: into a new project.
 
-## Source Control (the page; `scm_`)
-- `scm_changes(which?)`: each repository's groups: `merge` (conflicts, `!`), `index` (staged), `workingTree`
-  (M modified, D deleted, U untracked, A added when staged).
-- `scm_stage(paths, unstage?)`, `scm_commit(message, paths?, sync?)` (the staged files, else every change),
-  `scm_sync` (pull then push), `scm_discard(paths)` (back to the last synced version: Allow).
-- `scm_history(page?)`: the branch's commits (100 a page), refs; `scm_commit_files(commit)`;
-  `scm_diff(path, commit?, conflict?)`: unified diff text.
-- `scm_branches`, `scm_checkout(branch, create?)` (refused while files here changed; create makes it on GitHub).
+The app looks for new releases by itself (a project opened, a window to the front, every 10 minutes; one
+conditional request; signed in and switched on only). It never writes the project: a new release is said once,
+and the project is behind until the user rebases.
 
-No local Git: stash, a local commit before pushing, rebase, amend, staging part of a file, tags and worktrees
-are not here (the page shows them disabled).
+## A team library in GitHub
+- `github_pull(which)` and `github_push(which, message?, path?)` are the Team box's Pull and Push of a team
+  library held in a GitHub repository (guide topic library; `team_join`). Each waits for the user's Allow.
+
+The Source Control page's commands went (2026-11-28): each old name, called, says its Releases way.

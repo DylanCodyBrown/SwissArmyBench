@@ -1,5 +1,6 @@
-"""The Git extension's rules: GitHub sync and the Source Control page (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork projects so
-you could work a shared project and clone it into a local project"; chosen: "Built-in, signed in to GitHub").
+"""The Git feature's GitHub sync rules (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork
+projects so you could work a shared project and clone it into a local project"; chosen: "Built-in, signed in to
+GitHub"), kept for a team library held in a GitHub repository; a project's releases are domain/releases.py's.
 The app never runs git: it talks to GitHub's web API (adapters/github.py) and these rules decide what moves.
 
   link         a folder's link to a repository (owner/name, branch, the last synced commit, each synced file's
@@ -180,7 +181,8 @@ ALWAYS: list[Rule] = [
 class Ignore:
     """The folder's .gitignore files (each at its own folder) and the app's own exclusions, which win."""
 
-    def __init__(self, gitignores: Iterable[tuple[str, str]] = ()) -> None:
+    def __init__(self, gitignores: Iterable[tuple[str, str]] = (), also: Iterable[Rule] = ()) -> None:
+        self.always: list[Rule] = [*ALWAYS, *also]  # the app's own, and a release's (domain/releases.py)
         self.rules: list[Rule] = []
         for base, text in sorted(gitignores, key=lambda b: b[0].count("/") if b[0] else -1):
             self.rules += rules_of(base, text)
@@ -207,7 +209,7 @@ class Ignore:
     def ignored(self, path: str) -> bool:
         """A file's relative path (slashes) left out: itself or a folder above it ignored."""
         parts = path.split("/")
-        for rules in (ALWAYS, self.rules):
+        for rules in (self.always, self.rules):
             for i in range(1, len(parts) + 1):
                 if self._ignored_alone("/".join(parts[:i]), i < len(parts), rules):
                     return True
@@ -224,10 +226,17 @@ class Link:
     commit: str | None = None  # the last synced commit (None: connected, not pulled yet)
     files: dict[str, str] = field(default_factory=dict)  # path -> the blob SHA last synced: the base
     conflicts: list[str] = field(default_factory=list)  # paths whose <name>.theirs waits
-    staged: list[str] = field(default_factory=list)  # Stage Changes: the paths the next commit takes
+    staged: list[str] = field(default_factory=list)  # kept from the Source Control page's days (read, unused)
+    # A project pointed at a repository for its releases (domain/releases.py): commit is GitHub's head at the last
+    # look, version the latest release seen there, base the release the project was last released from or rebased
+    # onto (files: each file's blob SHA at the base), announced the newest release already said once.
+    mode: str = "sync"
+    version: str | None = None
+    base: str | None = None
+    announced: str | None = None
 
     def to_json(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "repository": self.repository,
             "branch": self.branch,
             "commit": self.commit,
@@ -235,6 +244,14 @@ class Link:
             "conflicts": sorted(self.conflicts),
             "staged": sorted(set(self.staged)),
         }
+        if self.mode == "release":
+            out |= {
+                "mode": "release",
+                "version": self.version,
+                "base": self.base,
+                "announced": self.announced,
+            }
+        return out
 
     @staticmethod
     def from_json(data: Any) -> Link | None:
@@ -248,6 +265,10 @@ class Link:
             {str(k): str(v) for k, v in files.items()},
             [str(p) for p in data.get("conflicts") or [] if isinstance(p, str)],
             [str(p) for p in data.get("staged") or [] if isinstance(p, str)],
+            "release" if data.get("mode") == "release" else "sync",
+            data["version"] if isinstance(data.get("version"), str) else None,
+            data["base"] if isinstance(data.get("base"), str) else None,
+            data["announced"] if isinstance(data.get("announced"), str) else None,
         )
 
 
@@ -469,54 +490,6 @@ TOKEN_STEPS: tuple[str, ...] = (
 )
 
 
-# ===== the Source Control page's groups (VS Code's: Merge Changes, Staged Changes, Changes) =====
-
-# VS Code's git decorations (Code - OSS, extensions/git/src/repository.ts, MIT licence, Copyright (c)
-# Microsoft Corporation): each status's letter, its words and its theme colour's key.
-STATUS: dict[str, tuple[str, str, str]] = {
-    "index_modified": ("M", "Index Modified", "gitDecoration.stageModifiedResourceForeground"),
-    "index_added": ("A", "Index Added", "gitDecoration.addedResourceForeground"),
-    "index_deleted": ("D", "Index Deleted", "gitDecoration.stageDeletedResourceForeground"),
-    "modified": ("M", "Modified", "gitDecoration.modifiedResourceForeground"),
-    "deleted": ("D", "Deleted", "gitDecoration.deletedResourceForeground"),
-    "untracked": ("U", "Untracked", "gitDecoration.untrackedResourceForeground"),
-    "both_modified": ("!", "Conflict: Both Modified", "gitDecoration.conflictingResourceForeground"),
-}
-
-
-def resource(path: str, status: str) -> dict[str, Any]:
-    letter, words, colour = STATUS[status]
-    return {"path": path, "status": status, "letter": letter, "tooltip": words, "colour": colour}
-
-
-def groups(
-    base: Mapping[str, str],
-    local: Mapping[str, str],
-    staged: Iterable[str],
-    conflicts: Iterable[str],
-    scope: str | None = None,
-) -> dict[str, list[dict[str, Any]]]:
-    """The page's three groups: merge (a pull's conflicts), index (staged), workingTree (the rest)."""
-    changed, deleted = changes(base, local, scope)
-    marked = set(staged)
-    clashing = {p for p in conflicts if in_scope(p, scope)}
-    merge = [resource(p, "both_modified") for p in sorted(clashing)]
-    index: list[dict[str, Any]] = []
-    working: list[dict[str, Any]] = []
-    for path in sorted([*changed, *deleted]):
-        if path in clashing:
-            continue
-        new = path not in base
-        gone = path not in local
-        if path in marked:
-            index.append(
-                resource(path, "index_deleted" if gone else "index_added" if new else "index_modified")
-            )
-        else:
-            working.append(resource(path, "deleted" if gone else "untracked" if new else "modified"))
-    return {"merge": merge, "index": index, "workingTree": working}
-
-
 def unified(original: str, modified: str, path: str, old: str = "a", new: str = "b") -> str:
     """A file's change as unified diff text (the agent's read of what the diff editor shows)."""
     lines = difflib.unified_diff(
@@ -540,13 +513,6 @@ def is_text(data: bytes) -> bool:
     return True
 
 
-def check_branch_name(raw: Any) -> str:
-    name = check_branch(raw)
-    if name is None:
-        raise SyncError("Name the branch.")
-    return name
-
-
 def check_paths(raw: Any) -> list[str]:
     if raw is None:
         return []
@@ -559,32 +525,3 @@ def check_paths(raw: Any) -> list[str]:
     if bad:
         raise SyncError(f"{bad[0]!r} is not a path inside the folder.")
     return found
-
-
-def history_row(item: Mapping[str, Any]) -> dict[str, Any]:
-    """A commit from GitHub's commits list as the graph's row."""
-    commit = item.get("commit") or {}
-    author = commit.get("author") or {}
-    text = str(commit.get("message") or "")
-    subject, _, body = text.partition("\n")
-    return {
-        "id": str(item.get("sha") or ""),
-        "parents": [str(p.get("sha")) for p in item.get("parents") or [] if isinstance(p, dict)],
-        "subject": subject,
-        "message": text,
-        "body": body.strip(),
-        "author": str(author.get("name") or ""),
-        "email": str(author.get("email") or ""),
-        "date": str(author.get("date") or ""),
-    }
-
-
-# GitHub's file statuses on a commit, as VS Code's.
-COMMIT_FILE: dict[str, str] = {
-    "added": "index_added",
-    "modified": "index_modified",
-    "changed": "index_modified",
-    "removed": "index_deleted",
-    "renamed": "index_modified",
-    "copied": "index_added",
-}

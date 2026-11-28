@@ -53,14 +53,25 @@ def test_no_switch_turns_one_off(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_every_project_type_and_rail_area_is_there() -> None:
     types = [m["type"] for m in loader.modes()]
     assert types == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
-    assert [(a["area"], a["name"]) for a in loader.areas()] == [("scm", "Git"), ("powerbi", "Power BI")]
+    assert [(a["area"], a["name"]) for a in loader.areas()] == [("scm", "Releases"), ("powerbi", "Power BI")]
 
 
 def test_every_features_commands_are_the_agents() -> None:
-    prefixes = ("canvas_", "widgets_", "workbook_", "powerapps_", "powerbi_", "github_", "scm_", "copilot_")
+    prefixes = (
+        "canvas_",
+        "widgets_",
+        "workbook_",
+        "powerapps_",
+        "powerbi_",
+        "github_",
+        "releases_",
+        "copilot_",
+    )
     for prefix in prefixes:
         assert any(name.startswith(prefix) for name in REGISTRY), prefix
-    assert len(REGISTRY) == 477  # the base's 375 and every feature's: what every extension on gave before
+    # The base's 375 and every feature's (477 before 2026-11-28, when the Source Control page's 13 went for
+    # Releases' 7).
+    assert len(REGISTRY) == 471
 
 
 # ===== one wheel =====

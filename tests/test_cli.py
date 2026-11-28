@@ -257,7 +257,9 @@ NOT_COMMANDS = {
     "/copilot/sign-in": "signing in to GitHub Copilot is the user's own (403 for the agent)",
     "/copilot/sign-in/finish": "signing in to GitHub Copilot is the user's own (403 for the agent)",
     "/copilot/sign-out": "signing out of GitHub Copilot is the user's own (403 for the agent)",
-    "/git/mark": "the footer's mark (page plumbing): github_status says the same",
+    "/git/mark": "the footer's dot (page plumbing): releases_status says the same (behind, unreleased)",
+    "/git/releases/resolve": "releases_rebase path= keep= calls it",
+    "/git/releases/check": "releases_status look=true calls it",
     "/git/sign-in/token": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-in/device": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-in/device/poll": "signing in to GitHub is the user's own (403 for the agent)",
@@ -821,7 +823,7 @@ def test_every_command_is_one_lean_typed_tool(live: Live, clients: str) -> None:
     # checklist added two (library_setup, its Move to a vault); local and shared projects two (project_share,
     # project_copy_local), projects_folder_set became projects_folders, project_new got `where`.
     # 82,500 (2026-11-18): the Copilot extension's three tools and project_private, after trimming; the Git
-    # extension added app_mode's areas (its own github_ and scm_ tools count only where it is on).
+    # extension added app_mode's areas (its own github_ and releases_ tools count only where it is on).
     # 83,000 (2026-11-18): the desktop app's browser keys and files added tabs_reopen (Ctrl+Shift+T) and
     # tabs_reload (a file changed on disk: Reload, steps kept).
     # 83,400 (2026-11-18): the variable references (12.7) added variables_resolve and variables_uses;

@@ -129,24 +129,3 @@ def test_the_words() -> None:
     assert rules.pull_words(2, 1, 0, 2, 0) == "2 files updated, 1 merged. 2 conflicts: resolve and Push"
     assert rules.device_answer({"error": "authorization_pending", "interval": 5}) == ("pending", 5)
     assert rules.device_answer({"access_token": "x"}) == ("token", "x")
-
-
-def test_the_source_control_groups_use_vs_codes_letters() -> None:
-    base = {"a.py": "1", "b.py": "1", "c.py": "1", "d.py": "1"}
-    local = {"a.py": "2", "b.py": "1", "d.py": "2", "new.py": "n", "staged_new.py": "s"}
-    found = rules.groups(base, local, ["a.py", "staged_new.py"], ["d.py"])
-    letters = {g: [(r["path"], r["letter"]) for r in rows] for g, rows in found.items()}
-    assert letters == {
-        "merge": [("d.py", "!")],
-        "index": [("a.py", "M"), ("staged_new.py", "A")],
-        "workingTree": [("c.py", "D"), ("new.py", "U")],
-    }
-    assert found["index"][0]["colour"] == "gitDecoration.stageModifiedResourceForeground"
-    assert found["workingTree"][1]["tooltip"] == "Untracked"
-    # Scoped to a shared project's folder.
-    scoped = rules.groups(
-        {"Close/a.py": "1", "Other/b.py": "1"}, {"Close/a.py": "2", "Other/b.py": "2"}, [], [], "Close"
-    )
-    assert [r["path"] for r in scoped["workingTree"]] == ["Close/a.py"]
-    text = rules.unified("one\ntwo\n", "one\nthree\n", "x.py")
-    assert text.splitlines()[:3] == ["--- a/x.py", "+++ b/x.py", "@@ -1,2 +1,2 @@"]

@@ -1,5 +1,6 @@
-"""The Git extension as the base reads it (swissarmybench/extensions.py): its description, its rail area (the
-Source Control page) and the footer's mark as data, its door, its agent commands and its Session page words.
+"""The Git feature as the base reads it (swissarmybench/extensions.py): its description, its rail area (the
+Releases page; the owner, 2026-11-28: "the git page becomes a way to bump versions only not track progress") and the
+footer's mark as data, its door, its agent commands and its Session page words.
 This is the extension's composition root: it builds its adapters and hands them to its service.
 
 The app never runs git: GitHub's web API does the work (adapters/github.py), signed in with the user's GitHub
@@ -22,15 +23,17 @@ ID = "git"
 NAME = "Git"
 VERSION = __version__
 DESCRIPTION = (
-    "GitHub sync for the team library and shared projects, and a Source Control page with a commit graph."
+    "Releases: a project's versions released to GitHub (a snapshot, a tag, notes), new ones noticed, a rebase "
+    "onto them, any version opened as a copy; and GitHub sync for a team library."
 )
 ADDS = [
     "Sign in to GitHub (a token, or Sign in with GitHub)",
-    "Join or start a team: one repository for the team library and shared projects",
-    "Pull (three-way merges, conflicts beside the file) and Push, never forced",
-    "The Source Control page: changes, staging, Commit, Sync, the graph",
-    "Monaco's diff editor for every change and commit",
-    "The footer's mark when the open project is out of sync",
+    "Point a project at a GitHub repository",
+    "Release a new version: patch, minor or major, with a line of notes",
+    "The released versions, what changed in each, a file's difference",
+    "New releases noticed by themselves; Rebase onto a newer release",
+    "Open any version as a read-only copy, or copy it into a new project",
+    "Join or start a team: one repository for the team library",
 ]
 # The OAuth App's client id for Sign in with GitHub (the device flow): the owner registered the app on GitHub and
 # filled it in (2026-11-18). Empty: Use a token only (Settings says so).
@@ -39,18 +42,15 @@ API = "https://api.github.com"
 WEB = "https://github.com"
 # Its commands' areas (cli/commands.py AREAS: the prefix, then what it works on).
 AREAS = (
+    ("github", "GitHub: sign-in status, repositories, and pull and push of a team library held in one"),
     (
-        "github",
-        "GitHub sync: sign-in status, clone, connect, pull and push the team library and shared projects",
-    ),
-    (
-        "scm",
-        "Source Control: changes, stage, discard, commit, sync, history, a commit's files, diffs, branches",
+        "releases",
+        "Releases: a project's versions on GitHub, connect, release, rebase, a file's difference, open a copy",
     ),
 )
 # The rail's area it adds (the page draws it from this; web/ never names the extension), and the footer's mark.
-# Git (the owner, 2026-11-21: "rename ... Source Control to GIT"; the tool's own spelling).
-RAIL = ({"area": "scm", "name": "Git", "icon": "source-control", "mark": "/git/mark"},)
+# Releases (the owner, 2026-11-28: "the git page becomes a way to bump versions only"); its id stays scm.
+RAIL = ({"area": "scm", "name": "Releases", "icon": "tag", "mark": "/git/mark"},)
 
 
 def _area(what: str) -> tuple[str, str, dict[str, Any]]:
@@ -65,17 +65,27 @@ def _which(x: Any) -> str:
 SESSION_RULES: dict[str, Any] = {
     "github_sign_in": lambda d, x: _area("Signed in to GitHub"),
     "github_sign_out": lambda d, x: _area("Signed out of GitHub"),
-    "github_clone": lambda d, x: _area(f"Cloned {x.get('files')} files into {_which(x)} folder"),
-    "github_connect": lambda d, x: _area(f"Connected {_which(x)} folder to GitHub"),
-    "github_disconnect": lambda d, x: _area(f"Disconnected {_which(x)} folder from GitHub"),
     "github_pull": lambda d, x: _area(
         f"Pulled {_which(x)} ({x.get('files')} files, {x.get('conflicts')} conflicts)"
     ),
     "github_push": lambda d, x: _area(f"Pushed {x.get('files')} files of {_which(x)}"),
-    "scm_discard": lambda d, x: _area(f"Discarded the changes in {x.get('files')} files"),
-    "scm_checkout": lambda d, x: _area(
-        "Made a branch on GitHub" if x.get("create") else "Checked out a branch"
+    "releases_connect": lambda d, x: _area(
+        (
+            "Made a repository and connected the project"
+            if x.get("made")
+            else "Connected the project to GitHub"
+        )
+        if x.get("connected")
+        else "Disconnected the project from GitHub"
     ),
+    "releases_release": lambda d, x: _area(f"Released {x.get('version')} ({x.get('files')} files)"),
+    "releases_rebase": lambda d, x: _area(
+        f"Rebased onto {x.get('version')} ({x.get('files')} files, {x.get('conflicts')} conflicts)"
+    ),
+    "releases_resolve": lambda d, x: _area(f"Resolved a conflict: kept {x.get('keep')}"),
+    "releases_open": lambda d, x: _area(f"Opened release {x.get('version')} as a read-only copy"),
+    "releases_copy": lambda d, x: _area(f"Copied release {x.get('version')} into a new project"),
+    "releases_check": lambda d, x: _area(f"Check for new releases {'on' if x.get('on') else 'off'}"),
 }
 
 
@@ -84,11 +94,15 @@ def _env(name: str, default: str) -> str:
 
 
 def routes(seams: Seams) -> list[Any]:
-    """Its routes, its service built from the base's (the audit log, the live updates, the agent's approvals,
-    the meta store folder, the shared projects folder, the open project) and its own adapters."""
+    """Its routes, its services built from the base's (the audit log, the live updates, the agent's approvals,
+    the team library folder, the shared projects folder, the open project) and its own adapters."""
+    from datetime import date
+
     from swissarmybench_git.adapters import github
+    from swissarmybench_git.adapters.releases import ReleaseFolders
     from swissarmybench_git.server import routes as door
-    from swissarmybench_git.services.scm import SourceControl
+    from swissarmybench_git.services.releases import Releases
+    from swissarmybench_git.services.sync import GitHubSync
 
     api = _env("SWISSARMYBENCH_GITHUB_API", API)
     web = _env("SWISSARMYBENCH_GITHUB_WEB", WEB)
@@ -107,13 +121,13 @@ def routes(seams: Seams) -> list[Any]:
             await seams.project_explorer.set_folder({"which": "shared", "folder": folder}, "user")
 
     async def pulled(which: str) -> None:
-        # Files changed here: the shared catalog reads the meta store again; the cards are drawn again.
+        # Files changed here: the shared catalog reads the team library again; the cards are drawn again.
         if which == "library":
             await seams.shared_catalog.refresh("user")
         else:
             await seams.ws.live.broadcast({"type": "projects_changed"})
 
-    service = SourceControl(
+    service = GitHubSync(
         seams.ws,
         lambda token: github.GitHubClient(api, web, token),
         github.GitHubToken(),
@@ -127,7 +141,16 @@ def routes(seams: Seams) -> list[Any]:
         known_secrets=lambda: github.known_secrets(seams.blades.everything, seams.variables.listing),
         project=seams.project_folder,
     )
+    releases = Releases(
+        service,
+        ReleaseFolders(str(seams.settings.state_dir)),
+        seams.sab_projects,
+        seams.project_folder,
+        web,
+        today=lambda: date.today().isoformat(),
+    )
     seams.extension[ID] = service  # its own place on the record (tests)
+    seams.extension[f"{ID}.releases"] = releases
     # The base's Team box (Settings): one repository for the team library and its projects/.
     from swissarmybench_git.services.team import TeamPort
 
@@ -136,10 +159,33 @@ def routes(seams: Seams) -> list[Any]:
     async def changed(*_: Any) -> None:
         await seams.ws.live.broadcast({"type": "sync_changed"})
 
-    # The footer's mark follows a save and an opened project (no polling: it reads the files here).
+    async def opened(*_: Any) -> None:
+        # A project opened: the footer's dot drawn again, and the look for new releases (its own rules).
+        await changed()
+        releases.every()
+        releases.soon("opened")
+
+    def heard(notice: dict[str, Any]) -> None:
+        # A file saved anywhere: the footer's dot and the Releases page count the unreleased changes again.
+        if notice.get("type") == "file_changed":
+            try:
+                from swissarmybench.services import background
+
+                background.keep(changed(), "releases: a file saved")
+            except RuntimeError:  # no running loop
+                pass
+
     seams.project_saved.append(changed)
-    seams.project_opened.append(changed)
-    return door.routes(service)
+    seams.project_opened.append(opened)
+    seams.live_listeners.append(heard)
+    seams.ws.live.focused.append(lambda: releases.soon("focus"))
+    return door.routes(service, releases)
+
+
+async def stop(seams: Seams) -> None:
+    releases = seams.extension.get(f"{ID}.releases")
+    if releases is not None:
+        await releases.stop()
 
 
 def commands() -> dict[str, Any]:
@@ -147,3 +193,10 @@ def commands() -> dict[str, Any]:
     from swissarmybench_git.commands import COMMANDS
 
     return COMMANDS
+
+
+def gone_commands() -> dict[str, str]:
+    """Its commands that went with the Source Control page (2026-11-28), each with the Releases way."""
+    from swissarmybench_git.commands import GONE
+
+    return GONE

@@ -300,6 +300,10 @@ class ProjectsSeam(Protocol):
 
     async def set_setting(self, key: str, value: Any, who: str = "user") -> dict[str, Any]: ...
 
+    async def open(self, body: Any, who: str = "user") -> dict[str, Any]: ...
+
+    def projects_folder(self) -> str | None: ...
+
 
 class RegistrationsSeam(Protocol):
     """The library's app registrations (services/app_registrations.py AppRegistrations)."""

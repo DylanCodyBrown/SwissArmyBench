@@ -32,6 +32,8 @@ class Repo:
         self.name = name
         self.default = branch
         self.refs: dict[str, str] = {}
+        self.tags: dict[str, str] = {}  # tag -> commit
+        self.releases: list[dict[str, Any]] = []  # newest last, as made
         self.private = True
         self.pushed = ""
 
@@ -48,6 +50,7 @@ class GitHubStandin:
         self.created: list[str] = []  # repositories the app made
         self.requests: list[tuple[str, str]] = []  # (method, path): what the app asked
         self.seen_auth: list[str] = []
+        self.conditional: list[tuple[str, int]] = []  # (path, status) of each request sent with If-None-Match
         self._clock = 0
         self._lock = threading.Lock()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -134,6 +137,33 @@ class GitHubStandin:
         repo = self.repos[name]
         return repo.refs[branch or repo.default]
 
+    def release(
+        self,
+        name: str,
+        version: str,
+        files: Mapping[str, bytes | None],
+        notes: str = "A teammate's release",
+        who: str = "made-up-teammate",
+    ) -> str:
+        """Someone else's release: their files on the head (None: deleted), tagged v<version>, a GitHub Release."""
+        commit = self.teammate(name, files, f"Release {version}: {notes}")
+        with self._lock:
+            repo = self.repos[name]
+            repo.tags[f"v{version}"] = commit
+            self._clock += 1
+            repo.releases.append(
+                {
+                    "tag_name": f"v{version}",
+                    "name": version,
+                    "body": notes,
+                    "draft": False,
+                    "published_at": f"2026-11-28T10:{self._clock:02d}:00Z",
+                    "author": {"login": who},
+                    "html_url": f"https://github.com/{name}/releases/tag/v{version}",
+                }
+            )
+        return commit
+
     # ===== the HTTP side =====
 
     def _handler(self) -> type[BaseHTTPRequestHandler]:
@@ -145,9 +175,23 @@ class GitHubStandin:
 
             def _answer(self, status: int, body: Any) -> None:
                 data = json.dumps(body).encode()
+                # GitHub's ETag on a GET's answer: a request whose If-None-Match names it is a 304, which costs
+                # nothing against the rate limit.
+                tag = '"' + hashlib.sha1(data, usedforsecurity=False).hexdigest() + '"'
+                if self.command == "GET" and status == 200:
+                    asked = self.headers.get("If-None-Match")
+                    if asked is not None:
+                        hub.conditional.append((self.path, 304 if asked == tag else 200))
+                    if asked == tag:
+                        self.send_response(304)
+                        self.send_header("ETag", tag)
+                        self.end_headers()
+                        return
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data)))
+                if self.command == "GET" and status == 200:
+                    self.send_header("ETag", tag)
                 self.end_headers()
                 self.wfile.write(data)
 
@@ -264,6 +308,12 @@ class GitHubStandin:
             return 200, {"object": {"sha": new}}
         if rest == ["git", "refs"] and method == "POST":
             body = request._body()
+            if str(body["ref"]).startswith("refs/tags/"):
+                tag = str(body["ref"]).removeprefix("refs/tags/")
+                if tag in repo.tags:
+                    return 422, {"message": "Reference already exists"}
+                repo.tags[tag] = str(body["sha"])
+                return 201, {"ref": body["ref"], "object": {"sha": body["sha"]}}
             branch = str(body["ref"]).removeprefix("refs/heads/")
             if branch in repo.refs:
                 return 422, {"message": "Reference already exists"}
@@ -301,7 +351,7 @@ class GitHubStandin:
             return 201, {"sha": self._blob(data)}
         if rest == ["git", "trees"] and method == "POST":
             body = request._body()
-            files = dict(self.trees[body["base_tree"]])
+            files = dict(self.trees[body["base_tree"]]) if body.get("base_tree") else {}
             for entry in body["tree"]:
                 if entry.get("sha") is None:
                     files.pop(entry["path"], None)
@@ -332,6 +382,31 @@ class GitHubStandin:
                 status = "added" if p not in before else "removed" if p not in after else "modified"
                 changed.append({"filename": p, "status": status})
             return 200, self._row(sha) | {"files": changed}
+        if rest == ["tags"] and method == "GET":
+            listed = sorted(
+                repo.tags.items(), key=lambda t: self.commits[t[1]]["author"]["date"], reverse=True
+            )
+            return 200, [{"name": t, "commit": {"sha": c}} for t, c in listed] if query.get(
+                "page", "1"
+            ) == "1" else []
+        if rest == ["releases"] and method == "GET":
+            return 200, list(reversed(repo.releases))
+        if rest == ["releases"] and method == "POST":
+            body = request._body()
+            if body["tag_name"] not in repo.tags:
+                return 422, {"message": "Validation Failed: tag_name is not a tag"}
+            self._clock += 1
+            made = {
+                "tag_name": body["tag_name"],
+                "name": body.get("name"),
+                "body": body.get("body") or "",
+                "draft": bool(body.get("draft")),
+                "published_at": f"2026-11-28T11:{self._clock:02d}:00Z",
+                "author": {"login": LOGIN},
+                "html_url": f"https://github.com/{name}/releases/tag/{body['tag_name']}",
+            }
+            repo.releases.append(made)
+            return 201, made
         if rest == ["branches"]:
             return 200, [{"name": b, "commit": {"sha": s}} for b, s in sorted(repo.refs.items())]
         return 404, {"message": "Not Found"}

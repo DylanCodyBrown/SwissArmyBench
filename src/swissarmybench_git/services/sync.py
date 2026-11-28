@@ -1,20 +1,17 @@
-"""GitHub sync, the Git extension's (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork
+"""GitHub sync, the Git feature's (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork
 projects so you could work a shared project and clone it into a local project"; chosen: "Built-in, signed in to
-GitHub"; rules in domain/sync.py; the Source Control page's use cases in services/scm.py). The meta store folder and the shared projects folder, each connected to a GitHub
-repository, cloned, pulled and pushed through GitHub's web API: no Git on this computer. "Fork" is Make a local
-copy (services/project_explorer.py).
+GitHub"; rules in domain/sync.py), kept for a team library held in a GitHub repository (the Team box's TeamPort:
+services/team.py) and the sign-in every GitHub call uses; a project's releases are services/releases.py's.
+Through GitHub's web API: no Git on this computer.
 
-  sign-in   Settings' GitHub: Sign in with GitHub (the device flow, when the app has its client id) or Use a
-            token (a fine-grained personal access token pasted once). The token is the keyring's only: never
-            in a file, an answer, a log or context.md. The user's own (403 for the agent), and Sign out
-  status    each folder: Not connected, Up to date, 3 changes to push, 2 behind: Pull, Conflicts: 2. Here is
-            compared with the base by git's blob SHAs; GitHub is asked (one GET of the head, a compare) only when
-            the page asks for it (Settings, the Project Explorer), at most once a minute, or by Pull and Push:
-            never a background poll. The footer's mark is the open project's (or the meta store's)
-  clone     a repository into an empty or new folder, which becomes that folder (the agent's on Allow)
-  connect   this folder to a repository: compared, nothing written (the agent's on Allow)
+  sign-in   Sign in with GitHub (the device flow, when the app has its client id) or Use a token (a fine-grained
+            personal access token pasted once). The token is the keyring's only: never in a file, an answer, a log
+            or context.md. The user's own (403 for the agent), and Sign out
+  status    each folder (the team library, the shared projects inside it): Not connected, Up to date, 3 changes
+            to push, 2 behind: Pull, Conflicts: 2. GitHub is asked only when a page asks, at most once a minute
+  clone     the team's repository copied into an empty or new folder (the Team box's Join: TeamPort.copy)
   pull      theirs where only they changed, a three-way merge where both did, a conflict as <name>.theirs
-            (the agent's on Allow); the shared catalog reads a pulled meta store again
+            (the agent's on Allow); the shared catalog reads a pulled team library again
   push      the changed files as one commit on the head, fast-forward only: Pull first when GitHub moved,
             never forced; refused when a file looks like it holds a secret (the agent's on Allow)
 """
@@ -58,23 +55,19 @@ class Client(Protocol):
 
     def create_blob(self, repository: str, data: bytes) -> str: ...
 
-    def create_tree(self, repository: str, base_tree: str, entries: list[dict[str, Any]]) -> str: ...
+    def create_tree(self, repository: str, base_tree: str | None, entries: list[dict[str, Any]]) -> str: ...
 
     def create_commit(self, repository: str, words: str, tree: str, parent: str) -> str: ...
 
     def move_ref(self, repository: str, branch: str, commit: str) -> None: ...
 
-    def commits(
-        self, repository: str, branch: str, page: int = 1, per_page: int = 100
-    ) -> list[dict[str, Any]]: ...
+    def tags(self, repository: str) -> dict[str, str]: ...
 
-    def commit(self, repository: str, sha: str) -> dict[str, Any]: ...
+    def releases(self, repository: str, etag: list[str] | None = None) -> list[dict[str, Any]] | None: ...
 
-    def file_at(self, repository: str, commit: str, path: str) -> bytes | None: ...
+    def create_tag(self, repository: str, tag: str, commit: str) -> None: ...
 
-    def branches(self, repository: str) -> list[dict[str, str]]: ...
-
-    def create_branch(self, repository: str, branch: str, commit: str) -> None: ...
+    def create_release(self, repository: str, tag: str, name: str, notes: str) -> str: ...
 
     def device_code(self, client_id: str) -> dict[str, Any]: ...
 
@@ -108,9 +101,9 @@ class Folder(Protocol):
 
     def make(self, folder: str) -> None: ...
 
-    def ignore(self, folder: str) -> rules.Ignore: ...
+    def ignore(self, folder: str, also: tuple[rules.Rule, ...] = ()) -> rules.Ignore: ...
 
-    def files(self, folder: str) -> tuple[dict[str, str], list[str]]: ...
+    def files(self, folder: str, also: tuple[rules.Rule, ...] = ()) -> tuple[dict[str, str], list[str]]: ...
 
     def read(self, folder: str, rel: str) -> bytes: ...
 
@@ -418,39 +411,6 @@ class GitHubSync:
             "projects": projects,
         }
 
-    def _footer(self, folders: list[dict[str, Any]]) -> dict[str, Any] | None:
-        """The footer's mark: the open project's sync (a shared project's own changes and the folder's
-        behind), else the meta store's; None when up to date, not connected or no project open."""
-        project = self._project()
-        if not project:
-            return None
-        by = {f["which"]: f for f in folders}
-        shared = by.get("shared") or {}
-        rel = self._files.inside(project, shared["folder"]) if shared.get("connected") else None
-        if rel:
-            name = rel.split("/")[0]
-            own = (shared.get("projects") or {}).get(name, {"to_push": 0, "conflicts": 0})
-            mark = _mark(
-                own["conflicts"], shared.get("behind") or 0, own["to_push"], not shared.get("pulled")
-            )
-            if mark:
-                return mark | {
-                    "which": "shared",
-                    "path": self._files.child(shared["folder"], name),
-                    "name": name,
-                }
-        library = by.get("library") or {}
-        if library.get("connected"):
-            mark = _mark(
-                len(library.get("conflicts") or []),
-                library.get("behind") or 0,
-                library.get("to_push") or 0,
-                not library.get("pulled"),
-            )
-            if mark:
-                return mark | {"which": "library", "name": "the team library"}
-        return None
-
     async def status(self, remote: bool = False, who: str = "user") -> dict[str, Any]:
         """Signed in or not (the login, never the token), each folder's link and words; remote: GitHub asked
         about each head (at most once a minute)."""
@@ -464,44 +424,9 @@ class GitHubSync:
             "device": bool(self._client_id),
             "token_steps": list(rules.TOKEN_STEPS),
             "folders": folders,
-            "footer": self._footer(folders),
         }
 
     # ===== clone and connect =====
-
-    async def clone(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"which", "repository", "branch"?, "folder"?: an empty or new folder (default: the one Settings
-        names, when empty)}: every file written there, the folder then the meta store's (or the shared
-        projects') in Settings."""
-        if not isinstance(body, dict):
-            raise rules.SyncError('Send {"which", "repository", "folder"?}.')
-        which = rules.check_which(body.get("which"))
-        repository = rules.check_repository(body.get("repository"))
-        branch = rules.check_branch(body.get("branch"))
-        raw = body.get("folder") or self._folders(which)
-        if not raw:
-            raise rules.SyncError("Name the folder to clone into.")
-        folder = str(self._files.full(str(raw)))
-        if not self._files.is_empty(folder):
-            raise Conflict(
-                f"{folder} is not empty: pick an empty or new folder, or Connect this folder instead."
-            )
-        token = self._signed_in()
-        await self._allow(
-            who,
-            which,
-            f"clone {repository}",
-            f"Clone {repository} into {folder} and use it as {rules.WHICH_WORDS[which]}.",
-        )
-        async with self._lock:
-            done = await asyncio.to_thread(self._clone, token, folder, repository, branch)
-        if self._folders(which) is None or str(self._files.full(str(self._folders(which)))) != folder:
-            await self._use_folder(which, folder)
-        if self._pulled is not None:
-            await self._pulled(which)
-        self.ws.audit.write(who, "github_clone", None, which=which, files=done["files"])
-        await self._changed()
-        return done | {"which": which}
 
     def _clone(self, token: str, folder: str, repository: str, branch: str | None) -> dict[str, Any]:
         client = self._client(token)
@@ -531,75 +456,6 @@ class GitHubSync:
             "files": len(files),
             "large": large,
         }
-
-    async def connect(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"which", "repository", "branch"?}: this folder linked to the repository. Its files are compared
-        with the repository's; nothing is written (Pull brings theirs, a file different on both sides comes
-        as a conflict to resolve)."""
-        if not isinstance(body, dict):
-            raise rules.SyncError('Send {"which", "repository"}.')
-        which = rules.check_which(body.get("which"))
-        repository = rules.check_repository(body.get("repository"))
-        branch = rules.check_branch(body.get("branch"))
-        folder = self._folder_of(which)
-        if not self._files.is_folder(folder):
-            raise NotFound(f"{folder} is not there.")
-        token = self._signed_in()
-        await self._allow(
-            who, which, f"connect to {repository}", f"Connect {folder} to {repository} (nothing written)."
-        )
-        async with self._lock:
-            done = await asyncio.to_thread(self._connect, token, folder, repository, branch)
-        self.ws.audit.write(who, "github_connect", None, which=which)
-        await self._changed()
-        return done | {"which": which}
-
-    def _connect(self, token: str, folder: str, repository: str, branch: str | None) -> dict[str, Any]:
-        client = self._client(token)
-        branch = branch or _sync(lambda: client.default_branch(repository))
-        head = _sync(lambda: client.head(repository, branch))
-        ignore = self._files.ignore(folder)
-        remote: dict[str, str] = {}
-        if head is not None:
-            tree = _sync(lambda: client.tree(repository, client.tree_of(repository, head)))
-            remote = {
-                p: s for p, (s, _size, _m) in tree.items() if rules.safe_path(p) and not ignore.ignored(p)
-            }
-        local, _large = self._files.files(folder)
-        same = {p: s for p, s in local.items() if remote.get(p) == s}
-        only_here = sorted(p for p in local if p not in remote)
-        only_there = sorted(p for p in remote if p not in local)
-        different = sorted(p for p in local if p in remote and remote[p] != local[p])
-        commit = head if not only_there and not different else None
-        self._save(folder, rules.Link(repository, branch, commit, same, []))
-        self._remote.pop(folder, None)
-        said = [f"{len(same)} the same"]
-        if only_here:
-            said.append(f"{len(only_here)} only here (Push sends them)")
-        if only_there:
-            said.append(f"{len(only_there)} only on GitHub (Pull brings them)")
-        if different:
-            said.append(f"{len(different)} different in both (Pull shows each as a conflict)")
-        return {
-            "folder": folder,
-            "repository": repository,
-            "branch": branch,
-            "same": len(same),
-            "only_here": only_here[:50],
-            "only_there": only_there[:50],
-            "different": different[:50],
-            "words": f"Connected to {repository}: " + ", ".join(said),
-        }
-
-    async def disconnect(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"which"}: the folder's link forgotten (no file touched, here or on GitHub)."""
-        which = rules.check_which(body.get("which") if isinstance(body, dict) else None)
-        folder = self._folder_of(which)
-        self._save(folder, None)
-        self._remote.pop(folder, None)
-        self.ws.audit.write(who, "github_disconnect", None, which=which)
-        await self._changed()
-        return {"which": which, "folder": folder, "connected": False}
 
     def _covering(self, which: str) -> tuple[str, rules.Link, str | None] | None:
         """The link that holds which's folder: its own (inside None), or, for a team's one repository (the
@@ -856,16 +712,3 @@ def _sync(run: Callable[[], Any]) -> Any:
         if status == 401:
             raise Refused(str(error)) from None
         raise rules.SyncError(str(error)) from None
-
-
-def _mark(conflicts: int, behind: int, to_push: int, never: bool) -> dict[str, Any] | None:
-    """The footer's short words: Conflicts: 2, ↓2 behind, ↑3 to push (None: up to date)."""
-    if conflicts:
-        return {"state": "conflicts", "words": f"Conflicts: {conflicts}"}
-    if never:
-        return {"state": "behind", "words": "↓ Pull"}
-    if behind:
-        return {"state": "behind", "words": f"↓{behind} behind" + (f" · ↑{to_push}" if to_push else "")}
-    if to_push:
-        return {"state": "changes", "words": f"↑{to_push} to push"}
-    return None

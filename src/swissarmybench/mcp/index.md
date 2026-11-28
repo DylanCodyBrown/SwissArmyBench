@@ -37,8 +37,8 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 | `agent_` | yours only | `agent_context`, `agent_events`, `agent_approvals` |
 
 Built in too: Accounting (`workbook_`, `template_`, `statements_`), Power Apps (`powerapps_`), Power BI
-(`powerbi_`: `powerbi_export`, `powerbi_source`, `powerbi_edit_plan`), Copilot (`copilot_`), Git (`github_`,
-`scm_`).
+(`powerbi_`: `powerbi_export`, `powerbi_source`, `powerbi_edit_plan`), Copilot (`copilot_`), Releases (`releases_`,
+`github_`).
 No prefix: `guide`, `commands`, `health`.
 
 ## Rules

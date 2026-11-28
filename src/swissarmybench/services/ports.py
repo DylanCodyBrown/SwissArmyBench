@@ -199,6 +199,9 @@ class Audit(Protocol):
 class Notifier(Protocol):
     """The open pages and VS Code windows: tell them, and ask what they show."""
 
+    # Told when one of the app's windows comes to the front (a feature's look on focus: Releases).
+    focused: list[Callable[[], None]]
+
     async def broadcast(self, message: dict[str, Any]) -> None: ...
 
     async def dataset_updated(self, dataset: str, version: int) -> None: ...

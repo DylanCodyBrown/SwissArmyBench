@@ -522,6 +522,9 @@ class SabProjects:
             )
         except (UnicodeDecodeError, rules.SabError) as error:
             raise ValueError(f"{folder}: {error}") from None
+        # A copy that says it is read-only (a release opened as a copy: its own sentence) is never saved.
+        said = manifest.extra.get("read_only")
+        read_only = read_only or (said[:500] if isinstance(said, str) and said.strip() else None)
         if not keep_work:
             await self._clear(who)
         self._asked = None
@@ -1052,7 +1055,8 @@ class SabProjects:
     async def set_setting(self, key: str, value: Any, who: str = "user") -> dict[str, Any]:
         """Keep `key` in the open project's .sab/project.json at once (None removes it); written only when its
         bytes change. The caller asks for Allow where the agent needs it."""
-        if not key or key in {"name", "format", "tables", "app_version", "autosave", "private", "type"}:
+        kept = {"name", "format", "tables", "app_version", "autosave", "private", "type", "read_only"}
+        if not key or key in kept:
             raise ValueError(f"{key!r} is not a field a setting may keep.")
         current = self._need()
         if current.read_only:

@@ -35,6 +35,7 @@ class FakePages:
         self.told: list[dict[str, Any]] = []
         self.open_page = open_page
         self.on_broadcast: Callable[[dict[str, Any]], None] = lambda message: None
+        self.focused: list[Callable[[], None]] = []
 
     async def broadcast(self, message: dict[str, Any]) -> None:
         self.told.append(message)

@@ -50,8 +50,20 @@ class GitHubClient:
         self.web = web.rstrip("/")
         self._token = token
 
-    def _send(self, method: str, url: str, body: Any = None, form: bool = False, auth: bool = True) -> Any:
+    def _send(
+        self,
+        method: str,
+        url: str,
+        body: Any = None,
+        form: bool = False,
+        auth: bool = True,
+        etag: list[str] | None = None,
+    ) -> Any:
+        """One request; `etag` (a list of one, or empty): sent as If-None-Match and set to the answer's ETag, a
+        304 answered as None (an unchanged answer costs nothing against GitHub's rate limit)."""
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if etag:
+            headers["If-None-Match"] = etag[0]
         data = None
         if form:
             headers["Accept"] = "application/json"
@@ -67,7 +79,11 @@ class GitHubClient:
             # A fixed GitHub address (or the tests' stand-in on 127.0.0.1): checked in __init__.
             with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as answer:  # noqa: S310
                 raw = answer.read(MAX_ANSWER_BYTES + 1)
+                if etag is not None:
+                    etag[:] = [answer.headers.get("ETag")] if answer.headers.get("ETag") else []
         except urllib.error.HTTPError as error:
+            if error.code == 304 and etag is not None:
+                return None
             try:
                 found = json.loads(error.read(65536) or b"{}")
             except (ValueError, AttributeError):
@@ -184,35 +200,42 @@ class GitHubClient:
         found = self._get(f"/repos/{repository}/compare/{base}...{head}")
         return int(found.get("ahead_by") or found.get("total_commits") or 0)
 
-    def commits(
-        self, repository: str, branch: str, page: int = 1, per_page: int = 100
-    ) -> list[dict[str, Any]]:
-        """The branch's history, newest first (GitHub's commits list: 100 a page)."""
-        ref = urllib.parse.quote(branch, safe="")
-        found = self._get(f"/repos/{repository}/commits?sha={ref}&per_page={per_page}&page={page}")
-        return [dict(c) for c in found] if isinstance(found, list) else []
+    def tags(self, repository: str) -> dict[str, str]:
+        """tag name -> its commit (a lightweight tag's own, an annotated one's commit), 500 at most."""
+        out: dict[str, str] = {}
+        for page in range(1, 6):
+            found = self._get(f"/repos/{repository}/tags?per_page=100&page={page}")
+            if not isinstance(found, list):
+                break
+            for t in found:
+                if isinstance(t, dict) and t.get("name"):
+                    out[str(t["name"])] = str((t.get("commit") or {}).get("sha") or "")
+            if len(found) < 100:
+                break
+        return out
 
-    def commit(self, repository: str, sha: str) -> dict[str, Any]:
-        """One commit with its files (each one's filename, status, previous_filename)."""
-        return dict(self._get(f"/repos/{repository}/commits/{sha}"))
-
-    def file_at(self, repository: str, commit: str, path: str) -> bytes | None:
-        """A file as it stood at a commit (None: not there)."""
-        tree = self.tree(repository, self.tree_of(repository, commit))
-        found = tree.get(path)
-        return None if found is None else self.blob(repository, found[0])
-
-    def branches(self, repository: str) -> list[dict[str, str]]:
-        found = self._get(f"/repos/{repository}/branches?per_page=100")
-        return [
-            {"name": str(b.get("name")), "commit": str((b.get("commit") or {}).get("sha") or "")}
-            for b in found
-            if isinstance(b, dict) and b.get("name")
-        ]
-
-    def create_branch(self, repository: str, branch: str, commit: str) -> None:
-        self._send(
-            "POST", f"{self.api}/repos/{repository}/git/refs", {"ref": f"refs/heads/{branch}", "sha": commit}
+    def releases(self, repository: str, etag: list[str] | None = None) -> list[dict[str, Any]] | None:
+        """GitHub's Releases, newest first (100 at most): tag, name, notes, when, who, its page. With `etag`: a
+        conditional request, None when nothing changed since that ETag."""
+        found = self._send("GET", f"{self.api}/repos/{repository}/releases?per_page=100", etag=etag)
+        if found is None:
+            return None
+        return (
+            [
+                {
+                    "tag": str(r.get("tag_name") or ""),
+                    "name": str(r.get("name") or ""),
+                    "notes": str(r.get("body") or ""),
+                    "date": str(r.get("published_at") or r.get("created_at") or ""),
+                    "who": str((r.get("author") or {}).get("login") or ""),
+                    "url": str(r.get("html_url") or ""),
+                    "draft": bool(r.get("draft")),
+                }
+                for r in found
+                if isinstance(r, dict) and r.get("tag_name")
+            ]
+            if isinstance(found, list)
+            else []
         )
 
     # ===== writing (the Git Data API) =====
@@ -221,8 +244,11 @@ class GitHubClient:
         body = {"content": base64.b64encode(data).decode(), "encoding": "base64"}
         return str(self._send("POST", f"{self.api}/repos/{repository}/git/blobs", body)["sha"])
 
-    def create_tree(self, repository: str, base_tree: str, entries: list[dict[str, Any]]) -> str:
-        body = {"base_tree": base_tree, "tree": entries}
+    def create_tree(self, repository: str, base_tree: str | None, entries: list[dict[str, Any]]) -> str:
+        """A tree on a base tree, or (base_tree None) exactly these entries: a release's whole project."""
+        body: dict[str, Any] = (
+            {"tree": entries} if base_tree is None else {"base_tree": base_tree, "tree": entries}
+        )
         return str(self._send("POST", f"{self.api}/repos/{repository}/git/trees", body)["sha"])
 
     def create_commit(self, repository: str, words: str, tree: str, parent: str) -> str:
@@ -233,6 +259,17 @@ class GitHubClient:
         """Fast-forward only (force false): GitHub refuses with 422 when the branch moved."""
         url = f"{self.api}/repos/{repository}/git/refs/heads/{urllib.parse.quote(branch, safe='/')}"
         self._send("PATCH", url, {"sha": commit, "force": False})
+
+    def create_tag(self, repository: str, tag: str, commit: str) -> None:
+        """A lightweight tag (refs/tags/<tag>) on the commit; GitHub refuses with 422 when it is there."""
+        body = {"ref": f"refs/tags/{tag}", "sha": commit}
+        self._send("POST", f"{self.api}/repos/{repository}/git/refs", body)
+
+    def create_release(self, repository: str, tag: str, name: str, notes: str) -> str:
+        """A GitHub Release of the tag, with its notes: its page's address."""
+        body = {"tag_name": tag, "name": name, "body": notes, "draft": False, "prerelease": False}
+        found = self._send("POST", f"{self.api}/repos/{repository}/releases", body)
+        return str(found.get("html_url") or "")
 
     # ===== the device flow =====
 
@@ -368,7 +405,8 @@ class SyncLinks:
             data = {}
         if not isinstance(data, dict):
             data = {}
-        return {
+        # The account and each folder's link; the rest kept as it is (Releases' copies, the check's switch).
+        return data | {
             "account": data.get("account"),
             "folders": data.get("folders") if isinstance(data.get("folders"), dict) else {},
         }
@@ -401,7 +439,7 @@ class SyncFolder:
     def make(self, folder: str) -> None:
         Path(folder).mkdir(parents=True, exist_ok=True)
 
-    def ignore(self, folder: str) -> rules.Ignore:
+    def ignore(self, folder: str, also: tuple[rules.Rule, ...] = ()) -> rules.Ignore:
         root = self.full(folder)
         found = []
         for path in root.rglob(".gitignore"):
@@ -413,14 +451,15 @@ class SyncFolder:
                 found.append((rel, path.read_text(encoding="utf-8", errors="replace")))
             except OSError:
                 continue
-        return rules.Ignore(found)
+        return rules.Ignore(found, also)
 
-    def files(self, folder: str) -> tuple[dict[str, str], list[str]]:
-        """(path -> blob SHA) of every synced file, and the paths left out for being over 50 MB."""
+    def files(self, folder: str, also: tuple[rules.Rule, ...] = ()) -> tuple[dict[str, str], list[str]]:
+        """(path -> blob SHA) of every synced file, and the paths left out for being over 50 MB; `also`: more
+        that never goes (a release's)."""
         root = self.full(folder)
         if not root.is_dir():
             return {}, []
-        ignore = self.ignore(folder)
+        ignore = self.ignore(folder, also)
         out: dict[str, str] = {}
         large: list[str] = []
         for dirpath, dirnames, filenames in os.walk(root):

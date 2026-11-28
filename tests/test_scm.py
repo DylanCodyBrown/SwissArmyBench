@@ -1,9 +1,9 @@
-"""The Git extension over HTTP, against a GitHub stood in for on 127.0.0.1 (tests/github_standin.py; real GitHub is
-never reached): signing in (a token, the device flow; the token in the keyring only and never in an answer, a
-file or a log), clone, connect, pull (clean, three-way merged, a conflict beside the file, deletes), push (blobs,
-a tree, a commit, the ref fast-forward; refused when behind or a file holds a secret; .gitignore, local/ and
-large files left out), the status words, the footer's mark, the Source Control page (stage, discard, commit,
-history, a commit's files, diffs, branches), the agent's Allow, and the extension off. Made-up data only."""
+"""The Git feature's GitHub sync over HTTP, against a GitHub stood in for on 127.0.0.1 (tests/github_standin.py; real
+GitHub is never reached): signing in (a token, the device flow; the token in the keyring only and never in an
+answer, a file or a log), and a team library held in a GitHub repository (joined through the Team box): pull
+(clean, three-way merged, a conflict beside the file, deletes), push (blobs, a tree, a commit, the ref fast-forward;
+refused when behind or a file holds a secret; .gitignore, local/ and large files left out), the status words and
+the agent's Allow. The Releases page is tests/test_releases.py's. Made-up data only."""
 
 from __future__ import annotations
 
@@ -154,34 +154,21 @@ def test_clone_pull_and_push_the_meta_store(
             "old.md": b"going\n",
         },
     )
-    meta = tmp_path / "team-meta"
     with make_client(tmp_path) as client:
         # Not signed in: nothing reaches GitHub.
-        refused = client.post(
-            "/git/clone", json={"which": "library", "repository": REPO, "folder": str(meta)}, headers=AUTH
-        )
+        refused = client.post("/team/join", json={"repository": REPO}, headers=AUTH)
         assert refused.status_code == 403 and "Sign in to GitHub first" in refused.text
         signed_in(client)
-        # A folder that is not empty is not cloned into.
-        busy = tmp_path / "busy"
-        busy.mkdir()
-        (busy / "x.txt").write_text("x")
-        taken = client.post(
-            "/git/clone", json={"which": "library", "repository": REPO, "folder": str(busy)}, headers=AUTH
-        )
-        assert taken.status_code == 409 and "Connect this folder instead" in taken.text
-        done = ok(
-            client.post(
-                "/git/clone", json={"which": "library", "repository": REPO, "folder": str(meta)}, headers=AUTH
-            )
-        )
-        assert done["files"] == 6 and done["branch"] == "main"
+        done = ok(client.post("/team/join", json={"repository": REPO}, headers=AUTH))
+        meta = Path(done["team"]["folder"])
         assert (meta / "connections" / "Warehouse.blade.py").read_bytes() == CONNECTION
-        # The meta store folder is the clone now: its connection is the library's.
-        assert ok(client.get("/library", headers=AUTH))["folder"] == str(meta.resolve())
+        # The team library is the local copy: its connection is the library's.
+        assert ok(client.get("/library", headers=AUTH))["folder"] == str(meta)
         assert "Warehouse" in {b["name"] for b in ok(client.get("/blades", headers=AUTH))["blades"]}
         library = ok(client.get("/git?remote=1", headers=AUTH))["folders"][0]
-        assert (library["which"], library["repository"], library["words"]) == ("library", REPO, "Up to date")
+        assert (library["which"], library["repository"]) == ("library", REPO)
+        if library["words"] != "Up to date":  # the library writes its README and .gitignore on first use
+            ok(client.post("/git/push", json={"which": "library"}, headers=AUTH))
 
         # A teammate pushes; here a file changes: the words, then Pull (taken, merged, a conflict, a delete).
         hub.teammate(
@@ -257,49 +244,23 @@ def test_clone_pull_and_push_the_meta_store(
     assert TOKEN.encode() not in every_text(tmp_path)
 
 
-def test_connect_compares_and_writes_nothing(
-    tmp_path: Path, hub: GitHubStandin, vault: MemoryKeyring
-) -> None:
-    hub.repository(REPO, {"README.md": b"# Meta store\n", "a.md": b"theirs\n", "only-there.md": b"x\n"})
-    with make_client(tmp_path) as client:
-        signed_in(client)
-        folder = Path(ok(client.get("/library", headers=AUTH))["folder"])
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "a.md").write_text("mine\n")
-        (folder / "only-here.md").write_text("y\n")
-        done = ok(client.post("/git/connect", json={"which": "library", "repository": REPO}, headers=AUTH))
-        assert done["different"] == ["a.md"] and "only-there.md" in done["only_there"]
-        assert "only-here.md" in done["only_here"]
-        assert (folder / "a.md").read_text() == "mine\n" and not (folder / "only-there.md").exists()
-        assert ok(client.get("/git", headers=AUTH))["folders"][0]["words"] == "Not pulled yet: Pull"
-        pulled = ok(client.post("/git/pull", json={"which": "library"}, headers=AUTH))
-        assert "a.md" in pulled["conflicts"] and (folder / "a.md.theirs").read_text() == "theirs\n"
-        assert (folder / "only-there.md").read_text() == "x\n"
-        ok(client.post("/git/disconnect", json={"which": "library"}, headers=AGENT))
-        assert ok(client.get("/git", headers=AUTH))["folders"][0]["words"] == "Not connected"
-
-
 def test_the_agent_pulls_and_pushes_only_on_the_users_allow(
     tmp_path: Path, hub: GitHubStandin, vault: MemoryKeyring
 ) -> None:
     hub.repository(REPO, {"README.md": b"# Meta store\n"})
-    meta = tmp_path / "team-meta"
     with make_client(tmp_path) as client:
         signed_in(client)
         thread = answer(client, False)
-        refused = client.post(
-            "/git/clone", json={"which": "library", "repository": REPO, "folder": str(meta)}, headers=AGENT
-        )
+        refused = client.post("/team/join", json={"repository": REPO}, headers=AGENT)
         thread.join()
-        assert refused.status_code == 403 and not meta.exists()
+        assert refused.status_code == 403
+        thread = answer(client, True)
+        meta = Path(ok(client.post("/team/join", json={"repository": REPO}, headers=AGENT))["team"]["folder"])
+        thread.join()
         thread = answer(client, True)
         ok(
-            client.post(
-                "/git/clone",
-                json={"which": "library", "repository": REPO, "folder": str(meta)},
-                headers=AGENT,
-            )
-        )
+            client.post("/git/push", json={"which": "library"}, headers=AGENT)
+        )  # the library's own first files
         thread.join()
         hub.teammate(REPO, {"README.md": b"# Meta store, edited\n"})
         thread = answer(client, False)
@@ -321,178 +282,6 @@ def test_the_agent_pulls_and_pushes_only_on_the_users_allow(
             else ""
         )
         assert TOKEN not in log
-
-
-def test_the_source_control_page(tmp_path: Path, hub: GitHubStandin, vault: MemoryKeyring) -> None:
-    hub.repository(
-        REPO,
-        {"README.md": b"# Meta store\n", ".gitignore": b"local/\n", "a.py": b"one\ntwo\n", "b.py": b"bee\n"},
-    )
-    hub.teammate(REPO, {"c.py": b"sea\n"}, "Add c")
-    meta = tmp_path / "team-meta"
-    with make_client(tmp_path) as client:
-        signed_in(client)
-        ok(
-            client.post(
-                "/git/clone", json={"which": "library", "repository": REPO, "folder": str(meta)}, headers=AUTH
-            )
-        )
-        (meta / "a.py").write_text("one\nTWO\n")
-        (meta / "b.py").unlink()
-        (meta / "new.py").write_text("new\n")
-        repo = ok(client.get("/git/changes", headers=AGENT))["repositories"][0]
-        letters = {g: [(r["path"], r["letter"]) for r in rows] for g, rows in repo["groups"].items()}
-        assert letters == {
-            "merge": [],
-            "index": [],
-            "workingTree": [("a.py", "M"), ("b.py", "D"), ("new.py", "U")],
-        }
-        assert repo["name"] == "meta-store" and repo["branch"] == "main"
-        ok(client.post("/git/stage", json={"which": "library", "paths": ["a.py", "new.py"]}, headers=AGENT))
-        repo = ok(client.get("/git/changes?which=library", headers=AUTH))["repositories"][0]
-        assert [(r["path"], r["letter"]) for r in repo["groups"]["index"]] == [("a.py", "M"), ("new.py", "A")]
-        ok(
-            client.post(
-                "/git/stage", json={"which": "library", "paths": ["new.py"], "unstage": True}, headers=AUTH
-            )
-        )
-        # The diff editor's two sides, and the agent's unified text.
-        sides = ok(client.get("/git/diff?which=library&path=a.py", headers=AUTH))
-        assert (sides["original"], sides["modified"]) == ("one\ntwo\n", "one\nTWO\n")
-        assert sides["original_label"] == "a.py (HEAD)" and sides["modified_label"] == "a.py (Working Tree)"
-        text = ok(client.get("/git/diff?which=library&path=a.py&unified=1", headers=AGENT))["diff"]
-        assert "-two\n+TWO\n" in text
-        # Commit: the staged file only.
-        assert (
-            client.post("/git/commit", json={"which": "library", "message": " "}, headers=AUTH).status_code
-            == 400
-        )
-        committed = ok(
-            client.post("/git/commit", json={"which": "library", "message": "Shout two"}, headers=AUTH)
-        )
-        assert (
-            committed["pushed"] == 1
-            and hub.files(REPO)["a.py"] == b"one\nTWO\n"
-            and "b.py" in hub.files(REPO)
-        )
-        repo = ok(client.get("/git/changes", headers=AUTH))["repositories"][0]
-        assert [r["path"] for r in repo["groups"]["workingTree"]] == ["b.py", "new.py"] and repo["groups"][
-            "index"
-        ] == []
-        # Discard: the deleted file back, the new one gone (the agent's on Allow).
-        thread = answer(client, True)
-        ok(client.post("/git/discard", json={"which": "library", "paths": ["b.py", "new.py"]}, headers=AGENT))
-        thread.join()
-        assert (meta / "b.py").read_text() == "bee\n" and not (meta / "new.py").exists()
-        assert ok(client.get("/git/changes", headers=AUTH))["repositories"][0]["count"] == 0
-        # The graph's history, a commit's files and its diff.
-        history = ok(client.get("/git/history?which=library", headers=AUTH))
-        assert [r["subject"] for r in history["rows"]] == ["Shout two", "Add c", "Initial commit"]
-        assert history["rows"][0]["parents"] == [history["rows"][1]["id"]]
-        assert {r["kind"] for r in history["refs"]} == {"local", "remote"} and history["uncommitted"] == 0
-        shout = history["rows"][0]["id"]
-        files = ok(client.get(f"/git/commit-files?which=library&commit={shout}", headers=AUTH))
-        assert [(f["path"], f["letter"]) for f in files["files"]] == [("a.py", "M")]
-        sides = ok(client.get(f"/git/diff?which=library&path=a.py&commit={shout}", headers=AUTH))
-        assert (sides["original"], sides["modified"]) == ("one\ntwo\n", "one\nTWO\n")
-        added = ok(
-            client.get(f"/git/diff?which=library&path=c.py&commit={history['rows'][1]['id']}", headers=AUTH)
-        )
-        assert added["added"] and added["modified"] == "sea\n"
-        # Branches: create one on GitHub (Allow for the agent), check out another.
-        thread = answer(client, True)
-        ok(
-            client.post(
-                "/git/checkout",
-                json={"which": "library", "branch": "q3-close", "create": True},
-                headers=AGENT,
-            )
-        )
-        thread.join()
-        assert "q3-close" in hub.repos[REPO].refs
-        branches = ok(client.get("/git/branches?which=library", headers=AUTH))
-        assert branches["current"] == "q3-close" and {b["name"] for b in branches["branches"]} == {
-            "main",
-            "q3-close",
-        }
-        hub.teammate(REPO, {"main-only.md": b"m\n"}, branch="main")
-        (meta / "a.py").write_text("dirty\n")
-        dirty = client.post("/git/checkout", json={"which": "library", "branch": "main"}, headers=AUTH)
-        assert dirty.status_code == 409 and "would be overwritten by checkout" in dirty.text
-        (meta / "a.py").write_text("one\nTWO\n")
-        ok(client.post("/git/checkout", json={"which": "library", "branch": "main"}, headers=AUTH))
-        assert (meta / "main-only.md").read_text() == "m\n"
-        # Sync: Pull then Push.
-        hub.teammate(REPO, {"t.md": b"t\n"})
-        (meta / "mine.md").write_text("mine\n")
-        synced = ok(client.post("/git/sync", json={"which": "library"}, headers=AUTH))
-        assert synced["pushed"]["pushed"] == 1 and (meta / "t.md").exists() and "mine.md" in hub.files(REPO)
-
-
-def test_a_shared_project_its_card_and_the_footers_mark(
-    tmp_path: Path, hub: GitHubStandin, vault: MemoryKeyring
-) -> None:
-    manifest = json.dumps({"swissarmybench": "project", "format": 1, "tables": []}).encode()
-    hub.repository(
-        SHARED,
-        {
-            "Close/.sab/project.json": manifest,
-            "Close/notes.md": b"close\n",
-            "Close/.gitignore": b".sab/data/\n",
-            "Budget/.sab/project.json": manifest,
-        },
-    )
-    shared = tmp_path / "shared"
-    with make_client(tmp_path) as client:
-        signed_in(client)
-        # No project open: no mark.
-        assert ok(client.get("/git/mark", headers=AUTH))["mark"] is None
-        ok(
-            client.post(
-                "/git/clone",
-                json={"which": "shared", "repository": SHARED, "folder": str(shared)},
-                headers=AUTH,
-            )
-        )
-        assert ok(client.get("/projects/folder", headers=AUTH))["shared_folder"] == str(shared.resolve())
-        ok(client.post("/project/open", json={"path": str(shared / "Close")}, headers=AUTH))
-        assert ok(client.get("/git/mark", headers=AUTH))["mark"] is None  # up to date
-        (shared / "Close" / "notes.md").write_text("close, edited\n")
-        (shared / "Close" / ".sab" / "data").mkdir()
-        (shared / "Close" / ".sab" / "data" / "orders.parquet").write_bytes(b"made-up rows")
-        (shared / "Budget" / "plan.md").write_text("another project's\n")
-        mark = ok(client.get("/git/mark", headers=AUTH))["mark"]
-        assert mark["words"] == "↑1 to push" and mark["which"] == "shared" and mark["name"] == "Close"
-        status = ok(client.get("/git", headers=AUTH))["folders"][1]
-        assert status["projects"] == {
-            "Close": {"to_push": 1, "conflicts": 0},
-            "Budget": {"to_push": 1, "conflicts": 0},
-        }
-        # The card's Push: its own project's files only, said in the message.
-        pushed = ok(
-            client.post("/git/push", json={"which": "shared", "path": str(shared / "Close")}, headers=AUTH)
-        )
-        assert pushed["pushed"] == 1 and pushed["message"] == "Update Close from Swiss Army Bench: 1 file"
-        assert "Budget/plan.md" not in hub.files(
-            SHARED
-        ) and "Close/.sab/data/orders.parquet" not in hub.files(SHARED)
-        assert ok(client.get("/git/mark", headers=AUTH))["mark"] is None
-        hub.teammate(SHARED, {"Close/notes.md": b"close, theirs\n"})
-        fresh(client)
-        ok(client.get("/git?remote=1", headers=AUTH))
-        assert ok(client.get("/git/mark", headers=AUTH))["mark"]["words"] == "↓1 behind"
-        ok(client.post("/git/pull", json={"which": "shared"}, headers=AUTH))
-        assert ok(client.get("/git/mark", headers=AUTH))["mark"] is None
-        # The Source Control page scopes the shared folder to the open project.
-        repo = ok(client.get("/git/changes?which=shared", headers=AUTH))["repositories"][0]
-        assert repo["name"] == "shared-projects/Close" and repo["count"] == 0
-        # The rail's area is the extension's (the page draws it from this), with the footer's mark route.
-        assert ok(client.get("/app/areas", headers=AUTH))["areas"][0] == {
-            "area": "scm",
-            "name": "Git",
-            "icon": "source-control",
-            "mark": "/git/mark",
-        }
 
 
 def test_githubs_sign_in_refusals_are_said_in_plain_words() -> None:
