@@ -7039,3 +7039,12 @@ owner to check on a real share (\\server\share and a mapped drive, and a OneDriv
 6. Two people saving project.json-level state at once can lose one fingerprint in .sab/guard.json (read,
    merged, written in one go, no lock across computers): the result is a spurious "changed outside" line that
    Keep their change clears. Note how often it shows.
+
+**The suites, 2026-11-28, on the Release build:** the unit suite (no e2e, four workers) 6,605 passed, 43
+skipped, 9 failed: this container's known ones only (the four data.py tests of test_projects,
+test_script_export, test_updater, test_connection_drivers, test_performance, test_desktop_shell under load).
+The browser suite (two workers) 229 passed, 7 skipped, 1 failed: test_project_installs under load (its bar's
+state read a moment late); alone it passed twice. bUnit 371 passed (6 new). ruff and ruff format clean; mypy:
+only sab_canvas.py:622; `dotnet build -warnaserror` and `dotnet format --verify-no-changes` clean;
+tests/test_architecture.py passes, the architecture map is current, bootstrap.py stays at 1,976 lines; two MCP
+tools added (team_find, projects_guard: 479), the tool list under 100,000 characters.
