@@ -1,0 +1,94 @@
+@* Join a team folder… or Start a team folder… (the owner, 2026-11-28: "just let the share live in a file share"): a
+   folder everyone reaches (a share, a mapped drive, a synced OneDrive or SharePoint folder), typed or picked with
+   Browse…; Join's Find team folders lists what this computer can see (each its name, path, whether it answers, its
+   projects, Join). Start names the team and asks once whether this computer's library goes in. Then Set up this
+   computer and Done. Logic in TeamFolderDialog.razor.cs. *@
+
+<AppDialog Title="@(IsJoin ? "Join a team folder" : "Start a team folder")" Wide="true" OnClose="OnClose">
+    <div class="team-folder-flow" data-action="@Action">
+        <ErrorNote Error="_error" OnClose="() => _error = null" />
+        @if (_joined is { } joined)
+        {
+            <h3 class="team-step-title team-joined-title"><Icon Name="check" /> @joined</h3>
+            <div class="library-setup"><SetupChecklistView /></div>
+            <div class="row team-done"><button type="button" class="btn primary" @onclick="OnClose">Done</button></div>
+        }
+        else if (_question is { } question)
+        {
+            <p class="team-folder-question">@question</p>
+            <div class="row">
+                <button type="button" class="btn primary team-folder-copy" @onclick="() => StartAsync(true)">Copy my library</button>
+                <button type="button" class="btn line team-folder-empty" @onclick="() => StartAsync(false)">Start it empty</button>
+                <button type="button" class="btn ghost" @onclick="() => _question = null">Back</button>
+            </div>
+        }
+        else
+        {
+            <Busy IsBusy="_busyWords is not null" Words="@(_busyWords ?? string.Empty)">
+                <p class="hint">@(IsJoin
+                    ? "A folder everyone on the team can reach: a file share, a mapped drive, or a synced OneDrive or SharePoint folder. Nothing to pull or push."
+                    : "Pick a folder everyone on the team can reach. The team library goes at its top, the shared projects in projects/.")</p>
+                @if (!IsJoin)
+                {
+                    <label class="field-label" for="team-folder-name">Team name</label>
+                    <input id="team-folder-name" type="text" class="input team-folder-name" autocomplete="off" @bind="_name" @bind:event="oninput" />
+                }
+                <label class="field-label" for="team-folder-path">Folder</label>
+                <div class="row team-folder-path-row">
+                    <input id="team-folder-path" type="text" class="input mono team-folder-path" placeholder="\\server\share\Team" autocomplete="off" spellcheck="false" @bind="_folder" @bind:event="oninput" />
+                    <button type="button" class="btn line team-folder-browse" @onclick="BrowseAsync"><Icon Name="folder" /> Browse…</button>
+                    @if (IsJoin)
+                    {
+                        <button type="button" class="btn primary team-folder-join" disabled="@(string.IsNullOrWhiteSpace(_folder))" @onclick="() => JoinAsync(_folder)">Join</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn primary team-folder-start" disabled="@(string.IsNullOrWhiteSpace(_folder) || string.IsNullOrWhiteSpace(_name))" @onclick="() => StartAsync(null)">Start</button>
+                    }
+                </div>
+            </Busy>
+            @if (IsJoin)
+            {
+                <div class="team-find">
+                    <div class="row team-find-head">
+                        @if (_finding)
+                        {
+                            <span class="team-find-busy"><Icon Name="zoom" /> Looking for team folders…</span>
+                            <button type="button" class="btn small ghost team-find-cancel" @onclick="CancelFindAsync">Cancel</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn line team-find-run" @onclick="FindAsync"><Icon Name="zoom" /> Find team folders</button>
+                            @if (_found is { } found)
+                            {
+                                <span class="hint team-find-words">@found.Words</span>
+                            }
+                        }
+                    </div>
+                    @if (_found is { Folders.Count: > 0 } listed)
+                    {
+                        <ul class="team-found" aria-label="Team folders found">
+                            @foreach (var f in listed.Folders)
+                            {
+                                <li class="team-found-item @(f.Reachable ? null : "unreachable")" data-path="@f.Path">
+                                    <Icon Name="@(f.Reachable ? "folder" : "warning")" />
+                                    <span class="team-found-name">@f.Name</span>
+                                    <code class="mono team-found-path">@f.Path</code>
+                                    <span class="hint team-found-facts">@Facts(f)</span>
+                                    @if (f.Joined)
+                                    {
+                                        <span class="chip">Joined</span>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn small team-found-join" disabled="@(!f.Reachable)" @onclick="() => JoinAsync(f.Path)">Join</button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        }
+    </div>
+</AppDialog>

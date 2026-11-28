@@ -29,15 +29,29 @@ public partial class WorkbenchPage
             return;
         }
         var hash = notice.Text("hash");
+        var name = notice.Text("name"); // a teammate's app saved it (their presence file says so)
         _ = InvokeAsync(async () =>
         {
             foreach (var doc in _documents.Where(d => SamePath(d.Path, path)).ToList())
             {
+                if (name is not null && hash is not null && hash != doc.Hash)
+                {
+                    SavedByTeammate(doc, name);
+                    continue;
+                }
                 await FileChangedAsync(doc, hash);
             }
             await LoadTreeAsync();
             StateHasChanged();
         });
+    }
+
+    /// <summary>A teammate saved a file open here: "Sam saved orders.sql" with Reload, and the tab's bar (Reload, Keep
+    /// mine) until then: never read again silently over what this window shows.</summary>
+    private void SavedByTeammate(OpenDocument doc, string name)
+    {
+        doc.Elsewhere = "changed";
+        _ = Notes.SayAsync($"{name} saved {doc.Title}", "Reload", () => GuardAsync(() => ReloadAsync(doc)));
     }
 
     /// <summary>A module or package renamed, moved or deleted anywhere (the Scripts page's Rename and Delete, the

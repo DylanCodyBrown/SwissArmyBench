@@ -43,7 +43,11 @@ and does nothing but read the request, call the use case and shape the answer:
   frontend_pages.py        an old page's address answers with its Blazor page (OldAddresses)
   routes_library.py        the library: its folder (Settings), what is in it, the move's notice
   routes_app_registrations.py  app registrations (a library item) and their access reports
-  routes_team.py           Settings' Team box: join, start or leave a team (one GitHub repository)
+  routes_team.py           Settings' Team box: join, start or leave a team (a GitHub repository or a team
+                           folder on a share), Find team folders
+  routes_project_guard.py  a project guarded by the app: files changed outside it, Keep their change, Put
+                           mine back, Show the difference
+  routes_presence.py       who is in the open project now (.sab/presence/)
   routes_local_api.py      the project's local sandbox API: API.py, Run, Stop, calls, its log
   routes_sandbox.py        the project's sandbox: tables, Reset, checkpoints, an API's data calls
   routes_scaffold.py       the project scaffold's made files: their state, a refresh, Take the new one
@@ -137,8 +141,10 @@ from swissarmybench.server import (
     routes_modes,
     routes_navigation,
     routes_pop_outs,
+    routes_presence,
     routes_processes,
     routes_project_explorer,
+    routes_project_guard,
     routes_project_outline,
     routes_project_python,
     routes_project_scope,
@@ -376,6 +382,10 @@ def create_app(
         code_watch = asyncio.create_task(ctx.code_files.run_forever())  # a code file changed anywhere
         # The project's collaboration: files a Pull or another window brought (looked at every few seconds).
         collaboration = asyncio.create_task(ctx.collaboration.run_forever())
+        # Who is here, the guard's look and a team folder's: every few seconds, off the loop.
+        presence = asyncio.create_task(ctx.presence.run_forever())
+        guard = asyncio.create_task(ctx.project_guard.run_forever())
+        team_look = asyncio.create_task(ctx.team.run_forever())
         # The server's life follows the app's windows (services/lifecycle.py): only a server that can stop.
         life = asyncio.create_task(ctx.lifecycle.run_forever()) if on_shutdown is not None else None
         yield
@@ -387,6 +397,10 @@ def create_app(
         watch.cancel()
         code_watch.cancel()
         collaboration.cancel()
+        for task in (presence, guard, team_look):
+            task.cancel()
+        ctx.presence.stop()  # this app's presence file taken away
+        ctx.project_guard.stop()  # no longer told of writes
         context_md.cancel()
         autosave.cancel()
         pruner.cancel()
@@ -479,6 +493,8 @@ def create_app(
                 *routes_call_stats.routes(ctx.call_stats),
                 *routes_changes.routes(ctx.changes),
                 *routes_collaboration.routes(ctx.collaboration),
+                *routes_presence.routes(ctx.presence),
+                *routes_project_guard.routes(ctx.project_guard),
                 *routes_variables.routes(ctx.variables),
                 *routes_environment.routes(ctx.environment),
                 *(routes_project_python.routes(i) if (i := ctx.project_python.installs) else []),

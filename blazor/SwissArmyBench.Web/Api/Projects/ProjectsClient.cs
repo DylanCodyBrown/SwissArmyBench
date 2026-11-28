@@ -97,4 +97,18 @@ public sealed class ProjectsClient
 
     /// <summary>Install what the open project lacks, in one install (Try again).</summary>
     public Task<ProjectInstalls> RunInstallsAsync() => _api.PostAsync<ProjectInstalls>("/project/installs/run", new { });
+
+    /// <summary>The open project's files changed outside the app (services/project_guard.py).</summary>
+    public Task<GuardStatus> GuardAsync() => _api.GetAsync<GuardStatus>("/project/guard");
+
+    /// <summary>Keep their change or Put mine back, for these files.</summary>
+    public Task<GuardStatus> GuardActAsync(string action, IReadOnlyList<string> paths) =>
+        _api.PostAsync<GuardStatus>("/project/guard", new { action, paths });
+
+    /// <summary>Show the difference: the kept version beside the file now.</summary>
+    public Task<GuardDiff> GuardDiffAsync(string path) =>
+        _api.PostAsync<GuardDiff>("/project/guard", new { action = "diff", paths = new[] { path } });
+
+    /// <summary>Who else is in the open project now (.sab/presence/).</summary>
+    public Task<WhoIsHere> PresenceAsync() => _api.GetAsync<WhoIsHere>("/presence");
 }

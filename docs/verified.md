@@ -7026,3 +7026,57 @@ commits); real GitHub was not reached. Made-up files only.
   test_desktop_shell) or one that passed alone (test_workbench's busy reader); the browser suite on the Release build,
   2 workers: 228 passed, 7 skipped, 1 failed under load that passed alone (test_canvas_full_screen); bUnit 367; ruff,
   ruff format and mypy clean but the one known sab_canvas.py:622; dotnet build -warnaserror and dotnet format clean.
+## A team folder on a file share, projects guarded by the app, presence, Find team folders (2026-11-28)
+
+**Checked here (Linux, local folders standing in for a share):**
+- Two apps in one process (two state folders, tests/test_team_folder.py) on one made-up team folder: Start
+  (asked first; the marker, README.md, .gitignore, projects/ written; one connection copied, never local/),
+  Join from the other, the same library on both, a shared project open on both; presence seen both ways at
+  one look; a message posted by one read by the other; a teammate's app save NOT reported as outside (the
+  fingerprints live in the share's .sab/guard.json); a file changed, one deleted and one added by hand said in
+  one line, the card's "Changed outside the app"; Show the difference, Put mine back (changed and deleted),
+  Keep their change; a save over a teammate's save refused with "Reload, or Keep mine"; Leave.
+- Unreachable then back: the team folder renamed away (as a share going off the network). The next look says
+  "cannot be reached" once, moves the library to its last read copy in the state folder's team-folders/ (the
+  connection still listed), and every atomic write under the folder and the copy is refused with that sentence
+  (409 at the door). Renamed back: the next look points the library at the folder again and writes work.
+- Find team folders: Windows (a mapped drive as <home>/Drives/T, a Network Shortcuts folder "Ops (fileserver)"
+  read as \\fileserver\Ops, the OneDriveCommercial variable, a sync engine's MountPoint from a stand-in
+  registry), macOS (/Volumes, ~/Library/CloudStorage), Linux (cifs and nfs4 mounts from a made-up
+  /proc/mounts, /media, /mnt; a team five deep under /mnt not found: the depth is 3), an older team library
+  from a repository told by its names, a link back up never followed, the paths a marker's used_at names,
+  recent folders, a known team that does not answer listed as unreachable, Cancel, the 10-second cap.
+- The Collaboration look on 2,000 message files in 100 threads (the made-up timing script, local disk):
+  115 ms a look with the old full walk, 1.3 ms now (one stat per folder; a folder is listed again only when
+  its time moved or within two seconds of a change), and a new message is seen at the next look.
+- Browser (tests/e2e/blazor/test_team_folder.py): Find team folders on a stand-in computer, Join from the
+  list, Home's "Sam is in this project: orders.sql" from a made-up presence file, the guard's bar after an
+  outside edit, Review, Put mine back.
+
+**NOT checked: a real Windows file share.** The atomic write is a temporary file of a unique name beside the
+target, flushed, then os.replace (MoveFileExW with MOVEFILE_REPLACE_EXISTING). On SMB2/3 a rename within one
+share is done by the server in one step, so a reader sees the old file or the new one. Its limits, for the
+owner to check on a real share (\\server\share and a mapped drive, and a OneDrive or SharePoint synced folder):
+1. Save a script in a shared project while a teammate's app has it open: the save works, the teammate's tab
+   says "Sam saved orders.sql" with Reload.
+2. Save while the file is open in Excel or an editor that holds it without delete sharing: Windows refuses
+   the replace (a PermissionError: the save fails and says so; nothing is half written). Note what is said.
+3. Pull the network cable or drop the VPN with the team folder joined: within ten seconds Settings' Team box
+   says it cannot be reached; connections still list; a change is refused; plugging back in comes back by
+   itself. Note how long a stat on the dead share hangs (each look waits 2 seconds at most, in a thread).
+4. A synced OneDrive folder: the sync client may rename a file aside on a conflict ("orders-LAPTOP.sql"): the
+   guard says it as added. Note whether OneDrive's own temporary names show up as added files.
+5. Find team folders: a mapped drive, a Network location (Explorer's "Add a network location"), and the
+   OneDrive for Business folder each list the team; note how long it takes on a slow share.
+6. Two people saving project.json-level state at once can lose one fingerprint in .sab/guard.json (read,
+   merged, written in one go, no lock across computers): the result is a spurious "changed outside" line that
+   Keep their change clears. Note how often it shows.
+
+**The suites, 2026-11-28, on the Release build:** the unit suite (no e2e, four workers) 6,605 passed, 43
+skipped, 9 failed: this container's known ones only (the four data.py tests of test_projects,
+test_script_export, test_updater, test_connection_drivers, test_performance, test_desktop_shell under load).
+The browser suite (two workers) 229 passed, 7 skipped, 1 failed: test_project_installs under load (its bar's
+state read a moment late); alone it passed twice. bUnit 371 passed (6 new). ruff and ruff format clean; mypy:
+only sab_canvas.py:622; `dotnet build -warnaserror` and `dotnet format --verify-no-changes` clean;
+tests/test_architecture.py passes, the architecture map is current, bootstrap.py stays at 1,976 lines; two MCP
+tools added (team_find, projects_guard: 479), the tool list under 100,000 characters.

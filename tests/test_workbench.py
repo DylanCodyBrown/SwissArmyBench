@@ -143,7 +143,7 @@ def test_open_save_and_recent(client: TestClient, tmp_path: Path) -> None:
         json={"path": str(book), "cells": cells, "modified": first["modified"]},
         headers=AUTH,
     )
-    assert stale.status_code == 409 and "changed on disk" in stale.text
+    assert stale.status_code == 409 and "Reload, or Keep mine" in stale.text
     forced = client.post(
         "/workbench/save",
         json={"path": str(book), "cells": cells, "modified": first["modified"], "force": True},

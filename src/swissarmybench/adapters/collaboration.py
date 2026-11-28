@@ -9,6 +9,7 @@ import ast
 import getpass
 import json
 import os
+import time
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -23,7 +24,14 @@ MOST_FILES = 400  # the project's files looked at for `@`
 DEEPEST = 3  # folders below the project's top
 
 
+RECENT_NS = 2_000_000_000  # a folder changed this recently is listed again whatever its time says
+
+
 class CollaborationFiles:
+    def __init__(self) -> None:
+        # Each folder's time when last listed, its files' stamps and its folders (the look's cache).
+        self._folders: dict[str, tuple[int, dict[str, Stamp], list[str]]] = {}
+
     def read(self, path: str) -> str | None:
         try:
             return Path(path).read_text(encoding="utf-8")
@@ -46,20 +54,56 @@ class CollaborationFiles:
         return Path(path).exists()
 
     def stamps(self, folder: str) -> dict[str, Stamp]:
-        """Every file under the folder (its path inside it, with / between parts): its time and size."""
+        """Every file under the folder (its path inside it, with / between parts): its time and size. Cheap on
+        a file share (2026-11-28): a folder whose own time has not moved is not listed again (every write
+        here is atomic, a new name then one rename, so a folder's time moves with each), except a folder
+        changed in the last two seconds (a time's tick can hold two writes)."""
         out: dict[str, Stamp] = {}
         root = Path(folder)
         if not root.is_dir():
             return out
-        for path in root.rglob("*"):
-            if path.name.startswith(".") or not path.is_file():
-                continue  # an atomic write's temporary file
+        now = time.time_ns()
+        seen: set[str] = set()
+        stack = [(root, "")]
+        while stack:
+            here, prefix = stack.pop()
             try:
-                stat = path.stat()
+                moved = here.stat().st_mtime_ns
             except OSError:
                 continue
-            out[path.relative_to(root).as_posix()] = (stat.st_mtime_ns, stat.st_size)
+            seen.add(str(here))
+            cached = self._folders.get(str(here))
+            if cached is not None and cached[0] == moved and now - moved > RECENT_NS:
+                files, folders = cached[1], cached[2]
+            else:
+                files, folders = self._listed(here)
+                self._folders[str(here)] = (moved, files, folders)
+            out.update({f"{prefix}{name}": stamp for name, stamp in files.items()})
+            stack.extend((here / name, f"{prefix}{name}/") for name in folders)
+        for gone in [k for k in self._folders if k.startswith(str(root)) and k not in seen]:
+            self._folders.pop(gone, None)
         return out
+
+    @staticmethod
+    def _listed(here: Path) -> tuple[dict[str, Stamp], list[str]]:
+        files: dict[str, Stamp] = {}
+        folders: list[str] = []
+        try:
+            entries = list(os.scandir(here))
+        except OSError:
+            return files, folders
+        for entry in entries:
+            if entry.name.startswith("."):
+                continue  # an atomic write's temporary file
+            try:
+                if entry.is_dir(follow_symlinks=False):
+                    folders.append(entry.name)
+                elif entry.is_file(follow_symlinks=False):
+                    stat = entry.stat(follow_symlinks=False)
+                    files[entry.name] = (stat.st_mtime_ns, stat.st_size)
+            except OSError:
+                continue
+        return files, sorted(folders)
 
 
 def _project_files(folder: Path) -> Iterator[Path]:

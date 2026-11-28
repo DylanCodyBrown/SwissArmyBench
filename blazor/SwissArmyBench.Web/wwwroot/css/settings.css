@@ -532,3 +532,21 @@
 }
 .gate-cover { position: fixed; inset: 0 0 0 var(--rail-width, 176px); z-index: 60; display: grid; place-items: start center; padding-top: 80px; background: var(--bg); }
 .gate-line { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--raised); box-shadow: var(--shadow); }
+
+/* A team folder (a share): its choices, its found folders, the line while it cannot be reached. */
+.team-folder-hint { margin: 10px 0 4px; }
+.team-folder-choices { flex-wrap: wrap; }
+.team-offline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 6px 8px; border-radius: 4px; background: var(--warn-soft); color: var(--fg); }
+.team-offline > svg { color: var(--warn); flex: none; }
+.team-folder-flow { display: flex; flex-direction: column; gap: 8px; min-width: min(640px, 90vw); }
+.team-folder-path-row { display: flex; gap: 8px; align-items: center; }
+.team-folder-path { flex: 1; min-width: 0; }
+.team-find { border-top: 1px solid var(--border); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.team-find-head { display: flex; align-items: center; gap: 8px; }
+.team-found { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.team-found-item { display: grid; grid-template-columns: auto auto 1fr auto auto; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; }
+.team-found-item.unreachable { opacity: 0.75; }
+.team-found-item.unreachable > svg { color: var(--warn); }
+.team-found-name { font-weight: 600; }
+.team-found-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-folder-question { margin: 0; }

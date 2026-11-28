@@ -42,7 +42,12 @@ NOT_KEPT = (
     "api-discover.json",
     "scaffold.json",
     ".venv",
+    # The guard's and presence's (2026-11-28), Git-ignored by .sab/.gitignore (itself ignored: SAB_GITIGNORE).
+    "guard.json",
+    "versions",
+    "presence",
 )
+SAB_GITIGNORE = ".sab/.gitignore"
 
 
 class Agent:

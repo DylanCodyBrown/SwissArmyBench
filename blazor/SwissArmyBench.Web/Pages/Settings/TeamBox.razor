@@ -2,7 +2,10 @@
    and projects with your team." with Join a team… and Start a team… (one dialog of steps); joined, "Team: owner/repo",
    its sync words only when something is to do, Pull, Push and More (Open on GitHub, Set up this computer, Show its
    folder, Leave the team); the local projects folder's row; Advanced: the team library folder (Change…, Default), the
-   shared projects folder, Set up this computer. A Join or Start kept over Install's restart goes on by itself. *@
+   shared projects folder, Set up this computer. A Join or Start kept over Install's restart goes on by itself.
+   A team folder (2026-11-28: a file share, no Git needed): Join a team folder…, Start a team folder… and Find team
+   folders beside the GitHub choices; joined, "Team folder: <name> (<path>)", no Pull or Push, and one line while the
+   share cannot be reached. *@
 @implements IDisposable
 @inject SettingsClient Settings
 @inject ProjectsClient Projects
@@ -17,6 +20,20 @@
         @if (_team is null)
         {
             <div class="loading-block">Loading…</div>
+        }
+        else if (_team is { State: "joined", Team: { IsFolder: true } folder })
+        {
+            <div class="team-joined team-joined-folder">
+                <Icon Name="folder" />
+                <span class="team-name-words">@folder.Words</span>
+                <span class="team-actions">
+                    <button type="button" class="btn ghost icon team-more" aria-label="More" title="More" @onclick="e => _menu = (e.ClientX, e.ClientY)"><Icon Name="more" /></button>
+                </span>
+            </div>
+            @if (folder.Offline is { } offline)
+            {
+                <p class="team-offline" role="status"><Icon Name="warning" /> @offline</p>
+            }
         }
         else if (_team is { State: "joined", Team: { } team })
         {
@@ -40,6 +57,12 @@
             <div class="row">
                 <button type="button" class="btn primary team-join" @onclick='() => _flow = "join"'><Icon Name="user" /> Join a team…</button>
                 <button type="button" class="btn line team-start" @onclick='() => _flow = "start"'><Icon Name="plus" /> Start a team…</button>
+            </div>
+            <p class="hint team-folder-hint">Or a team folder on a file share everyone reaches (no Git, no sign-in):</p>
+            <div class="row team-folder-choices">
+                <button type="button" class="btn line team-folder-join-open" @onclick='() => OpenFolder("join", false)'><Icon Name="folder" /> Join a team folder…</button>
+                <button type="button" class="btn line team-folder-start-open" @onclick='() => OpenFolder("start", false)'><Icon Name="plus" /> Start a team folder…</button>
+                <button type="button" class="btn ghost team-folder-find" @onclick='() => OpenFolder("join", true)'><Icon Name="zoom" /> Find team folders</button>
             </div>
         }
     </div>
@@ -74,11 +97,15 @@
 </fieldset>
 @if (_menu is { } at && _team?.Team is { } joined)
 {
-    <ContextMenu Title="@joined.Repository" X="at.X" Y="at.Y" OnClose="() => _menu = null" Entries="@MoreEntries(joined)" />
+    <ContextMenu Title="@joined.Title" X="at.X" Y="at.Y" OnClose="() => _menu = null" Entries="@MoreEntries(joined)" />
 }
 @if (_flow is { } flow)
 {
     <TeamFlowDialog Action="@flow" OnClose="FlowClosedAsync" />
+}
+@if (_folderFlow is { } folderFlow)
+{
+    <TeamFolderDialog Action="@folderFlow" FindAtOnce="_findAtOnce" OnClose="FolderClosedAsync" />
 }
 @if (_leaving is { } leaving)
 {
@@ -106,6 +133,8 @@
     private string? _acting;
     private (double X, double Y)? _menu;
     private string? _flow;
+    private string? _folderFlow;
+    private bool _findAtOnce;
     private string? _leaving;
     private bool _setup;
     private bool _resumed;
@@ -136,13 +165,21 @@
         }
     }
 
-    private IReadOnlyList<MenuEntry> MoreEntries(TeamJoined team) =>
+    private IReadOnlyList<MenuEntry> MoreEntries(TeamJoined team) => team.IsFolder
+        ?
+        [
+            new("Set up this computer", "check", () => Task.FromResult(_setup = true)),
+            new("Show its folder", "folder", () => RunAsync(Settings.TeamShowAsync)),
+            MenuEntry.Separator,
+            new("Leave the team", "close", () => Task.FromResult(_leaving = team.Title)),
+        ]
+        :
     [
         new("Open on GitHub", "globe", () => team.Url is { } url ? Js.InvokeVoidAsync("open", url, "_blank", "noopener").AsTask() : Task.CompletedTask, team.Url is null ? "GitHub sync is not installed" : null),
         new("Set up this computer", "check", () => Task.FromResult(_setup = true)),
         new("Show its folder", "folder", () => RunAsync(Settings.TeamShowAsync)),
         MenuEntry.Separator,
-        new("Leave the team", "close", () => Task.FromResult(_leaving = team.Repository)),
+        new("Leave the team", "close", () => Task.FromResult(_leaving = team.Title)),
     ];
 
     private async Task ActAsync(string route)
@@ -192,6 +229,14 @@
         {
             await RunAsync(() => Settings.SetLibraryFolderAsync(folder));
         }
+    }
+
+    private void OpenFolder(string action, bool find) => (_folderFlow, _findAtOnce) = (action, find);
+
+    private async Task FolderClosedAsync()
+    {
+        _folderFlow = null;
+        await LoadAsync();
     }
 
     private async Task FlowClosedAsync()

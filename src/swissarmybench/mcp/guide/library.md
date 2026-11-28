@@ -20,6 +20,19 @@ the user's own.
 - `team_leave(keep)`: without keep, the question; then the library and the shared projects folder go back to
   what they were before joining (keep: the team's items this library lacks copied in first; one it has, kept).
   The local copy stays on disk. Allow.
+
+## A team folder (a file share; Git optional)
+A team can instead be a **team folder**: any folder everyone reaches (`\\server\share\Team`, a mapped
+drive, a synced OneDrive or SharePoint folder), laid out as a repository is, with `swissarmybench-team.toml`
+(the team's name, format, made when and by whom, the paths teammates joined at; never a secret).
+- `team_join(folder)`: the library and the shared projects folder pointed straight at it (no local copy,
+  nothing to pull or push); Allow. `team_start(name, folder, copy?)`: no copy, the question; then the marker,
+  README.md, .gitignore and projects/ written, this library copied in once with copy true (never local/); Allow.
+- `team_status`: `team.kind` folder, `team.name`, `team.folder`, `team.reachable`, `team.offline` (one line).
+  Off the network the library is the last read copy, read-only (writes answer 409), back by itself.
+- `team_find(cancel?)`: Find team folders on this computer (drives, shares, synced folders, folders used);
+  each `name`, `path`, `reachable`, `projects`, `joined`. Only when asked; Allow.
+
 - Pull and Push: `github_pull`, `github_push` (which library). A shared project's card pushes only its own
   files (`github_push(which="shared", path=...)`).
 

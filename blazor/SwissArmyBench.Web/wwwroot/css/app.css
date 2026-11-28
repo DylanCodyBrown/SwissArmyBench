@@ -241,6 +241,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 .explorer-folder > span { min-width: 0; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; border: 1px solid var(--border); border-radius: 10px; font-size: 11.5px; color: var(--muted); }
 .chip.shared { border-color: var(--agent); color: var(--agent); }
+.chip.warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
 .section { margin-bottom: 22px; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .section-head h2 { flex: 1; font-size: 15px; }
@@ -697,3 +698,28 @@ body.popped-out .page-frame { inset: 0; }
 .panes > .pane-popped-out { flex: 1 1 0; min-width: 0; }
 /* A document popped out of the Notebooks or Scripts page: its tab stays, its body blank but for the placeholder. */
 .wb-doc-body.popped-out-here > :not(.pop-out-placeholder) { display: none; }
+
+/* ===== the guard's notice (Layout/GuardBar): files changed outside the app ===== */
+.guard-bar {
+  flex: none; display: flex; flex-direction: column; gap: 4px; padding: 6px 12px;
+  border-bottom: 1px solid var(--border); background: var(--warn-soft); color: var(--fg); font-size: 13px;
+}
+.guard-bar-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; padding-right: 96px; }
+.guard-bar-head > .icon-svg { color: var(--warn); }
+.guard-bar-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.guard-bar-spacer { flex: 1; }
+.guard-bar-list { list-style: none; margin: 2px 0 2px; padding: 0; max-height: 220px; overflow: auto; }
+.guard-file { display: flex; align-items: center; gap: 8px; padding: 3px 0; flex-wrap: wrap; }
+.guard-file-state { min-width: 72px; color: var(--muted); }
+.guard-file.deleted .guard-file-state { color: var(--error); }
+.guard-diff-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.guard-diff-side h4 { margin: 0 0 4px; font-size: 13px; }
+.guard-diff-side pre { margin: 0; padding: 8px; max-height: 50vh; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; white-space: pre-wrap; }
+@media (max-width: 700px) { .guard-diff-sides { grid-template-columns: 1fr; } }
+
+/* ===== who else is in the project (Components/PresenceLine) ===== */
+.presence-line { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; min-width: 0; }
+.presence-line .presence-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+.presence-line .presence-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-presence { padding: 10px 22px 0; }
+.project-presence:not(:has(.presence-line)) { display: none; }

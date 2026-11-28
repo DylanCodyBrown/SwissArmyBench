@@ -1,0 +1,60 @@
+@* The guard's one short notice under the top of every page (the owner, 2026-11-28: "So users cant destroy a project
+   from within a folder without the application"; services/project_guard.py): "3 files were changed outside Swiss
+   Army Bench: orders.sql, data.ipynb, …" with Review; each file then with Keep their change, Put mine back (when a
+   version is kept) and Show the difference (the kept version beside the file now). Heard as the project_guard
+   notice; read once as the window opens. Logic in GuardBar.razor.cs. *@
+
+@if (_status is { Words: { } words } status)
+{
+    <section class="guard-bar" role="status" aria-live="polite" aria-label="Files changed outside the app">
+        <ErrorNote Error="_error" OnClose="() => _error = null" />
+        <div class="guard-bar-head">
+            <Icon Name="warning" />
+            <span class="guard-bar-words">@words</span>
+            <span class="guard-bar-spacer"></span>
+            <button type="button" class="btn small ghost guard-bar-review" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">@(_open ? "Hide" : "Review")</button>
+            @if (status.Listed.Count > 1)
+            {
+                <button type="button" class="btn small line guard-keep-all" @onclick="() => ActAsync(KeepAction, status.Listed.Select(f => f.Path).ToList())">Keep all their changes</button>
+            }
+        </div>
+        @if (_open)
+        {
+            <ul class="guard-bar-list" aria-label="Files changed outside the app">
+                @foreach (var file in status.Listed)
+                {
+                    <li class="guard-file @file.State" data-path="@file.Path">
+                        <span class="guard-file-state">@StateWords(file)</span>
+                        <code class="mono guard-file-path">@file.Path</code>
+                        <span class="guard-bar-spacer"></span>
+                        <button type="button" class="btn small line guard-keep" @onclick="() => ActAsync(KeepAction, [file.Path])">Keep their change</button>
+                        @if (file.Restore)
+                        {
+                            <button type="button" class="btn small guard-restore" @onclick="() => ActAsync(RestoreAction, [file.Path])">Put mine back</button>
+                        }
+                        @if (file.Diff)
+                        {
+                            <button type="button" class="btn small ghost guard-diff" @onclick="() => DiffAsync(file.Path)">Show the difference</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+@if (_diff is { } diff)
+{
+    <AppDialog Title="@($"{diff.Path}: yours, and the file now")" Wide="true" OnClose="() => _diff = null">
+        <ChildContent>
+            <div class="guard-diff-sides">
+                <div class="guard-diff-side"><h4>Yours (the version Swiss Army Bench last saved)</h4><pre class="mono guard-diff-mine">@(diff.Mine ?? "Not text: not shown.")</pre></div>
+                <div class="guard-diff-side"><h4>The file now@(diff.By is { } by ? $" (saved by {by})" : string.Empty)</h4><pre class="mono guard-diff-theirs">@(diff.Theirs ?? "Gone, or not text.")</pre></div>
+            </div>
+        </ChildContent>
+        <Foot>
+            <button type="button" class="btn primary" @onclick="() => RestoreFromDiffAsync(diff.Path)">Put mine back</button>
+            <button type="button" class="btn line" @onclick="() => KeepFromDiffAsync(diff.Path)">Keep their change</button>
+            <button type="button" class="btn ghost" @onclick="() => _diff = null">Close</button>
+        </Foot>
+    </AppDialog>
+}

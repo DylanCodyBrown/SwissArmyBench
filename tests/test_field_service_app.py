@@ -41,6 +41,7 @@ from tests.field_service_app import (
     NOT_KEPT,
     OWN_ENDPOINTS,
     PATTERNS,
+    SAB_GITIGNORE,
     VISIT_CARD,
     Agent,
     Approver,
@@ -1549,7 +1550,9 @@ def _kept(folder: Path) -> dict[str, bytes]:
     return {
         file.relative_to(folder).as_posix(): file.read_bytes()
         for file in sorted(folder.rglob("*"))
-        if file.is_file() and not set(file.relative_to(folder).parts) & set(NOT_KEPT)
+        if file.is_file()
+        and not set(file.relative_to(folder).parts) & set(NOT_KEPT)
+        and file.relative_to(folder).as_posix() != SAB_GITIGNORE
     }
 
 

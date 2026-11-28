@@ -29,12 +29,21 @@
 - Behind a newer release: Rebase onto it, one button
 - Open any release as a read-only copy
 - Copy a release into a new project
+- A team folder on a file share: no Git, no sign-in
+- Join or start a team folder from Settings' Team box
+- Find team folders on this computer's drives and shares
+- Off the network: the team library as last read
+- Files changed outside the app are said, with Put back
+- The last 10 versions of every project file are kept
+- See who else is in the project right now
+- "Sam saved orders.sql" with Reload
 
 ### Bug fixes
 - Fixed: agent tools did not start with Power Apps
 - Fixed: try hid a function Power Query cannot run
 - Fixed: a path too long gave an error, not a refusal
 - Fixed: the agent's tool list was too long; a fifth shorter
+- Fixed: a save over another's change now says Keep mine
 
 ## 0.0.42 · 2026-11-27 21:40 UTC
 

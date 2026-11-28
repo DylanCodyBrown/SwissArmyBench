@@ -238,6 +238,8 @@ def _error_response(error: Exception) -> Response:
         return _refused(refusals.of(error), status_code=409)
     if isinstance(error, MissingVariables):  # 12.7 and 9.5: "NAME is not set on this computer", Set it
         return _refused(error.to_json(), status_code=422)
+    if isinstance(error, PermissionError) and len(error.args) == 1 and isinstance(error.args[0], str):
+        return refusal(error.args[0], 409)  # a frozen folder's sentence (a team folder that does not answer)
     if isinstance(error, DatasetTooLargeError | BodyTooLargeError):
         status = 413
     elif isinstance(error, DatasetLimitError | GridLimitError | StaleRequestError):

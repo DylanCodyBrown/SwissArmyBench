@@ -24,6 +24,7 @@ from swissarmybench.domain import (
 )
 from swissarmybench.domain import environments as envs
 from swissarmybench.domain import notebooks as rules
+from swissarmybench.domain import project_guard as guard_rules
 from swissarmybench.domain.datasets import validate_name
 from swissarmybench.services.changes import raised
 from swissarmybench.services.hooks import AppDocument, Hooks
@@ -269,7 +270,8 @@ class Workbench:
             and on_disk > opened + 0.001
             and not body.get("force")
         ):
-            raise Conflict(f"{path} changed on disk since it was opened here. Save anyway to replace it.")
+            # Never silent (the guard): a teammate's save on a share, or an editor outside the app.
+            raise Conflict(guard_rules.conflict_words(path.replace("\\", "/").rsplit("/", 1)[-1], None))
         was = self._document_shape(kind, path)
         try:
             full, modified = self._documents.write(path, text, force=bool(body.get("force")))

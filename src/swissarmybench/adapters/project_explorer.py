@@ -24,10 +24,16 @@ from pathlib import Path
 from typing import Any
 
 from swissarmybench.adapters.atomic_files import write_atomic
+from swissarmybench.adapters.project_guard import GuardFiles
+from swissarmybench.adapters.team import said
 from swissarmybench.domain import project_scope
 from swissarmybench.domain import projects as project_rules
 from swissarmybench.domain.project_explorer import read_settings, write_settings
 from swissarmybench.domain.sab_files import MANIFEST_PATH, is_project, packed
+
+# A projects folder's last listing and each project's last facts, for a share that does not answer in time.
+_LAST_SCAN: dict[str, list[str]] = {}
+_LAST_FACTS: dict[str, dict[str, Any]] = {}
 
 MAX_SCANNED: int = 500  # projects in the projects folder
 MAX_FILES: int = 2_000  # a project's files looked at for its card
@@ -125,6 +131,8 @@ class ExplorerFiles:
 
     @staticmethod
     def is_folder(path: str) -> bool:
+        if path in _LAST_FACTS and said(path) is None:
+            return True  # a shared project on a share that does not answer: its card as last read
         try:
             return Path(path).is_dir()
         except OSError:
@@ -132,17 +140,33 @@ class ExplorerFiles:
 
     @staticmethod
     def scan(folder: str) -> list[str]:
-        """The projects folder's projects: its subfolders that are projects."""
+        """The projects folder's projects: its subfolders that are projects (a share that does not answer in
+        time: the projects as last listed)."""
         root = Path(folder).expanduser()
+        if said(str(root)) is None:
+            return list(_LAST_SCAN.get(folder, []))
         try:
             children = sorted(e.path for e in os.scandir(root) if e.is_dir() and not e.name.startswith("."))
         except OSError:
             return []
-        return [str(Path(c).resolve()) for c in children if is_project(_top(Path(c)))][:MAX_SCANNED]
+        found = [str(Path(c).resolve()) for c in children if is_project(_top(Path(c)))][:MAX_SCANNED]
+        _LAST_SCAN[folder] = found
+        return found
 
     @staticmethod
     def facts(folder: str) -> dict[str, Any] | None:
-        """A project's facts for its card (None: the folder is not there)."""
+        """A project's facts for its card (None: the folder is not there; a share that does not answer in
+        time: as last read, `offline`). `outside`: the guard has files changed outside the app
+        (.sab/guard.json)."""
+        if folder in _LAST_FACTS and said(folder) is None:
+            return _LAST_FACTS[folder] | {"offline": True}
+        found = ExplorerFiles._facts(folder)
+        if found is not None:
+            _LAST_FACTS[folder] = found
+        return found
+
+    @staticmethod
+    def _facts(folder: str) -> dict[str, Any] | None:
         root = Path(folder)
         if not root.is_dir():
             return None
@@ -179,6 +203,7 @@ class ExplorerFiles:
             "copied_from": manifest.get("copied_from")
             if isinstance(manifest.get("copied_from"), str)
             else None,
+            "outside": GuardFiles().outside(folder),
         }
 
     @staticmethod

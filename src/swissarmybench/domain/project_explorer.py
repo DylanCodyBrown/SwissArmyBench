@@ -206,6 +206,8 @@ def card(
         "created": facts.get("created"),
         "counts": counts(documents, int(facts.get("tables") or 0)),
         **({"copied_from": str(facts["copied_from"])} if facts.get("copied_from") else {}),
+        "outside": bool(facts.get("outside")),  # the guard: "Changed outside the app"
+        "offline": bool(facts.get("offline")),  # a share that did not answer: as last read
         "documents": [str(d.get("name")) for d in documents][:MAX_DOCUMENT_NAMES],
         "git": {"repository": bool(facts.get("repository")), "branch": branch_of(facts.get("head"))}
         if facts.get("repository")

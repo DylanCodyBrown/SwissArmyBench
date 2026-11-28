@@ -9,6 +9,14 @@
     <div class="card-meta explorer-facts">
         <span class="chip" data-fact="type">@Card.TypeName</span>
         <span class="chip @(Card.Where == "shared" ? "shared" : string.Empty)" data-fact="where">@(Card.Where == "shared" ? "Shared" : "Local")</span>
+        @if (Card.Outside)
+        {
+            <span class="chip warn" data-fact="outside" title="A file of this project was changed, deleted or added outside Swiss Army Bench: open it to keep or put back each one">Changed outside the app</span>
+        }
+        @if (Card.Offline)
+        {
+            <span class="chip" data-fact="offline" title="Its folder on the share does not answer now: shown as last read">Can't be reached</span>
+        }
         @if (Card.Git is { Repository: true } git)
         {
             <span title="Git repository"><Icon Name="branch" /> @(git.Branch ?? "Git")</span>
