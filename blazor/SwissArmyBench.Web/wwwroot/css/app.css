@@ -704,7 +704,7 @@ body.popped-out .page-frame { inset: 0; }
   flex: none; display: flex; flex-direction: column; gap: 4px; padding: 6px 12px;
   border-bottom: 1px solid var(--border); background: var(--warn-soft); color: var(--fg); font-size: 13px;
 }
-.guard-bar-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.guard-bar-head { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; padding-right: 96px; }
 .guard-bar-head > .icon-svg { color: var(--warn); }
 .guard-bar-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .guard-bar-spacer { flex: 1; }
@@ -721,3 +721,5 @@ body.popped-out .page-frame { inset: 0; }
 .presence-line { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; min-width: 0; }
 .presence-line .presence-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
 .presence-line .presence-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-presence { padding: 10px 22px 0; }
+.project-presence:not(:has(.presence-line)) { display: none; }

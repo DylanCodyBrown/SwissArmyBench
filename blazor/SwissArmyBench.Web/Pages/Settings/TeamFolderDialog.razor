@@ -53,12 +53,12 @@
                     <div class="row team-find-head">
                         @if (_finding)
                         {
-                            <span class="team-find-busy"><Icon Name="search" /> Looking for team folders…</span>
+                            <span class="team-find-busy"><Icon Name="zoom" /> Looking for team folders…</span>
                             <button type="button" class="btn small ghost team-find-cancel" @onclick="CancelFindAsync">Cancel</button>
                         }
                         else
                         {
-                            <button type="button" class="btn line team-find-run" @onclick="FindAsync"><Icon Name="search" /> Find team folders</button>
+                            <button type="button" class="btn line team-find-run" @onclick="FindAsync"><Icon Name="zoom" /> Find team folders</button>
                             @if (_found is { } found)
                             {
                                 <span class="hint team-find-words">@found.Words</span>
