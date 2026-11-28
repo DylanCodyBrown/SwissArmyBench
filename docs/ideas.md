@@ -10001,3 +10001,44 @@ Open, for the owner:
 - **Package.xml's Version**: keep the example's, or write a newer Excel's once one is seen.
 - **`try` around a source the app cannot read** (duckpq 1.1.1): a file that is not there takes the otherwise
   value (M's own error); a database no connection matches is refused. Say so if both should be refused.
+
+## A team folder on a file share, the guard, presence (the owner, 2026-11-28; decisions and open notes)
+
+The owner: "I like the repo for project work, but I need something else for real time collaborations" / "Feel
+like none of this is lightweight enough to work." / "I think we should just let the share live in a file share.
+I also think it should all be packaged somehow. So users cant destroy a project from within a folder without the
+application. I also want a detection mechanism to scan the computer for the shared library". Asked, they chose
+**"Folder, guarded by the app"** (packaging) and **"File share; Git optional"** (projects).
+
+Turned down as too heavy, before this: a database (SQLite on the share, Azure SQL, PostgreSQL) and any new
+server or service. Also not taken: a packed project file (a zip or a single .sab file again: it would undo
+"a project is a folder" and break Git), file locks across computers, a sign-in or an account. No new package.
+
+Decisions:
+- A team is a GitHub repository OR a team folder. A team folder has the repository's layout plus
+  swissarmybench-team.toml (format, name, made, made_by, used_at: names and paths only). Joining points the
+  library and the shared projects folder straight at it: no local copy, nothing to pull or push. team.json
+  keeps `kind: folder`, the folder, the name, the folders before, the last-read copy's place, and `known` (team
+  folders joined before, for the scan).
+- Off the network: the library moves to the last read copy (the state folder's team-folders/<name>/, library
+  items and catalog only, refreshed every 30 s while the share answers) and both are frozen: every atomic write
+  under them is refused with one sentence (adapters/atomic_files.py FROZEN). Never a write to a stale guess.
+  The shared projects' cards show as last read ("Can't be reached") when the share hangs.
+- The guard: .sab/guard.json is shared with the project, so it is the same truth for every computer: what any
+  Swiss Army Bench last wrote or saw. Every atomic write (adapters/atomic_files.py WATCHERS) keeps the bytes
+  before and after in .sab/versions/ and the new fingerprint, so only a change made outside the app is said.
+  .sab/ itself, sandbox/, .venv/, .git/, builds/ and caches are not guarded; nor what .gitignore ignores.
+  A file over 5 MB is fingerprinted, never versioned. An added file can only be kept (Put mine back needs a
+  version). The first look of a project with no guard.json takes every file as it is.
+- Presence: one small JSON file per open app, every 30 s, fresh for 90 s, cleaned after 10 minutes; the
+  writer's clock decides freshness, so two computers' clocks more than a minute apart will show someone late.
+- The Collaboration panel already wrote one file per message; its look now lists a folder only when its time
+  moved (every write here is a rename, which moves it), which is what makes it cheap on a share.
+
+Open:
+- guard.json is read, merged and written without a lock across computers: two saves at the same instant can
+  lose one fingerprint (a spurious "changed outside" line). A per-file fingerprint store would avoid it if it
+  shows up in practice.
+- "Never silent" holds where saves carry a stamp: the Workbench (notebooks, scripts, .sql, .pq, text), a
+  structure's tab, a blade's IDE, a workbook's queries. The guard's versions cover the rest (anything the app
+  writes is kept first).

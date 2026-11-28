@@ -17,14 +17,14 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>136 modules"]
+        domain["domain<br/>140 modules"]
         settings["settings<br/>1 module"]
-        services["services<br/>96 modules"]
-        adapters["adapters<br/>48 modules"]
+        services["services<br/>98 modules"]
+        adapters["adapters<br/>51 modules"]
         cli["cli<br/>42 modules"]
         client["client<br/>24 modules"]
         root["root<br/>4 modules"]
-        server["server<br/>94 modules"]
+        server["server<br/>96 modules"]
         bootstrap["bootstrap<br/>1 module"]
         mcp["mcp<br/>2 modules"]
     end
@@ -36,15 +36,15 @@ flowchart TB
         ext_powerbi["powerbi<br/>18 modules"]
         ext_streamlit["streamlit<br/>32 modules"]
     end
-    adapters -->|56| domain
+    adapters -->|62| domain
     adapters -->|1| root
     adapters -->|3| services
-    bootstrap -->|43| adapters
+    bootstrap -->|46| adapters
     bootstrap -->|1| client
     bootstrap -->|14| domain
     bootstrap -->|2| root
     bootstrap -->|14| server
-    bootstrap -->|85| services
+    bootstrap -->|87| services
     bootstrap -->|1| settings
     cli -->|2| client
     cli -->|1| root
@@ -93,9 +93,9 @@ flowchart TB
     server -->|10| client
     server -->|50| domain
     server -->|10| root
-    server -->|91| services
+    server -->|93| services
     server -->|2| settings
-    services -->|384| domain
+    services -->|391| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -124,15 +124,15 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 136 | 177 | 0 | 0.00 | 374 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 140 | 183 | 0 | 0.00 | 383 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 6 | 1 | 0.14 | 2 | 0 | 0.00 | 0.86 |
-| services | the use cases | 96 | 98 | 121 | 0.55 | 350 | 185 | 0.53 | 0.08 |
-| adapters | the driven edge: DuckDB, files, the keyring | 48 | 22 | 41 | 0.65 | 111 | 2 | 0.02 | 0.33 |
+| services | the use cases | 98 | 100 | 125 | 0.56 | 355 | 188 | 0.53 | 0.09 |
+| adapters | the driven edge: DuckDB, files, the keyring | 51 | 22 | 45 | 0.67 | 116 | 3 | 0.03 | 0.30 |
 | cli | the agent's commands | 42 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 26 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
-| server | the HTTP door and what starts a process | 94 | 12 | 137 | 0.92 | 43 | 2 | 0.05 | 0.03 |
-| bootstrap | the composition root | 1 | 1 | 160 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| server | the HTTP door and what starts a process | 96 | 12 | 139 | 0.92 | 43 | 2 | 0.05 | 0.03 |
+| bootstrap | the composition root | 1 | 1 | 165 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 2 | 0 | 3 | 1.00 | 1 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
@@ -145,14 +145,14 @@ low by design and its D says little; the measure bites for the components that h
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 96 |
-| `swissarmybench.server.http` | 77 |
-| `swissarmybench.services.ports` | 60 |
+| `swissarmybench.services.workspace` | 98 |
+| `swissarmybench.server.http` | 79 |
+| `swissarmybench.services.ports` | 61 |
 | `swissarmybench.domain.datasets` | 53 |
 | `swissarmybench.cli.api` | 47 |
 | `swissarmybench.domain.blades` | 45 |
+| `swissarmybench.adapters.atomic_files` | 38 |
 | `swissarmybench.cli.command_kit` | 38 |
-| `swissarmybench.adapters.atomic_files` | 35 |
 | `swissarmybench.domain.steps` | 31 |
 | `swissarmybench.domain.grids` | 28 |
 | `swissarmybench.domain.connections` | 26 |

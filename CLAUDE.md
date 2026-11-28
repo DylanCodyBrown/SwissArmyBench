@@ -298,6 +298,37 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   popped-out window holds goes to the main window. The agent: `app_navigate`'s `pop` (out, reattach, show, list; `to` a
   page or `grid:<id>`); `app_screen` says each window's `pop_out`, `popped_out` and `placeholder`. The steps, Key Finder, SQL,
   Queries and Widgets windows are tool windows of their own and stay as they were.
+- **A team on a file share; projects guarded by the app (the owner, 2026-11-28: "I like the repo for project work,
+  but I need something else for real time collaborations" / "Feel like none of this is lightweight enough to work."
+  / "I think we should just let the share live in a file share. I also think it should all be packaged somehow. So
+  users cant destroy a project from within a folder without the application. I also want a detection mechanism to
+  scan the computer for the shared library"; asked, "Folder, guarded by the app" and "File share; Git optional";
+  a database or any new server or service turned down as too heavy).** No new package, no server, no account, no
+  sign-in. **A team folder** (domain/team_folder.py, services/team.py): any folder everyone reaches (a share, a
+  mapped drive, a synced OneDrive or SharePoint folder), the team library at its top, the shared projects in
+  `projects/`, and `swissarmybench-team.toml` (format, name, made, made_by, used_at: names and paths only, never a
+  secret; byte-stable). The Team box offers Join a team folder…, Start a team folder… (this library copied in once,
+  asked first, never `local/`) and Find team folders beside the GitHub choices; joined, "Team folder: <name>
+  (<path>)", no Pull or Push. Off the network (each look waits 2 s at most, every 10 s) it says so in one line,
+  the library moves to its last read copy (the state folder's `team-folders/`) and both are frozen (every atomic
+  write refused in one sentence: adapters/atomic_files.py FROZEN), back by itself when the share answers.
+  **The guard** (domain/project_guard.py, services/project_guard.py), every project: `.sab/guard.json` holds each
+  file's fingerprint (path, sha256, size, time; never contents) as any Swiss Army Bench last wrote or saw it,
+  shared with the project so a teammate's app save is not "outside"; every atomic write (adapters/atomic_files.py
+  WATCHERS) keeps the bytes before and after in `.sab/versions/<path>/<UTC time>` (10 a file, 50 MB a project,
+  oldest dropped first; a file over 5 MB never kept); on opening and every 5 s a change made outside the app is
+  said in ONE line ("3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …", the bar under
+  every page's top) with Keep their change, Put mine back and Show the difference; a card says "Changed outside
+  the app". Not guarded: what .gitignore ignores, `.sab/`, `sandbox/`, `.venv/`, `.git/`, `builds/`, caches. A
+  save over another's change: "Reload, or Keep mine". **Presence** (domain/presence.py, services/presence.py):
+  `.sab/presence/<user>-<computer>.json` every 30 s (the name, the page and a file's path inside the project),
+  removed on close, fresh for 90 s ("Sam is in this project: orders.sql": the Collaboration panel's header and
+  Home), and "Sam saved orders.sql" with Reload. **Find team folders** (domain/team_scan.py, adapters/team_scan.py):
+  on the user's click or the agent's on Allow only; mapped network drives, Network Shortcuts, OneDrive and the
+  sync engine's folders (Windows), /Volumes and ~/Library/CloudStorage (macOS), cifs/nfs/smbfs mounts, /mnt and
+  /media (Linux), and folders the app knows; 3 deep, 10 s, no link followed, nothing read but a marker. The agent:
+  `team_join(folder)`, `team_start(folder, name, copy)`, `team_find`, `projects_guard` (status with presence,
+  keep, restore: another project's on Allow, diff).
 - **Annotations on code (the owner, 2026-11-27: "any script to have an option to highlight a part by draging
   mouse over that section right click then make a comment, then a send to agent button to send all comments to and
   agent then reset the file so no comments are retained"; then, 2026-11-27: "Comment should at the top of the menu.
@@ -384,6 +415,11 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   reaction or resolve, pasted pictures beside them (5 MB at most); only what people write, names, words and
   references, never a row or a value; shared in Git, never ignored) on the user's post, reply, edit, delete, react,
   resolve, pin and channel, and the agent's collaboration_post (its only write there),
+  `.sab/guard.json` (each guarded file's path, sha256, size and time; never contents), `.sab/versions/` (the last
+  versions of each file the app wrote or first saw: 10 a file, 50 MB a project) and `.sab/presence/` (who has the
+  project open: a name, a computer, a page and a file's path), all three Git-ignored (the project's .gitignore
+  given their lines), a team folder's `swissarmybench-team.toml` on the user's Start (and this computer's path
+  added to it on Join), and the state folder's `team-folders/` (a joined team folder's library as last read),
   `.sab/api-shapes/` as its local sandbox API's endpoints are called (each one's learned shape: paths and
   types, never a value; Try it's Keep as its example and its `.sab/api_examples.json` went, the owner,
   2026-11-22: "No need to ever keep values"), `.sab/api-discover.json` on the user's Allow for its discovery
@@ -507,6 +543,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   written on the events (a connection saved, its tables listed, relationships changed, a project opened or saved),
   pruned (a deleted connection's file, a table gone 30 days), byte-stable, and read again when the user's pull
   changes it (looked at every few seconds, said once); a file with merge markers is reported and left alone.
+  **A team folder (2026-11-28)** is the other kind of team: a folder on a share with the same layout and
+  `swissarmybench-team.toml`, joined in place (no local copy, no Pull or Push; team.json's `kind: folder` and
+  `known`, the folders joined before), its library's last read copy in the state folder's `team-folders/`.
   **Set up this computer** (the Team box) is a new computer's checklist: vault sign-ins, values to type once,
   each connection's status, Move to a vault. **Local and shared projects (2026-11-18):** projects.json's
   `local_folder` (the older `folder` key read as it) and `shared_folder` (none by default; pushed and pulled by the user); each card Local or Shared; Share and Make a local copy (`copied_from` in its project.json),
@@ -739,6 +778,17 @@ src/swissarmybench/
                          .gitignore, projects/), the local copy's place (team/<owner>-<repo>), the steps and the one
                          kept over Install's restart, the repositories newest first, what a new team takes, Leave's
                          choices, the Joined row's words (only when something is to do)
+    team_folder.py       a team folder on a share (2026-11-28): swissarmybench-team.toml (byte-stable, read back,
+                         used_at), its layout, an older team library told by its names, the last read copy's place
+                         and what it keeps, the words (joined, unreachable, Start's question, Leave)
+    team_scan.py         Find team folders: each system's places (remote drives, Network Shortcuts' names, OneDrive,
+                         /Volumes, CloudStorage, network mounts, /mnt, /media, recent and known folders), the depth
+                         and time caps, the results (each once; known ones that do not answer), the words
+    project_guard.py     the guard (2026-11-28): what is guarded (.gitignore's rules, .sab/, sandbox/...), guard.json's
+                         text, the plan (changed, deleted, added), each file's choices, the one line, the versions
+                         pruned (10 a file, 50 MB), the .gitignore lines, a save's conflict words
+    presence.py          who is here: the file's name and text, fresh (90 s), stale (10 minutes), who saved a file,
+                         the words
     library.py           the library's rules: its layout, which folder a blade's file goes in (vaults/,
                          connections/, blades/), README.md and .gitignore, variables.toml and local/variables.toml
                          (sorted, stable), the JSON blades from before it, "<name> from <project>", the notices
@@ -1391,7 +1441,13 @@ src/swissarmybench/
                          tenant's access read back, the port, host, the link), stop; ends with the app (app_stopped)
                          and the server (stop_all); share_start and share_stop audited (the app, never the link)
     team.py              Settings' Team box: status, join, start, leave (the folders pointed and put back,
-                         team.json), pull, push, show; the GitHub work is hooks.team's (the Git extension's TeamPort)
+                         team.json), pull, push, show; the GitHub work is hooks.team's (the Git extension's TeamPort);
+                         a team folder: join, start, leave, the look every 10 s (offline: the last read copy, frozen),
+                         find and cancel (the agent's on Allow)
+    project_guard.py     the guard: the look (the first one takes every file; every 5 s; `project_guard` when what is
+                         outside changed), status, keep, restore (another project's on Allow), diff
+    presence.py          who is here: the tick (this app's file every 30 s, the others read, stale ones cleaned,
+                         `presence`), wrote (the app's saves), saved_by, status, stop
     library.py           the library: info, Settings' Library folder (the agent's on Allow), the notices said
                          once, an older project's blades taken in (the same skipped, `<name> from <project>`)
     shared_catalog.py    the shared catalog kept on the events (saved, listed, relationships, a project's usage),
@@ -1498,7 +1554,9 @@ src/swissarmybench/
                          the file's own; if_changed), replacing (the same for a writer that needs a path: a
                          zip), JsonFile (a small JSON state file; state_files.py, desktop.py, updates.py) and
                          TextFolder (one of the library's folders of small text files: shared_catalog.py's
-                         and vault_names.py's read and write)
+                         and vault_names.py's read and write); WATCHERS (told of every write before and after:
+                         the project guard) and FROZEN (folders every write is refused in, with their sentence: a
+                         team folder that does not answer, and its last read copy)
     database.py          the locked DuckDB, the priority worker pool, DuckDB's own SQL grammar
     datasets.py          the dataset store and its limits; Arrow, CSV, Parquet, JSON loaders; a workbook's sheet
                          or named table through the adapter's Excel (its header and type rules the delimited
@@ -1521,7 +1579,14 @@ src/swissarmybench/
                          read-only calls (Microsoft's sign-in, Power BI's groups, datasets, one COUNTROWS; MicrosoftProbe:
                          Azure SQL by mssql-python with the token, Dataverse's WhoAmI and roles, Graph's site, lists
                          and libraries, a lake path's listing)
-    team.py              a team's local copy and this library as files: hashes, copy, the layout written, show
+    team.py              a team's local copy and this library as files: hashes, copy, the layout written, show; a
+                         team folder: answers (2 s at most, in a thread), its marker, names, projects, the last read
+                         copy (only what moved), freeze and thaw
+    team_scan.py         Find team folders on this computer (TeamFinder: GetDriveTypeW, the registry's MountPoint,
+                         /proc/mounts; SWISSARMYBENCH_FIND_HOME and _SYSTEM: a stand-in computer for tests)
+    project_guard.py     the guard's files (GuardFiles: the walk by os.scandir, a file hashed only when its size or
+                         time moved; guard.json merged before each write; the versions; the atomic writes' watcher)
+    presence.py          .sab/presence/'s files (listed, read, this app's written and removed)
     scaffold.py          the project scaffold's made files read, written atomically (only changed bytes), removed
     sandbox.py           a project's sandbox file (move_old: an older .sab/sandbox/ copied to sandbox/, checked file
                          by file, then removed; gitignore: the top's `sandbox/` line; drop_all: Remove the sandbox):
@@ -1597,7 +1662,7 @@ src/swissarmybench/
                          connection_swap, variables, connection_colours, connection_tables, connection_slots, sandbox, scaffold, local_api,
                          explorer, library, project_python,
                          shared_catalog, team, found_connections, script_ide, sql_files, debugger, sharing, actions,
-                         call_stats, changes, collaboration, screen, pop_outs). Every route serves
+                         call_stats, changes, collaboration, screen, pop_outs, project_guard, presence). Every route serves
                          the agent too (the golden rule) but answering approvals, /blades/{name}/python and a
                          project's Show in folder and Delete. routes_pop_outs.py: /pop-outs (app_navigate's pop). routes_screen.py: GET /screen and /screen/{window}
                          (app_screen); the windows report over their live socket (/ws, app.py), never by a route
