@@ -110,6 +110,8 @@ class ProjectGuard:
         """The open project looked at (off the loop); said to every window when what is outside changed."""
         folder = self._project()
         if not folder:
+            if self._said[0] is not None:  # the project closed: its notice goes too
+                await self.ws.live.broadcast({"type": "project_guard", "files": [], "count": 0, "words": None})
             self._said = (None, ())
             return None
         found, kept = await asyncio.to_thread(self._plan, folder, True)

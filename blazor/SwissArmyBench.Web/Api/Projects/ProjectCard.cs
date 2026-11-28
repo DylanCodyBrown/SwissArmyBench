@@ -15,4 +15,6 @@ public sealed record ProjectCard(
     ProjectCounts Counts,
     IReadOnlyList<string> Documents,
     ProjectGit? Git = null,
-    string? CopiedFrom = null);
+    string? CopiedFrom = null,
+    bool Outside = false,
+    bool Offline = false);

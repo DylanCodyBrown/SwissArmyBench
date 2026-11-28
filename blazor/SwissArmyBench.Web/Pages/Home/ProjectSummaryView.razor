@@ -6,6 +6,7 @@
     <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
     @if (_summary is { Project: not null } summary)
     {
+        <div class="project-presence"><PresenceLine /></div>
         <SummarySections Summary="summary"
                          Installing="@InstallingWords"
                          OnSave="SaveAsync"

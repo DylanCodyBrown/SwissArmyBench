@@ -11,6 +11,7 @@
         }
         <Icon Name="chat" />
         <h2 class="collab-title">@(_thread?.Title ?? "Collaboration")</h2>
+        <PresenceLine />
         <span class="status-spacer"></span>
         <button type="button" class="btn ghost icon small" aria-label="Hide the Collaboration panel" title="Hide (Ctrl+Shift+M)" @onclick="OnClose"><Icon Name="close" /></button>
     </header>

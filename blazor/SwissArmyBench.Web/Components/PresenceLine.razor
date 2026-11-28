@@ -1,0 +1,52 @@
+@* Who else is in the open project now (the owner, 2026-11-28: "I need something else for real time collaborations";
+   services/presence.py): "Sam is in this project: orders.sql", each name and file on hover. Read as it opens (GET
+   /presence) and heard as the presence notice; nothing drawn when nobody else is here. *@
+@implements IDisposable
+@inject ProjectsClient Projects
+@inject LiveUpdates Live
+
+@if (_status is { Words: { } words } status)
+{
+    <span class="presence-line" role="status" title="@Detail(status)">
+        <span class="presence-dot" aria-hidden="true"></span>
+        <span class="presence-words">@words</span>
+    </span>
+}
+
+@code {
+    public const string NoticeType = "presence";
+
+    private WhoIsHere? _status;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Live.NoticeArrived += OnNotice;
+        try
+        {
+            _status = await Projects.PresenceAsync();
+        }
+        catch (ApiException)
+        {
+            _status = null; // the server's answer did not come: nobody shown
+        }
+    }
+
+    /// <summary>Each person on their own line: name, computer and what they have open.</summary>
+    public static string Detail(WhoIsHere status) => string.Join("\n", (status.Here ?? []).Select(p =>
+        string.IsNullOrEmpty(p.File) ? $"{p.Name} ({p.Computer})" : $"{p.Name} ({p.Computer}): {p.File}"));
+
+    private void OnNotice(Notice notice)
+    {
+        if (notice.Type != NoticeType)
+        {
+            return;
+        }
+        _ = InvokeAsync(() =>
+        {
+            _status = notice.Body.Deserialize<WhoIsHere>(ApiClient.Json);
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Live.NoticeArrived -= OnNotice;
+}

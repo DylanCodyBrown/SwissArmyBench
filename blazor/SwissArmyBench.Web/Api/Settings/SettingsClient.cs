@@ -35,6 +35,19 @@ public sealed class SettingsClient
 
     public Task<TeamMade> TeamStartAsync(string name, string? owner) => _api.PostAsync<TeamMade>("/team/start", new { name, owner });
 
+    /// <summary>A team folder joined (a share everyone reaches).</summary>
+    public Task<TeamFolderMade> TeamJoinFolderAsync(string folder) => _api.PostAsync<TeamFolderMade>("/team/join", new { folder });
+
+    /// <summary>A team folder started: copy null asks first.</summary>
+    public Task<TeamFolderMade> TeamStartFolderAsync(string folder, string name, bool? copy) => copy is { } given
+        ? _api.PostAsync<TeamFolderMade>("/team/start", new { folder, name, copy = given })
+        : _api.PostAsync<TeamFolderMade>("/team/start", new { folder, name });
+
+    /// <summary>Find team folders on this computer (the user's click).</summary>
+    public Task<TeamFind> TeamFindAsync() => _api.PostAsync<TeamFind>("/team/find");
+
+    public Task TeamFindCancelAsync() => _api.PostAsync("/team/find/cancel");
+
     /// <summary>The library folder pointed at another (null: the default).</summary>
     public Task SetLibraryFolderAsync(string? folder) => _api.PutAsync("/library", new { folder });
 
