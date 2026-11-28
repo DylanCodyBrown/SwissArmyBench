@@ -1,7 +1,7 @@
 """Who is in a project, as files (services/presence.py; domain/presence.py the rules): the project's
 .sab/presence/ listed and its small files read (one listing and a few reads a look, cheap on a share), this
 app's own file written atomically (a temporary file beside it, then one replace) and removed, a stale one
-cleaned up, and the project's .gitignore given `.sab/presence/` before the first write."""
+cleaned up, and .sab/.gitignore given `/presence/` before the first write (it ignores itself)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ class PresenceFiles:
         return Path(project) / rules.FOLDER
 
     def write(self, project: str, name: str, text: str) -> None:
-        ignore = Path(project) / ".gitignore"
+        ignore = Path(project) / guard_rules.GITIGNORE
         with contextlib.suppress(OSError, UnicodeDecodeError):
             added = guard_rules.gitignore_with(
                 ignore.read_text(encoding="utf-8") if ignore.is_file() else None

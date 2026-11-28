@@ -80,7 +80,7 @@ class ProjectGuard:
             # The first look of a project the app has not guarded yet: every file as it is now, each kept.
             self._files.replace(folder, now)
             for rel, printed in now.items():
-                if printed.size <= rules.LARGEST_KEPT:
+                if rules.versioned(rel, printed.size):
                     data = self._bytes(folder, rel)
                     if data is not None:
                         self._files.keep_version(folder, rel, data)
@@ -111,7 +111,9 @@ class ProjectGuard:
         folder = self._project()
         if not folder:
             if self._said[0] is not None:  # the project closed: its notice goes too
-                await self.ws.live.broadcast({"type": "project_guard", "files": [], "count": 0, "words": None})
+                await self.ws.live.broadcast(
+                    {"type": "project_guard", "files": [], "count": 0, "words": None}
+                )
             self._said = (None, ())
             return None
         found, kept = await asyncio.to_thread(self._plan, folder, True)
@@ -192,7 +194,7 @@ class ProjectGuard:
         taken = {p: now[p] for p in paths if p in now}
         for rel in taken:
             data = self._bytes(folder, rel)
-            if data is not None and taken[rel].size <= rules.LARGEST_KEPT:
+            if data is not None and rules.versioned(rel, taken[rel].size):
                 self._files.keep_version(folder, rel, data)
         self._files.update(folder, taken, [p for p in paths if p not in now])
         return {"kept": sorted(paths)}

@@ -60,7 +60,8 @@ def test_every_features_commands_are_the_agents() -> None:
     prefixes = ("canvas_", "widgets_", "workbook_", "powerapps_", "powerbi_", "github_", "scm_", "copilot_")
     for prefix in prefixes:
         assert any(name.startswith(prefix) for name in REGISTRY), prefix
-    assert len(REGISTRY) == 477  # the base's 375 and every feature's: what every extension on gave before
+    # the base's 377 (team_find and projects_guard, 2026-11-28) and every feature's
+    assert len(REGISTRY) == 479
 
 
 # ===== one wheel =====

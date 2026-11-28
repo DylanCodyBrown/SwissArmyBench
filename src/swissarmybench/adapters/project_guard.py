@@ -82,7 +82,7 @@ class GuardFiles:
             return
         root, rel = found
         try:
-            if path.stat().st_size <= rules.LARGEST_KEPT:
+            if rules.versioned(rel, path.stat().st_size):
                 self.keep_version(str(root), rel, path.read_bytes())
         except OSError:
             return
@@ -98,7 +98,7 @@ class GuardFiles:
             stat = path.stat()
         except OSError:
             return
-        if len(data) <= rules.LARGEST_KEPT:
+        if rules.versioned(rel, len(data)):
             self.keep_version(str(root), rel, data)
         self._hashes[str(path)] = (stat.st_size, stat.st_mtime_ns, _sha(data))
         self.update(str(root), {rel: Print(_sha(data), stat.st_size, stat.st_mtime_ns)}, [])
@@ -248,7 +248,7 @@ class GuardFiles:
         return len(dropped)
 
     def _gitignore(self, root: Path) -> None:
-        path = root / ".gitignore"
+        path = root / rules.GITIGNORE
         try:
             text = path.read_text(encoding="utf-8") if path.is_file() else None
         except (OSError, UnicodeDecodeError):

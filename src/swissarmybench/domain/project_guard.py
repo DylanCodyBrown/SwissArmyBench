@@ -11,8 +11,8 @@ put them back. Git keeps working beside it.
                     caches, an atomic write's temporary file and Excel's owner file
   the plan          changed (other bytes), deleted, added (not fingerprinted), unchanged
   versions          .sab/versions/<path>/<UTC time>: a guarded file's bytes before and after each app write
-                    (one over 5 MB is fingerprinted, never kept); the last 10 a file, 50 MB a project, the
-                    oldest dropped first; Git-ignored
+                    (a data file or one over 5 MB is fingerprinted, never kept); the last 10 a file,
+                    50 MB a project, the oldest dropped first; Git-ignored (.sab/.gitignore, itself ignored)
   the words         "3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …"; each file's
                     choices: Keep their change, Put mine back (a version is kept), Show the difference
 
@@ -39,8 +39,30 @@ SKIPPED_TOP: frozenset[str] = frozenset({".sab", "sandbox", ".venv", ".git", "bu
 SKIPPED_ANYWHERE: frozenset[str] = frozenset(
     {"__pycache__", ".ipynb_checkpoints", ".pytest_cache", ".mypy_cache"}
 )
-GITIGNORE_LINES: tuple[str, ...] = (".sab/versions/", ".sab/presence/", ".sab/guard.json")
+# .sab/.gitignore's lines (it ignores itself too: opening a project never leaves Git a change to push).
+GITIGNORE: str = ".sab/.gitignore"
+GITIGNORE_LINES: tuple[str, ...] = ("/.gitignore", "/guard.json", "/versions/", "/presence/")
 STATES: tuple[str, ...] = ("changed", "deleted", "added")
+# A data file is fingerprinted, never kept as a version: rows are never copied into .sab/ by the guard.
+DATA_ENDINGS: tuple[str, ...] = (
+    ".csv",
+    ".tsv",
+    ".parquet",
+    ".xlsx",
+    ".xlsm",
+    ".xls",
+    ".xlsb",
+    ".duckdb",
+    ".db",
+    ".sqlite",
+    ".jsonl",
+    ".ndjson",
+    ".arrow",
+    ".feather",
+    ".pbix",
+    ".avro",
+    ".orc",
+)
 _TEMPORARY = re.compile(r"^\..+\.\d+\.[0-9a-f]{8}\.tmp$")
 
 
@@ -100,6 +122,11 @@ def guarded(path: str, ignore: Ignore | None = None) -> bool:
     if _TEMPORARY.match(name) or name.startswith("~$") or name.endswith((".tmp", ".part", ".theirs")):
         return False
     return not (ignore and ignore.ignored("/".join(parts)))
+
+
+def versioned(path: str, size: int) -> bool:
+    """Is a version of this file kept? Text and code up to 5 MB; never a data file (its rows stay put)."""
+    return size <= LARGEST_KEPT and not path.lower().endswith(DATA_ENDINGS)
 
 
 def guard_text(prints: Mapping[str, Print]) -> str:
@@ -214,7 +241,7 @@ def to_drop(versions: Iterable[Version], each: int = KEEP_EACH, most: int = KEEP
 
 
 def gitignore_with(text: str | None) -> str | None:
-    """The project's .gitignore with the guard's lines added (None: they are there already)."""
+    """.sab/.gitignore with the guard's lines added (None: they are there already)."""
     have = {line.strip() for line in (text or "").splitlines()}
     missing = [line for line in GITIGNORE_LINES if line not in have and line.rstrip("/") not in have]
     if not missing:

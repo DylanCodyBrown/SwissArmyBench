@@ -417,8 +417,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   resolve, pin and channel, and the agent's collaboration_post (its only write there),
   `.sab/guard.json` (each guarded file's path, sha256, size and time; never contents), `.sab/versions/` (the last
   versions of each file the app wrote or first saw: 10 a file, 50 MB a project) and `.sab/presence/` (who has the
-  project open: a name, a computer, a page and a file's path), all three Git-ignored (the project's .gitignore
-  given their lines), a team folder's `swissarmybench-team.toml` on the user's Start (and this computer's path
+  project open: a name, a computer, a page and a file's path), all three Git-ignored (`.sab/.gitignore`, which
+  ignores itself), a team folder's `swissarmybench-team.toml` on the user's Start (and this computer's path
   added to it on Join), and the state folder's `team-folders/` (a joined team folder's library as last read),
   `.sab/api-shapes/` as its local sandbox API's endpoints are called (each one's learned shape: paths and
   types, never a value; Try it's Keep as its example and its `.sab/api_examples.json` went, the owner,
@@ -1791,7 +1791,7 @@ src/swissarmybench/
                          agent), main.py (the `sab` terminal command; `sab pack new` runs here, no server)
   mcp/index.md, guide/   the agent's index (read first: the resource swissarmybench://index, and `guide` with no
                          arguments) and the guide's topics (swissarmybench://guide/<topic>, guide(topic=...))
-  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (477, their list under 100,000 characters: the base's 375 and every built-in feature's).
+  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (479, their list under 100,000 characters: the base's 377 and every built-in feature's).
                          It holds no logic; add a command in cli/commands.py and it appears
 blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; blazor/README.md has its layout, checks
                          and what each page does): SwissArmyBench.Web/ (Program.cs the composition root; Api/<Area>/

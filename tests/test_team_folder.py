@@ -100,7 +100,7 @@ def test_start_join_presence_messages_and_the_guard_on_one_share(tmp_path: Path,
         assert [h["name"] for h in seen_by_ana["here"]] == ["Sam"]
         assert seen_by_ana["words"].startswith("Sam is in this project")
         assert [h["name"] for h in ok(sam.get("/presence", headers=AUTH))["here"]] == ["Ana"]
-        assert ".sab/presence/" in (project / ".gitignore").read_text()
+        assert "/presence/" in (project / ".sab" / ".gitignore").read_text()
 
         # A message posted by Sam is read by Ana at her next look.
         ok(sam.post("/collaboration/post", json={"body": "Made-up totals look right."}, headers=AUTH))
@@ -171,7 +171,7 @@ def test_the_share_unreachable_then_back(tmp_path: Path, share: Path) -> None:
         (share / "connections").mkdir()
         (share / "connections" / "Warehouse.blade.py").write_bytes(CONNECTION)
         team: Any = kit.app.state.ctx.team  # type: ignore[attr-defined]
-        portal: Any = kit.portal  # type: ignore[attr-defined]
+        portal: Any = kit.portal
         assert portal.call(team.look) == "online"
         assert portal.call(team.look) == "online"
         team._mirrored = 0.0

@@ -27,7 +27,8 @@ def answers(folder: str, seconds: float = folder_rules.REACH_SECONDS) -> bool:
 
 
 def said(folder: str, seconds: float = folder_rules.REACH_SECONDS) -> bool | None:
-    """The folder there (True), not there (False), or no answer within `seconds` (None: a share that hangs)."""
+    """The folder there (True), not there (False), or no answer within `seconds` (None: a share that
+    hangs)."""
     found: list[bool] = []
 
     def look() -> None:

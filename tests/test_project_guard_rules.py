@@ -70,8 +70,9 @@ def test_versions_are_pruned_oldest_first() -> None:
 
 
 def test_the_gitignore_lines_and_the_conflict() -> None:
-    added = rules.gitignore_with("local/\n")
-    assert added is not None and ".sab/versions/" in added and added.startswith("local/\n")
+    added = rules.gitignore_with("made-up/\n")
+    assert added is not None and "/versions/" in added and "/.gitignore" in added
+    assert added.startswith("made-up/\n")
     assert rules.gitignore_with(added) is None
     assert rules.conflict_words("orders.sql", "Sam") == (
         "orders.sql was changed by Sam since you opened it: Reload, or Keep mine to save over it."
