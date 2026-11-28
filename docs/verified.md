@@ -7021,3 +7021,8 @@ commits); real GitHub was not reached. Made-up files only.
   back to the working project. Light and dark screenshots at device scale 2.
 - Not verified: real GitHub (api.github.com's tags, Releases and an ETag'd 304 behave as documented; the stand-in
   follows the documentation), a Release's author on an organisation's repository, Windows.
+- The suites (this computer, 2026-11-28): unit 6,567 passed, 43 skipped, 10 failed, each a known local one (the four
+  data.py tests in test_projects, test_script_export, test_updater, test_connection_drivers, test_performance,
+  test_desktop_shell) or one that passed alone (test_workbench's busy reader); the browser suite on the Release build,
+  2 workers: 228 passed, 7 skipped, 1 failed under load that passed alone (test_canvas_full_screen); bUnit 367; ruff,
+  ruff format and mypy clean but the one known sab_canvas.py:622; dotnet build -warnaserror and dotnet format clean.
