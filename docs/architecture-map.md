@@ -126,7 +126,7 @@ low by design and its D says little; the measure bites for the components that h
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | domain | the model and its rules | 140 | 183 | 0 | 0.00 | 383 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 6 | 1 | 0.14 | 2 | 0 | 0.00 | 0.86 |
-| services | the use cases | 98 | 100 | 125 | 0.56 | 355 | 188 | 0.53 | 0.09 |
+| services | the use cases | 98 | 100 | 125 | 0.56 | 357 | 190 | 0.53 | 0.09 |
 | adapters | the driven edge: DuckDB, files, the keyring | 51 | 23 | 45 | 0.66 | 116 | 3 | 0.03 | 0.31 |
 | cli | the agent's commands | 42 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 26 | 0 | 0.00 | 0.25 |
@@ -136,7 +136,7 @@ low by design and its D says little; the measure bites for the components that h
 | mcp | the MCP server | 2 | 0 | 3 | 1.00 | 1 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
-| git | an extension | 11 | 0 | 9 | 1.00 | 22 | 6 | 0.27 | 0.27 |
+| git | an extension | 11 | 0 | 9 | 1.00 | 23 | 7 | 0.30 | 0.30 |
 | powerapps | an extension | 20 | 0 | 22 | 1.00 | 39 | 15 | 0.38 | 0.38 |
 | powerbi | an extension | 18 | 0 | 24 | 1.00 | 50 | 9 | 0.18 | 0.18 |
 | streamlit | an extension | 32 | 0 | 17 | 1.00 | 58 | 3 | 0.05 | 0.05 |

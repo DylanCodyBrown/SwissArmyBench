@@ -282,6 +282,12 @@ class SabProjects:
         """The open project's folder (None: none is open)."""
         return self.current.folder if self.current else None
 
+    def writable_folder(self) -> str | None:
+        """The open project's folder when the app may write it (None: none open, or a read-only one, such as a
+        released version opened as a copy: never guarded, nobody's presence written there)."""
+        current = self.current
+        return current.folder if current is not None and not current.read_only else None
+
     def state(self) -> dict[str, Any]:
         """The open project (None), whether it has unsaved changes, its tables that need a fix, and the
         recent projects."""

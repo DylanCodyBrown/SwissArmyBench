@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from swissarmybench.domain import presence as presence_rules
 from swissarmybench_git import extension as git_extension
 from tests.conftest import AGENT, AUTH, make_client
 from tests.fake_keyring import MemoryKeyring, memory_keyring
@@ -105,6 +106,13 @@ def test_connect_release_the_list_unreleased_and_copies(
         )
         assert page["unreleased"]["words"].endswith("files to release")
 
+        # The guard has looked: guard.json, the versions and .sab/.gitignore are there, and none of them goes.
+        settle_guard(client)
+        assert all(
+            (folder / ".sab" / p).exists() for p in ("guard.json", "versions", ".gitignore", "presence")
+        )
+        going = {f["path"] for f in status(client)["unreleased"]["files"]}
+        assert not [p for p in going if p.startswith((".sab/guard", ".sab/versions/", ".sab/.gitignore"))]
         # Notes are required; then the first release.
         empty = client.post("/git/releases/release", json={"bump": "major", "notes": " "}, headers=AUTH)
         assert empty.status_code == 400 and "Write a line of notes" in empty.text
@@ -122,6 +130,8 @@ def test_connect_release_the_list_unreleased_and_copies(
         there = hub.files(REPO)
         assert there["notes.md"] == b"one\ntwo\nthree\n" and "scripts/load.py" in there
         assert "README.md" in there  # the project's own (New project's scaffold), not the old one
+        assert not [p for p in there if p.startswith((".sab/guard", ".sab/versions/", ".sab/presence/"))]
+        assert ".sab/.gitignore" not in there
         assert not [
             p
             for p in there
@@ -170,6 +180,15 @@ def test_connect_release_the_list_unreleased_and_copies(
             state["folder"] == str(copy) and "read-only copy of release 1.0.0 of Orders" in state["read_only"]
         )
         assert client.post("/project/save", json={}, headers=AUTH).status_code == 403
+        # A read-only copy is never guarded, and nobody's presence is written into it (nor counted there).
+        assert ok(client.get("/presence", headers=AUTH))["project"] is None
+        assert client.get("/project/guard", headers=AUTH).status_code == 409
+        guard = client.app.state.ctx.project_guard  # type: ignore[attr-defined]
+        assert guard.keeps(str(copy), "notes.md") is False
+        from swissarmybench.adapters.atomic_files import write_atomic
+
+        write_atomic(copy / "scratch.md", "an app write in the copy\n")  # as the app's own would go
+        assert not [p for p in ("guard.json", "versions", "presence") if (copy / ".sab" / p).exists()]
         page = status(client)
         assert page["copy"]["version"] == "1.0.0" and page["project"]["folder"] == str(folder.resolve())
         refused = client.post("/git/releases/release", json={"bump": "patch", "notes": "x"}, headers=AUTH)
@@ -299,12 +318,14 @@ def test_behind_the_dry_run_the_rebase_and_a_conflict(
             p: p.read_bytes() for p in folder.rglob("*") if p.is_file() and ".sab" not in p.parts
         }
 
-        # Someone else has the project open: asked first.
-        presence = folder / ".sab" / "presence"
-        presence.mkdir(parents=True)
-        (presence / "sam.json").write_text("{}")
+        # The guard has looked (what the test wrote by hand kept as the project's): the rebase is the app's.
+        settle_guard(client)
+        # This app's own presence file is never someone else; a teammate's fresh one is: asked first.
+        here(client, folder, own=True)
+        assert ok(client.post("/git/releases/rebase", json={"dry_run": True}, headers=AUTH))["others"] == []
+        here(client, folder, own=False)
         asked = client.post("/git/releases/rebase", json={}, headers=AUTH)
-        assert asked.status_code == 409 and "sam has this project open" in asked.text
+        assert asked.status_code == 409 and "Sam has this project open" in asked.text
         done = ok(client.post("/git/releases/rebase", json={"anyway": True}, headers=AUTH))
         assert done["rebased"] is True and done["conflicts"] == ["clash.md"]
         assert (folder / "notes.md").read_text() == "one\ntwo\nthree\nTHEIRS\n"
@@ -314,13 +335,15 @@ def test_behind_the_dry_run_the_rebase_and_a_conflict(
         ).read_text() == "theirs\n"
         assert (folder / "theirs.md").read_text() == "new\n" and not (folder / "gone.md").exists()
         assert (folder / "mine.md").read_text() == "m2\n"
-        # The backup: every file it touched, as it was.
-        backup = folder / done["backup"]
-        assert done["backup"].startswith(".sab/backup/")
-        assert (backup / "clash.md").read_text() == "mine\n" and (backup / "gone.md").read_text() == "g\n"
-        assert (backup / "notes.md").read_text() == "one\ntwo\nthree\n" and not (
-            backup / "theirs.md"
-        ).exists()
+        # Every file it touched kept as it was, by the project guard (.sab/versions/): no other backup.
+        assert done["backup"] is None and done["versions"] == 4
+        assert "The files as they were are kept in .sab/versions/" in done["words"]
+        assert not (folder / ".sab" / "backup").exists()
+        assert "mine\n" in kept_versions(folder, "clash.md") and "g\n" in kept_versions(folder, "gone.md")
+        assert "one\ntwo\nthree\n" in kept_versions(folder, "notes.md")
+        # None of the rebase's writes, nor its deleted file, is said as changed outside the app.
+        assert guard_files(client) == []
+        assert "gone.md" not in json.loads((folder / ".sab" / "guard.json").read_text())["files"]
         assert manifest(folder)["base"] == "1.1.0"
         page = status(client)
         assert page["behind"] is None and page["base"] == "1.1.0" and page["conflicts"] == ["clash.md"]
@@ -331,11 +354,42 @@ def test_behind_the_dry_run_the_rebase_and_a_conflict(
         assert (conflict["original"], conflict["modified"]) == ("mine\n", "theirs\n")
         ok(client.post("/git/releases/resolve", json={"path": "clash.md", "keep": "mine"}, headers=AUTH))
         assert not (folder / "clash.md.theirs").exists()
+        assert guard_files(client) == []
         made = ok(client.post("/git/releases/release", json={"notes": "Mine on top"}, headers=AUTH))
         assert made["version"] == "1.1.1"
         there = hub.files(REPO)
         assert there["clash.md"] == b"mine\n" and there["shared.md"] == b"ALPHA\nbeta\nGAMMA\n"
         assert ".sab/backup/" not in " ".join(there)
+
+
+def guard_files(client: TestClient) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = ok(client.get("/project/guard", headers=AUTH))["files"]
+    return found
+
+
+def settle_guard(client: TestClient) -> None:
+    """The guard's look made, and what the test wrote by hand kept (Keep their change)."""
+    paths = [f["path"] for f in guard_files(client)]
+    if paths:
+        ok(client.post("/project/guard", json={"action": "keep", "paths": paths}, headers=AUTH))
+    assert guard_files(client) == []
+
+
+def here(client: TestClient, folder: Path, own: bool) -> None:
+    """A fresh presence file: this app's own (its name and computer), or a teammate's on another computer."""
+    presence = client.app.state.ctx.presence  # type: ignore[attr-defined]
+    name = presence._own() if own else presence_rules.file_name("Sam", "made-up-laptop")
+    me = presence._me() if own else "Sam"
+    text = presence_rules.record(
+        me, "made-up-laptop" if not own else presence._computer, time.time(), "", "", []
+    )
+    (folder / ".sab" / "presence").mkdir(parents=True, exist_ok=True)
+    (folder / ".sab" / "presence" / name).write_text(text)
+
+
+def kept_versions(folder: Path, rel: str) -> list[str]:
+    place = folder / ".sab" / "versions" / rel
+    return [p.read_text() for p in sorted(place.iterdir())] if place.is_dir() else []
 
 
 def test_someone_released_since_the_page_looked(

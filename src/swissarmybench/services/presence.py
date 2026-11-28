@@ -9,6 +9,8 @@ orders.sql" (the `presence` notice). Names only: the page and a file's path insi
   wrote      the app's own write of a file (code_files' listeners): kept two minutes in its file, so a
              teammate's app says "Sam saved orders.sql"
   saved_by   who saved this file just now (the file_changed notice and the guard name them)
+  others_in  who else has a project folder open now, by name (never this app's own file): Releases asks
+             before a rebase
   status     the others here, their words (the agent's: presence, read only)
   stop       this app's file taken away (the project closed, the app closing)
 """
@@ -101,6 +103,12 @@ class Presence:
         if not folder:
             return None
         return rules.saved_by(self._others, rules.inside(path, folder), self._now())
+
+    def others_in(self, folder: str) -> list[str]:
+        """The names of the others with this project folder open now (their files within 90 seconds; this
+        app's own never counted). Read from the folder, so it holds for a project not looked at yet."""
+        found = {name: rules.read(text) for name, text in self._files.read_all(folder).items()}
+        return list(dict.fromkeys(h.name for h in rules.fresh(found, self._own(), self._now())))
 
     # ===== the look =====
 

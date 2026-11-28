@@ -19,8 +19,11 @@ services/sync.py. No Git on this computer.
             moved fast-forward only; refused while behind ("Rebase onto 1.4.0 first"), while a conflict waits, or
             when a file looks like it holds a secret; the agent's on Allow
   rebase    the newer release's changes into the folder, file by file (taken, kept, merged, conflict beside the
-            file), every file it touches backed up first in .sab/backup/<date>/; a dry run writes nothing;
-            someone else with the project open (.sab/presence/) is asked about first; the base is then the newer
+            file); each file it touches keeps the bytes it had as a version (the project guard's .sab/versions/:
+            every write goes through the atomic writer, the guard's looks held meanwhile, so none is said as
+            changed outside the app), and only what the guard does not keep (.sab/, builds/, a data file, a file
+            over 5 MB) is copied into .sab/backup/<date>/; a dry run writes nothing; someone else with the
+            project open (presence, never this app's own file) is asked about first; the base is then the newer
   resolve   a conflict: Take theirs or Keep mine
   diff      a file's two sides: a release against the one before, the base against here, yours against theirs
   open      a released version as a read-only copy (the state folder's releases/), opened as the project
@@ -31,7 +34,9 @@ services/sync.py. No Git on this computer.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Callable, Mapping
+from contextlib import AbstractContextManager
 from typing import Any, Protocol
 
 from swissarmybench.services import background
@@ -78,6 +83,14 @@ class Folders(Protocol):
     def present(self, folder: str, fresh_seconds: float = 120.0) -> list[str]: ...
 
 
+class Guard(Protocol):
+    """The base's project guard (services/hooks.py GuardSeam)."""
+
+    def keeps(self, folder: str, rel: str) -> bool: ...
+
+    def held(self) -> AbstractContextManager[None]: ...
+
+
 def _name(folder: str) -> str:
     return folder.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
 
@@ -92,6 +105,7 @@ class Releases:
         web: str,
         today: Callable[[], str],
         others: Callable[[str], list[str]] | None = None,
+        guard: Guard | None = None,
     ) -> None:
         self._sync = sync
         self._folders = folders
@@ -99,7 +113,8 @@ class Releases:
         self._project = project
         self._web = web.rstrip("/")
         self._today = today
-        self._others = others or folders.present  # who else has the project open (the team folder's presence)
+        self._others = others or folders.present  # who else has the project open (the base's presence)
+        self._guard = guard  # the base's project guard: it keeps each written file's version
         self._listed: dict[str, list[dict[str, Any]]] = {}  # repository -> its releases, as last read
         self._etags: dict[str, list[str]] = {}  # repository -> the Releases answer's ETag
         self._checked: dict[str, float] = {}  # repository -> when the look by itself last asked
@@ -726,7 +741,8 @@ class Releases:
             who, "releases_rebase", None, version=target, files=len(rows), conflicts=len(done["conflicts"])
         )
         await self._said()
-        return out | done | {"words": words.rebase_words(target, rows, False)}
+        said = words.rebase_words(target, rows, False, done["versions"], done["backup"])
+        return out | done | {"words": said}
 
     def _rebase(
         self,
@@ -743,7 +759,28 @@ class Releases:
             for s in steps
             if s.action in ("take", "delete", "merge") and self._sync._files.exists(folder, s.path)
         ]
-        backup = self._folders.backup(folder, touched, self._today()) if touched else None
+        guarded = [p for p in touched if self._guard is not None and self._guard.keeps(folder, p)]
+        copied = [p for p in touched if p not in guarded]
+        backup = self._folders.backup(folder, copied, self._today()) if copied else None
+        with self._held():
+            conflicts = self._write_steps(client, folder, link, steps, merged)
+        link.files = dict(theirs)
+        link.base = link.announced = link.version
+        link.conflicts = sorted(conflicts)
+        self._sync._save(folder, link)
+        return {"rebased": True, "conflicts": link.conflicts, "backup": backup, "versions": len(guarded)}
+
+    def _held(self) -> AbstractContextManager[None]:
+        return self._guard.held() if self._guard is not None else contextlib.nullcontext()
+
+    def _write_steps(
+        self,
+        client: Any,
+        folder: str,
+        link: rules.Link,
+        steps: list[rules.Step],
+        merged: Mapping[str, bytes | None],
+    ) -> list[str]:
         conflicts: list[str] = []
         for step in steps:
             path = step.path
@@ -760,11 +797,7 @@ class Releases:
                     conflicts.append(path)
                 else:
                     self._sync._files.write(folder, path, together)
-        link.files = dict(theirs)
-        link.base = link.announced = link.version
-        link.conflicts = sorted(conflicts)
-        self._sync._save(folder, link)
-        return {"rebased": True, "conflicts": link.conflicts, "backup": backup}
+        return conflicts
 
     async def resolve(self, body: Any, who: str = "user") -> dict[str, Any]:
         """{"path", "keep": "theirs" | "mine"}: a rebase's conflict ended: theirs written over yours, or yours kept;
@@ -780,9 +813,10 @@ class Releases:
             raise NotFound(f"{path} has no conflict waiting.")
 
         def end() -> None:
-            if keep == "theirs":
-                self._sync._files.write(folder, path, self._sync._files.read(folder, beside))
-            self._sync._files.remove(folder, beside)
+            with self._held():
+                if keep == "theirs":
+                    self._sync._files.write(folder, path, self._sync._files.read(folder, beside))
+                self._sync._files.remove(folder, beside)
             link.conflicts = [p for p in link.conflicts if p != path]
             self._sync._save(folder, link)
 

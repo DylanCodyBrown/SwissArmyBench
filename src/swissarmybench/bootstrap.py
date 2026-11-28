@@ -1895,7 +1895,6 @@ def _doors(b: Built) -> None:
     b.navigation = Navigation(ws, JsonFile(b.state_file("rail.json")))
     b.desktop = Desktop(SystemShell(info_file_path()), ws.audit, qt_version())
     b.extension = {}  # each extension's own services, by its id (server/app.py mounts them)
-    b.seams = _seams(b)
     objects = ProjectObjects(b.store.all, b.connections.listing)  # the Collaboration panel's `@`
     b.collaboration = Collaboration(
         ws, CollaborationFiles(), objects, b.sab_projects.open_folder,
@@ -1904,12 +1903,13 @@ def _doors(b: Built) -> None:
     )  # fmt: skip
     b.sab_projects.opened.append(b.collaboration.opened)
     # Who is here (.sab/presence/); the guard (.sab/guard.json, .sab/versions/: every atomic write tells it).
-    me, folder = (lambda: b.collaboration.me().name), b.sab_projects.open_folder
+    me, folder = (lambda: b.collaboration.me().name), b.sab_projects.writable_folder  # never a read-only copy
     guard = GuardFiles(folder).watch()  # told of every atomic write from here on
     b.presence = Presence(ws, PresenceFiles(), folder, me, socket.gethostname(), b.screen.read)
     b.project_guard = ProjectGuard(ws, guard, folder, b.approvals, b.presence.saved_by)
     b.code_files.saved_by = b.presence.saved_by
     b.code_files.listeners.append(b.presence.wrote)
+    b.seams = _seams(b)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,
         kernel_for=workbench.kernel_for,
@@ -1919,10 +1919,6 @@ def _doors(b: Built) -> None:
 def _seams(b: Built) -> Seams:
     """What the base offers an extension's composition root (services/hooks.py Seams), typed."""
     sab_projects, projects = b.sab_projects, b.projects
-
-    def project_folder() -> str | None:
-        folder = (sab_projects.state().get("project") or {}).get("folder")
-        return str(folder) if folder else None
 
     def opened_folder() -> str | None:
         return str(projects.opened) if projects.opened else None
@@ -1935,7 +1931,7 @@ def _seams(b: Built) -> Seams:
         return [str(v.get("name")) for v in found if isinstance(v, dict) and v.get("name")]
 
     return Seams(
-        project_folder=project_folder,
+        project_folder=sab_projects.open_folder,
         opened_folder=opened_folder,
         set_opened=set_opened,
         project_private=sab_projects.private,
@@ -1968,6 +1964,8 @@ def _seams(b: Built) -> Seams:
         used_tables=b.project_tables.used,
         document_python=b.documents.environment,
         core_files=b.scaffold.export_core,
+        project_guard=b.project_guard,
+        presence=b.presence,
     )
 
 

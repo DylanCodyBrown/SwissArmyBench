@@ -63,6 +63,9 @@ def test_what_a_release_leaves_out() -> None:
         ".sab/data/orders.parquet",
         ".sab/versions/1.json",
         ".sab/presence/sam.json",
+        ".sab/guard.json",  # the project guard's, named even when .sab/.gitignore is not there
+        ".sab/.gitignore",
+        ".sab/versions/notes.md/20261128T101500000Z",
         ".sab/backup/2026-11-28/a.md",
         "sandbox/sandbox.duckdb",
         ".venv/bin/python",
@@ -106,6 +109,11 @@ def test_behind_and_the_rebase_words() -> None:
         == "sam released 1.3.0: Adds the Q3 close"
     )
     assert words.others_words(["sam"]) == "sam has this project open: rebase anyway?"
+    done = words.rebase_words("1.4.0", rows, dry=False, versions=3)
+    assert done.endswith(". The files as they were are kept in .sab/versions/")
+    both = words.rebase_words("1.4.0", rows, dry=False, versions=2, backup=".sab/backup/2026-11-28")
+    assert both.endswith("kept in .sab/versions/ and .sab/backup/2026-11-28/")
+    assert "kept in" not in words.rebase_words("1.4.0", rows, dry=False)
 
 
 def test_a_copys_names() -> None:

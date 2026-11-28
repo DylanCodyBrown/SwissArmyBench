@@ -23,7 +23,7 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from swissarmybench.adapters.atomic_files import write_atomic
+from swissarmybench.adapters.atomic_files import remove_file, write_atomic
 from swissarmybench_git.domain import sync as rules
 
 TIMEOUT_SECONDS: float = 30.0
@@ -491,7 +491,7 @@ class SyncFolder:
     def remove(self, folder: str, rel: str) -> None:
         root = self.full(folder)
         path = root / rel
-        path.unlink(missing_ok=True)
+        remove_file(path)  # through the atomic writer's watchers: the project guard lets it go
         parent = path.parent
         while parent != root and parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()

@@ -11,13 +11,18 @@ each file's choices.
   restore   Put mine back: the version the app last wrote or saw written back (a deleted one too). A write:
             in the open project, no Allow; in another project, the agent's waits for the user's Allow
   diff      Show the difference: the kept version's text beside the file's now
+  keeps     does an app write of this file keep its bytes before as a version (another feature's own backup
+            needed only where it does not: a rebase's)
+  held      the looks wait while another feature writes many files of the open project (a rebase), so none of
+            its writes is ever seen half done and said as made outside the app
 """
 
 from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import Callable
+import threading
+from collections.abc import Callable, Iterator
 from typing import Any, Protocol
 
 from swissarmybench.domain import project_guard as rules
@@ -52,6 +57,8 @@ class Files(Protocol):
 
     def unwatch(self) -> None: ...
 
+    def keeps(self, folder: str, rel: str) -> bool: ...
+
 
 class ProjectGuard:
     def __init__(
@@ -70,10 +77,26 @@ class ProjectGuard:
         self._saved_by = saved_by  # presence: who saved a file (a path inside the project) just now
         self._every = every
         self._said: tuple[str | None, tuple[str, ...]] = (None, ())
+        self._quiet = threading.Lock()  # held while another feature writes many files (held)
+
+    # ===== another feature's writes =====
+
+    def keeps(self, folder: str, rel: str) -> bool:
+        return self._files.keeps(folder, rel)
+
+    @contextlib.contextmanager
+    def held(self) -> Iterator[None]:
+        """Looks wait until the block ends (a look already running ends first)."""
+        with self._quiet:
+            yield
 
     # ===== the look =====
 
     def _plan(self, folder: str, first: bool) -> tuple[rules.Plan, dict[str, Print]]:
+        with self._quiet:
+            return self._planned(folder, first)
+
+    def _planned(self, folder: str, first: bool) -> tuple[rules.Plan, dict[str, Print]]:
         kept = self._files.read(folder)
         now = self._files.walk(folder)
         if kept is None and first:

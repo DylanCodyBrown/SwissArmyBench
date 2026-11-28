@@ -9,9 +9,10 @@ The file's mode: `mode` when given (0o600: a token, a blade's code); otherwise a
 its own, and a new one gets the system's default (the umask's).
 
 Two seams every write passes (2026-11-28, a project guarded by the app and a team folder on a share):
-`WATCHERS` are told of each write before and after it (the project guard keeps the version and the
-fingerprint; a watcher's failure never fails the write), and `FROZEN` folders refuse every write with their
-sentence (a team folder that cannot be reached, and its last read copy: never written to a stale guess).
+`WATCHERS` are told of each write before and after it, and of each `remove_file` (the project guard keeps
+the version and the fingerprint, or lets a removed file go; a watcher's failure never fails the write), and
+`FROZEN` folders refuse every write with their sentence (a team folder that cannot be reached, and its last
+read copy: never written to a stale guess).
 """
 
 from __future__ import annotations
@@ -30,6 +31,8 @@ class Watcher(Protocol):
     def before(self, path: Path) -> None: ...
 
     def after(self, path: Path, body: bytes | None) -> None: ...
+
+    def removed(self, path: Path) -> None: ...
 
 
 WATCHERS: list[Watcher] = []
@@ -68,6 +71,27 @@ def _after(path: Path, body: bytes | None) -> None:
             watcher.after(path, body)
         except Exception:  # noqa: S112
             continue
+
+
+def _removed(path: Path) -> None:
+    for watcher in list(WATCHERS):
+        try:
+            watcher.removed(path)
+        except Exception:  # noqa: S112
+            continue
+
+
+def remove_file(path: Path | str) -> bool:
+    """A file the app takes away (a rebase's deleted file, a conflict's copy once resolved): the watchers told
+    before (its last bytes kept) and after (let go), so it is never said as removed outside the app; a frozen
+    folder refuses it. Whether there was one."""
+    target = Path(path)
+    if not target.is_file():
+        return False
+    _before(target)
+    target.unlink(missing_ok=True)
+    _removed(target)
+    return True
 
 
 _FLAGS = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)

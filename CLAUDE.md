@@ -319,11 +319,13 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   oldest dropped first; a file over 5 MB never kept); on opening and every 5 s a change made outside the app is
   said in ONE line ("3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …", the bar under
   every page's top) with Keep their change, Put mine back and Show the difference; a card says "Changed outside
-  the app". Not guarded: what .gitignore ignores, `.sab/`, `sandbox/`, `.venv/`, `.git/`, `builds/`, caches. A
+  the app". A read-only project (a released version opened as a copy) is never guarded and gets no presence
+  file (sab_projects' `writable_folder`). Another feature reaches both through Seams (`project_guard`: keeps,
+  held; `presence`: others_in). Not guarded: what .gitignore ignores, `.sab/`, `sandbox/`, `.venv/`, `.git/`, `builds/`, caches. A
   save over another's change: "Reload, or Keep mine". **Presence** (domain/presence.py, services/presence.py):
   `.sab/presence/<user>-<computer>.json` every 30 s (the name, the page and a file's path inside the project),
   removed on close, fresh for 90 s ("Sam is in this project: orders.sql": the Collaboration panel's header and
-  Home), and "Sam saved orders.sql" with Reload. **Find team folders** (domain/team_scan.py, adapters/team_scan.py):
+  Home; Releases asks before a rebase through `others_in`, never counting this app), and "Sam saved orders.sql" with Reload. **Find team folders** (domain/team_scan.py, adapters/team_scan.py):
   on the user's click or the agent's on Allow only; mapped network drives, Network Shortcuts, OneDrive and the
   sync engine's folders (Windows), /Volumes and ~/Library/CloudStorage (macOS), cifs/nfs/smbfs mounts, /mnt and
   /media (Linux), and folders the app knows; 3 deep, 10 s, no link followed, nothing read but a marker. The agent:
@@ -434,8 +436,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   GitHub on the user's Clone, Pull, Push and Commit only (`sync.json` in the state folder: links, never a file's
   content or the token); see the library bullet. Releases (2026-11-28) send a project's files on the user's Release
   only, and look for new releases by themselves (one conditional read, signed in, switch on); a version opened as a
-  copy is written into the state folder's `releases/`, and a rebase writes the open project and its
-  `.sab/backup/<date>/`.** **Sharing a running app (the owner, 2026-11-21: "I just wanted a place
+  copy is written into the state folder's `releases/` (never guarded, no presence written there), and a rebase
+  writes the open project (each file's last bytes in the guard's `.sab/versions/`) and, only for what the guard
+  does not keep, its `.sab/backup/<date>/`.** **Sharing a running app (the owner, 2026-11-21: "I just wanted a place
   for a user to host a POC so others can connect to it like an app"; Plans none, docs/ideas.md "Share a running app")
   sends that app's own traffic through Microsoft Dev Tunnels on the user's Share… only** (the agent's `sharing_start`
   on Allow): organization only ("People open the link after signing in with their Microsoft work account... There are
@@ -526,7 +529,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `.sab/project.json`, then commits the whole project as ONE commit "Release 1.3.0: <notes>" through the Git Data
   API (a whole tree, no base), tags it `v1.3.0`, makes a GitHub Release with the notes and moves the branch
   fast-forward only (the agent's on Allow). What never goes: .gitignore's files, `local/`, `.sab/data/`,
-  `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
+  `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
   file that looks like it holds a secret stops it, named. **The model:** the project folder (on the team file share)
   is a checked-out branch and GitHub's releases the main line; the project's **base** is the release it was last
   released from or rebased onto (`.sab/project.json` `base`; each file's blob SHA at the base in `sync.json`), so the
@@ -535,11 +538,13 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   footer's dot and the agent's status, with what the newer release changed and which of those you changed too;
   releasing then is refused ("Rebase onto 1.4.0 first"). **Rebase onto 1.4.0** ("Bring in the newer release's
   changes; yours stay on top."): a dry run lists each file (taken, kept, merged, deleted, conflict) and writes
-  nothing; the rebase backs up every file it touches in `.sab/backup/<date>/` (the team-folder guard's
-  `.sab/versions/` once that lands), takes what only they changed, keeps what only you changed, merges both by lines
+  nothing; every file the rebase touches keeps its bytes before in the project guard's `.sab/versions/` (each
+  write and removal through the atomic writer, the guard's looks held meanwhile, so none is said as changed outside
+  the app), and only what the guard does not keep (`.sab/`, `builds/`, a data file, a file over 5 MB) is copied
+  into `.sab/backup/<date>/`; the result's line says where. It takes what only they changed, keeps what only you changed, merges both by lines
   (domain/sync.py's diff3), and a true conflict keeps yours with theirs beside it as `<name>.theirs` (Show the
-  difference, Take theirs, Keep mine); someone else with the project open (fresh `.sab/presence/` files) is asked
-  about first; the base becomes 1.4.0. In the open project the agent's rebase needs no Allow. **The look by itself
+  difference, Take theirs, Keep mine); someone else with the project open (fresh `.sab/presence/` files, through the base's
+  presence: this app's own file never counts) is asked about first; the base becomes 1.4.0. In the open project the agent's rebase needs no Allow. **The look by itself
   (it replaces "never a background poll" for releases only):** while a connected project is open and the user is
   signed in, as it opens, as a window comes to the front and every 10 minutes, never more than once a minute, one
   conditional GET of the Releases (ETag / If-None-Match: an unchanged answer is a 304); a new release is said once
@@ -1482,9 +1487,10 @@ src/swissarmybench/
                          a team folder: join, start, leave, the look every 10 s (offline: the last read copy, frozen),
                          find and cancel (the agent's on Allow)
     project_guard.py     the guard: the look (the first one takes every file; every 5 s; `project_guard` when what is
-                         outside changed), status, keep, restore (another project's on Allow), diff
+                         outside changed), status, keep, restore (another project's on Allow), diff; keeps and held
+                         (another feature's many writes: a rebase)
     presence.py          who is here: the tick (this app's file every 30 s, the others read, stale ones cleaned,
-                         `presence`), wrote (the app's saves), saved_by, status, stop
+                         `presence`), wrote (the app's saves), saved_by, others_in (Releases' rebase), status, stop
     library.py           the library: info, Settings' Library folder (the agent's on Allow), the notices said
                          once, an older project's blades taken in (the same skipped, `<name> from <project>`)
     shared_catalog.py    the shared catalog kept on the events (saved, listed, relationships, a project's usage),
@@ -1592,7 +1598,7 @@ src/swissarmybench/
                          zip), JsonFile (a small JSON state file; state_files.py, desktop.py, updates.py) and
                          TextFolder (one of the library's folders of small text files: shared_catalog.py's
                          and vault_names.py's read and write); WATCHERS (told of every write before and after:
-                         the project guard) and FROZEN (folders every write is refused in, with their sentence: a
+                         the project guard; remove_file: a file the app takes away, its last bytes kept and let go) and FROZEN (folders every write is refused in, with their sentence: a
                          team folder that does not answer, and its last read copy)
     database.py          the locked DuckDB, the priority worker pool, DuckDB's own SQL grammar
     datasets.py          the dataset store and its limits; Arrow, CSV, Parquet, JSON loaders; a workbook's sheet
@@ -2072,7 +2078,7 @@ src/swissarmybench_git/  Git (no project type: a rail area, RAIL, and the footer
                          ETag, the Git Data API's writes, a tag, a Release, the device flow), GitHubToken (the keyring),
                          SyncLinks (sync.json), SyncFolder (a folder's files walked, written atomically), known_secrets
     adapters/releases.py ReleaseFolders: a version's files into a copy's folder or a new project, its project.json
-                         marked (read_only, copied_from), a rebase's backup, who else has the project open (presence)
+                         marked (read_only, copied_from), a rebase's backup (only what the guard does not keep)
     services/sync.py     GitHubSync: sign-in (token, device flow; the user's only), status (remote at most once a
                          minute), clone (Join), pull, push (fast-forward, scoped to a project); a shared projects
                          folder inside the team library synced by its link

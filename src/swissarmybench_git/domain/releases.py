@@ -37,11 +37,14 @@ MAX_COUNTED: int = 200  # files a release's line counts are worked out for (the 
 MAX_COUNTED_BYTES: int = 2 * 1024 * 1024  # a file larger than this is listed without its line counts
 
 # What a release leaves out beside .gitignore and the app's own exclusions (domain/sync.py ALWAYS).
-LEFT_OUT_TEXT: str = "/.sab/versions/\n/.sab/presence/\n/.sab/backup/\n/sandbox/\n.venv/\n"
+# The project guard's and presence's files (also in .sab/.gitignore, named here so they never go without it).
+LEFT_OUT_TEXT: str = (
+    "/.sab/guard.json\n/.sab/.gitignore\n/.sab/versions/\n/.sab/presence/\n/.sab/backup/\n/sandbox/\n.venv/\n"
+)
 LEFT_OUT_WORDS: tuple[str, ...] = (
     "what .gitignore leaves out",
     ".sab/data/ (kept rows)",
-    ".sab/versions/, .sab/presence/ and .sab/backup/",
+    ".sab/guard.json, .sab/versions/, .sab/presence/ and .sab/backup/",
     "sandbox/",
     ".venv/",
     "local/",
@@ -286,7 +289,11 @@ def rebase_rows(
     return sorted(rows, key=lambda r: r["path"])
 
 
-def rebase_words(version: str, rows: list[dict[str, Any]], dry: bool) -> str:
+def rebase_words(
+    version: str, rows: list[dict[str, Any]], dry: bool, versions: int = 0, backup: str | None = None
+) -> str:
+    """The rebase's line; once done, where the files it touched are kept as they were: `versions` of them in
+    .sab/versions/ (the project guard's), the rest copied into `backup`."""
     counts = {
         a: sum(1 for r in rows if r["action"] == a)
         for a in ("taken", "merged", "deleted", "kept", "conflict")
@@ -298,6 +305,10 @@ def rebase_words(version: str, rows: list[dict[str, Any]], dry: bool) -> str:
         text += (
             f"; {rules.plural(counts['conflict'], 'conflict')}: yours kept, theirs beside it as <name>.theirs"
         )
+    if not dry and (versions or backup):
+        where = [".sab/versions/"] if versions else []
+        where += [f"{backup}/"] if backup else []
+        text += f". The files as they were are kept in {' and '.join(where)}"
     return text
 
 

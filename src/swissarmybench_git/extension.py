@@ -148,6 +148,8 @@ def routes(seams: Seams) -> list[Any]:
         seams.project_folder,
         web,
         today=lambda: date.today().isoformat(),
+        others=seams.presence.others_in,  # who else is here: never this app's own presence file
+        guard=seams.project_guard,  # a rebase's writes kept as versions, never said as made outside the app
     )
     seams.extension[ID] = service  # its own place on the record (tests)
     seams.extension[f"{ID}.releases"] = releases

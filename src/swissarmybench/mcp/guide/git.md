@@ -21,13 +21,16 @@ needed"). The project's `base` is the release it was last released from or rebas
   No file moves. Waits for Allow.
 - `releases_release(notes, bump?)`: the whole project as one commit "Release 1.3.0: <notes>", tagged v1.3.0, a
   GitHub Release. `bump`: patch, minor or major (the first: major 1.0.0 or minor 0.1.0). What never goes:
-  .gitignore's files, `.sab/data/`, `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`,
+  .gitignore's files, `.sab/data/`, `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`,
+  `.sab/backup/`, `sandbox/`, `.venv/`,
   `local/`, files over 50 MB. Refused while behind ("Rebase onto 1.4.0 first"), while a conflict waits, or when a
   file looks like it holds a secret (it names the file). Waits for Allow.
 - `releases_rebase(dry_run?, anyway?)`: the newer release's changes into the open project's folder, file by file:
   taken (only they changed it), kept (only you), merged (both, by lines), conflict (yours kept, theirs beside it as
-  `<name>.theirs`). Every file it touches is backed up first in `.sab/backup/<date>/`. `dry_run=true` lists each
-  file and writes nothing: run it first and tell the user. Someone else with the project open: refused unless
+  `<name>.theirs`). Every file it touches keeps the bytes it had in `.sab/versions/` (the project guard's; none
+  is said as changed outside the app); only what the guard does not keep (`.sab/`, `builds/`, a data file, over
+  5 MB) is copied to `.sab/backup/<date>/` (`backup`, else none). `dry_run=true` lists each
+  file and writes nothing: run it first and tell the user. Someone else with the project open (never this app's own presence): refused unless
   `anyway`. `releases_rebase(path, keep=theirs|mine)` ends a conflict.
 - `releases_diff(path, version?, conflict?)`: unified text: a release against the one before, the base against
   here (no version), or a conflict's yours against theirs.

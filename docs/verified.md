@@ -7080,3 +7080,14 @@ state read a moment late); alone it passed twice. bUnit 371 passed (6 new). ruff
 only sab_canvas.py:622; `dotnet build -warnaserror` and `dotnet format --verify-no-changes` clean;
 tests/test_architecture.py passes, the architecture map is current, bootstrap.py stays at 1,976 lines; two MCP
 tools added (team_find, projects_guard: 479), the tool list under 100,000 characters.
+
+## Releases and the team folder together (2026-11-28, branch join-team-releases)
+
+- A rebase's writes and its deleted file are kept in `.sab/versions/` and never said by the guard as changed
+  outside the app; no `.sab/backup/` when every touched file is guarded (tests/test_releases.py,
+  tests/test_guard_seams.py).
+- The presence seam ignores this app's own file and counts a teammate's fresh one; a stale one is not counted.
+- A release leaves out `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/` and `.sab/presence/`
+  (tests/test_releases.py, tests/test_releases_rules.py).
+- A release opened as a read-only copy: no guard.json, versions or presence written in it, even after an app
+  write there.

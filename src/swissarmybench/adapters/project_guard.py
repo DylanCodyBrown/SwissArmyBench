@@ -103,6 +103,27 @@ class GuardFiles:
         self._hashes[str(path)] = (stat.st_size, stat.st_mtime_ns, _sha(data))
         self.update(str(root), {rel: Print(_sha(data), stat.st_size, stat.st_mtime_ns)}, [])
 
+    def removed(self, path: Path) -> None:
+        """An app took this file away: let go of its fingerprint (its last bytes were kept by `before`)."""
+        found = self._relative(path)
+        if found is None:
+            return
+        root, rel = found
+        self._hashes.pop(str(path), None)
+        self.update(str(root), {}, [rel])
+
+    def keeps(self, folder: str, rel: str) -> bool:
+        """Does an app write of this file keep its bytes before as a version (a guarded file of the open
+        project, not a data file, 5 MB at most)? A missing file: nothing to keep, so True."""
+        path = Path(folder) / rel
+        found = self._relative(path)
+        if found is None:
+            return False
+        try:
+            return rules.versioned(found[1], path.stat().st_size) if path.is_file() else True
+        except OSError:
+            return False
+
     # ===== guard.json =====
 
     @staticmethod

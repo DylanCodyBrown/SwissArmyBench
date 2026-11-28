@@ -60,6 +60,7 @@ error in bootstrap's `_seams` (the base no longer fits its port) or in the exten
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -315,6 +316,21 @@ class RegistrationsSeam(Protocol):
     async def check(self, name: str, who: str) -> dict[str, Any]: ...
 
 
+class GuardSeam(Protocol):
+    """The project guard (services/project_guard.py ProjectGuard): whether an app write of a file keeps its
+    version, and the looks held while many files are written (a rebase)."""
+
+    def keeps(self, folder: str, rel: str) -> bool: ...
+
+    def held(self) -> AbstractContextManager[None]: ...
+
+
+class PresenceSeam(Protocol):
+    """Who is here (services/presence.py Presence): the others with a project folder open, never this app."""
+
+    def others_in(self, folder: str) -> list[str]: ...
+
+
 ProjectOpened = Callable[[str, Mapping[str, Any]], Awaitable[None]]
 ProjectSaved = Callable[[str], Awaitable[None]]
 
@@ -354,3 +370,5 @@ class Seams:
     used_tables: Callable[[], set[str] | None]
     document_python: Callable[[str], str | None]
     core_files: Callable[[list[str]], Awaitable[dict[str, Any]]]
+    project_guard: GuardSeam
+    presence: PresenceSeam

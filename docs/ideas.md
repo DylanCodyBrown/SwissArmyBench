@@ -10086,3 +10086,26 @@ Open:
 - "Never silent" holds where saves carry a stamp: the Workbench (notebooks, scripts, .sql, .pq, text), a
   structure's tab, a blade's IDE, a workbook's queries. The guard's versions cover the rest (anything the app
   writes is kept first).
+
+## Releases and the team folder wired together (2026-11-28, decisions and open notes)
+
+- **A rebase's backup is the guard's versions.** Every write and removal a rebase makes goes through the atomic
+  writer (`remove_file` is new: the guard keeps the file's last bytes, then lets its fingerprint go), so each file
+  it touches keeps its bytes before in `.sab/versions/` and none is said as changed outside the app; the guard's
+  looks wait while the rebase writes (`held`), so a look never sees one half done. The separate
+  `.sab/backup/<date>/` is kept only for what the guard does not version (`.sab/` files such as project.json,
+  `builds/`, a data file, a file over 5 MB), and the rebase's line says where the files went ("The files as they
+  were are kept in .sab/versions/"). Dropping the backup outright was not safe: those files would have no copy.
+  Open: the guard keeps 10 versions a file and 50 MB a project, so a rebase's "before" can be pruned by later
+  saves. Say if a rebase should pin its versions.
+- **Who else is here** is the base's presence (`others_in`): fresh files only, this app's own file never counted
+  (the Releases default counted every file younger than 120 s, its own too).
+- **A release never carries** `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/` or `.sab/presence/`, named in
+  the release's own list even when `.sab/.gitignore` is missing.
+- **Two walks, left separate.** The guard hashes guarded files with sha256, cached by size and time; Releases
+  counts its files by Git blob SHA over a different set (it includes `.sab/project.json` and `builds/`, leaves out
+  `.sab/versions/`). Sharing one walk would need both hashes and both rule sets in one place across the base and
+  the Git feature; the gain is small next to a GitHub call. Open: a size-and-time cache of blob SHAs in SyncFolder
+  would make Releases' count as cheap as the guard's look.
+- **A read-only project** (a release opened as a copy, or a newer format) is never guarded and gets no presence
+  file: `writable_folder` is None there. Open: a newer-format project on a share then shows nobody here.
