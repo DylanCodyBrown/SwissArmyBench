@@ -28,6 +28,17 @@ public sealed class Notes
         Dismiss(note);
     }
 
+    /// <summary>A line with several actions (a server's notice: each its label and what it does); it stays twice as
+    /// long, so one can be pressed.</summary>
+    public async Task SayAsync(string words, IReadOnlyList<NoteAction> actions)
+    {
+        var note = new Note(words, null, Actions: actions);
+        _shown.Add(note);
+        Changed?.Invoke();
+        await Task.Delay(ShownMilliseconds * 3);
+        Dismiss(note);
+    }
+
     /// <summary>An error from work with no place on screen: it stays until closed.</summary>
     public void Error(Exception error)
     {

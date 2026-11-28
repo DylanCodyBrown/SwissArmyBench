@@ -72,7 +72,7 @@ window opens where you last left it. `swissarmybench open ~/sales` opens a proje
 
 ## Extensions
 
-Everything that used to be an extension is **built in**: Streamlit (the Canvas and the Widgets window, the prebuilt widgets, its starters), Accounting (an Excel workbook built by a repeatable Python automation; cession statements and invoices), Power Apps (code apps), Power BI (your model as a Power BI Desktop file), Git (GitHub sync and the Source Control page) and GitHub Copilot (code completion in the Workbench). They come with every install: there is nothing to install and nothing to remove. Their project types are in New project, and the rail shows Source Control and Power BI.
+Everything that used to be an extension is **built in**: Streamlit (the Canvas and the Widgets window, the prebuilt widgets, its starters), Accounting (an Excel workbook built by a repeatable Python automation; cession statements and invoices), Power Apps (code apps), Power BI (your model as a Power BI Desktop file), Git (Releases, and GitHub sync for a team library) and GitHub Copilot (code completion in the Workbench). They come with every install: there is nothing to install and nothing to remove. Their project types are in New project, and the rail shows Releases and Power BI.
 
 **Extensions** (the puzzle piece at the bottom of the rail, above Settings) is for your own extensions, one card each: its name, what it is for, what it adds, its status and version.
 
@@ -1887,17 +1887,37 @@ With the GitHub Copilot extension installed, the Workbench's notebook cells (Pyt
 - **Private projects:** the project's **Private** switch (in the Application row, beside Autosave; kept in `.sab/project.json`) stops it for that project: nothing of it is sent, and the status bar says **private**.
 - **The agent** reads the status with `copilot_status` and switches it with `copilot_toggle`; its install of the language server waits for your Allow. Signing in and out are yours only.
 
-## Git (an extension)
+## Releases (Git)
 
-With the Git extension installed (GitHub sync: Join a team… installs it), the team library and the shared projects folder sync with GitHub, and the rail has a **Source Control** page (VS Code's Source Control view and its graph). No Git is needed on your computer: the app talks to GitHub's web API. Without it, nothing of this shows.
+The rail's **Releases** page releases a project's versions to GitHub, with no Git on your computer (the app talks to
+GitHub's web API). It bumps versions; it does not track progress.
 
-- **Sign in (Settings, Team, Join a team… or Start a team…):** **Use a token**: on GitHub, your picture, Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token; name it, pick an expiry, under Repository access choose Only select repositories (your team's; to start a team, All repositories), under Repository permissions give Contents: Read and write (to start a team, Administration too); Generate token, copy it and paste it here once. It is kept in your computer's keyring only. **Sign in with GitHub** shows a code to type at github.com/login/device.
-- **Clone a repository…** (the Source Control page): pick one of your repositories, pick the folder it is for (Team library folder or Shared projects folder), and an empty or new folder; Settings then points at it. A team is simpler: Settings, Team, Join a team…. **Connect this folder** links a folder you already have: nothing is written; the first **Pull** brings GitHub's files, and a file that differs on both sides comes as a conflict.
-- **Pull:** GitHub's changes come in. A file changed on both sides is merged line by line; when the same lines changed, your file stays as it is and GitHub's is saved beside it as `<name>.theirs`: keep what you want in your file, delete the `.theirs`, then push.
-- **Push / Commit:** your changed files go to GitHub as one commit, never forced: when GitHub has changes you do not, Pull first. A file that looks like it holds a password or a token is refused, by name. Your `.gitignore`'s files, `local/`, `.sab/data/` (a project's rows) and files over 50 MB never go.
-- **The words:** each folder says Not connected, Up to date, 3 changes to push, 2 behind: Pull, or Conflicts: 2; a shared project's card says its own ("↑2 to push", "↓1 behind", "Conflicts: 1") and has **Pull** and **Push** in its menu; **Share** asks "Push it to GitHub now?". The footer shows the open project's out-of-sync mark (amber); a click opens Source Control.
-- **Source Control:** as in VS Code: the message box (Ctrl+Enter commits), ✓ **Commit** and its menu, **Staged Changes** and **Changes** with M (modified), A (added), D (deleted), U (new), ! (conflict); hover a file for Open File, Discard Changes and Stage Changes (+); right-click for more. With nothing staged, Commit asks to commit every change. The **Graph** shows the branch's history; click a commit to see its files, click a file for its diff. The diff is Monaco's: F7 and Shift+F7 go to the next and previous change, the "..." has Inline View and Previous/Next File. What needs Git on your computer (stash, amending, rebasing, tags) is shown greyed out.
-- **The agent** reads the status and the changes and does all of it with its `github_` and `scm_` tools; its Clone, Connect, Pull, Push, Commit, Discard and Checkout wait for your Allow; it can never sign in or out.
+- **Sign in** on the page (or Settings, Team): **Use a token** (a fine-grained personal access token, kept in your
+  computer's keyring only) or **Sign in with GitHub** (a code to type on GitHub's page).
+- **Connect to a GitHub repository:** pick one of yours, or type a name and **Make it and connect** (a new private
+  one). No file moves.
+- **Release a new version:** patch (1.2.3 to 1.2.4), minor (1.3.0) or major (2.0.0); the first is 1.0.0, or 0.1.0.
+  Write a line of notes and click **Release**: the whole project goes as one commit "Release 1.3.0: <notes>", tagged
+  v1.3.0, with a GitHub Release carrying your notes. What never goes: what .gitignore leaves out, `.sab/data/` (kept
+  rows), `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `local/`, files over 50 MB. A
+  file that looks like it holds a password or a token stops the release and is named.
+- **The list:** each released version with its date, who released it, its notes, and the files added (A), changed
+  (M) and removed (D) since the one before, with the lines added and removed; click a file for its difference.
+  **Unreleased changes** says what changed since your version ("4 files changed since 1.2.0").
+- **New releases:** the app looks by itself (as the project opens, as the window comes to the front, every 10
+  minutes; one small request, nothing when nothing changed) and says a new one once ("Sam released 1.3.0: ...",
+  See what changed, Open as a copy). Turn **Check for new releases** off on the page.
+- **Behind and Rebase:** a release newer than yours makes the project behind ("Behind 1.4.0: rebase needed"), with
+  what it changed and which of those you changed too. **What would change** lists each file (taken, kept, merged,
+  conflict) and writes nothing. **Rebase onto 1.4.0** brings its changes in; yours stay on top. Every file it touches
+  is backed up first in `.sab/backup/<date>/`. A file both of you changed on the same lines keeps yours, with theirs
+  beside it as `<name>.theirs`: **Show the difference**, **Take theirs** or **Keep mine**. You release again after.
+- **Open as a copy** opens any version read-only (it says so; it cannot be saved); **Copy into a new project** makes
+  it a project of its own. Your working project is never written over.
+- **A team library in GitHub:** Settings, Team: Join a team… keeps the team library in one GitHub repository, with
+  **Pull** (line merges, conflicts beside the file) and **Push** (never forced).
+- **The agent** does all of it with its `releases_` tools (a release and a connect wait for your Allow; it can never
+  sign in or out).
 
 ## Code to your Python
 

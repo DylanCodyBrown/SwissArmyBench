@@ -1,0 +1,202 @@
+@* The Releases page (the Git feature's rail area; the owner, 2026-11-28: "the git page becomes a way to bump versions
+   only not track progress"; chosen "Releases only", "Snapshot, tag, notes", "Open as a copy"): the open project's
+   released versions newest first, each with its notes and what changed since the one before; the changes since its
+   base; behind a newer release (rebase needed, with the files it changed and the ones you changed too: "Essentially
+   we can treat the file share as a checked out branch. And we need to know when rebase is needed"); one button,
+   Release a new version. Signed out: GitHub's sign-in; not connected: Connect to a GitHub repository. A read-only
+   copy says so. A file's difference in Monaco's diff editor. Logic in ReleasesPage.razor.cs. *@
+@page "/x-scm"
+@using SwissArmyBench.Web.Api.Git
+@implements IDisposable
+
+<section class="area-page">
+    <header class="area-page-head">
+        <h1 class="area-page-title">Releases</h1>
+        @if (CanRelease)
+        {
+            <div class="area-page-actions">
+                <button type="button" class="btn primary releases-new" disabled="@(_status?.Behind is not null)" title="@(_status?.Behind is { } b ? $"Rebase onto {b.Version} first" : null)"
+                        @onclick="() => _releasing = true"><Icon Name="tag" /> Release a new version</button>
+            </div>
+        }
+    </header>
+    <div class="area-page-body releases-page">
+        <ErrorNote Error="_error" OnRetry="() => LoadAsync(true)" OnClose="() => _error = null" />
+        @if (_status is null)
+        {
+            <Busy />
+        }
+        else if (_status.Project is null)
+        {
+            <p class="releases-empty">Open a project to release its versions.</p>
+        }
+        else if (_status.Copy is { } copy)
+        {
+            <div class="releases-copy" role="status">
+                <p><Icon Name="eye" /> @copy.Words</p>
+                <div class="row">
+                    <button type="button" class="btn primary releases-copy-new" @onclick="() => CopyAsync(copy.Version)">Copy into a new project</button>
+                    <button type="button" class="btn line releases-back" @onclick="BackAsync">Back to the working project</button>
+                </div>
+            </div>
+        }
+        else if (!_status.SignedIn)
+        {
+            <div class="releases-sign-in">
+                <h2>Sign in to GitHub</h2>
+                <p class="muted">Releases go to a GitHub repository of yours. Signing in is yours to do; the token stays in this computer's keyring.</p>
+                <TeamSignIn Device="_status.Device" TokenSteps="_status.TokenSteps" OnSignedIn="() => LoadAsync(true)" />
+            </div>
+        }
+        else if (!_status.Connected)
+        {
+            <div class="releases-connect">
+                <h2>Connect @_status.Project.Name to a GitHub repository</h2>
+                <p class="muted">Its versions are released there. No file moves.</p>
+                <div class="row">
+                    <select class="input releases-repo" aria-label="Repository" @bind="_repository">
+                        <option value="">Pick one of your repositories…</option>
+                        @foreach (var repo in _repositories)
+                        {
+                            <option value="@repo.Repository">@repo.Repository@(repo.Private ? " (private)" : string.Empty)</option>
+                        }
+                    </select>
+                    <button type="button" class="btn primary releases-connect-go" disabled="@(_repository.Length == 0)" @onclick="ConnectAsync">Connect</button>
+                </div>
+                <div class="row">
+                    <input class="input releases-new-repo" aria-label="New repository's name" placeholder="Or a new private repository's name" @bind="_newRepository" @bind:event="oninput" />
+                    <button type="button" class="btn line releases-create" disabled="@(_newRepository.Trim().Length == 0)" @onclick="CreateAsync">Make it and connect</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="releases-top @(_status.Behind is not null ? "behind" : null)">
+                <span class="releases-project"><Icon Name="project" /> @_status.Project.Name</span>
+                <a class="releases-repo-link" href="@_status.Url" target="_blank" rel="noopener">@_status.Repository</a>
+                <span class="releases-top-words" role="status">@_status.Top</span>
+                <label class="releases-check" title="Look on GitHub for new releases by itself: as a project opens, a window comes to the front, and every 10 minutes">
+                    <input type="checkbox" checked="@_status.Checking" @onchange="CheckingAsync" /> Check for new releases
+                </label>
+                <button type="button" class="btn ghost small releases-disconnect" @onclick="DisconnectAsync">Disconnect</button>
+            </div>
+            @if (_status.Error is { Length: > 0 } unreachable)
+            {
+                <p class="releases-error muted">GitHub was not reached: @unreachable</p>
+            }
+            @if (_status.Behind is { } behind)
+            {
+                <section class="releases-behind" aria-label="Rebase needed">
+                    <h2>@behind.Words</h2>
+                    <p class="muted">@behind.Line</p>
+                    <div class="row">
+                        <button type="button" class="btn primary releases-rebase" @onclick="() => RebaseAsync(false)">Rebase onto @behind.Version</button>
+                        <button type="button" class="btn line releases-rebase-plan" @onclick="() => RebaseAsync(true)">What would change</button>
+                    </div>
+                    @if (behind.Files.Count > 0)
+                    {
+                        <p class="releases-label">What @behind.Version changed since @(behind.Base ?? "you began")</p>
+                        <ReleaseFiles Files="behind.Files" Marked="behind.Overlap" MarkWords="you changed it too" OnOpen="p => DiffAsync(p, behind.Version)" />
+                    }
+                    @if (_plan is { } plan)
+                    {
+                        <p class="releases-label releases-plan-words">@plan.Words</p>
+                        <ul class="releases-plan">
+                            @foreach (var file in plan.Files)
+                            {
+                                <li class="rebase-@file.Action"><span class="releases-action">@file.Action</span> <span class="mono">@file.Path</span></li>
+                            }
+                        </ul>
+                    }
+                </section>
+            }
+            @if (_status.Conflicts.Count > 0)
+            {
+                <section class="releases-conflicts" aria-label="Conflicts">
+                    <h2>@(_status.Conflicts.Count == 1 ? "1 conflict" : $"{_status.Conflicts.Count} conflicts"): yours kept, theirs beside it</h2>
+                    @foreach (var path in _status.Conflicts)
+                    {
+                        <div class="releases-conflict row" data-path="@path">
+                            <span class="mono">@path</span>
+                            <button type="button" class="btn ghost small" @onclick="() => ConflictDiffAsync(path)">Show the difference</button>
+                            <button type="button" class="btn line small" @onclick='() => ResolveAsync(path, "theirs")'>Take theirs</button>
+                            <button type="button" class="btn line small" @onclick='() => ResolveAsync(path, "mine")'>Keep mine</button>
+                        </div>
+                    }
+                </section>
+            }
+            <section class="releases-unreleased" aria-label="Unreleased changes">
+                <h2>Unreleased changes</h2>
+                <p class="releases-unreleased-words">@_status.Unreleased?.Words</p>
+                @if (_status.Unreleased is { Count: > 0 } unreleased)
+                {
+                    <ReleaseFiles Files="unreleased.Files" OnOpen="p => DiffAsync(p, null)" />
+                }
+            </section>
+            @if (_diff is { } diff)
+            {
+                <section class="releases-diff" aria-label="The difference">
+                    <div class="releases-diff-head">
+                        <span class="mono">@diff.OriginalLabel ↔ @diff.ModifiedLabel</span>
+                        <button type="button" class="btn ghost icon" aria-label="Close the difference" @onclick="() => _diff = null"><Icon Name="close" /></button>
+                    </div>
+                    @if (diff.Binary)
+                    {
+                        <p class="muted">The file is not text: its difference is not shown.</p>
+                    }
+                    else
+                    {
+                        <div class="releases-diff-host"><DiffEditor Before="@diff.Original" After="@diff.Modified" File="@diff.Path" Label="The difference" /></div>
+                    }
+                </section>
+            }
+            <section class="releases-list" aria-label="Released versions">
+                <h2>Released versions</h2>
+                @if (_status.Releases.Count == 0)
+                {
+                    <p class="muted">Nothing released yet: the first is @(_status.Next.GetValueOrDefault("major", "1.0.0")).</p>
+                }
+                @foreach (var row in _status.Releases)
+                {
+                    <article class="release-card @(row.Version == _shownVersion ? "shown" : null)" data-version="@row.Version">
+                        <header class="release-head">
+                            <span class="release-version">@row.Version</span>
+                            @if (row.Version == _status.Base)
+                            {
+                                <span class="release-base" title="The release this project was last released from or rebased onto">yours</span>
+                            }
+                            <span class="release-when muted">@When(row.Date)@(row.Who.Length > 0 ? $" · {row.Who}" : string.Empty)</span>
+                            <span class="release-actions">
+                                <button type="button" class="btn ghost small release-open" @onclick="() => OpenCopyAsync(row.Version)">Open as a copy</button>
+                                <button type="button" class="btn ghost small release-copy" @onclick="() => CopyAsync(row.Version)">Copy into a new project</button>
+                            </span>
+                        </header>
+                        <p class="release-notes">@row.Notes</p>
+                        <button type="button" class="btn ghost small release-files-toggle" aria-expanded="@(_opened.Contains(row.Version) ? "true" : "false")"
+                                @onclick="() => Toggle(row.Version)">@row.Words</button>
+                        @if (_opened.Contains(row.Version))
+                        {
+                            <ReleaseFiles Files="row.Files" OnOpen="p => DiffAsync(p, row.Version)" />
+                        }
+                    </article>
+                }
+            </section>
+        }
+    </div>
+</section>
+@if (_releasing && _status is { } shown)
+{
+    <ReleaseDialog Status="shown" OnClose="() => _releasing = false" OnReleased="ReleasedAsync" />
+}
+@if (_asked is { } question)
+{
+    <AppDialog Title="Someone else has it open" OnClose="() => _asked = null">
+        <ChildContent>
+            <p>@question</p>
+        </ChildContent>
+        <Foot>
+            <button type="button" class="btn" @onclick="() => _asked = null">Cancel</button>
+            <button type="button" class="btn primary releases-anyway" @onclick="() => RebaseAsync(false, true)">Rebase anyway</button>
+        </Foot>
+    </AppDialog>
+}

@@ -1,6 +1,6 @@
 """The Blazor Extensions page: every packaged extension is built in (the owner, 2026-11-27), so the page lists
 only what the server lists (a built-in feature's own panel, and the user's folder extensions) with no Install
-and no Remove of anything built in; the rail shows Source Control and Power BI on every install."""
+and no Remove of anything built in; the rail shows Releases and Power BI on every install."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def test_the_page_draws_what_the_server_lists_with_nothing_to_install(
     page.close()
 
 
-def test_the_rail_has_source_control_and_power_bi(browser: Browser, server: dict[str, Any]) -> None:
+def test_the_rail_has_releases_and_power_bi(browser: Browser, server: dict[str, Any]) -> None:
     areas = [a["area"] for a in call(server, "GET", "/app/areas")["areas"]]
     assert areas == ["scm", "powerbi"]
     page = open_page(browser, server, "home")

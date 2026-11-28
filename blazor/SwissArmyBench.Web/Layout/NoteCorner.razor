@@ -18,6 +18,10 @@
                 {
                     <button type="button" class="btn small ghost toast-action" @onclick="() => RunAsync(note, action)">@note.ActionLabel</button>
                 }
+                @foreach (var more in note.Actions ?? [])
+                {
+                    <button type="button" class="btn small ghost toast-action" @onclick="() => RunAsync(note, more.Run)">@more.Label</button>
+                }
             </div>
         }
     }

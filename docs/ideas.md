@@ -10001,3 +10001,48 @@ Open, for the owner:
 - **Package.xml's Version**: keep the example's, or write a newer Excel's once one is seen.
 - **`try` around a source the app cannot read** (duckpq 1.1.1): a file that is not there takes the otherwise
   value (M's own error); a database no connection matches is refused. Say so if both should be refused.
+
+## Git is release a version, not progress tracking (the owner, 2026-11-28)
+
+"I think we should approach git as a version release control. Where you point the app at git and the git page
+becomes a way to bump versions only not track progress." Chosen: **Releases only** (the page lists the released
+versions with their notes and what changed, and one button, Release a new version; stage, commit, branches, the
+graph and pull/push leave it; working copies live on the team file share), **Snapshot, tag, notes** (patch, minor or
+major and a line of notes; the whole project as one commit, tagged, a GitHub Release, pushed), **Open as a copy**
+(any version read-only, or copied into a new project; the working project is never overwritten).
+
+Then: "Essentially we can treat the file share as a checked out branch. And we need to know when rebase is needed",
+and "Web should auto pull to detect changes and releases" (read as "We").
+
+Decisions:
+- **The model.** The project folder is a checked-out branch; GitHub's releases are the main line. The project's
+  `base` (`.sab/project.json`, beside `version`) is the release it was last released from or rebased onto; each
+  file's blob SHA at the base is kept in `sync.json`, so unreleased changes are found locally with no network.
+- **One commit, a whole tree.** A release's tree is made with no base tree (exactly the project's files), on top of
+  the branch's head, moved fast-forward only. A file whose blob GitHub already has is not uploaded again.
+- **The tag is lightweight** (`refs/tags/v1.3.0`), then a GitHub Release names it. A tag or Release that fails after
+  the branch moved is said in one sentence (the commit is there; look again); nothing is rolled back on GitHub.
+- **Releasing while behind is refused** ("Rebase onto 1.4.0 first"): it replaces "the next number is worked out
+  again" for a newer release than the base. A waiting rebase conflict refuses a release too.
+- **Rebase** is the pull's plan and line merge (domain/sync.py) from the base to the newer release, against the
+  working folder. Its backup is `.sab/backup/<date>/` (its own .gitignore): the team-folder branch's `.sab/versions/`
+  had not landed when this was built; switch to it when it does. `.sab/backup/` is left out of every release.
+- **Someone else has it open**: fresh files (two minutes) in `.sab/presence/` (the team-folder branch's presence)
+  refuse a rebase until "Rebase anyway". The seam is `ReleaseFolders.present` / `Releases(others=...)`; it cannot yet
+  tell this computer's own presence file from another's: when that branch lands, pass its own reader.
+- **The look by itself** reverses "never a background poll" for releases only: as a project opens, as a window comes
+  to the front (the live socket's focus, through the Notifier's new `focused` listeners), every 10 minutes; never
+  more than once a minute; one conditional GET of the Releases (ETag); signed in and switched on only. A new release
+  is said once (`announced` in the link). It never writes the project. Its switch, Check for new releases, is
+  `sync.json`'s `check_releases` (on by default).
+- **A read-only copy** is a project folder whose `.sab/project.json` carries a `read_only` sentence; the base's project
+  opening honours any such sentence (Save and Autosave refused). A script saved from the Scripts page into a copy's
+  folder is not stopped: the copy is in the state folder and says it is a copy.
+- **The footer's dot** is the project's: "● Behind 1.4.0: rebase", else "● 3 unreleased"; the team library's sync
+  mark left the footer (the Team box says it).
+- **What stayed for GitHub teams:** the sign-in, `github_status`, `github_repositories`, `github_pull`,
+  `github_push`, `/git/pull` and `/git/push` (the shared projects' cards), TeamPort (clone, pull, push), and
+  services/sync.py's three-way pull and fast-forward push. If GitHub teams go too: TeamPort, those four commands and
+  two routes, GitHubSync's status, clone, pull, push and their folder links, domain/sync.py's pull plan, merge words and
+  status words, adapters/github.py's compare and repository creation (Connect's new repository still uses it), the
+  Projects page's shared card Pull and Push, and tests/test_scm.py and tests/test_team.py.

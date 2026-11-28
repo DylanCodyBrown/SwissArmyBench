@@ -1,0 +1,37 @@
+@* A version's files (added A, changed M, removed D), each with its lines added and removed; a click shows its
+   difference. Marked files say so (a newer release's files you changed too: the likely conflicts). *@
+@using SwissArmyBench.Web.Api.Git
+
+<ul class="release-files">
+    @foreach (var file in Files)
+    {
+        <li class="release-file change-@file.Change @(Marked.Contains(file.Path) ? "marked" : null)" data-path="@file.Path">
+            <button type="button" class="release-file-open" title="Show the difference" @onclick="() => OnOpen.InvokeAsync(file.Path)">
+                <span class="release-letter letter-@file.Letter" aria-label="@file.Change">@file.Letter</span>
+                <span class="mono release-path">@file.Path</span>
+                @if (file.Added is { } added && file.Removed is { } removed)
+                {
+                    <span class="release-counts"><span class="lines-added">+@added</span> <span class="lines-removed">−@removed</span></span>
+                }
+                @if (Marked.Contains(file.Path))
+                {
+                    <span class="release-marked">@MarkWords</span>
+                }
+            </button>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ReleaseFile> Files { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<string> Marked { get; set; } = [];
+
+    [Parameter]
+    public string MarkWords { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<string> OnOpen { get; set; }
+}

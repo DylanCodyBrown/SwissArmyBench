@@ -200,14 +200,14 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   (Plans/editions.plan.md) and "It's not an edition now it's the streamlit extension. Preinstalled". **Streamlit**
   (the Canvas and widgets), **Accounting** (an Excel workbook from a Python automation; cession statements and
   invoices), **Power Apps** (code apps), **Power BI** (the model as a Power BI Desktop file, a .pbix as a project,
-  Edit in Power BI Desktop), **Git** (GitHub sync and the Source Control page) and **GitHub Copilot** (ghost text in
+  Edit in Power BI Desktop), **Git** (Releases, and GitHub sync for a team library) and **GitHub Copilot** (ghost text in
   the editors, off until the user signs in) are on every install, always on: no Install, no Remove, no switch
   (`SWISSARMYBENCH_EXTENSIONS` is not read any more). ONE wheel holds them: each keeps a package of its own beside
   the app's (`src/swissarmybench_<id>/`, the same three layers, tests/test_extension_layers.py) and still declares
   what it adds in its `extension.py` (ID, NAME, MODE, RAIL, PANEL, routes, commands...), read through
   `swissarmybench/extensions.py`'s BUILT_IN, the only place the shared code names them; the front end names none
   and draws what the backend says (modes, areas, panels). Their project types (Streamlit, Accounting, a Power Apps
-  code app, Power BI) are project types like the base's BI; the rail's Source Control and Power BI areas show
+  code app, Power BI) are project types like the base's BI; the rail's Releases and Power BI areas show
   always. Power BI's `pbixray` and `pythonnet` (Windows) are in the `[server]` extra. The app's name in the status
   bar stays Swiss Army Bench. Write "built in", never "preinstalled". **Folder extensions stay** (the user's own, the
   library's `extensions/<id>/`, Plans/folder-extensions.plan.md): the rail's **Extensions** page lists those, with New
@@ -396,7 +396,10 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   the user's notes; no data, SQL, code, secrets or paths; the owner's call for the beta, 2026-11-15).
   **GitHub sync (the owner, 2026-11-18; the Git extension) sends the team library's and shared projects' files to
   GitHub on the user's Clone, Pull, Push and Commit only (`sync.json` in the state folder: links, never a file's
-  content or the token); see the library bullet.** **Sharing a running app (the owner, 2026-11-21: "I just wanted a place
+  content or the token); see the library bullet. Releases (2026-11-28) send a project's files on the user's Release
+  only, and look for new releases by themselves (one conditional read, signed in, switch on); a version opened as a
+  copy is written into the state folder's `releases/`, and a rebase writes the open project and its
+  `.sab/backup/<date>/`.** **Sharing a running app (the owner, 2026-11-21: "I just wanted a place
   for a user to host a POC so others can connect to it like an app"; Plans none, docs/ideas.md "Share a running app")
   sends that app's own traffic through Microsoft Dev Tunnels on the user's Share… only** (the agent's `sharing_start`
   on Allow): organization only ("People open the link after signing in with their Microsoft work account... There are
@@ -472,23 +475,53 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   projects so you could work a shared project and clone it into a local project"; chose "Built-in, signed in to
   GitHub"; then "literally steal VS Code's panel for git with the graph and commit and show it with a diff navigator on
   a new rail icon that shows up when you install the git extension" / "literally clone to exactly no deviation")**:
-  `src/swissarmybench_git` (built in since 2026-11-27, on every install; nothing of it asks GitHub until the user signs in). The meta
-  store and shared projects are cloned, connected, pulled and pushed through GitHub's web API (api.github.com),
-  signed in with the user's GitHub account (a fine-grained token pasted once, or Sign in with GitHub's device flow
-  once the app's OAuth client id is filled in; the token in the keyring only, never a file, an answer or a log;
-  signing in and out the user's only), and only on the user's action (Clone, Connect, Pull, Push, Commit, Discard,
-  Checkout) or the agent's on the user's Allow; no Git installed is needed. Each folder's link (repository,
-  branch, the last synced commit, each file's blob SHA as the merge base, the staged files, the conflicts) is the
-  state folder's `sync.json`, never in the repository. Pull merges by lines (diff3); a true conflict keeps the
-  local file and saves GitHub's beside it as `<name>.theirs`, shown, never forced; Push is fast-forward only,
-  refused while behind or when a file looks like it holds a secret; .gitignore's files, `local/`, `.sab/data/` and
-  files over 50 MB never go. GitHub is asked only on an action or when Settings, the Explorer or the Source
-  Control page asks, at most once a minute: never a background poll. Its **Source Control** page (a rail area the
-  backend names, GET /app/areas) is VS Code's Source Control view and graph (its CSS values, graph code, words,
-  menus, letters and codicons, MIT: THIRD_PARTY_NOTICES.md) with Monaco's diff editor; what needs a local Git
-  (stash, local commits, rebase, amend, hunks, tags, worktrees, remotes) shows disabled. The footer's mark says
-  when the open project (or the team library) is out of sync. "Fork" means a local copy of a shared project (Make a
-  local copy), not a GitHub fork.
+  `src/swissarmybench_git` (built in since 2026-11-27, on every install; nothing of it asks GitHub until the user signs in).
+  **Git is release a version, not progress tracking (the owner, 2026-11-28: "I think we should approach git as a
+  version release control. Where you point the app at git and the git page becomes a way to bump versions only not
+  track progress"; chosen: "Releases only", "Snapshot, tag, notes", "Open as a copy"; then "Essentially we can treat
+  the file share as a checked out branch. And we need to know when rebase is needed", and "Web should auto pull to
+  detect changes and releases", read as "We").** The rail's Git area is **Releases** (its id `scm`, its routes
+  `/git/releases/*`, the page `Pages/Scm/ReleasesPage`): a project is pointed at one of the user's repositories (or
+  a new private one) on the user's Connect (the agent's on Allow; no file moves; the link in `sync.json`). The page
+  lists the released versions newest first (version, date, who, notes, the files added, changed and removed since
+  the one before with line counts, a file's difference in Monaco's diff editor), the changes since the base ("4
+  files changed since 1.2.0"), and one button, **Release a new version**: patch, minor or major with each next
+  number (the first 1.0.0, or 0.1.0), a line of notes (required); one click writes `version` and `base` into
+  `.sab/project.json`, then commits the whole project as ONE commit "Release 1.3.0: <notes>" through the Git Data
+  API (a whole tree, no base), tags it `v1.3.0`, makes a GitHub Release with the notes and moves the branch
+  fast-forward only (the agent's on Allow). What never goes: .gitignore's files, `local/`, `.sab/data/`,
+  `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
+  file that looks like it holds a secret stops it, named. **The model:** the project folder (on the team file share)
+  is a checked-out branch and GitHub's releases the main line; the project's **base** is the release it was last
+  released from or rebased onto (`.sab/project.json` `base`; each file's blob SHA at the base in `sync.json`), so the
+  unreleased changes are found locally, with no network. A release newer than the base makes the project **behind**:
+  "Behind 1.4.0: rebase needed (your 3 unreleased changes stay on top)" on the page's top line, the notice, the
+  footer's dot and the agent's status, with what the newer release changed and which of those you changed too;
+  releasing then is refused ("Rebase onto 1.4.0 first"). **Rebase onto 1.4.0** ("Bring in the newer release's
+  changes; yours stay on top."): a dry run lists each file (taken, kept, merged, deleted, conflict) and writes
+  nothing; the rebase backs up every file it touches in `.sab/backup/<date>/` (the team-folder guard's
+  `.sab/versions/` once that lands), takes what only they changed, keeps what only you changed, merges both by lines
+  (domain/sync.py's diff3), and a true conflict keeps yours with theirs beside it as `<name>.theirs` (Show the
+  difference, Take theirs, Keep mine); someone else with the project open (fresh `.sab/presence/` files) is asked
+  about first; the base becomes 1.4.0. In the open project the agent's rebase needs no Allow. **The look by itself
+  (it replaces "never a background poll" for releases only):** while a connected project is open and the user is
+  signed in, as it opens, as a window comes to the front and every 10 minutes, never more than once a minute, one
+  conditional GET of the Releases (ETag / If-None-Match: an unchanged answer is a 304); a new release is said once
+  ("Sam released 1.3.0: <notes>", See what changed, Open as a copy: the `action_notice` notice) with
+  `releases_changed` to the pages. It never writes the project: the recorded version stays until the user acts.
+  Its switch, **Check for new releases** (on by default), is `sync.json`'s `check_releases` (the agent's on Allow,
+  `releases_status check`). **Open as a copy**: a version's files into the state folder's
+  `releases/<project>/<version>/<project>/`, opened read-only (its `.sab/project.json` `read_only` sentence, which
+  the base's project opening honours; Save and Autosave refused), the page saying plainly it is a copy; **Copy into
+  a new project** writes a new project folder in the projects folder (`copied_from`); the working project is never
+  written over. The agent: `releases_status`, `releases_connect`, `releases_release`, `releases_rebase` (and a
+  conflict's resolve), `releases_diff`, `releases_open`, `releases_copy`. Stage, discard, commit, sync, the graph,
+  branches, checkout and the folders' clone, connect and disconnect left with the Source Control page (VS Code's code
+  with it: THIRD_PARTY_NOTICES.md lost that entry); their commands answer in one sentence with the Releases way, one
+  release. **Kept for a team library held in GitHub** (the Team box's GitHub option, beside the team file share):
+  the sign-in, `github_status`, `github_repositories`, `github_pull`, `github_push`, `/git/pull` and `/git/push`
+  (the shared projects' cards), TeamPort's clone, pull and push, the three-way pull and fast-forward push of
+  services/sync.py. "Fork" means a local copy of a shared project (Make a local copy), not a GitHub fork.
   **A team (the owner, 2026-11-19: "you have made linking a meta store and shared project folder way too
   difficult; the settings menu makes no sense"; it replaces 2026-11-17/18's Meta store folder):** ONE GitHub
   repository holds the team's library at its top and the team's shared projects in its `projects/`. Settings has
@@ -1726,7 +1759,7 @@ src/swissarmybench/
                          agent), main.py (the `sab` terminal command; `sab pack new` runs here, no server)
   mcp/index.md, guide/   the agent's index (read first: the resource swissarmybench://index, and `guide` with no
                          arguments) and the guide's topics (swissarmybench://guide/<topic>, guide(topic=...))
-  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (477, their list under 100,000 characters: the base's 375 and every built-in feature's).
+  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (471, their list under 100,000 characters: the base's 375 and every built-in feature's).
                          It holds no logic; add a command in cli/commands.py and it appears
 blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; blazor/README.md has its layout, checks
                          and what each page does): SwissArmyBench.Web/ (Program.cs the composition root; Api/<Area>/
@@ -1953,28 +1986,33 @@ src/swissarmybench_streamlit/    Streamlit (project type streamlit; its canvas o
                          53 of them in eight starter packs (sales_, ops_, cs_, de_, admin_, input_, excel_, form_);
                          four, api_*, call the local sandbox API
     starters/            the Streamlit, Components, Controllers and Text and layout starters (52)
-src/swissarmybench_git/  Git (no project type: a rail area, RAIL, and the footer's mark): GitHub sync and the Source
-                         Control page, through GitHub's web API (no Git on the computer)
-    extension.py         ID, NAME, ADDS, AREAS (github_, scm_), RAIL ({area: scm, mark: /git/mark}), CLIENT_ID (the
-                         device flow's OAuth app, empty until the owner registers it), SESSION_RULES; routes(services)
-                         its composition root (the folders from the library and the Project Explorer, Allow, the
-                         shared catalog read again after a pull); SWISSARMYBENCH_GITHUB_API/_WEB name a stand-in
-    commands.py          github_status, _repositories, _clone, _connect, _disconnect, _pull, _push; scm_changes,
-                         _stage, _discard, _commit, _sync, _history, _commit_files, _diff, _branches, _checkout
-    domain/sync.py       git's blob SHA, .gitignore's patterns and the app's own exclusions, a folder's link, a pull's
-                         plan, the line-based three-way merge (diff3 on difflib), a push's secrets, the words,
-                         VS Code's groups and letters (merge, index, workingTree: M A D U !), unified diff text
-    adapters/github.py    GitHubClient (urllib: user, repositories, refs, trees, blobs, compare, commits, branches, the
-                         Git Data API's writes, the device flow), GitHubToken (the keyring), SyncLinks (sync.json),
-                         SyncFolder (a folder's files walked, written atomically), known_secrets (the keyring's values)
+src/swissarmybench_git/  Git (no project type: a rail area, RAIL, and the footer's mark): Releases (a project's
+                         versions on GitHub; 2026-11-28) and GitHub sync for a team library, through GitHub's web API
+    extension.py         ID, NAME, ADDS, AREAS (github_, releases_), RAIL ({area: scm, name: Releases, mark:
+                         /git/mark}), CLIENT_ID, SESSION_RULES; routes(seams) its composition root (the look by itself
+                         on a project opened, a window focused, a file saved, every 10 minutes); stop; gone_commands
+    commands.py          releases_status, _connect, _release, _rebase, _diff, _open, _copy; github_status,
+                         _repositories, _pull, _push; GONE: the Source Control page's 13, each with the Releases way
+    domain/releases.py   versions and bumps (the first 1.0.0 or 0.1.0), what a release leaves out, the commit's
+                         message, what changed with line counts, behind and its words, the rebase's rows and words,
+                         someone else with it open, a copy's names and its read-only sentence
+    domain/sync.py       git's blob SHA, .gitignore's patterns and the app's own exclusions (and a release's), a
+                         folder's or a project's link (mode release: version, base, announced), a pull's plan, the
+                         line-based three-way merge (diff3 on difflib), a push's secrets, the words, unified diff text
+    adapters/github.py    GitHubClient (urllib: user, repositories, refs, trees, blobs, compare, tags, Releases with an
+                         ETag, the Git Data API's writes, a tag, a Release, the device flow), GitHubToken (the keyring),
+                         SyncLinks (sync.json), SyncFolder (a folder's files walked, written atomically), known_secrets
+    adapters/releases.py ReleaseFolders: a version's files into a copy's folder or a new project, its project.json
+                         marked (read_only, copied_from), a rebase's backup, who else has the project open (presence)
     services/sync.py     GitHubSync: sign-in (token, device flow; the user's only), status (remote at most once a
-                         minute), clone, connect, disconnect, pull, push (fast-forward, scoped to a project, named
-                         paths), the footer's mark; a shared projects folder inside the team library synced by its link
+                         minute), clone (Join), pull, push (fast-forward, scoped to a project); a shared projects
+                         folder inside the team library synced by its link
+    services/releases.py Releases: status, check (the look by itself: conditional, once a minute, said once), connect,
+                         release, rebase (dry run, backup, conflicts) and resolve, diff, open (a read-only copy), copy
+                         (a new project), the footer's dot
     services/team.py     TeamPort: what the base's Team box asks (hooks.team): sign-in state, repositories, owners, a new
                          repository, the local copy (clone, or pull), its first push, status, pull, push
-    services/scm.py      SourceControl: the page's repositories and groups, stage, discard, commit, sync, history, a
-                         commit's files, the diff's two sides, branches, checkout and create
-    server/routes.py     /git/*
+    server/routes.py     /git, /git/sign-in/*, /git/repositories, /git/pull, /git/push, /git/mark, /git/releases/*
 src/swissarmybench_powerapps/    Power Apps (project type codeapp): Power Apps code
                          apps built with Microsoft's own command lines (pa for the app, pac for environments and
                          custom connectors); docs/ideas.md "The Power Apps extension, phase 1" and "phase 2" (the data

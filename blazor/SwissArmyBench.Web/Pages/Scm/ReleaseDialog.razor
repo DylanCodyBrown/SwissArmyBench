@@ -1,0 +1,87 @@
+@* Release a new version (the owner, 2026-11-28: "Snapshot, tag, notes"): patch, minor or major with the next number
+   of each (the first release 1.0.0, or 0.1.0), a line of notes (required), what will go and what never does; one
+   click commits the whole project, tags it, makes a GitHub Release with the notes and pushes. A refusal (a secret, a
+   newer release) is said here in the server's own sentence. *@
+@using SwissArmyBench.Web.Api.Git
+@inject GitClient Git
+
+<AppDialog Title="Release a new version" Class="release-dialog" OnClose="OnClose">
+    <ChildContent>
+    <div class="release-dialog-body">
+        <fieldset class="release-bumps">
+            <legend>Which version</legend>
+            @foreach (var (bump, number) in Status.Next)
+            {
+                <label class="release-bump" data-bump="@bump">
+                    <input type="radio" name="bump" value="@bump" checked="@(_bump == bump)" @onchange="() => _bump = bump" />
+                    <span class="release-bump-number">@number</span>
+                    <span class="muted">@Words(bump)</span>
+                </label>
+            }
+        </fieldset>
+        <label class="release-notes-box">
+            <span>Notes</span>
+            <input class="input release-notes-input" placeholder="What this version changes" maxlength="2000" @bind="_notes" @bind:event="oninput" @onkeydown="KeyAsync" />
+        </label>
+        <div class="release-going">
+            <p><strong>What will go:</strong> @Status.Project?.Name as it is now: @(Status.Unreleased?.Going ?? 0) files, as one commit "Release @Number: @(_notes.Trim().Length > 0 ? _notes.Trim() : "<notes>")", tagged v@(Number).</p>
+            <p class="muted">Never: @string.Join(", ", Status.LeftOut). A file that looks like it holds a secret stops the release.</p>
+        </div>
+        <ErrorNote Error="_error" OnClose="() => _error = null" />
+    </div>
+    </ChildContent>
+    <Foot>
+        <button type="button" class="btn" @onclick="OnClose">Cancel</button>
+        <button type="button" class="btn primary release-go" disabled="@(_notes.Trim().Length == 0 || _busy)" @onclick="ReleaseAsync">Release @Number</button>
+    </Foot>
+</AppDialog>
+
+@code {
+    private string _bump = "patch";
+    private string _notes = string.Empty;
+    private Exception? _error;
+    private bool _busy;
+
+    [Parameter, EditorRequired]
+    public ReleasesStatus Status { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<ReleaseMade> OnReleased { get; set; }
+
+    private string Number => Status.Next.GetValueOrDefault(_bump, string.Empty);
+
+    protected override void OnInitialized() => _bump = Status.Default;
+
+    private string Words(string bump) => (Status.First, bump) switch
+    {
+        (true, "major") => "the first release",
+        (true, _) => "an early first release",
+        (_, "patch") => "fixes",
+        (_, "minor") => "new things, nothing broken",
+        (_, "major") => "a change people must know about",
+        _ => string.Empty,
+    };
+
+    private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Enter" && _notes.Trim().Length > 0 && !_busy ? ReleaseAsync() : Task.CompletedTask;
+
+    private async Task ReleaseAsync()
+    {
+        _busy = true;
+        try
+        {
+            var made = await Git.ReleaseAsync(_bump, _notes.Trim());
+            await OnReleased.InvokeAsync(made);
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

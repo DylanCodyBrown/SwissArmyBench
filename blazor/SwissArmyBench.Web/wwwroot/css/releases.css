@@ -1,0 +1,78 @@
+/* The Releases page (Pages/Scm/ReleasesPage): the project's line, behind and its rebase, conflicts, the unreleased
+   changes, the released versions as cards, a file's difference, the release dialog. The app's own tokens only. */
+
+.releases-page { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; }
+.releases-page h2 { font-size: 15px; margin: 0 0 6px; }
+.releases-page .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.releases-empty { color: var(--muted); }
+
+.releases-sign-in, .releases-connect, .releases-copy, .releases-behind, .releases-conflicts, .releases-unreleased,
+.releases-diff { border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; background: var(--surface); }
+
+.releases-copy { display: flex; flex-direction: column; gap: 4px; border-color: var(--border-strong); }
+.releases-copy p { margin: 0; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.releases-repo { min-width: 320px; }
+.releases-new-repo { min-width: 320px; }
+
+.releases-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.releases-project { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.releases-top-words { color: var(--muted); }
+.releases-top.behind .releases-top-words { color: var(--warn); font-weight: 600; }
+.releases-check { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.releases-error { margin: 0; }
+
+.releases-behind { border-color: var(--warn); background: var(--warn-soft); }
+.releases-behind h2 { color: var(--warn); }
+.releases-label { margin: 12px 0 4px; font-weight: 600; }
+.releases-plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.releases-action { display: inline-block; min-width: 72px; font-weight: 600; }
+.rebase-conflict .releases-action { color: var(--error); }
+.rebase-merged .releases-action, .rebase-taken .releases-action { color: var(--ok); }
+
+.releases-conflicts { border-color: var(--error); }
+.releases-conflict .mono { min-width: 220px; }
+
+.releases-unreleased-words { margin: 0 0 6px; color: var(--muted); }
+
+.release-files { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 1px; }
+.release-file-open {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 3px 6px; border: 0;
+  border-radius: 4px; background: transparent; color: var(--fg); cursor: pointer; font: inherit;
+}
+.release-file-open:hover { background: var(--row-hover); }
+.release-file-open:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); }
+.release-letter { width: 16px; font-weight: 700; text-align: center; }
+.letter-A { color: var(--ok); }
+.letter-M { color: var(--warn); }
+.letter-D { color: var(--error); }
+.release-counts { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lines-added { color: var(--ok); }
+.lines-removed { color: var(--error); }
+.release-marked { color: var(--warn); font-weight: 600; }
+
+.releases-diff { display: flex; flex-direction: column; gap: 8px; }
+.releases-diff-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.releases-diff-host { height: 300px; border: 1px solid var(--border); }
+
+.releases-list { display: flex; flex-direction: column; gap: 10px; }
+.release-card { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; background: var(--surface); }
+.release-card.shown { border-color: var(--focus); }
+.release-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.release-version { font-size: 16px; font-weight: 700; }
+.release-base { font-size: 11px; padding: 1px 6px; border-radius: 8px; background: var(--accent-soft); color: var(--fg); }
+.release-actions { margin-left: auto; display: inline-flex; gap: 4px; }
+.release-notes { margin: 6px 0; }
+
+.release-dialog-body { display: flex; flex-direction: column; gap: 14px; min-width: min(520px, 90vw); }
+.release-bumps { border: 0; margin: 0; padding: 0; display: grid; gap: 6px; }
+.release-bumps legend { font-weight: 600; margin-bottom: 4px; }
+.release-bump { display: flex; align-items: center; gap: 10px; }
+.release-bump-number { font-weight: 700; min-width: 56px; font-variant-numeric: tabular-nums; }
+.release-notes-box { display: flex; flex-direction: column; gap: 4px; }
+.release-notes-input { width: 100%; }
+.release-going p { margin: 0 0 4px; }
+
+@media (max-width: 640px) {
+  .releases-check, .release-actions { margin-left: 0; }
+  .releases-repo, .releases-new-repo { min-width: 0; width: 100%; }
+}

@@ -6993,3 +6993,31 @@ format clean; mypy: only sab_canvas.py:622; `dotnet build -warnaserror` and `dot
 WorkbenchPage.razor stays at 400 lines; no MCP tool was added (`workbench_sql` gained `add`), and the tool
 list stays under 100,000 characters. Looked at in Chromium: the stopped save with the button on the line and
 beside the reason, and the Output after the click.
+
+## Releases: the Git page bumps versions (2026-11-28, branch git-releases)
+
+Against GitHub stood in for on 127.0.0.1 (tests/github_standin.py, now with tags, Releases, ETags and whole-tree
+commits); real GitHub was not reached. Made-up files only.
+
+- tests/test_releases_rules.py (7): the next numbers, the first release (1.0.0 or 0.1.0), notes, what changed with
+  line counts, what a release leaves out, behind and the rebase's words, a copy's names.
+- tests/test_releases.py (6): connect; the first release is one commit, one tag and one Release with the project's
+  files and none of .gitignore's, `.sab/data/`, `.sab/presence/`, `sandbox/` or `.venv/`; `version` and `base`
+  written; unreleased changes with line counts and a difference; the list newest first with what changed; a release's
+  difference; 1.0.0 opened as a read-only copy (Save refused, the working project untouched) and copied into a new
+  project (`copied_from`; a second copy over it refused); a secret refused; the agent's connect and release on Allow;
+  behind detected, release refused ("Rebase onto 1.1.0 first"), the dry run writing nothing, someone else's presence
+  asked about, the rebase (taken, merged, conflict with `.theirs`, deleted, kept), its backup, a conflict's diff and
+  Keep mine, then 1.1.1 released on top; someone released since the page looked; the look by itself on a window's
+  focus (said once with its two actions, the footer's dot, the project and its recorded version untouched), once a
+  minute at most, an unchanged repository one conditional request answered 304, switched off and signed out no
+  request; the gone commands' sentences.
+- tests/test_scm.py (5) and tests/test_team.py (4): the sign-in and a team library's pull and push, joined through
+  the Team box (the folders' clone and connect routes went).
+- bUnit ReleasesTests (6): the page's versions, unreleased changes, behind with the release waiting, a copy's line,
+  the dialog's numbers and required notes, the first release's two numbers, a server notice's two actions.
+- tests/e2e/blazor/test_releases.py (1, Chromium, the Release build): a token's sign-in, Connect, Release 1.0.0, a
+  file changed: "1 file changed since 1.0.0" and its difference, Release 1.1.0, the list, 1.0.0 opened as a copy,
+  back to the working project. Light and dark screenshots at device scale 2.
+- Not verified: real GitHub (api.github.com's tags, Releases and an ETag'd 304 behave as documented; the stand-in
+  follows the documentation), a Release's author on an organisation's repository, Windows.

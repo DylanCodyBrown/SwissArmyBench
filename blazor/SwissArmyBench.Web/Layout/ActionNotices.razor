@@ -1,0 +1,51 @@
+@* What the server says once with actions of its own (the "action_notice" notice: {text, actions: [{label, to}]};
+   a built-in feature's, such as a new release found by itself: "Sam released 1.3.0: ...", See what changed, Open as
+   a copy), each a line in the corner of the main window; an action goes to the app address it names. It names no
+   feature: the server's words and addresses are drawn as they are. Nothing else is drawn here. *@
+@implements IDisposable
+@inject LiveUpdates Live
+@inject Notes Notes
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+@code {
+    private const string NoticeType = "action_notice";
+    private bool _main;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Live.NoticeArrived += OnNotice;
+        _main = await Js.InvokeAsync<string?>("sab.windowName") == WhatsNewState.MainWindow;
+    }
+
+    private void OnNotice(Notice notice)
+    {
+        if (notice.Type != NoticeType || !_main || notice.Text("text") is not { Length: > 0 } text)
+        {
+            return;
+        }
+        var actions = new List<NoteAction>();
+        if (notice.Body.TryGetProperty("actions", out var listed) && listed.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var action in listed.EnumerateArray())
+            {
+                var label = action.TryGetProperty("label", out var l) ? l.GetString() : null;
+                var to = action.TryGetProperty("to", out var t) ? t.GetString() : null;
+                if (label is { Length: > 0 } && to is { Length: > 0 } && !to.Contains("://", StringComparison.Ordinal))
+                {
+                    actions.Add(new NoteAction(label, () => Go(to)));
+                }
+            }
+        }
+        _ = InvokeAsync(() => Notes.SayAsync(text, actions));
+    }
+
+    // Only an address of this app (relative to /blazor/): never another site.
+    private Task Go(string to)
+    {
+        Nav.NavigateTo(to.TrimStart('/'));
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => Live.NoticeArrived -= OnNotice;
+}

@@ -6,7 +6,7 @@
 - Every extension is built in: nothing to install
 - Streamlit, Accounting, Power Apps: always there
 - Power BI, Git and GitHub Copilot: always there
-- Source Control and Power BI are on the rail
+- Releases and Power BI are on the rail
 - Extensions page lists your own folder extensions
 - One download: updates need only the app itself
 - Joining a team needs no install first
@@ -21,6 +21,14 @@
 - Excel.CurrentWorkbook reads the linked workbook
 - One backup before the first save into a workbook
 - Add Power Query to a workbook that has none, on a click
+- The Git page is Releases: bump versions only
+- Release a new version: a snapshot, a tag, notes
+- Each release lists its changed files and lines
+- Unreleased changes are counted with no network
+- New releases are noticed by themselves, said once
+- Behind a newer release: Rebase onto it, one button
+- Open any release as a read-only copy
+- Copy a release into a new project
 
 ### Bug fixes
 - Fixed: agent tools did not start with Power Apps

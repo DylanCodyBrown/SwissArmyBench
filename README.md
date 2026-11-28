@@ -849,10 +849,10 @@ added, and never touches your library (connections, key vaults, variables), your
 Everything is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now"). **Streamlit**
 (the Canvas and widgets), **Accounting** (an Excel workbook from a Python automation, statements and invoices),
 **Power Apps** (code apps), **Power BI** (your model as a Power BI Desktop file, a .pbix as a project), **Git**
-(GitHub sync and the Source Control page) and **GitHub Copilot** (ghost text in the Workbench's cells and scripts)
+(Releases, and GitHub sync for a team library) and **GitHub Copilot** (ghost text in the Workbench's cells and scripts)
 were extensions of their own, installed and removed one at a time. They are part of the one wheel now, on every
 install, with nothing to install and nothing to remove: their project types are offered in New project, the rail
-shows Source Control and Power BI, and the agent has every one's tools. GitHub Copilot stays off until you sign in
+shows Releases and Power BI, and the agent has every one's tools. GitHub Copilot stays off until you sign in
 (its panel is on the Extensions page). An update needs nothing but the app's own package; the libraries you added
 are kept.
 
@@ -864,11 +864,15 @@ first) and Show its folder, with no restart. The agent has `extensions_list`, `e
 `extensions_install` and `extensions_remove` (each waits for your Allow); asked to install or remove something
 built in, they answer that it is built in.
 
-**Git**: GitHub sync for the team library and shared projects with no Git on the computer
-(clone, connect, pull with line merges and conflicts beside the file, push fast-forward only), a **Git**
-page (the rail's Git) that is VS Code's Source Control view and graph with Monaco's diff editor, and a footer mark when the open
-project is out of sync. Sign in with a fine-grained token (kept in the keyring only). Code adapted from VS Code (MIT)
-is listed in THIRD_PARTY_NOTICES.md.
+**Releases** (the rail's Git area; 2026-11-28): point a project at one of your GitHub repositories and the page
+lists its released versions with what changed in each. **Release a new version** takes patch, minor or major and a
+line of notes, and commits the whole project as one commit, tagged (v1.3.0), with a GitHub Release, through
+GitHub's web API (no Git on the computer). The app notices new releases by itself (one conditional request, signed
+in); a newer release than yours makes the project behind, and **Rebase onto** brings its changes in (yours stay on
+top; a conflict keeps yours with theirs beside it; every touched file backed up first). Any version opens as a
+read-only copy or copies into a new project. GitHub sync stays for a team library held in a GitHub repository (Pull
+and Push in Settings' Team box). Sign in with a fine-grained token (kept in the keyring only) or GitHub's device
+flow.
 
 ## Beta mode: the beta log and notes
 
