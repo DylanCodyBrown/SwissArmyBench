@@ -1,17 +1,13 @@
 namespace SwissArmyBench.Web.Api.Settings;
 
-/// <summary>GET /team: Settings' Team box (no team, or joined), whether GitHub sync is on and signed in, the folders.</summary>
+/// <summary>GET /team: Settings' Team box (no team, or a team folder joined), the folders, and the one sentence
+/// said once after an older GitHub team was put away.</summary>
 public sealed record TeamStatus(
     string State,
-    bool SyncOn,
     string LocalProjects,
     bool LocalProjectsDefault,
     string LibraryFolder,
     bool LibraryDefault,
     string? SharedFolder,
     TeamJoined? Team = null,
-    bool SignedIn = false,
-    string? Account = null,
-    bool Device = false,
-    IReadOnlyList<string>? TokenSteps = null,
-    TeamPending? Pending = null);
+    string? Moved = null);

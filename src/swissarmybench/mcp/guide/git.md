@@ -41,8 +41,10 @@ The app looks for new releases by itself (a project opened, a window to the fron
 conditional request; signed in and switched on only). It never writes the project: a new release is said once,
 and the project is behind until the user rebases.
 
-## A team library in GitHub
-- `github_pull(which)` and `github_push(which, message?, path?)` are the Team box's Pull and Push of a team
-  library held in a GitHub repository (guide topic library; `team_join`). Each waits for the user's Allow.
+## GitHub's sign-in and repositories
+- `github_status`: who is signed in (never the token), whether Sign in with GitHub works, the token's steps.
+- `github_repositories`: the repositories `releases_connect` can point a project at.
+- A team held in a GitHub repository went (the owner, 2026-11-29: "Remove it"): a team is a team folder on a
+  file share (guide topic library); the old pull and push commands, called, say so in one sentence.
 
 The Source Control page's commands went (2026-11-28): each old name, called, says its Releases way.

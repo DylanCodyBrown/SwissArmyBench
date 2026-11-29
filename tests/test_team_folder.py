@@ -68,8 +68,6 @@ def test_start_join_presence_messages_and_the_guard_on_one_share(tmp_path: Path,
             "/team/start", json={"folder": str(share), "name": "Other", "copy": False}, headers=AUTH
         )
         assert again.status_code == 409 and "Join it instead" in again.json()["error"]
-        # Nothing to pull or push in a team folder.
-        assert sam.post("/team/pull", headers=AUTH).status_code == 409
 
         # Ana joins by its path (the agent's waits for Allow: refused here with no one to answer).
         assert (

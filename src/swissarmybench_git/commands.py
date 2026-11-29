@@ -1,6 +1,6 @@
 """The Git feature's agent commands (the golden rule: every action on its pages is one of these but the
 GitHub sign-in and sign-out, the user's own): releases_* for the Releases page, github_* for the sign-in's status
-and a team library held in a GitHub repository. The base's registry (swissarmybench/cli/commands.py) takes them when
+and the repositories Releases connects to (a team is a team folder now: the owner, 2026-11-29). The base's registry (swissarmybench/cli/commands.py) takes them when
 the extension is on, so each is an MCP tool too. What changes files here or on GitHub waits for the user's Allow.
 Standard library only.
 """
@@ -13,8 +13,7 @@ from swissarmybench.cli import api
 from swissarmybench.cli.commands import Command, Registrar, opt, req
 
 COMMANDS: dict[str, Command] = {}
-LONG = 600.0  # a pull or a push of many files, or the Allow it waits for
-WHICH = opt("which", "library (the team library folder, default) or shared (its shared projects folder).")
+LONG = 600.0  # a release or a rebase of many files, or the Allow it waits for
 RELEASES_WAY = (
     'the Git page is Releases now (the owner, 2026-11-28: "bump versions only not track progress"): '
 )
@@ -23,23 +22,17 @@ RELEASES_WAY = (
 command = Registrar(COMMANDS)
 
 
-def _which(a: dict[str, Any]) -> str:
-    return str(a.get("which") or "library")
-
-
 def _q(a: dict[str, Any], *keys: str) -> dict[str, Any]:
     return {k: a[k] for k in keys if a.get(k) not in (None, "")}
 
 
 @command(
     "github_status",
-    "GitHub: who is signed in, the team folders' status. "
-    "GitHub: who is signed in (never the token), the team library's and its shared projects' repository, branch "
-    "and words (Up to date, 3 changes to push, 2 behind: Pull, Conflicts: 2)",
-    opt("remote", "true: ask GitHub about each head now (at most once a minute).", "bool"),
+    "GitHub: who is signed in (Releases' sign-in). "
+    "GitHub: who is signed in (never the token), whether Sign in with GitHub works, the token's steps",
 )
 def github_status(a: dict[str, Any]) -> Any:
-    return api.call("GET", "/git?remote=1" if a.get("remote") else "/git")
+    return api.call("GET", "/git")
 
 
 @command(
@@ -48,30 +41,6 @@ def github_status(a: dict[str, Any]) -> Any:
 )
 def github_repositories(a: dict[str, Any]) -> Any:
     return api.call("GET", "/git/repositories")
-
-
-@command(
-    "github_pull",
-    "Pull the team library from GitHub (on Allow). "
-    "The Team box's Pull of a team library held in GitHub: three-way merges, conflicts as <name>.theirs; "
-    "waits for Allow",
-    WHICH,
-)
-def github_pull(a: dict[str, Any]) -> Any:
-    return api.call("POST", "/git/pull", {"which": _which(a)}, timeout=LONG)
-
-
-@command(
-    "github_push",
-    "Push the team library's changes (on Allow). "
-    "The Team box's Push of a team library held in GitHub: one commit, fast-forward only; refused when behind or "
-    "a file holds a secret; waits for Allow",
-    WHICH,
-    opt("message", "The commit message (default: Update from Swiss Army Bench: N files)."),
-    opt("path", "A shared project's folder: only its files."),
-)
-def github_push(a: dict[str, Any]) -> Any:
-    return api.call("POST", "/git/push", {"which": _which(a)} | _q(a, "message", "path"), timeout=LONG)
 
 
 # ===== Releases =====
@@ -193,8 +162,21 @@ GONE: dict[str, str] = {
         "scm_diff": "releases_diff shows a file's difference.",
         "scm_branches": "releases_status names the repository and branch a project is released on.",
         "scm_checkout": "releases_open opens a released version as a read-only copy.",
-        "github_clone": "releases_copy copies a released version into a new project; team_join copies a team.",
+        "github_clone": "releases_copy copies a release into a new project; team_join joins a team folder.",
         "github_connect": "releases_connect points the project at a repository.",
         "github_disconnect": "releases_connect with no repository disconnects the project.",
+    }.items()
+}
+
+# A team held in a GitHub repository went (the owner, 2026-11-29: "Remove it"): one release, each old call says
+# the team folder's way or the Releases way.
+TEAM_WAY = "teams live in a team folder on a file share now (the owner, 2026-11-29): "
+GONE |= {
+    name: f"{name} went (2026-11-29): {TEAM_WAY}{way}"
+    for name, way in {
+        "github_pull": "everyone reads and writes the team folder directly, so there is nothing to pull "
+        "(team_join with folder joins one); a project's newer release comes in with releases_rebase.",
+        "github_push": "everyone reads and writes the team folder directly, so there is nothing to push "
+        "(team_start with folder starts one); a project's version goes to GitHub with releases_release.",
     }.items()
 }

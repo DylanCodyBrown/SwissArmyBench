@@ -22,7 +22,7 @@ public sealed class TeamFolderTests : AppTestContext
     private const string Share = @"\\made-up-files\share\Team";
 
     private const string NoTeam = """
-        {"state": "none", "sync_on": true, "local_projects": "/home/made-up/Projects", "local_projects_default": true,
+        {"state": "none", "local_projects": "/home/made-up/Projects", "local_projects_default": true,
          "library_folder": "/home/made-up/.swissarmybench/library", "library_default": true, "shared_folder": null}
         """;
 
@@ -56,7 +56,7 @@ public sealed class TeamFolderTests : AppTestContext
     }
 
     [Fact]
-    public void WithNoTeamTheBoxOffersATeamFolderBesideGitHub()
+    public void WithNoTeamTheBoxOffersTeamFoldersOnly()
     {
         var box = Render<TeamBox>();
 
@@ -64,7 +64,20 @@ public sealed class TeamFolderTests : AppTestContext
         Assert.Contains("Join a team folder…", box.Find(".team-folder-join-open").TextContent);
         Assert.Contains("Start a team folder…", box.Find(".team-folder-start-open").TextContent);
         Assert.Contains("Find team folders", box.Find(".team-folder-find").TextContent);
-        Assert.NotNull(box.Find(".team-join"));
+        Assert.Empty(box.FindAll(".team-join, .team-start, .team-pull, .team-push")); // a team held in GitHub went
+        Assert.DoesNotContain("GitHub", box.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnOlderGitHubTeamPutAwayIsSaidOnce()
+    {
+        _server.Answer("GET /team", NoTeam.Replace("\"shared_folder\": null", """
+            "shared_folder": null, "moved": "Teams now live in a team folder on a file share; your GitHub team's copy is left at /made-up/state/team/acme-library. Start a team folder… or Join a team folder… in Settings, Team."
+            """));
+        var box = Render<TeamBox>();
+
+        box.WaitForAssertion(() => Assert.Contains("your GitHub team's copy is left at /made-up/state/team/acme-library", box.Find(".team-moved").TextContent));
+        Assert.NotNull(box.Find(".team-folder-start-open"));
     }
 
     [Fact]

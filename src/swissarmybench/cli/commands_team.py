@@ -1,4 +1,4 @@
-"""The agent's team_* commands: settings' Team box: join, start or leave a team (one GitHub repository, its projects/).
+"""The agent's team_* commands: settings' Team box: join, start or leave a team folder (a file share).
 
 Registered into cli/commands.py's REGISTRY when it imports this module (the tool list's order is the areas',
 then each command's place here). Standard library only.
@@ -7,61 +7,63 @@ then each command's place here). Standard library only.
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import quote
 
 from swissarmybench.cli import api
+from swissarmybench.cli.api import CommandError
 from swissarmybench.cli.command_kit import command, opt, req
+
+# A team held in a GitHub repository went (the owner, 2026-11-29: "Remove it"): one release, an old call's
+# repository (or owner) is answered in one sentence instead of "unknown argument".
+GONE_REPOSITORY = opt("repository", "Gone (2026-11-29): name folder, a team folder on a file share.")
+REPOSITORY_GONE = (
+    "A team held in a GitHub repository went (2026-11-29): teams live in a team folder on a file share now: "
+    "pass folder (its whole path); a project's versions go to GitHub through releases_release."
+)
+
+
+def _no_repository(a: dict[str, Any]) -> None:
+    if a.get("repository") or not a.get("folder"):
+        raise CommandError(REPOSITORY_GONE)
 
 
 @command(
     "team_status",
-    "The Team box: none or joined, sync words, folders. "
-    "The Team box: none or joined (owner/repo, sync words), signed in, a kept step, the folders",
-    opt("remote", "true: ask GitHub now.", "bool"),
-    opt("repositories", "true: the repositories to join, newest first.", "bool"),
-    opt("search", "Words in owner/name."),
-    opt("owners", "true: a new team's possible owners.", "bool"),
+    "The Team box: none or joined (a team folder), the folders. "
+    "The Team box: none or a team folder joined (its name, path, whether it answers), the folders; moved once "
+    "after an older GitHub team was put away",
 )
 def team_status(a: dict[str, Any]) -> Any:
-    found: dict[str, Any] = api.call("GET", "/team?remote=1" if a.get("remote") else "/team")
-    if a.get("repositories"):
-        query = f"?search={quote(str(a['search']))}" if a.get("search") else ""
-        found["repositories"] = api.call("GET", "/team/repositories" + query)["repositories"]
-    if a.get("owners"):
-        found["owners"] = api.call("GET", "/team/owners")["owners"]
-    return found
+    return api.call("GET", "/team")
 
 
 @command(
     "team_join",
-    "Join a team's repository or team folder (on Allow). "
-    "Join a team: a repository copied here, or a team folder (a share) used directly; the library and shared "
-    "projects folder pointed at it, the checklist; waits for Allow",
-    opt("repository", "owner/name."),
-    opt("folder", "A team folder's whole path."),
+    "Join a team folder on a file share (on Allow). "
+    "Join a team folder (a share) used directly; the library and shared projects folder pointed at it, the "
+    "checklist; waits for Allow",
+    opt("folder", "The team folder's whole path."),
+    GONE_REPOSITORY,
 )
 def team_join(a: dict[str, Any]) -> Any:
-    body = {"folder": a["folder"]} if a.get("folder") else {"repository": a.get("repository")}
-    return api.call("POST", "/team/join", body, timeout=600)
+    _no_repository(a)
+    return api.call("POST", "/team/join", {"folder": a["folder"]}, timeout=600)
 
 
 @command(
     "team_start",
-    "Start a team: a new private repository (on Allow). "
-    "Start a team: a new private repository, this library pushed to it, then joined; waits for Allow",
-    req("name", "The new repository's or team's name."),
-    opt("owner", "One of the account's organisations (default: the account)."),
-    opt("private", "false: a public repository.", "bool"),
-    opt("folder", "A team folder there instead (a share's path)."),
-    opt("copy", "Team folder: true copies this library in once; none asks.", "bool"),
+    "Start a team folder on a file share (on Allow). "
+    "Start a team folder: its marker, README, projects/ written; this library copied in on copy; waits for "
+    "Allow",
+    opt("folder", "The team folder's whole path (a share's)."),
+    req("name", "The team's name."),
+    opt("copy", "true copies this library in once; none asks.", "bool"),
+    GONE_REPOSITORY,
 )
 def team_start(a: dict[str, Any]) -> Any:
-    if a.get("folder"):
-        body: dict[str, Any] = {"folder": a["folder"], "name": a["name"]}
-        if a.get("copy") is not None:
-            body["copy"] = bool(a["copy"])
-        return api.call("POST", "/team/start", body, timeout=600)
-    body = {"name": a["name"], "owner": a.get("owner"), "private": a.get("private") is not False}
+    _no_repository(a)
+    body: dict[str, Any] = {"folder": a["folder"], "name": a["name"]}
+    if a.get("copy") is not None:
+        body["copy"] = bool(a["copy"])
     return api.call("POST", "/team/start", body, timeout=600)
 
 

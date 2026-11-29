@@ -4,7 +4,6 @@ using Microsoft.JSInterop;
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Collaboration;
 using SwissArmyBench.Web.Api.Projects;
-using SwissArmyBench.Web.Api.Settings;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Layout.Collaboration;
@@ -39,9 +38,6 @@ public partial class CollaborationPanel
 
     [Inject]
     private CollaborationState State { get; set; } = default!;
-
-    [Inject]
-    private SettingsClient Settings { get; set; } = default!;
 
     [Inject]
     private ProjectsClient Projects { get; set; } = default!;
@@ -260,7 +256,7 @@ public partial class CollaborationPanel
     private async Task ShareAsync()
     {
         if (Project.Current is not { } open
-            || !await Dialogs.AskYesNoAsync("Share this project?", $"{open.Name} is copied into the team's shared projects folder and opened there; its notes go with it when you push.", "Share"))
+            || !await Dialogs.AskYesNoAsync("Share this project?", $"{open.Name} is copied into the team's shared projects folder and opened there; its notes go with it.", "Share"))
         {
             return;
         }
@@ -270,10 +266,6 @@ public partial class CollaborationPanel
             await Project.RefreshAsync();
         });
     }
-
-    private Task PullAsync() => TeamAsync(Settings.TeamPullAsync);
-
-    private Task PushAsync() => TeamAsync(Settings.TeamPushAsync);
 
     private async Task TeamAsync(Func<Task> act)
     {

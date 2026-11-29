@@ -1,5 +1,5 @@
-"""The Blazor Settings page against the classic one's elements, on made-up data: the Team box's Join a team…
-flow (its steps, GitHub sync's Install step), Advanced's Set up this computer, Claude's lists and Look
+"""The Blazor Settings page against the classic one's elements, on made-up data: the Team box's team folder
+choices only (a team held in GitHub went, the owner 2026-11-29), Advanced's Set up this computer, Claude's lists and Look
 again, Beta (the switch, the status bar's Beta mark and its menu, Leave a note, Clear the beta log asked
 first), and the order of the boxes."""
 
@@ -16,12 +16,15 @@ def test_the_team_box_and_its_flow(browser: Browser, server: dict[str, Any]) -> 
     page = open_page(browser, server, "settings")
     team = page.locator(".team-fieldset")
     expect(team).to_contain_text("Share connections, variables and projects with your team.")
-    team.locator("button:has-text('Join a team…')").click()
-    flow = page.locator(".dialog[aria-label='Join a team']")
-    # GitHub sync is built in (the owner, 2026-11-27): nothing to install first, the flow starts at Sign in.
-    expect(flow.locator(".team-step-name[data-step=install]")).to_have_count(0)
-    expect(flow.locator(".team-step-name.current")).to_have_attribute("data-step", "sign_in")
-    expect(flow.locator("button:has-text('Install')")).to_have_count(0)
+    # A team is a team folder on a file share only: no GitHub choice, no Pull or Push.
+    expect(team.locator("button.team-folder-join-open")).to_contain_text("Join a team folder…")
+    expect(team.locator("button.team-folder-start-open")).to_contain_text("Start a team folder…")
+    expect(team.locator("button.team-folder-find")).to_be_visible()
+    expect(team.locator("button:has-text('Join a team…'), .team-pull, .team-push")).to_have_count(0)
+    expect(team).not_to_contain_text("GitHub")
+    team.locator("button.team-folder-join-open").click()
+    flow = page.locator(".dialog[aria-label='Join a team folder']")
+    expect(flow).to_be_visible()
     flow.locator("button[aria-label=Close]").click()
     team.locator("summary:has-text('Advanced')").click()
     expect(team.locator(".library-row")).to_contain_text("Team library folder")

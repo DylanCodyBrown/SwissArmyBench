@@ -11,7 +11,6 @@ namespace SwissArmyBench.Web.Pages.Home;
 public partial class Home : IDisposable
 {
     private bool _pasting;
-    private SyncFolder? _sync;
 
     private const string CustomSort = "custom";
     private const int TypingPauseMilliseconds = 200;
@@ -106,7 +105,6 @@ public partial class Home : IDisposable
         }
         _busy = false;
         StateHasChanged();
-        await ReadSyncAsync();
     }
 
     private void Failed(Exception error)
@@ -230,25 +228,6 @@ public partial class Home : IDisposable
         {
             _error = error;
         }
-    }
-
-    // A shared card's sync words and its Pull and Push come from the Git extension when it is on (asked as the
-    // cards draw; the server asks GitHub at most once a minute).
-    private async Task ReadSyncAsync()
-    {
-        if (_listing?.Projects.Any(p => p.Where == "shared") != true)
-        {
-            return;
-        }
-        try
-        {
-            _sync = await Projects.SharedSyncAsync();
-        }
-        catch (ApiException)
-        {
-            _sync = null;
-        }
-        StateHasChanged();
     }
 
     private void OnProjectChanged() => _ = InvokeAsync(ProjectChangedAsync);

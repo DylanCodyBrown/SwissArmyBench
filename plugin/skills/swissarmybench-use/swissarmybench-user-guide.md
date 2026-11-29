@@ -207,29 +207,27 @@ terminal (it starts the app when it is not running).
   shared folder without its kept rows and opens it there; **Make a local copy** (a shared card's menu) copies it
   into your local folder, says "Copied from <project>" on its card, and opens it. New project asks Local or
   Shared. A shared project whose connections only work on your machine says so once when it opens.
-- **A team** (Settings, **Team**). A team is one GitHub repository: the **Team library** (connections, key
-  vaults, variables, blades, APIs, relationship sets, colours and the shared catalog) at its top, the team's
-  shared projects in its `projects/` folder.
-  - **Join a team…** walks you through what is still needed, in one window: installing GitHub sync (the app
-    starts again and the window comes back where it was), **Sign in with GitHub** (or Use a token), then the
-    team's repository (search, newest first). The app makes its own copy on this computer (no folder to pick),
-    uses it as your library and its `projects/` as your shared projects, and shows **Set up this computer**:
+- **A team** (Settings, **Team**). A team is one **team folder** on a file share everyone reaches (a company
+  share, a mapped drive, a synced OneDrive or SharePoint folder): the **Team library** (connections, key vaults,
+  variables, blades, APIs, relationship sets, colours and the shared catalog) at its top, the team's shared
+  projects in its `projects/` folder. No Git and no sign-in: everyone reads and writes the same folder.
+  - **Join a team folder…** points your library and your shared projects at it (pick the folder, or **Find team
+    folders** to look through this computer's shares and synced folders), then shows **Set up this computer**:
     each key vault's sign-in, each value to type once, each connection's status; **Move to a vault** for a
     password kept in your keyring, so the next person needs nothing.
-  - **Start a team…** signs in the same way, then asks a name (and an organisation of yours, if any): a private
-    repository is made with a README, a .gitignore and `projects/`, your library goes in (passwords never do),
-    and you are in it.
-  - **In a team**, one row: "Team: owner/repo", what needs doing (2 changes to push, 1 behind: Pull, Conflicts:
-    1; nothing when it is up to date), **Pull**, **Push**, and "…": Open on GitHub, Set up this computer, Show its
-    folder, **Leave the team** (it asks whether to keep a copy of the team's items in your own library; your own
-    library and folders come back; the team's copy stays on disk, and the message says where).
-  - **Advanced** (folded): the Team library folder and the Shared projects folder as their own paths, for a team
-    that keeps them in two repositories or a folder synced another way; Set up this computer.
+  - **Start a team folder…** asks a folder and a name, and whether to copy your library in (passwords never go).
+  - **In a team**, one row: "Team folder: <name> (<path>)" and "…": Set up this computer, Show its folder,
+    **Leave the team** (it asks whether to keep a copy of the team's items in your own library; your own library
+    and folders come back; the team folder stays). Off the network it says so in one line and the library is
+    read-only until the share answers again.
+  - A team held in a GitHub repository went (2026-11-29). If this computer was in one, the next start puts your
+    own library and folders back, deletes nothing, and says once where the team's old copy was left.
+  - **Advanced** (folded): the Team library folder and the Shared projects folder as their own paths; Set up
+    this computer.
   - The shared catalog (`catalog/`: each connection's tables, columns, keys, relationships and the projects
-    using them; never a value) brings a teammate's tables to the Catalog page after a Pull ("From the shared
-    catalog: not connected here").
-  - The agent: `team_status`, `team_join`, `team_start`, `team_leave` (each waits for your Allow); signing in is
-    yours only.
+    using them; never a value) brings a teammate's tables to the Catalog page ("From the shared catalog: not
+    connected here").
+  - The agent: `team_status`, `team_join`, `team_start`, `team_leave`, `team_find` (each waits for your Allow).
 - **The agent** does the same: `projects_list`, `projects_sort`, `project_types`, `project_new`,
   `project_open`, `project_save` (it waits for your Allow only when it would keep a table's rows),
   `project_copy`, `project_rename`, `project_remove_from_list`, `projects_folders` (your Allow),
@@ -1910,12 +1908,12 @@ GitHub's web API). It bumps versions; it does not track progress.
 - **Behind and Rebase:** a release newer than yours makes the project behind ("Behind 1.4.0: rebase needed"), with
   what it changed and which of those you changed too. **What would change** lists each file (taken, kept, merged,
   conflict) and writes nothing. **Rebase onto 1.4.0** brings its changes in; yours stay on top. Every file it touches
-  is backed up first in `.sab/backup/<date>/`. A file both of you changed on the same lines keeps yours, with theirs
-  beside it as `<name>.theirs`: **Show the difference**, **Take theirs** or **Keep mine**. You release again after.
+  keeps the bytes it had (the guard's versions; `.sab/backup/<date>/` for the rest), kept until your next
+  release. A file both of you changed on the same lines keeps yours, with theirs beside it as `<name>.theirs`:
+  **Show the difference**, **Take theirs** or **Keep mine**. You release again after.
 - **Open as a copy** opens any version read-only (it says so; it cannot be saved); **Copy into a new project** makes
-  it a project of its own. Your working project is never written over.
-- **A team library in GitHub:** Settings, Team: Join a team… keeps the team library in one GitHub repository, with
-  **Pull** (line merges, conflicts beside the file) and **Push** (never forced).
+  it a project of its own. Your working project is never written over. While a copy is open every save into it is
+  refused: "This is a copy of 1.2.0; Copy into a new project to change it."
 - **The agent** does all of it with its `releases_` tools (a release and a connect wait for your Allow; it can never
   sign in or out).
 

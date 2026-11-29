@@ -1,16 +1,14 @@
-"""The Git feature's HTTP door: Releases (services/releases.py) and the GitHub sign-in and team sync beneath it
+"""The Git feature's HTTP door: Releases (services/releases.py) and the GitHub sign-in beneath it
 (services/sync.py). Every route serves the agent too but the sign-in's (the user's own): each one's command is
 named here (swissarmybench_git/commands.py).
 
-GET   /git                       signed in (the login, never the token), each team folder's link and status
-                                 (?remote=1: GitHub asked, at most once a minute)                      github_status
+GET   /git                       signed in (the login, never the token), Sign in with GitHub, the token's steps
+                                                                                                       github_status
 POST  /git/sign-in/token         {"token"}: Use a token (the user's only: 403 for the agent)
 POST  /git/sign-in/device        Sign in with GitHub: the device flow's code (the user's only)
 POST  /git/sign-in/device/poll   has the code been typed? (the user's only)
 POST  /git/sign-out              (the user's only)
 GET   /git/repositories          the signed-in user's repositories                               github_repositories
-POST  /git/pull                  {"which"}: the team library or its shared projects pulled (on Allow)  github_pull
-POST  /git/push                  {"which", "message"?, "path"?}: pushed (on Allow)                     github_push
 GET   /git/mark                  the footer's dot: behind, or unreleased changes (?focus=1: the window came
                                  to the front, and the look by itself may run)
 GET   /git/releases              ?remote=1&check=on|off: the Releases page                         releases_status
@@ -58,8 +56,7 @@ def with_query(run: Callable[[Any, str], Awaitable[Any]]) -> Handler:
 
 def routes(sync: GitHubSync, releases: Releases) -> list[BaseRoute]:
     async def status(request: Request) -> Response:
-        remote = request.query_params.get("remote") in ("1", "true")
-        return json_response(await sync.status(remote, actor(request)))
+        return json_response(await sync.status(actor(request)))
 
     async def mark(request: Request) -> Response:
         if request.query_params.get("focus") in ("1", "true"):
@@ -77,8 +74,6 @@ def routes(sync: GitHubSync, releases: Releases) -> list[BaseRoute]:
         Route("/git/sign-in/device/poll", with_actor(sync.device_poll), methods=["POST"]),
         Route("/git/sign-out", with_actor(sync.sign_out), methods=["POST"]),
         Route("/git/repositories", with_actor(sync.repositories)),
-        Route("/git/pull", with_body(sync.pull), methods=["POST"]),
-        Route("/git/push", with_body(sync.push), methods=["POST"]),
         Route("/git/releases", with_query(releases.status)),
         Route("/git/releases/check", check, methods=["POST"]),
         Route("/git/releases/connect", with_body(releases.connect), methods=["POST"]),

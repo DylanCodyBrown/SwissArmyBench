@@ -327,15 +327,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.team-sync {
-  padding: 1px 8px;
-  border: 1px solid var(--warn);
-  border-radius: 10px;
-  background: var(--warn-soft);
-  color: var(--fg);
-  font-size: 0.85em;
-  font-weight: 600;
-}
 .team-actions {
   display: inline-flex;
   align-items: center;
@@ -538,6 +529,8 @@
 .team-folder-choices { flex-wrap: wrap; }
 .team-offline { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; padding: 6px 8px; border-radius: 4px; background: var(--warn-soft); color: var(--fg); }
 .team-offline > svg { color: var(--warn); flex: none; }
+.team-moved { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; padding: 6px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--fg); }
+.team-moved > svg { color: var(--accent); flex: none; margin-top: 2px; }
 .team-folder-flow { display: flex; flex-direction: column; gap: 8px; min-width: min(640px, 90vw); }
 .team-folder-path-row { display: flex; gap: 8px; align-items: center; }
 .team-folder-path { flex: 1; min-width: 0; }

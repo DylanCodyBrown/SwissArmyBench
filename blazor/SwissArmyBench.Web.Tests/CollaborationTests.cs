@@ -14,13 +14,12 @@ namespace SwissArmyBench.Web.Tests;
 
 /// <summary>The Collaboration panel (Layout/Collaboration) over a made-up server: a message's Markdown with its
 /// references (a link, or struck through when gone), pictures, tasks and mentions; the state's notices; the status
-/// bar's button; the composer's `@` list and Send; the panel's timeline, its team words and a thread opened.
+/// bar's button; the composer's `@` list and Send; the panel's timeline and a thread opened.
 /// Made-up people only.</summary>
 public sealed class CollaborationTests : AppTestContext
 {
     private const string Timeline = """
         {"project": "/home/avery/Returns", "me": {"name": "Avery Lin", "login": "avery-lin"}, "shared": false,
-         "team": {"state": "behind", "words": "2 changes to pull"},
          "channels": [{"name": "general", "key": "#general", "unread": 1}],
          "objects": [], "people": [{"name": "Sam Ortiz", "login": "sam-ortiz"}],
          "unread": {"total": 1, "mentions": 1, "places": {"#general": 1}},
@@ -172,14 +171,14 @@ public sealed class CollaborationTests : AppTestContext
     }
 
     [Fact]
-    public void ThePanelDrawsTheTimelineTheTeamWordsAndOpensAThread()
+    public void ThePanelDrawsTheTimelineAndOpensAThread()
     {
         var panel = Render<CollaborationPanel>(p => p.Add(c => c.Kind, "tables"));
         panel.WaitForAssertion(() => Assert.Single(panel.FindAll(".collab-timeline > li")));
         Assert.Equal(["All", "Mentions", "This page", "Unresolved"], panel.FindAll(".collab-chip").Select(c => c.TextContent).ToList());
         Assert.Contains("@avery-lin", panel.Find(".collab-mention").TextContent);
         Assert.Contains("not shared with your team", panel.Find(".collab-line").TextContent);
-        Assert.Contains("Pull to see the team's latest", panel.Find(".collab-line.team").TextContent);
+        Assert.Empty(panel.FindAll(".collab-line.team")); // a team folder: nothing to pull or push
         Assert.Equal(1, Get<CollaborationState>().Unread);
 
         panel.Find(".collab-thread-open").Click();

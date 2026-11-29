@@ -88,7 +88,7 @@ else
                             @for (var at = 0; at < listing.Projects.Count; at++)
                             {
                                 var card = listing.Projects[at];
-                                <ProjectCardView Card="card" Sync="_sync" First="at == 0" Last="at == listing.Projects.Count - 1" Custom="listing.Sort.By == CustomSort" OnChanged="LoadAsync" OnError="Failed" />
+                                <ProjectCardView Card="card" First="at == 0" Last="at == listing.Projects.Count - 1" Custom="listing.Sort.By == CustomSort" OnChanged="LoadAsync" OnError="Failed" />
                             }
                         </div>
                     </section>

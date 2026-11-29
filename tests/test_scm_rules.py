@@ -25,9 +25,6 @@ def test_repositories_branches_and_paths_are_checked() -> None:
     for bad in ("", "nobody", "a/b/c", "../x", "made up/team"):
         with pytest.raises(rules.SyncError):
             rules.check_repository(bad)
-    assert rules.check_branch(None) is None and rules.check_branch("feature/q3") == "feature/q3"
-    with pytest.raises(rules.SyncError):
-        rules.check_branch("../main")
     assert rules.safe_path("connections/Warehouse.blade.py")
     for bad in ("../x", "/etc/passwd", "a//b", "C:/x", ".git/config", "a/.GIT/x", "a\\b"):
         assert not rules.safe_path(bad), bad
@@ -118,14 +115,5 @@ def test_a_secret_is_found_before_it_leaves() -> None:
 
 
 def test_the_words() -> None:
-    assert rules.status_words(False, 0, 0, 0) == ("not_connected", "Not connected")
-    assert rules.status_words(True, 2, 3, 4) == ("conflicts", "Conflicts: 2")
-    assert rules.status_words(True, 0, 2, 4) == ("behind", "2 behind: Pull")
-    assert rules.status_words(True, 0, 0, 3) == ("changes", "3 changes to push")
-    assert rules.status_words(True, 0, 0, 1) == ("changes", "1 change to push")
-    assert rules.status_words(True, 0, 0, 0) == ("up_to_date", "Up to date")
-    assert rules.message("", 3) == "Update from Swiss Army Bench: 3 files"
-    assert rules.message(None, 1, "Close") == "Update Close from Swiss Army Bench: 1 file"
-    assert rules.pull_words(2, 1, 0, 2, 0) == "2 files updated, 1 merged. 2 conflicts: resolve and Push"
     assert rules.device_answer({"error": "authorization_pending", "interval": 5}) == ("pending", 5)
     assert rules.device_answer({"access_token": "x"}) == ("token", "x")

@@ -61,23 +61,6 @@
         {
             <p class="collab-line"><Icon Name="info" /> <span class="collab-line-words">These notes stay on this computer: the project is not shared with your team.</span> <button type="button" class="btn small ghost" @onclick="ShareAsync">Share…</button></p>
         }
-        @if (_timeline?.Team is { } team)
-        {
-            <p class="collab-line team">
-                @if (team.State == "behind")
-                {
-                    <span>Pull to see the team's latest.</span> <button type="button" class="btn small" @onclick="PullAsync">Pull</button>
-                }
-                else if (team.State == "changes")
-                {
-                    <span>Push to send yours.</span> <button type="button" class="btn small" @onclick="PushAsync">Push</button>
-                }
-                else
-                {
-                    <span>@team.Words</span>
-                }
-            </p>
-        }
         <div class="collab-scroll">
             <Busy IsBusy="_timeline is null && _error is null" Words="Loading the notes…">
                 @if (_found is { } found)

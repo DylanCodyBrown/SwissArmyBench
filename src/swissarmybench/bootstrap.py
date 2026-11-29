@@ -448,7 +448,7 @@ def _team(b: Built, file_manager: Any) -> Team:
         projects=lambda: [r["path"] for r in b.recent_projects.all()], known=lambda: b.team.known_folders(),
     )  # fmt: skip
     return Team(
-        b.ws, b.hooks, b.library, b.project_explorer, b.library_setup, JsonFile(b.state_file("team.json")),
+        b.ws, b.library, b.project_explorer, b.library_setup, JsonFile(b.state_file("team.json")),
         TeamFiles(file_manager.show), str(b.state_dir), b.approvals, finder=finder,
         me=lambda: b.collaboration.me().name if b.has("collaboration") else "",
     )  # fmt: skip
@@ -1899,7 +1899,7 @@ def _doors(b: Built) -> None:
     b.collaboration = Collaboration(
         ws, CollaborationFiles(), objects, b.sab_projects.open_folder,
         JsonFile(b.state_file("profile.json")), JsonFile(b.state_file("collaboration_read.json")),
-        system_name=system_name(), hooks=b.hooks, team=b.team, explorer=b.project_explorer,
+        system_name=system_name(), hooks=b.hooks, explorer=b.project_explorer,
     )  # fmt: skip
     b.sab_projects.opened.append(b.collaboration.opened)
     # Who is here (.sab/presence/); the guard (.sab/guard/, .sab/versions/: every atomic write tells it).

@@ -1,18 +1,16 @@
-@* Settings' Team box (the classic library.ts teamSection), first after Theme: no team, "Share connections, variables
-   and projects with your team." with Join a team… and Start a team… (one dialog of steps); joined, "Team: owner/repo",
-   its sync words only when something is to do, Pull, Push and More (Open on GitHub, Set up this computer, Show its
-   folder, Leave the team); the local projects folder's row; Advanced: the team library folder (Change…, Default), the
-   shared projects folder, Set up this computer. A Join or Start kept over Install's restart goes on by itself.
-   A team folder (2026-11-28: a file share, no Git needed): Join a team folder…, Start a team folder… and Find team
-   folders beside the GitHub choices; joined, "Team folder: <name> (<path>)", no Pull or Push, and one line while the
-   share cannot be reached. *@
+@* Settings' Team box, first after Theme. A team is a team folder on a file share (2026-11-28; a team held in GitHub
+   went, the owner 2026-11-29: "Remove it"): no team, "Share connections, variables and projects with your team."
+   with Join a team folder…, Start a team folder… and Find team folders; joined, "Team folder: <name> (<path>)" and
+   More (Set up this computer, Show its folder, Leave the team), one line while the share cannot be reached; once,
+   after an older GitHub team was put away, the sentence that says where its copy was left. The local projects
+   folder's row; Advanced: the team library folder (Change…, Default), the shared projects folder, Set up this
+   computer. *@
 @implements IDisposable
 @inject SettingsClient Settings
 @inject ProjectsClient Projects
 @inject FileChooser Files
 @inject Notes Notes
 @inject LiveUpdates Live
-@inject IJSRuntime Js
 
 <fieldset class="fieldset team-fieldset">
     <legend><Icon Name="user" /> Team</legend>
@@ -21,7 +19,7 @@
         {
             <div class="loading-block">Loading…</div>
         }
-        else if (_team is { State: "joined", Team: { IsFolder: true } folder })
+        else if (_team is { State: "joined", Team: { } folder })
         {
             <div class="team-joined team-joined-folder">
                 <Icon Name="folder" />
@@ -35,32 +33,16 @@
                 <p class="team-offline" role="status"><Icon Name="warning" /> @offline</p>
             }
         }
-        else if (_team is { State: "joined", Team: { } team })
-        {
-            <div class="team-joined">
-                <Icon Name="user" />
-                <span class="team-name-words">Team: <strong>@team.Repository</strong></span>
-                @if (team.Sync is { } sync)
-                {
-                    <span class="team-sync team-sync-@sync.State">@sync.Words</span>
-                }
-                <span class="team-actions">
-                    <Busy IsBusy="_acting == Pull" Words="Pulling…"><button type="button" class="btn small line team-pull" @onclick="() => ActAsync(Pull)">Pull</button></Busy>
-                    <Busy IsBusy="_acting == Push" Words="Pushing…"><button type="button" class="btn small line team-push" @onclick="() => ActAsync(Push)">Push</button></Busy>
-                    <button type="button" class="btn ghost icon team-more" aria-label="More" title="More" @onclick="e => _menu = (e.ClientX, e.ClientY)"><Icon Name="more" /></button>
-                </span>
-            </div>
-        }
         else
         {
+            @if (_moved is { } moved)
+            {
+                <p class="team-moved" role="status"><Icon Name="info" /> @moved</p>
+            }
             <p class="team-none">Share connections, variables and projects with your team.</p>
-            <div class="row">
-                <button type="button" class="btn primary team-join" @onclick='() => _flow = "join"'><Icon Name="user" /> Join a team…</button>
-                <button type="button" class="btn line team-start" @onclick='() => _flow = "start"'><Icon Name="plus" /> Start a team…</button>
-            </div>
-            <p class="hint team-folder-hint">Or a team folder on a file share everyone reaches (no Git, no sign-in):</p>
+            <p class="hint team-folder-hint">A team folder on a file share everyone reaches (no Git, no sign-in):</p>
             <div class="row team-folder-choices">
-                <button type="button" class="btn line team-folder-join-open" @onclick='() => OpenFolder("join", false)'><Icon Name="folder" /> Join a team folder…</button>
+                <button type="button" class="btn primary team-folder-join-open" @onclick='() => OpenFolder("join", false)'><Icon Name="folder" /> Join a team folder…</button>
                 <button type="button" class="btn line team-folder-start-open" @onclick='() => OpenFolder("start", false)'><Icon Name="plus" /> Start a team folder…</button>
                 <button type="button" class="btn ghost team-folder-find" @onclick='() => OpenFolder("join", true)'><Icon Name="zoom" /> Find team folders</button>
             </div>
@@ -99,10 +81,6 @@
 {
     <ContextMenu Title="@joined.Title" X="at.X" Y="at.Y" OnClose="() => _menu = null" Entries="@MoreEntries(joined)" />
 }
-@if (_flow is { } flow)
-{
-    <TeamFlowDialog Action="@flow" OnClose="FlowClosedAsync" />
-}
 @if (_folderFlow is { } folderFlow)
 {
     <TeamFolderDialog Action="@folderFlow" FindAtOnce="_findAtOnce" OnClose="FolderClosedAsync" />
@@ -126,18 +104,13 @@
 }
 
 @code {
-    private const string Pull = "/team/pull";
-    private const string Push = "/team/push";
-
     private TeamStatus? _team;
-    private string? _acting;
     private (double X, double Y)? _menu;
-    private string? _flow;
     private string? _folderFlow;
     private bool _findAtOnce;
     private string? _leaving;
     private bool _setup;
-    private bool _resumed;
+    private string? _moved;
 
     [Parameter]
     public EventCallback<Exception> OnError { get; set; }
@@ -153,11 +126,7 @@
         try
         {
             _team = await Settings.TeamAsync();
-            if (_team.Pending is { } pending && !_resumed)
-            {
-                _resumed = true;
-                _flow = pending.Action; // a Join or Start kept over Install's restart goes on
-            }
+            _moved ??= _team.Moved; // said once by the server: kept while this box is open
         }
         catch (ApiException error)
         {
@@ -165,35 +134,13 @@
         }
     }
 
-    private IReadOnlyList<MenuEntry> MoreEntries(TeamJoined team) => team.IsFolder
-        ?
-        [
-            new("Set up this computer", "check", () => Task.FromResult(_setup = true)),
-            new("Show its folder", "folder", () => RunAsync(Settings.TeamShowAsync)),
-            MenuEntry.Separator,
-            new("Leave the team", "close", () => Task.FromResult(_leaving = team.Title)),
-        ]
-        :
+    private IReadOnlyList<MenuEntry> MoreEntries(TeamJoined team) =>
     [
-        new("Open on GitHub", "globe", () => team.Url is { } url ? Js.InvokeVoidAsync("open", url, "_blank", "noopener").AsTask() : Task.CompletedTask, team.Url is null ? "GitHub sync is not installed" : null),
         new("Set up this computer", "check", () => Task.FromResult(_setup = true)),
         new("Show its folder", "folder", () => RunAsync(Settings.TeamShowAsync)),
         MenuEntry.Separator,
         new("Leave the team", "close", () => Task.FromResult(_leaving = team.Title)),
     ];
-
-    private async Task ActAsync(string route)
-    {
-        _acting = route;
-        await RunAsync(async () =>
-        {
-            if ((await Settings.TeamActAsync(route)).Words is { } words)
-            {
-                _ = Notes.SayAsync(words);
-            }
-        });
-        _acting = null;
-    }
 
     private Task LeaveAsync(bool keep) => RunAsync(async () =>
     {
@@ -239,12 +186,6 @@
         await LoadAsync();
     }
 
-    private async Task FlowClosedAsync()
-    {
-        _flow = null;
-        await LoadAsync();
-    }
-
     private async Task RunAsync(Func<Task> work)
     {
         try
@@ -260,7 +201,7 @@
 
     private void OnNotice(Notice notice)
     {
-        if (notice.Type is "team_changed" or "sync_changed" or "library_changed" or "projects_changed")
+        if (notice.Type is "team_changed" or "library_changed" or "projects_changed")
         {
             _ = InvokeAsync(async () =>
             {

@@ -1,21 +1,19 @@
-"""The Git feature's GitHub sync rules (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork
-projects so you could work a shared project and clone it into a local project"; chosen: "Built-in, signed in to
-GitHub"), kept for a team library held in a GitHub repository; a project's releases are domain/releases.py's.
-The app never runs git: it talks to GitHub's web API (adapters/github.py) and these rules decide what moves.
+"""The Git feature's GitHub rules for Releases (the owner, 2026-11-28: "the git page becomes a way to bump
+versions only"; a team held in a GitHub repository went, 2026-11-29: "Remove it"); a release's own rules are
+domain/releases.py's. The app never runs git: it talks to GitHub's web API (adapters/github.py) and these rules
+decide what moves.
 
-  link         a folder's link to a repository (owner/name, branch, the last synced commit, each synced file's
-               blob SHA: the base of a three-way merge, the conflicts left), kept in the state folder's
-               sync.json by the folder's path, never in the repository
-  what syncs   the folder's files minus its .gitignore files' patterns (a small matcher), and always minus
+  link         a project's link to a repository (owner/name, branch, the last released commit, each released
+               file's blob SHA: the base of a rebase's three-way merge, the conflicts left), kept in the state
+               folder's sync.json by the folder's path, never in the repository
+  what goes    the folder's files minus its .gitignore files' patterns (a small matcher), and always minus
                .git/, local/ at the top, .sab/data/ anywhere and <name>.theirs; never a file over 50 MB
   blob SHA     git's own: sha1 of "blob <length>\\0" and the bytes, so a file here is compared with GitHub's
                without downloading it
-  pull         each path's base, here and there: theirs taken where only they changed, a line-based three-way
+  rebase plan  each path's base, here and there: theirs taken where only they changed, a line-based three-way
                merge (diff3 on difflib) where both did; a true conflict leaves this file, saves theirs beside
                it as <name>.theirs and is listed; deleted there and unchanged here goes, changed here stays
-  push         the files changed since the base (in a project's subfolder, for a shared card), refused when one
-               looks like it holds a secret (and which is said), refused while a conflict waits
-  words        each folder's status: Not connected, Up to date, 3 changes to push, 2 behind: Pull, Conflicts: 2
+  secrets      a file that looks like it holds a secret stops a release (and which is said)
 """
 
 from __future__ import annotations
@@ -29,9 +27,6 @@ from typing import Any
 
 MAX_FILE_BYTES: int = 50 * 1024 * 1024  # GitHub refuses a file larger than 50 MB through its API
 THEIRS: str = ".theirs"
-WHICH: tuple[str, ...] = ("library", "shared")  # the meta store folder, the shared projects folder
-WHICH_WORDS: dict[str, str] = {"library": "the team library folder", "shared": "the shared projects folder"}
-DEFAULT_MESSAGE: str = "Update from Swiss Army Bench"
 SCOPE: str = "repo"  # the device flow's scope: a classic OAuth App reads and writes the user's repositories
 KEYRING_USER: str = "github/token"
 
@@ -51,7 +46,6 @@ def blob_sha(data: bytes) -> str:
 # ===== repositories and paths =====
 
 _REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
-_BRANCH = re.compile(r"^[A-Za-z0-9._/-]{1,200}$")
 
 
 def check_repository(raw: Any) -> str:
@@ -65,29 +59,6 @@ def check_repository(raw: Any) -> str:
     ):
         raise SyncError("Name the repository as owner/name (for example made-up-team/meta-store).")
     return text
-
-
-def check_branch(raw: Any) -> str | None:
-    if raw is None or str(raw).strip() == "":
-        return None
-    text = str(raw).strip()
-    if (
-        not _BRANCH.match(text)
-        or ".." in text
-        or text.startswith(("/", "-"))
-        or text.endswith((".", "/", ".lock"))
-    ):
-        raise SyncError(f"{text!r} is not a branch name.")
-    return text
-
-
-def check_which(raw: Any) -> str:
-    which = str(raw or "library")
-    if which not in WHICH:
-        raise SyncError(
-            'which is "library" (the team library folder) or "shared" (the shared projects folder).'
-        )
-    return which
 
 
 def safe_path(path: str) -> bool:
@@ -272,20 +243,7 @@ class Link:
         )
 
 
-def in_scope(path: str, scope: str | None) -> bool:
-    return not scope or path == scope or path.startswith(scope.rstrip("/") + "/")
-
-
-def changes(
-    base: Mapping[str, str], local: Mapping[str, str], scope: str | None = None
-) -> tuple[list[str], list[str]]:
-    """The paths changed or added here since the base, and those deleted here."""
-    changed = sorted(p for p, sha in local.items() if base.get(p) != sha and in_scope(p, scope))
-    deleted = sorted(p for p in base if p not in local and in_scope(p, scope))
-    return changed, deleted
-
-
-# ===== pull =====
+# ===== a rebase: what each path does =====
 
 
 @dataclass(frozen=True)
@@ -297,7 +255,7 @@ class Step:
 
 
 def pull_plan(base: Mapping[str, str], local: Mapping[str, str], remote: Mapping[str, str]) -> list[Step]:
-    """What a pull does to each path, from its base (the last sync), here and there."""
+    """What a rebase does to each path, from its base (the last release), here and there."""
     steps = []
     for path in sorted({*base, *local, *remote}):
         b, here, there = base.get(path), local.get(path), remote.get(path)
@@ -407,56 +365,11 @@ def secret_in(text: str, known: Iterable[str] = ()) -> str | None:
     return None
 
 
-def message(raw: Any, count: int, scope_name: str | None = None) -> str:
-    """The commit message: the user's, else "Update from Swiss Army Bench: 3 files" (a project's name for a
-    shared card's push)."""
-    text = str(raw or "").strip()
-    if text:
-        return text[:2000]
-    files = f"{count} file{'' if count == 1 else 's'}"
-    return (
-        f"Update {scope_name} from Swiss Army Bench: {files}" if scope_name else f"{DEFAULT_MESSAGE}: {files}"
-    )
-
-
 # ===== words =====
 
 
 def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
-
-
-def status_words(
-    connected: bool, conflicts: int, behind: int | None, to_push: int, never_pulled: bool = False
-) -> tuple[str, str]:
-    """(state, words): not_connected, conflicts, behind, changes, up_to_date (behind None: not asked)."""
-    if not connected:
-        return "not_connected", "Not connected"
-    if conflicts:
-        return "conflicts", f"Conflicts: {conflicts}"
-    if never_pulled:
-        return "behind", "Not pulled yet: Pull"
-    if behind:
-        return "behind", f"{behind} behind: Pull"
-    if to_push:
-        return "changes", f"{plural(to_push, 'change')} to push"
-    return "up_to_date", "Up to date"
-
-
-def pull_words(taken: int, merged: int, deleted: int, conflicts: int, kept: int) -> str:
-    said = []
-    if taken:
-        said.append(f"{plural(taken, 'file')} updated")
-    if merged:
-        said.append(f"{merged} merged")
-    if deleted:
-        said.append(f"{deleted} deleted")
-    if kept:
-        said.append(f"{plural(kept, 'file')} deleted on GitHub kept here (changed here)")
-    text = ", ".join(said)
-    if conflicts:
-        return (f"{text}. " if text else "") + f"{plural(conflicts, 'conflict')}: resolve and Push"
-    return text or "Up to date"
 
 
 def device_answer(answer: Mapping[str, Any]) -> tuple[str, Any]:
@@ -483,9 +396,9 @@ TOKEN_STEPS: tuple[str, ...] = (
     "On GitHub: your picture, Settings, Developer settings, Personal access tokens, Fine-grained tokens, "
     "Generate new token.",
     "Name it (Swiss Army Bench), pick an expiry, and under Repository access choose Only select repositories: "
-    "your team's (to start a team, All repositories).",
+    "the projects you release (to make a new one from the app, All repositories).",
     "Under Permissions, Repository permissions: Contents, Read and write (Metadata, Read-only, comes with it); "
-    "to start a team, Administration, Read and write too.",
+    "to make a new repository from the app, Administration, Read and write too.",
     "Generate token, copy it, and paste it here once: it is kept in this computer's keyring only.",
 )
 

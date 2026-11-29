@@ -1,8 +1,8 @@
 """A team folder (the owner, 2026-11-28: "I think we should just let the share live in a file share ... I also
 want a detection mechanism to scan the computer for the shared library"; asked, "File share; Git optional"):
-a team that is not a GitHub repository but any folder everyone can reach (a company file share such as
-\\\\server\\share\\Team, a mapped drive, a synced OneDrive or SharePoint folder). Its layout is a team
-repository's: the team library at its top, the shared projects in projects/, and one marker file.
+any folder everyone can reach (a company file share such as \\\\server\\share\\Team, a mapped drive, a synced
+OneDrive or SharePoint folder): the team library at its top, the shared projects in projects/, and one marker
+file. The only kind of team since the owner's answer of 2026-11-29 on a team held in GitHub: "Remove it".
 
   marker     swissarmybench-team.toml at the folder's top: format, the team's name, when and by whom it was
              made (a name only), and the paths teammates joined it at (used_at: how the scan finds it from
@@ -10,7 +10,8 @@ repository's: the team library at its top, the shared projects in projects/, and
   layout     a new team folder's own files: the marker, README.md (what goes where), .gitignore (for anyone
              who keeps the folder in Git too), projects/README.md
   joined     the library and the shared projects folder pointed straight at it: no local copy, nothing to
-             pull or push; Set up this computer as for a repository
+             pull or push; then Set up this computer
+  moved      an older GitHub team found at a start: put away once, said in one sentence (moved_words)
   offline    the folder cannot be reached (off the network, the VPN down): said in one line, the library
              read from the last copy read, read-only, until the folder answers again (picked up by itself)
 
@@ -28,6 +29,12 @@ from typing import Any
 from swissarmybench.domain import team as team_rules
 
 MARKER: str = "swissarmybench-team.toml"
+# A team held in a GitHub repository went (the owner, 2026-11-29): what a Join or Start naming one answers.
+REPOSITORY_GONE: str = (
+    "A team held in a GitHub repository went (2026-11-29): teams live in a team folder on a file share now: "
+    "Join a team folder… or Start a team folder… (team_join or team_start with folder); a project's versions "
+    "go to GitHub through Releases."
+)
 FORMAT: int = 1
 MOST_PATHS: int = 20  # used_at: the paths teammates joined at, at most
 MIRROR_FOLDER: str = "team-folders"  # the state folder's copies of each team folder's library, as last read
@@ -241,3 +248,11 @@ def known(record: Any, joined: Mapping[str, Any] | None) -> list[dict[str, str]]
         if path:
             out[path] = {"name": str(item.get("name") or ""), "path": path}
     return list(out.values())[-MOST_PATHS:]
+
+
+def moved_words(copy: str) -> str:
+    """Said once after an older GitHub team was put away at a start (its local copy is left where it was)."""
+    return (
+        f"Teams now live in a team folder on a file share; your GitHub team's copy is left at {copy}. "
+        "Start a team folder… or Join a team folder… in Settings, Team."
+    )

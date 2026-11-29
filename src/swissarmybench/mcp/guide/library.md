@@ -2,39 +2,32 @@
 
 Connections, APIs, key vaults, blades, relationship sets, variables and connection colours are this computer's library,
 shared by every project (a project names them; it never holds them). The library is one folder of text
-files made to be a Git repository: `~/.swissarmybench/library` unless the computer is in a team (below), or
+files made to be a Git repository: `~/.swissarmybench/library` unless the computer is in a team folder (below), or
 Settings' Team box, Advanced, points it at another folder.
 
-## A team (Settings' Team box)
-A team is ONE GitHub repository: the team library at its top, the team's shared projects in its `projects/`.
-The screen calls it the Team library. GitHub sync is built in (nothing to install first). Signing in to GitHub is
-the user's own.
-- `team_status(remote?, repositories?, search?, owners?)`: `state` none or joined; joined: `team.repository`,
-  `team.folder` (the local copy), `team.projects`, `team.sync` (only when something is to do: Pull, changes to
-  push, conflicts); `signed_in`, `pending` (a Join or Start step kept over Install's restart).
-- `team_join(repository)`: the local copy made in `~/.swissarmybench/team/<owner>-<repo>/` (no path asked),
-  the library pointed at it and the shared projects folder at its `projects/`, then the Set up checklist
-  (`setup`). Allow.
-- `team_start(name, owner?, private?)`: a new private repository with README.md, .gitignore (local/,
-  .sab/data/) and projects/; this computer's library copied in and pushed; then joined. Allow.
+## A team (Settings' Team box): a team folder on a file share
+A team is ONE **team folder**: any folder everyone reaches (`\\server\share\Team`, a mapped drive, a synced
+OneDrive or SharePoint folder), the team library at its top, the team's shared projects in its `projects/`, and
+`swissarmybench-team.toml` (the team's name, format, made when and by whom, the paths teammates joined at; never
+a secret). The screen calls it the Team library. No Git, no sign-in. A team held in a GitHub repository went
+(the owner, 2026-11-29: "Remove it"): Git is Releases only (guide topic git).
+- `team_status`: `state` none or joined; joined: `team.kind` folder, `team.name`, `team.folder`,
+  `team.reachable`, `team.offline` (one line); `moved` once after an older GitHub team was put away.
+  Off the network the library is the last read copy, read-only (writes answer 409), back by itself.
+- `team_join(folder)`: the library and the shared projects folder pointed straight at it (no local copy,
+  nothing to pull or push), then the Set up checklist (`setup`). Allow.
+- `team_start(name, folder, copy?)`: no copy, the question; then the marker, README.md, .gitignore and
+  projects/ written, this library copied in once with copy true (never local/). Allow.
 - `team_leave(keep)`: without keep, the question; then the library and the shared projects folder go back to
   what they were before joining (keep: the team's items this library lacks copied in first; one it has, kept).
-  The local copy stays on disk. Allow.
-
-## A team folder (a file share; Git optional)
-A team can instead be a **team folder**: any folder everyone reaches (`\\server\share\Team`, a mapped
-drive, a synced OneDrive or SharePoint folder), laid out as a repository is, with `swissarmybench-team.toml`
-(the team's name, format, made when and by whom, the paths teammates joined at; never a secret).
-- `team_join(folder)`: the library and the shared projects folder pointed straight at it (no local copy,
-  nothing to pull or push); Allow. `team_start(name, folder, copy?)`: no copy, the question; then the marker,
-  README.md, .gitignore and projects/ written, this library copied in once with copy true (never local/); Allow.
-- `team_status`: `team.kind` folder, `team.name`, `team.folder`, `team.reachable`, `team.offline` (one line).
-  Off the network the library is the last read copy, read-only (writes answer 409), back by itself.
+  The team folder stays. Allow.
 - `team_find(cancel?)`: Find team folders on this computer (drives, shares, synced folders, folders used);
   each `name`, `path`, `reachable`, `projects`, `joined`. Only when asked; Allow.
-
-- Pull and Push: `github_pull`, `github_push` (which library). A shared project's card pushes only its own
-  files (`github_push(which="shared", path=...)`).
+- A `repository` given to `team_join` or `team_start`, and the old GitHub pull and push commands, answer in one
+  sentence with the team folder's way (one release).
+- An older GitHub team on this computer is put away at the next start: the library and the shared projects
+  folder go back as Leave would, nothing is deleted, and it is said once ("Teams now live in a team folder on a
+  file share; your GitHub team's copy is left at <path>").
 
 ```
 connections/<name>.blade.py   vaults/<name>.blade.py   blades/<name>.blade.py
@@ -55,7 +48,7 @@ local/                        this computer only (git-ignored): plain values mar
 - Never in it: a password or secret's value, a token, a row of data. Secrets stay in each computer's keyring
   (`connections_password_source`). On another computer a cloned library's connections say which passwords
   they need (`connections_list`: `needs_password`), and local values are missing until set there.
-- The app never runs git: GitHub sync (a team) or the user's own tools move the folder.
+- The app never runs git: a team folder on a share, or the user's own tools, move the folder.
 
 ## The shared catalog (catalog/)
 One file per connection: each table's database, schema and name, its columns (name, type, nullable, key),

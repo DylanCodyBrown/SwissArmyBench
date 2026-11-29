@@ -75,23 +75,6 @@ public sealed class ProjectsClient
     /// file needs no list.</summary>
     public Task<Imported> ImportAsync(object body) => _api.PostAsync<Imported>("/project/import", body);
 
-    /// <summary>The shared projects folder's sync for the cards (the Git extension's GET /git, asking GitHub at most once
-    /// a minute: the server keeps to that), or null while the extension is off.</summary>
-    public async Task<SyncFolder?> SharedSyncAsync()
-    {
-        var areas = await _api.GetAsync<App.AreasAnswer>("/app/areas");
-        if (!areas.Areas.Any(a => a.Area == "scm"))
-        {
-            return null;
-        }
-        return (await _api.GetAsync<SyncStatus>("/git?remote=1")).Shared;
-    }
-
-    /// <summary>A shared card's Pull (the shared projects folder's) or Push (scoped to the card's project).</summary>
-    public Task<SyncSaid> SyncAsync(bool push, string path) => push
-        ? _api.PostAsync<SyncSaid>("/git/push", new { which = "shared", path })
-        : _api.PostAsync<SyncSaid>("/git/pull", new { which = "shared" });
-
     /// <summary>What the open project needs installed, as the setup bar draws it.</summary>
     public Task<ProjectInstalls> InstallsAsync() => _api.GetAsync<ProjectInstalls>("/project/installs");
 

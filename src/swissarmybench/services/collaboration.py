@@ -1,13 +1,13 @@
 """The Collaboration panel: the team's notes and threads inside a project (domain/collaboration.py
 has the format and the rules; the owner, 2026-11-25, who named it).
 
-Everything is files in the open project's `.sab/collaboration/`, so the notes travel with the project's own
-Pull and Push (the team repository: CLAUDE.md "A team"); a project that is not shared keeps them on this
-computer only. No server and no other network traffic.
+Everything is files in the open project's `.sab/collaboration/`, so the notes travel with the project (a
+shared project in the team folder: everyone reads the same files); a project that is not shared keeps them on
+this computer only. No server and no other network traffic.
 
   timeline    a channel's or an object's threads (or all of them), filtered (all, mentions, the page's
               objects, unresolved); the channels and the objects that have threads, each with its unread
-              count; whether the project is shared; the team's sync words. Only what people write: the change
+              count; whether the project is shared. Only what people write: the change
               log stays out (the owner, 2026-11-25)
   thread      one thread folded (its messages, reactions, resolved, pinned); each reference with where it
               opens and whether its object is still in the project
@@ -71,12 +71,6 @@ class Kept(Protocol):
     def write(self, data: Any) -> None: ...
 
 
-class TeamPort(Protocol):
-    """services/team.py Team: the Team box's status (its sync words)."""
-
-    async def status(self, remote: bool = False, who: str = "user") -> dict[str, Any]: ...
-
-
 class Where(Protocol):
     """services/project_explorer.py ProjectExplorer: is a project folder shared or local."""
 
@@ -100,7 +94,6 @@ class Collaboration:
         *,
         system_name: str,
         hooks: Any = None,
-        team: TeamPort | None = None,
         explorer: Where | None = None,
         now: Callable[[], str] = _utc_now,
         new_id: Callable[[], str] = lambda: secrets.token_hex(4),
@@ -115,26 +108,18 @@ class Collaboration:
         self._now = now
         self._new_id = new_id
         self._system = system_name
-        self._hooks = hooks  # hooks.team (the Git extension's): the GitHub login when signed in
-        self._team = team
+        self._hooks = hooks  # hooks.github_login (the Git feature's): the GitHub login when signed in
         self._explorer = explorer
         self._every = every
         self._looked: tuple[str | None, dict[str, Stamp]] = (None, {})
         self._told = 0  # the new messages the last news said
 
     def _github(self) -> str | None:
-        sync = getattr(self._hooks, "team", None)
-        account = sync.signed_in().get("account") if sync is not None else None
+        account = self._hooks.github_login() if self._hooks is not None else None
         return str(account) if account else None
 
     def _shared(self, project: str) -> bool:
         return self._explorer is not None and self._explorer.where(project) == "shared"
-
-    async def _team_sync(self) -> dict[str, Any] | None:
-        if self._team is None:
-            return None
-        team = (await self._team.status()).get("team")
-        return team.get("sync") if isinstance(team, dict) else None
 
     # ===== who is writing =====
 
@@ -379,7 +364,6 @@ class Collaboration:
             "project": project,
             "me": me.to_json(),
             "shared": self._shared(project),
-            "team": await self._team_sync(),
             "channels": [
                 {"name": c, "key": f"#{c}", "unread": places.get(f"#{c}", 0)}
                 for c in self._channels(project, threads)

@@ -10,7 +10,7 @@ default: nothing held. The base never names the extension that fills one.
   app_document      the Workbench's open and save of an app's own file (`.stapp.json`)
   project_app       a new base project's own app files and requirements ({} with none)
   app_pages         an app's pages and the cells their blocks link (the project's outline)
-  team              GitHub sync for Settings' Team box (services/team.py TeamSync; None: its Install offered)
+  github_login      the signed-in GitHub account's login, or None (the Git feature's; the Collaboration name)
   share_targets     the app kinds that can be shared with the organization (services/sharing.py ShareTarget:
                     an app's own 127.0.0.1 port opened and closed), by kind ({}: nothing to share)
   sharing           the base's Sharing, for a target whose app stops (its link ends with it: app_stopped)
@@ -115,9 +115,8 @@ class Hooks:
     app_pages: Callable[[str, str], list[tuple[str, list[tuple[str, int]]]]] = field(
         default=lambda path, text: []
     )
-    # Settings' Team box: the repository's local copy, its new repository, pull and push (services/team.py
-    # TeamSync). None: no extension syncs with GitHub here, and the box offers its Install.
-    team: Any = None
+    # The signed-in GitHub login (the Git feature's sign-in), or None: the Collaboration panel's name.
+    github_login: Callable[[], str | None] = field(default=lambda: None)
     # The open project's dataset connection names that resolve through its own setting ({} with none).
     dataset_aliases: Callable[[], dict[str, DatasetAlias]] = field(default=lambda: {})
     # Share a running app (services/sharing.py): the kinds that can be; the base's Sharing for their stops.

@@ -2,7 +2,6 @@ using Bunit;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Catalog;
-using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Layout;
 using SwissArmyBench.Web.Layout.Tour;
@@ -126,20 +125,6 @@ public sealed class AppWideTests : AppTestContext
         Assert.Equal("tour_orders_2", TourTables.FreeName("tour_orders", taken));
         Assert.StartsWith("customer_id\tname\tcity\n1\tAda Fernwood\tNorthvale\n", TourTables.CustomersText());
         Assert.Equal(13, TourTables.OrdersText().Trim().Split('\n').Length);
-    }
-
-    [Theory]
-    [InlineData(0, 0, true, 0, null)]
-    [InlineData(2, 0, true, 0, "↑2 to push")]
-    [InlineData(0, 1, true, 3, "Conflicts: 1")]
-    [InlineData(0, 0, true, 3, "↓3 behind")]
-    [InlineData(0, 0, false, 0, "↓ Pull")]
-    public void ASharedCardsSyncWords(int toPush, int conflicts, bool pulled, int behind, string? words)
-    {
-        var folder = new SyncFolder("shared", true, pulled, behind, new Dictionary<string, ProjectSync> { ["made_up"] = new(toPush, conflicts) });
-
-        Assert.Equal(words, folder.WordsFor("made_up"));
-        Assert.Null((folder with { Connected = false }).WordsFor("made_up"));
     }
 
     [Fact]

@@ -88,7 +88,7 @@ class ProjectExplorer:
         return str(self._settings.read()["folder"] or self._default)
 
     def shared_folder(self) -> str | None:
-        """The shared projects folder (a folder the user pushes and pulls with Git; none by default)."""
+        """The shared projects folder (a team folder's projects/; none by default)."""
         found = self._settings.read()["shared_folder"]
         return str(found) if found else None
 
@@ -234,7 +234,7 @@ class ProjectExplorer:
                 raise NotFound(str(error)) from None
         if who == "agent":
             if which == "shared":
-                detail = "Make this the shared projects folder (a folder you push and pull with Git):\n  " + (
+                detail = "Make this the shared projects folder (a team folder's projects/):\n  " + (
                     chosen or "none"
                 )
             else:

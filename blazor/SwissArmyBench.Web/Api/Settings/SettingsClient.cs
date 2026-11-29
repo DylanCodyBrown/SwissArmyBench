@@ -13,27 +13,9 @@ public sealed class SettingsClient
 
     public Task<TeamStatus> TeamAsync() => _api.GetAsync<TeamStatus>("/team");
 
-    public Task TeamPullAsync() => _api.PostAsync("/team/pull");
-
-    public Task TeamPushAsync() => _api.PostAsync("/team/push");
-
     public Task TeamShowAsync() => _api.PostAsync("/team/show");
 
-    public Task<TeamWords> TeamActAsync(string route) => _api.PostAsync<TeamWords>(route);
-
     public Task<TeamWords> TeamLeaveAsync(bool keep) => _api.PostAsync<TeamWords>("/team/leave", new { keep });
-
-    /// <summary>A Join or Start kept over Install's restart (null: gone).</summary>
-    public Task TeamPendingAsync(string? action) => _api.PostAsync("/team/pending", new { action });
-
-
-    public Task<TeamRepositories> TeamRepositoriesAsync() => _api.GetAsync<TeamRepositories>("/team/repositories");
-
-    public Task<TeamMade> TeamJoinAsync(string repository) => _api.PostAsync<TeamMade>("/team/join", new { repository });
-
-    public Task<TeamOwners> TeamOwnersAsync() => _api.GetAsync<TeamOwners>("/team/owners");
-
-    public Task<TeamMade> TeamStartAsync(string name, string? owner) => _api.PostAsync<TeamMade>("/team/start", new { name, owner });
 
     /// <summary>A team folder joined (a share everyone reaches).</summary>
     public Task<TeamFolderMade> TeamJoinFolderAsync(string folder) => _api.PostAsync<TeamFolderMade>("/team/join", new { folder });

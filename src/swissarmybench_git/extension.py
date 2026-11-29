@@ -24,7 +24,7 @@ NAME = "Git"
 VERSION = __version__
 DESCRIPTION = (
     "Releases: a project's versions released to GitHub (a snapshot, a tag, notes), new ones noticed, a rebase "
-    "onto them, any version opened as a copy; and GitHub sync for a team library."
+    "onto them, any version opened as a copy."
 )
 ADDS = [
     "Sign in to GitHub (a token, or Sign in with GitHub)",
@@ -33,7 +33,6 @@ ADDS = [
     "The released versions, what changed in each, a file's difference",
     "New releases noticed by themselves; Rebase onto a newer release",
     "Open any version as a read-only copy, or copy it into a new project",
-    "Join or start a team: one repository for the team library",
 ]
 # The OAuth App's client id for Sign in with GitHub (the device flow): the owner registered the app on GitHub and
 # filled it in (2026-11-18). Empty: Use a token only (Settings says so).
@@ -42,7 +41,7 @@ API = "https://api.github.com"
 WEB = "https://github.com"
 # Its commands' areas (cli/commands.py AREAS: the prefix, then what it works on).
 AREAS = (
-    ("github", "GitHub: sign-in status, repositories, and pull and push of a team library held in one"),
+    ("github", "GitHub: the sign-in's status and the repositories Releases connects to"),
     (
         "releases",
         "Releases: a project's versions on GitHub, connect, release, rebase, a file's difference, open a copy",
@@ -57,18 +56,10 @@ def _area(what: str) -> tuple[str, str, dict[str, Any]]:
     return what, "scm", {"place": "area", "area": "scm"}
 
 
-def _which(x: Any) -> str:
-    return "the team library" if x.get("which") == "library" else "the shared projects"
-
-
 # The Session page's words for each audit entry (names and counts only, never a value or the token).
 SESSION_RULES: dict[str, Any] = {
     "github_sign_in": lambda d, x: _area("Signed in to GitHub"),
     "github_sign_out": lambda d, x: _area("Signed out of GitHub"),
-    "github_pull": lambda d, x: _area(
-        f"Pulled {_which(x)} ({x.get('files')} files, {x.get('conflicts')} conflicts)"
-    ),
-    "github_push": lambda d, x: _area(f"Pushed {x.get('files')} files of {_which(x)}"),
     "releases_connect": lambda d, x: _area(
         (
             "Made a repository and connected the project"
@@ -95,7 +86,7 @@ def _env(name: str, default: str) -> str:
 
 def routes(seams: Seams) -> list[Any]:
     """Its routes, its services built from the base's (the audit log, the live updates, the agent's approvals,
-    the team library folder, the shared projects folder, the open project) and its own adapters."""
+    the open project, the guard and presence) and its own adapters."""
     from datetime import date
 
     from swissarmybench_git.adapters import github
@@ -107,26 +98,6 @@ def routes(seams: Seams) -> list[Any]:
     api = _env("SWISSARMYBENCH_GITHUB_API", API)
     web = _env("SWISSARMYBENCH_GITHUB_WEB", WEB)
 
-    def folders(which: str) -> str | None:
-        if which == "library":
-            return str(seams.library.info()["folder"])
-        shared = seams.project_explorer.shared_folder()
-        return str(shared) if shared else None
-
-    async def use_folder(which: str, folder: str) -> None:
-        # A clone made this folder: Settings points at it (the agent's Allow was asked for the clone).
-        if which == "library":
-            await seams.library.set_folder({"folder": folder}, "user")
-        else:
-            await seams.project_explorer.set_folder({"which": "shared", "folder": folder}, "user")
-
-    async def pulled(which: str) -> None:
-        # Files changed here: the shared catalog reads the team library again; the cards are drawn again.
-        if which == "library":
-            await seams.shared_catalog.refresh("user")
-        else:
-            await seams.ws.live.broadcast({"type": "projects_changed"})
-
     service = GitHubSync(
         seams.ws,
         lambda token: github.GitHubClient(api, web, token),
@@ -134,10 +105,7 @@ def routes(seams: Seams) -> list[Any]:
         github.SyncLinks(Path(seams.settings.state_dir) / "sync.json"),
         github.SyncFolder(),
         seams.approvals,
-        folders,
-        use_folder,
         client_id=_env("SWISSARMYBENCH_GITHUB_CLIENT_ID", CLIENT_ID),
-        pulled=pulled,
         known_secrets=lambda: github.known_secrets(seams.blades.everything, seams.variables.listing),
         project=seams.project_folder,
     )
@@ -152,11 +120,9 @@ def routes(seams: Seams) -> list[Any]:
         guard=seams.project_guard,  # a rebase's writes kept as versions, never said as made outside the app
     )
     seams.extension[ID] = service  # its own place on the record (tests)
+    # The Collaboration panel's name: the GitHub login while signed in.
+    seams.hooks.github_login = lambda: service._account() if service._token.get() else None
     seams.extension[f"{ID}.releases"] = releases
-    # The base's Team box (Settings): one repository for the team library and its projects/.
-    from swissarmybench_git.services.team import TeamPort
-
-    seams.hooks.team = TeamPort(service, web)
 
     async def changed(*_: Any) -> None:
         await seams.ws.live.broadcast({"type": "sync_changed"})
@@ -198,7 +164,8 @@ def commands() -> dict[str, Any]:
 
 
 def gone_commands() -> dict[str, str]:
-    """Its commands that went with the Source Control page (2026-11-28), each with the Releases way."""
+    """Its commands that went with the Source Control page (2026-11-28) and with a team held in GitHub
+    (2026-11-29), each with the Releases or the team folder's way."""
     from swissarmybench_git.commands import GONE
 
     return GONE
