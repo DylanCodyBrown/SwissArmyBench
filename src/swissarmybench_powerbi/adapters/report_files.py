@@ -54,7 +54,7 @@ def read(path: str | None = None, data: bytes | None = None, name: str = "") -> 
 def _pbix_measures(report: rules.Report, target: Path | None, data: bytes) -> None:
     """A .pbix's measures through pbixray (its model's metadata only; never its rows)."""
     try:
-        from pbixray import PBIXRay  # type: ignore[import-not-found]  # the extension's own dependency
+        from pbixray import PBIXRay  # type: ignore[import-not-found, import-untyped, unused-ignore]  # the extension's own dependency
     except ImportError:
         report.measures_note = rules.unreadable_pbix("pbixray is not installed")
         return

@@ -52,7 +52,7 @@ def read(path: str) -> rules.PbixModel:
             return rules.PbixModel(target.stem, thin_dataset=dataset, thin_workspace=workspace)
         raise rules.PbixError(f"{target.name} holds no model and names no published dataset.")
     try:
-        from pbixray import PBIXRay  # type: ignore[import-not-found]  # the extension's own dependency
+        from pbixray import PBIXRay  # type: ignore[import-not-found, import-untyped, unused-ignore]  # the extension's own dependency
     except ImportError:
         raise rules.PbixError("Reading a .pbix needs pbixray (the Power BI extension installs it).") from None
     try:

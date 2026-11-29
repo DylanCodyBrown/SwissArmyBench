@@ -52,7 +52,7 @@ def _from_pbix(file: Path) -> rules.DatasetQueries:
     if schema is not None:
         return rules.from_schema(_schema_text(schema), file.stem)
     try:
-        from pbixray import PBIXRay  # type: ignore[import-not-found,unused-ignore]
+        from pbixray import PBIXRay  # type: ignore[import-not-found, import-untyped, unused-ignore]
     except ImportError:
         raise rules.ImportError_(
             "Reading a .pbix needs pbixray (the Power BI extension installs it): save the report as a "
