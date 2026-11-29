@@ -184,11 +184,13 @@ def test_a_join_on_a_date_a_plain_number_or_free_text_is_only_offered() -> None:
 
     found = {s.relationship.from_columns[0]: s for s in suggest(
         [made_up("customer_id", "integer"), made_up("joined", "date"), made_up("name", "text"),
-         made_up("visits", "integer", "people")]
+         made_up("visits", "integer", "people"), made_up("product", "text", "products"),
+         made_up("customer", "integer")]
     )}  # fmt: skip
     assert found["customer_id"].held == ""
     assert found["joined"].held.startswith("joined is a date")
     assert "free text" in found["name"].held and "a number" in found["visits"].held
+    assert "free text" in found["product"].held and found["customer"].held == ""
     assert found["joined"].to_json()["held"] and found["customer_id"].to_json()["held"] is None
     # Identifier columns first: the held ones come after, and never take the active path.
     order = [

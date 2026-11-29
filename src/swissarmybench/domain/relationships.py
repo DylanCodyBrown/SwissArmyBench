@@ -1065,13 +1065,15 @@ class Suggestion:
         }
 
 
-def names_an_identifier(column: str, to_table: str) -> bool:
+def names_an_identifier(column: str, to_table: str, family: str = "integer") -> bool:
     """A column whose name says it identifies rows: an id, key, code, number or reference (customer_id,
-    sku_code, id), or one that names the table it points at (customer -> customers). A shared name alone
-    (name, city, joined) says nothing."""
+    sku_code, id), or a number that names the table it points at (customer -> customers; a text column of
+    that name is the thing's name: product). A shared name alone (name, city, joined) says nothing."""
     lowered = column.lower()
     tokens = set(re.split(r"[_\W]+", lowered))
-    return bool(_SUFFIX.search(lowered)) or "id" in tokens or _singular(to_table) in tokens
+    if _SUFFIX.search(lowered) or "id" in tokens:
+        return True
+    return family == "integer" and _singular(to_table) in tokens
 
 
 def held_because(c: Candidate) -> str:
@@ -1081,7 +1083,7 @@ def held_because(c: Candidate) -> str:
     columns = ", ".join(c.from_columns)
     if family in ("date", "timestamp"):
         return f"{columns} is a date: dates repeat by chance, so check it before you use it."
-    if not all(names_an_identifier(col, c.to_table) for col in c.from_columns):
+    if not all(names_an_identifier(col, c.to_table, family) for col in c.from_columns):
         kind = "a number" if family == "integer" else "free text"
         return f"{columns} is {kind}, not an identifier: check it before you use it."
     return ""
