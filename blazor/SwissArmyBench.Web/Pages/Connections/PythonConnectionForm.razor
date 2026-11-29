@@ -4,6 +4,14 @@
    Test and Save. Logic in PythonConnectionForm.razor.cs. *@
 
 <div class="connection-form python-form settings-page">
+    @if (Editing is { } editing)
+    {
+        <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <a href="@($"connections?name={Uri.EscapeDataString(editing)}")">@editing</a> › <span>Edit</span></nav>
+    }
+    else
+    {
+        <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <a href="connections?add=1">Add connection</a> › <span>Your own Python</span></nav>
+    }
     <h3>@(Editing is null ? "New Python connection" : $"Edit {Editing}")</h3>
     <fieldset class="fieldset">
         <label class="form-row"><span>Name</span><input class="connection-name" aria-label="Name" maxlength="64" @bind="_name" /></label>
@@ -58,7 +66,6 @@
     }
     <Busy IsBusy="_busy" Words="@_busyWords">
         <div class="form-row">
-            <BackLink To="@(Editing ?? "Add connection")" Href="@(Editing is null ? "connections?add=1" : $"connections?name={Uri.EscapeDataString(Editing)}")" />
             <button type="button" class="btn" @onclick="TestAsync"><Icon Name="play" /> Test connection</button>
             <button type="button" class="btn primary" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
         </div>

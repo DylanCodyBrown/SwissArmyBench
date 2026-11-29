@@ -7,7 +7,6 @@
 @inject IJSRuntime Js
 
 <div class="connection-detail-top">
-    <BackLink To="Connections" Href="connections" />
     <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <span>Add connection</span></nav>
 </div>
 <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
@@ -31,7 +30,7 @@
                         <div class="card-title"><Icon Name="@ConnectionWords.IconOf(form.Id, form.Connection)" /> <span>@ConnectionWords.Plain(form.Label)</span></div>
                         @if (form.Local.Count > 0)
                         {
-                            <span class="only-here" title="@form.Local[0].Words"><Icon Name="warning" /> Only works on your machine</span>
+                            <LocalOnlyBadge Notes="form.Local" />
                         }
                     </a>
                 }

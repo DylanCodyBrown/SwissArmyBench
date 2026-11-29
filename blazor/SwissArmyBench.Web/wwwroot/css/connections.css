@@ -1420,3 +1420,7 @@ body.queries-window {
 .connection-fields .field-flag { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .connection-form .field { margin-bottom: 6px; }
 .connection-form-foot { justify-content: flex-end; padding-top: 10px; border-top: 1px solid var(--border); }
+
+/* A box the connection needs, still empty when it was tried (Check boxes first, 2026-11-29). */
+.connection-form .field-required { display: block; margin-top: 2px; font-size: 12px; color: var(--error); }
+.connection-form input[aria-invalid="true"] { border-color: var(--error); }

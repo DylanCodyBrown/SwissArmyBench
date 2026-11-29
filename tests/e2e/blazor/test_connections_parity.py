@@ -85,7 +85,7 @@ def test_cards_and_a_cards_colour(browser: Browser, server: dict[str, Any]) -> N
     expect(page.locator(".connection-group-title").first).to_have_text("Databases")
     card = page.locator(".connection-card[data-name=Shop]")
     expect(card.locator(".connection-card-type")).to_have_text("DuckDB file")
-    expect(card).to_contain_text("Only works on your machine")
+    expect(card.locator(".local-only-badge [aria-hidden=true]").last).to_have_text("Local connection")
     card.click()
     expect(page.locator("h1")).to_contain_text("Shop")
     expect(page.locator(".back-btn")).to_have_attribute("aria-label", "Back to Connections")
@@ -181,7 +181,9 @@ def test_add_connections_types_and_a_form(browser: Browser, server: dict[str, An
     )
     expect(form.locator(".connection-code-text")).to_have_value(re.compile("made-up-server"))
     expect(form.locator("input[aria-label=Password]")).to_have_count(0)
-    expect(page.locator(".back-btn")).to_have_attribute("aria-label", "Back to Add connection")
+    # No back button beside Test and Save (the owner, 2026-11-29): the breadcrumb goes back.
+    expect(page.locator(".connection-form-foot .back-btn")).to_have_count(0)
+    expect(page.locator(".connection-form .crumbs a", has_text="Add connection")).to_be_visible()
     page.close()
 
 
