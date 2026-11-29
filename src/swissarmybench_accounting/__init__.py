@@ -7,4 +7,4 @@ The one workbook builder is the app's sab_excel (Plans/excel.plan.md): the same 
 design uses, in the workbook.py it exports.
 """
 
-__version__ = "0.0.42"
+__version__ = "0.0.43"

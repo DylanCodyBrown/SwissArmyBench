@@ -1,6 +1,6 @@
 # What's new in Swiss Army Bench
 
-## 0.0.43 · 2026-11-27 23:24 UTC
+## 0.0.43 · 2026-11-29 04:28 UTC
 
 ### New features
 - Every extension is built in: nothing to install
