@@ -32,6 +32,10 @@ public partial class AnalyzeForm
     [Parameter]
     public RunInputs? Again { get; set; }
 
+    /// <summary>The table was not named (by an address or a run): the server starts on the one that fits best.</summary>
+    [Parameter]
+    public bool Best { get; set; }
+
     [Parameter]
     public IReadOnlyList<AnalyzeTable> Tables { get; set; } = [];
 
@@ -56,18 +60,18 @@ public partial class AnalyzeForm
         }
         _shownFor = wanted;
         Plan = null;
-        await PlanAsync(Again?.Table ?? Table, Again?.Columns, Again?.Options);
+        await PlanAsync(Again?.Table ?? Table, Again?.Columns, Again?.Options, Again is null && Best);
     }
 
     private Task ReplanAsync() => PlanAsync(Plan?.Grid ?? Table, Plan?.Columns, Plan?.Settings);
 
     /// <summary>The form planned again by the server (only the newest answer is drawn).</summary>
-    private async Task PlanAsync(string? table, JsonElement? columns, JsonElement? options)
+    private async Task PlanAsync(string? table, JsonElement? columns, JsonElement? options, bool best = false)
     {
         var mine = ++_asked;
         try
         {
-            var plan = await AnalyzeApi.PlanAsync(Analysis, table, columns, options);
+            var plan = await AnalyzeApi.PlanAsync(Analysis, table, columns, options, best);
             if (mine == _asked)
             {
                 Plan = plan;

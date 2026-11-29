@@ -19,6 +19,10 @@
         @if (plan.Missing is { } missing)
         {
             <ErrorNote Words="@missing" Warning="true" />
+            @if (plan.InsteadGrid is { } instead)
+            {
+                <p class="analyze-instead"><button type="button" class="btn small" @onclick="() => PlanAsync(instead, null, null)">Use @plan.InsteadLabel instead</button> <span class="muted">it fits now</span></p>
+            }
         }
         @foreach (var caution in plan.Cautions)
         {

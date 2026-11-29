@@ -67,9 +67,10 @@ public partial class BoardCardView
         {
             var width = Size("w", DefaultWidth);
             var height = Size("h", DefaultHeight);
-            // A card the viewer sized keeps exactly that height; else it is at least its kind's.
+            // A card the viewer sized keeps exactly that height; else it is at least its kind's. A result's words
+            // and tables grow to their content (Show more past a long limit; the owner, 2026-11-29).
             var tall = height * RowUnitPixels + (height - 1) * GapPixels;
-            return string.Create(CultureInfo.InvariantCulture, $"grid-column: span {Math.Clamp(width, 1, BoardColumns)}; {(Sized ? "height" : "min-height")}: {tall}px;");
+            return string.Create(CultureInfo.InvariantCulture, $"grid-column: span {Math.Clamp(width, 1, BoardColumns)}; {(Sized && !Grows ? "height" : "min-height")}: {tall}px;");
         }
     }
 

@@ -312,6 +312,19 @@ def test_a_table_that_does_not_fit_is_refused_in_the_one_shape_with_the_form(app
     assert board(app) == []
 
 
+def test_a_fresh_form_starts_on_the_table_that_fits_and_a_misfit_offers_one(app: TestClient, table: str) -> None:
+    # Finding 13 (the owner, 2026-11-29: "Best fit, plus offer"): customers has no amounts, orders has.
+    people = grid_id(push(app, "customers", pa.table({"name": ["Ann", "Bo", "Cy"], "city": ["X", "Y", "Z"]})))
+    best = ok(post(app, "/analyze/plan", {"analysis": "benford", "table": people, "best": True}))
+    assert best["grid"] == table and best["ready"] and best["instead_grid"] is None
+    named = ok(post(app, "/analyze/plan", {"analysis": "benford", "table": people}))
+    assert named["grid"] == people and not named["ready"] and named["missing"]
+    assert named["instead_grid"] == table and named["instead_label"] == "orders"
+    # A table that fits now stays where it is, even asked for the best.
+    kept = ok(post(app, "/analyze/plan", {"analysis": "benford", "table": table, "best": True}))
+    assert kept["grid"] == table
+
+
 def test_a_column_that_does_not_fit_is_refused_with_why(app: TestClient, table: str) -> None:
     refused = post(
         app, "/analyze/run", {"analysis": "benford", "table": table, "columns": {"column": "region"}}
