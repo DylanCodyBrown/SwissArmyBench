@@ -612,8 +612,10 @@ def test_a_notebook_exports_and_runs_in_a_fresh_python_with_only_its_requirement
         first = run_script(python, script, env=env)
     assert first.returncode == 0, first.stdout + first.stderr
     assert "Started" in first.stdout and "cell 13" in first.stdout and "Done" in first.stdout
+    # The fresh Python has no Swiss Army Bench: asked without the tests' PYTHONPATH (it names this checkout's src/).
+    alone = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     assert subprocess.run(  # noqa: S603 (the fresh Python: it has no Swiss Army Bench)
-        [str(python), "-c", "import swissarmybench"], capture_output=True, check=False
+        [str(python), "-c", "import swissarmybench"], capture_output=True, check=False, env=alone
     ).returncode
     sheet = load_workbook(out / "report.xlsx")["By region"]
     assert [list(r) for r in sheet.iter_rows(values_only=True)] == [

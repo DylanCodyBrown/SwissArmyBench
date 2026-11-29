@@ -282,7 +282,11 @@ def _stop_started_from(folder: Path) -> None:
                 pass
 
 
-def test_the_helper_upgrades_a_uv_tool_and_the_new_version_starts(tmp_path: Path) -> None:
+def test_the_helper_upgrades_a_uv_tool_and_the_new_version_starts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The installed copies run on their own: never this checkout's src/, which the tests' PYTHONPATH names.
+    monkeypatch.delenv("PYTHONPATH", raising=False)
     newer = f"{__version__}.post42"  # never on PyPI: only the local wheel has it
     wheels = tmp_path / "out"
     old_wheel, _ = _wheel(__version__, wheels), _wheel(newer, wheels)
