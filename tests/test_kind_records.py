@@ -157,6 +157,7 @@ MADE_UP = Kind(
     entra_refusals="storage",
     entra_path=("shore",),  # its one setting an abfss:// address
     env_prefix="LAKEFRONT",
+    changed="delta",
 )
 
 
@@ -373,3 +374,32 @@ def test_a_new_kind_is_one_record_and_its_code_module() -> None:
         if quoted.search(path.read_text(encoding="utf-8"))
     }
     assert found == set(NAMES_A_LAKE_KIND), sorted(found ^ set(NAMES_A_LAKE_KIND))
+
+
+# ===== whether a kind's source changed since a query ran (the query history, 2026-11-29) =====
+
+
+def test_every_kind_says_how_its_source_changed_or_why_it_cannot() -> None:
+    for kind in kinds.KINDS.values():
+        how, sql, why = kinds.source_changed(kind.name)
+        assert bool(how) != bool(why), kind.name
+        assert how in ("", *kinds.CHANGED), kind.name
+        assert (how == "sql") == bool(sql), kind.name
+        if sql:
+            assert "{table}" in sql and sql.lstrip().upper().startswith("SELECT"), kind.name
+    assert kinds.source_changed("csv")[0] == "file"
+    assert kinds.source_changed("delta")[0] == "delta"
+    assert kinds.source_changed("sqlserver")[0] == "sql"
+    assert "keeps no time" in kinds.source_changed("postgres")[2]
+    assert kinds.source_changed("made_up_kind")[2]
+
+
+def test_a_kind_that_says_both_or_neither_is_refused(with_made_up: dict[str, Kind]) -> None:
+    from dataclasses import replace
+
+    neither = replace(MADE_UP, changed="")
+    both = replace(MADE_UP, unchanged="it cannot")
+    by_sql = replace(MADE_UP, changed="sql")
+    for broken in (neither, both, by_sql):
+        found = kinds.problems(kinds.KINDS | {broken.name: broken})
+        assert any("lakefront" in p for p in found), found

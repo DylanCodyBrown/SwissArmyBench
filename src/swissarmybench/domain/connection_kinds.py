@@ -102,6 +102,10 @@ class Kind:
     entra_path: tuple[str, ...] = ()
     app_sign_in: str = ""  # whose app-registration code it is signed in with (its own word, or its dialect's)
     env_prefix: str = ""  # the prefix of the variable names its form suggests
+    # ----- whether its source changed since a query ran (the query history, 2026-11-29) -----
+    changed: str = ""  # how it says: file (a file's or folder's time), delta (its log), sql (changed_sql)
+    changed_sql: str = ""  # a SELECT of one time, `{table}` a quoted literal of the table's name
+    unchanged: str = ""  # why it cannot say ("Not known for this source")
 
     @property
     def paths(self) -> bool:
@@ -118,6 +122,21 @@ _DELTA = ("append", "overwrite", "merge", "delete", "optimize", "vacuum")
 _LOADERS = (
     "a warehouse takes rows through its own bulk loads (its stage or storage), not from a notebook's rows"
 )
+CHANGED: tuple[str, ...] = ("file", "delta", "sql")
+_SQLSERVER_CHANGED = (
+    "SELECT MAX(last_user_update) AS changed FROM sys.dm_db_index_usage_stats "
+    "WHERE database_id = DB_ID() AND object_id = OBJECT_ID({table})"
+)
+_MYSQL_CHANGED = (
+    "SELECT UPDATE_TIME AS changed FROM information_schema.tables "
+    "WHERE table_schema = DATABASE() AND table_name = {table}"
+)
+_SNOWFLAKE_CHANGED = (
+    "SELECT MAX(LAST_ALTERED) AS changed FROM information_schema.tables WHERE table_name = UPPER({table})"
+)
+_NO_CHANGE_TIME = "{} keeps no time a table's rows last changed"
+_NO_METADATA = "the app reads no table times from it"
+_NOT_HERE = "its files are not on this computer to look at"
 _GRAPH = "https://graph.microsoft.com/.default"
 _STORAGE = "https://storage.azure.com/.default"
 
@@ -148,6 +167,8 @@ _RECORDS: tuple[Kind, ...] = (
         entra_place=(("database", "server"), " on "),
         entra_refusals="sql",
         app_sign_in="sqlserver",
+        changed="sql",
+        changed_sql=_SQLSERVER_CHANGED,
     ),
     Kind(
         "azuresql",
@@ -155,7 +176,9 @@ _RECORDS: tuple[Kind, ...] = (
         DATABASES,
         dialect="sqlserver",
         writes=Writable(_SQL, "T-SQL in one transaction: staged, MERGE, retried on Azure's passing errors"),
-        app_sign_in="sqlserver",  # SQL Server's own sign-in code, made for Azure
+        app_sign_in="sqlserver",  # SQL Server's own sign-in code, made for Azure,
+        changed="sql",
+        changed_sql=_SQLSERVER_CHANGED,
     ),
     Kind(
         "sybase",
@@ -166,6 +189,7 @@ _RECORDS: tuple[Kind, ...] = (
         count="query",  # COUNT(*): SAP ASE has no sys.partitions, which SQL Server's count reads
         read_only=_reads_only("SAP ASE"),
         local_only="sybase",
+        unchanged=_NO_CHANGE_TIME.format("SAP ASE"),
     ),
     Kind(
         "postgres",
@@ -180,8 +204,16 @@ _RECORDS: tuple[Kind, ...] = (
         paramstyle="format",
         sql_words="PostgreSQL",
         writes=Writable(_SQL, "SQL in one transaction (COPY, ON CONFLICT)"),
+        unchanged="PostgreSQL keeps no time a table's rows last changed (commit times are off by default)",
     ),
-    Kind("redshift", "Amazon Redshift", DATABASES, dialect="postgres", read_only=_LOADERS),
+    Kind(
+        "redshift",
+        "Amazon Redshift",
+        DATABASES,
+        dialect="postgres",
+        read_only=_LOADERS,
+        unchanged=_NO_CHANGE_TIME.format("Redshift"),
+    ),
     Kind(
         "mysql",
         "MySQL",
@@ -195,6 +227,8 @@ _RECORDS: tuple[Kind, ...] = (
         paramstyle="format",
         sql_words="MySQL",
         writes=Writable(_SQL, "SQL in one transaction (ON DUPLICATE KEY UPDATE)"),
+        changed="sql",
+        changed_sql=_MYSQL_CHANGED,
     ),
     Kind(
         "mariadb",
@@ -202,6 +236,8 @@ _RECORDS: tuple[Kind, ...] = (
         DATABASES,
         dialect="mysql",
         writes=Writable(_SQL, "SQL in one transaction (ON DUPLICATE KEY UPDATE)"),
+        changed="sql",
+        changed_sql=_MYSQL_CHANGED,
     ),
     Kind(
         "sqlite",
@@ -216,6 +252,7 @@ _RECORDS: tuple[Kind, ...] = (
         sql_words="SQLite",
         writes=Writable(_SQL, "SQL in one transaction (the file opened again to write)"),
         reads_files=True,
+        unchanged=_NO_CHANGE_TIME.format("SQLite"),
     ),
     Kind(
         "duckdb",
@@ -230,6 +267,7 @@ _RECORDS: tuple[Kind, ...] = (
         sql_words="DuckDB SQL",
         read_only="the connection opens the file read-only: DuckDB lets one program write a file at a time",
         reads_files=True,
+        unchanged=_NO_CHANGE_TIME.format("A DuckDB file"),
     ),
     Kind(
         "snowflake",
@@ -243,6 +281,8 @@ _RECORDS: tuple[Kind, ...] = (
         paramstyle="format",
         sql_words="Snowflake SQL",
         read_only=_LOADERS,
+        changed="sql",
+        changed_sql=_SNOWFLAKE_CHANGED,
     ),
     Kind(
         "databricks",
@@ -256,6 +296,7 @@ _RECORDS: tuple[Kind, ...] = (
         paramstyle="named",
         sql_words="Databricks SQL",
         read_only=_LOADERS,
+        unchanged="its table history is not a SELECT the app runs",
     ),
     Kind(
         "oracle",
@@ -269,6 +310,7 @@ _RECORDS: tuple[Kind, ...] = (
         paramstyle="named",
         sql_words="Oracle SQL",
         writes=Writable(_SQL, "SQL in one transaction (MERGE)"),
+        unchanged="Oracle counts changes only once its statistics are gathered",
     ),
     Kind(
         "trino",
@@ -289,20 +331,22 @@ _RECORDS: tuple[Kind, ...] = (
             "depends on the catalog's connector: Iceberg, Delta Lake and Hive write; a connector that cannot "
             "is refused in Trino's own words",
         ),
+        unchanged=_NO_CHANGE_TIME.format("Trino"),
     ),
     # ===== databases the app reads in their own SQL, with no dialect of their own here =====
-    Kind("bigquery", "Google BigQuery", DATABASES, read_only=_LOADERS),
-    Kind("db2", "IBM Db2", DATABASES, read_only=_reads_only("Db2")),
-    Kind("teradata", "Teradata", DATABASES, read_only=_reads_only("Teradata")),
-    Kind("clickhouse", "ClickHouse", DATABASES, read_only=_reads_only("ClickHouse")),
-    Kind("saphana", "SAP HANA", DATABASES, read_only=_reads_only("SAP HANA")),
-    Kind("vertica", "Vertica", DATABASES, read_only=_reads_only("Vertica")),
+    Kind("bigquery", "Google BigQuery", DATABASES, read_only=_LOADERS, unchanged=_NO_METADATA),
+    Kind("db2", "IBM Db2", DATABASES, read_only=_reads_only("Db2"), unchanged=_NO_METADATA),
+    Kind("teradata", "Teradata", DATABASES, read_only=_reads_only("Teradata"), unchanged=_NO_METADATA),
+    Kind("clickhouse", "ClickHouse", DATABASES, read_only=_reads_only("ClickHouse"), unchanged=_NO_METADATA),
+    Kind("saphana", "SAP HANA", DATABASES, read_only=_reads_only("SAP HANA"), unchanged=_NO_METADATA),
+    Kind("vertica", "Vertica", DATABASES, read_only=_reads_only("Vertica"), unchanged=_NO_METADATA),
     Kind(
         "access",
         "Microsoft Access",
         DATABASES,
         read_only=_reads_only("Access files"),
         local_only="access",
+        unchanged=_NO_CHANGE_TIME.format("Access"),
     ),
     Kind(
         "odbc",
@@ -310,6 +354,7 @@ _RECORDS: tuple[Kind, ...] = (
         DATABASES,
         writes=Writable(("append", "create", "replace", "delete"), "SQL, where the source's driver writes"),
         local_only="odbc",
+        unchanged="an ODBC source has no one way to say it",
     ),
     # ===== the tables kinds (the contract's two calls), in the contract's order =====
     Kind(
@@ -322,6 +367,7 @@ _RECORDS: tuple[Kind, ...] = (
         naming="database",
         query_tab=True,
         writes_as=BY_TEMPLATE,
+        unchanged="a database of no known kind has no one way to say it",
     ),
     Kind(
         "powerbi",
@@ -342,6 +388,7 @@ _RECORDS: tuple[Kind, ...] = (
         secrets="App registration",
         read_only="a semantic model takes no rows: write its source, then refresh it (Power BI refresh "
         "dataset)",
+        unchanged="a dataset's refresh time is not read through DAX",
     ),
     Kind(
         "dataverse",
@@ -370,6 +417,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_place=(("url",), ""),
         entra_refusals="dataverse",
         app_sign_in="dataverse",
+        unchanged="Dataverse keeps no time a table's rows last changed that SQL reads",
     ),
     Kind(
         "dataverse_web",
@@ -382,7 +430,8 @@ _RECORDS: tuple[Kind, ...] = (
         names_schema=False,  # Dataverse's one schema needs no naming
         actions=("sql_endpoint",),  # one click moves it to its SQL endpoint
         dialect="dataverse",
-        writes_as="dataverse",  # its Web API writes either way
+        writes_as="dataverse",  # its Web API writes either way,
+        unchanged="the Web API reads rows, not when a table last changed",
     ),
     Kind(
         "python",
@@ -393,6 +442,7 @@ _RECORDS: tuple[Kind, ...] = (
         reads_with="code",
         naming="single",
         read_only="a connection made of your own Python reads tables: write in a cell of your own code",
+        unchanged="your own code says nothing of when its rows changed",
     ),
     Kind(
         "api",
@@ -404,6 +454,7 @@ _RECORDS: tuple[Kind, ...] = (
         naming="single",
         own_page=True,
         read_only="an API writes through the APIs page's Write rows with this call",
+        unchanged="an API's answer says nothing of when its data changed",
     ),
     Kind(
         "file",
@@ -414,6 +465,7 @@ _RECORDS: tuple[Kind, ...] = (
         reads_with="file",
         naming="file",
         writes_as=BY_TEMPLATE,
+        changed="file",
     ),
     Kind(
         "csv",
@@ -421,6 +473,7 @@ _RECORDS: tuple[Kind, ...] = (
         FILES,
         writes=Writable(("create", "replace"), "a new file, then put in its place", modes=WHOLE_MODES),
         reads_files=True,
+        changed="file",
     ),
     Kind(
         "excel",
@@ -432,6 +485,7 @@ _RECORDS: tuple[Kind, ...] = (
             modes=WHOLE_MODES,
         ),
         reads_files=True,
+        changed="file",
     ),
     Kind(
         "parquet",
@@ -439,6 +493,7 @@ _RECORDS: tuple[Kind, ...] = (
         FILES,
         writes=Writable(("create", "replace"), "a new file, then put in its place", modes=WHOLE_MODES),
         reads_files=True,
+        changed="file",
     ),
     Kind(
         "json",
@@ -446,6 +501,7 @@ _RECORDS: tuple[Kind, ...] = (
         FILES,
         writes=Writable(("create", "replace"), "a new file, then put in its place", modes=WHOLE_MODES),
         reads_files=True,
+        changed="file",
     ),
     Kind(
         "folder",
@@ -461,6 +517,7 @@ _RECORDS: tuple[Kind, ...] = (
             modes=WHOLE_MODES,
         ),
         reads_files=True,
+        changed="file",
     ),
     # Lakes and SharePoint (domain/lakes.py): the connection's own code lists, reads and writes them
     # (domain/lake_code.py LakeWrites, domain/sharepoint.py SharePointLists). Each kind's template id is its
@@ -494,6 +551,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_path=("=onelake", "workspace", "item"),
         app_sign_in="onelake",
         env_prefix="ONELAKE",
+        unchanged=_NOT_HERE,
     ),
     Kind(
         "datalake",
@@ -522,6 +580,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_path=("account", "container", "folder_in_container"),
         app_sign_in="datalake",
         env_prefix="DATALAKE",
+        unchanged=_NOT_HERE,
     ),
     Kind(
         "delta",
@@ -551,6 +610,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_path=("root",),
         app_sign_in="delta",
         env_prefix="DELTA_LAKE",
+        changed="delta",
     ),
     Kind(
         "sharepoint",
@@ -578,6 +638,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_refusals="graph",
         app_sign_in="sharepoint",
         env_prefix="SHAREPOINT",
+        unchanged="a list's last change is not read through the app's read",
     ),
     # The open project's sandbox (domain/sandbox.py): local test data, never live; never exported as a
     # connection (an export names the real connection a table is Mocked as, or none). It writes only by
@@ -593,6 +654,7 @@ _RECORDS: tuple[Kind, ...] = (
             "the sandbox is written by its local sandbox API and its edits on the Tables page, "
             "not a Write starter"
         ),
+        unchanged="the sandbox changes only by your own writes",
     ),
     Kind(
         "sharepoint_docs",
@@ -617,6 +679,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_refusals="graph",
         app_sign_in="sharepoint_docs",
         env_prefix="SHAREPOINT",
+        unchanged=_NOT_HERE,
     ),
 )
 
@@ -735,6 +798,14 @@ def problems(records: Mapping[str, Kind] | None = None) -> list[str]:
             signer = kinds.get(kind.app_sign_in)
             if signer is None or not signer.entra_refusals:
                 say(f"app_sign_in names {kind.app_sign_in!r}, which is not checked with a registration")
+        if bool(kind.changed) == bool(kind.unchanged):
+            say("says how its source tells it changed, or why it cannot: one of the two")
+        if kind.changed and kind.changed not in CHANGED:
+            say(f"changed is one of {', '.join(CHANGED)}")
+        if (kind.changed == "sql") != bool(kind.changed_sql) or (
+            kind.changed_sql and "{table}" not in kind.changed_sql
+        ):
+            say("a source that tells by SQL names its query, with {table}")
         if kind.dialect and owners[kind.dialect] is kind:
             if kind.sqlglot == "":
                 say("a dialect says its name in sqlglot, or NEVER")
@@ -879,3 +950,12 @@ def label_of(name: str | None, records: Mapping[str, Kind] | None = None) -> str
 def env_prefixes(records: Mapping[str, Kind] | None = None) -> dict[str, str]:
     """lakes.ENV_PREFIX: the prefix of the variable names a kind's form suggests."""
     return {k.name: k.env_prefix for k in _all(records).values() if k.env_prefix}
+
+
+def source_changed(name: str | None, records: Mapping[str, Kind] | None = None) -> tuple[str, str, str]:
+    """How a kind's source says it changed since a query ran: (how, its SQL, why it cannot). An unknown kind
+    cannot say."""
+    kind = _all(records).get(name) if name else None
+    if kind is None:
+        return "", "", "the app does not know this kind of source"
+    return kind.changed, kind.changed_sql, kind.unchanged

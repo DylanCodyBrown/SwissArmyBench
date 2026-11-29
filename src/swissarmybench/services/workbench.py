@@ -155,6 +155,7 @@ class Workbench:
         # Each kernel's runs still going, in order: who started each ("user" or "agent") and the document
         # it runs for (the project's one session runs every document's).
         self._runs: dict[str, list[tuple[str, str | None]]] = {}
+        self._cells: dict[str, int | None] = {}  # each kernel's cell running now, or last (by its number)
         # One Python per project (the owner, 2026-11-21; domain/project_python.py): the open project's
         # folder and its Python (services/project_python.py's session; None: no project), the ONE kernel
         # every document of the project runs in, and the documents that joined it.
@@ -591,6 +592,10 @@ class Workbench:
         """What runs when a kernel stops (bootstrap: its connection slots go back, then the extensions')."""
         self._kernel_stopped = stopped
 
+    def cell_of(self, kernel_id: str) -> int | None:
+        """The number of the cell a kernel runs now, or ran last (None: not a numbered cell)."""
+        return self._cells.get(kernel_id)
+
     def runner_of(self, kernel_id: str) -> tuple[str, str]:
         """Who runs a kernel's code now (the user or the agent: the first of its runs still going, as a
         kernel runs its cells one at a time) and its document's words (Notebook sales.ipynb, Script
@@ -657,9 +662,14 @@ class Workbench:
         if kind == "file" and isinstance(body.get("path"), str) and body["path"]:
             document = body["path"]
 
+        cell = (
+            body.get("cell") if isinstance(body.get("cell"), int) else None
+        )  # its number (the query history)
+
         async def run() -> AsyncIterator[dict[str, Any]]:
             runs = self._runs.setdefault(kernel_id, [])
             runs.append(("agent" if actor == "agent" else "user", document))
+            self._cells[kernel_id] = cell
             try:
                 async for item in outputs():
                     yield item

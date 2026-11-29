@@ -266,7 +266,11 @@ class ContextMd:
                     info.row_count,
                     tuple((c.name, c.type) for c in info.columns),
                     steps,
-                    origin_words(self._origin_of(info.name)),
+                    "; ".join(
+                        w
+                        for w in (origin_words(self._origin_of(info.name)), ws.history.made_words(info.name))
+                        if w
+                    ),
                     tuple(g.id for g in grids),
                 )
             )

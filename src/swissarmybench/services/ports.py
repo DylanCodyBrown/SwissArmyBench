@@ -13,8 +13,8 @@ rule's safety exception, written once: services/agent.py's Approvals is the real
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from contextlib import AbstractContextManager
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from contextlib import AbstractAsyncContextManager, AbstractContextManager, asynccontextmanager
 from typing import Any, Protocol, TypeVar
 
 from swissarmybench.domain.codegen import Outcome, Pasted
@@ -194,6 +194,80 @@ class Audit(Protocol):
     ) -> None: ...
 
     def tail(self, limit: int = 200, actor: str | None = None) -> list[dict[str, Any]]: ...
+
+
+class QueryRun(Protocol):
+    """One query running (services/query_history.py): its count of rows and the table it made."""
+
+    rows: int | None
+    table: str | None
+
+
+class QueryRecorder(Protocol):
+    """The query history: every query that runs through the app, recorded as it ends (its text as written)."""
+
+    def run(
+        self,
+        text: str,
+        language: str = "sql",
+        connection: str | None = None,
+        who: str = "user",
+        table: str | None = None,
+        source: dict[str, Any] | None = None,
+    ) -> AbstractAsyncContextManager[QueryRun]: ...
+
+    def record(
+        self,
+        text: str,
+        language: str = "sql",
+        connection: str | None = None,
+        who: str = "user",
+        table: str | None = None,
+        source: Mapping[str, Any] | None = None,
+        ms: float = 0,
+        rows: int | None = None,
+        error: str | None = None,
+    ) -> Any: ...
+
+    def made_words(self, table: str) -> str: ...
+
+
+class NoHistory:
+    """No history (a test's workspace): every run goes unrecorded."""
+
+    @asynccontextmanager
+    async def run(
+        self,
+        text: str,
+        language: str = "sql",
+        connection: str | None = None,
+        who: str = "user",
+        table: str | None = None,
+        source: dict[str, Any] | None = None,
+    ) -> AsyncIterator[QueryRun]:
+        yield _Unrecorded()
+
+    def record(
+        self,
+        text: str,
+        language: str = "sql",
+        connection: str | None = None,
+        who: str = "user",
+        table: str | None = None,
+        source: Mapping[str, Any] | None = None,
+        ms: float = 0,
+        rows: int | None = None,
+        error: str | None = None,
+    ) -> Any:
+        return None
+
+    def made_words(self, table: str) -> str:
+        return ""
+
+
+class _Unrecorded:
+    rows: int | None = None
+    table: str | None = None
 
 
 class Notifier(Protocol):

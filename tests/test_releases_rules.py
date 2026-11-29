@@ -63,6 +63,7 @@ def test_what_a_release_leaves_out() -> None:
         ".sab/data/orders.parquet",
         ".sab/versions/1.json",
         ".sab/presence/sam.json",
+        ".sab/queries/20261129T140207123Z-abc123.json",  # the query history: never part of a version
         ".sab/guard.json",  # the project guard's, named even when .sab/.gitignore is not there
         ".sab/.gitignore",
         ".sab/versions/notes.md/20261128T101500000Z",

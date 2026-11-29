@@ -74,10 +74,14 @@ class SqlBox:
             elapsed = (time.perf_counter() - started) * 1000
             return guarded, names, [list(r) for r in fetched], elapsed
 
+        source = {"kind": "agent" if who == "agent" else "box", "table": info.name}
         try:
-            guarded, names, fetched, elapsed = await ws.grid_query(
-                grid, None, AGENT if who == "agent" else BACKGROUND, execute
-            )
+            async with ws.history.run(text, "sql", None, who, None, source) as run:  # the query history
+                guarded, names, fetched, elapsed = await ws.grid_query(
+                    grid, None, AGENT if who == "agent" else BACKGROUND, execute
+                )
+                run.table = guarded.new_table if guarded.kind == "create" else None
+                run.rows = names.num_rows if guarded.kind == "create" else len(fetched)
         except ws.interrupted:
             raise TimedOut(
                 f"The query was stopped (cancelled, or it ran longer than "

@@ -13,7 +13,7 @@ turn them into their own language: an HTTP status, a line in the terminal. Each 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, TypeVar
 
 from swissarmybench.domain.datasets import DatasetInfo, mib
@@ -21,7 +21,16 @@ from swissarmybench.domain.grids import Grid, GridRegistry, StaleRequestError
 from swissarmybench.domain.refusals import Explained
 from swissarmybench.domain.sql_guard import SqlGrammar
 from swissarmybench.domain.steps import CompiledView
-from swissarmybench.services.ports import Audit, Datasets, Jobs, Notifier, SqlSession, Views
+from swissarmybench.services.ports import (
+    Audit,
+    Datasets,
+    Jobs,
+    NoHistory,
+    Notifier,
+    QueryRecorder,
+    SqlSession,
+    Views,
+)
 from swissarmybench.settings import Settings
 
 T = TypeVar("T")
@@ -81,6 +90,8 @@ class Workspace:
     # a query that was interrupted, and any refusal at all.
     interrupted: type[BaseException]
     engine_error: type[Exception]
+    # The query history (services/query_history.py): every query run, recorded (bootstrap sets the real one).
+    history: QueryRecorder = field(default_factory=NoHistory)
 
     def grid_and_info(self, grid_id: str) -> tuple[Grid, DatasetInfo]:
         grid = self.grids.get(grid_id)

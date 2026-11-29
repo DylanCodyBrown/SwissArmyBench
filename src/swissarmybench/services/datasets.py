@@ -505,8 +505,11 @@ class DatasetService:
         existing = ws.store.get(name)
         if existing is not None and not (replace and existing.query is not None):
             raise DatasetError(f"A dataset named {name!r} already exists; pick a new name.")
-        table, reads = await self.query_table(text, name, tables)
         shown = origin.m if origin is not None and origin.m else text
+        language = "m" if origin is not None and origin.m else "sql"
+        async with ws.history.run(shown, language, None, who, name) as run:  # the query history
+            table, reads = await self.query_table(text, name, tables)
+            run.rows = table.num_rows
         origin = origin or Origin("query", sql=text)
         result = await self.store_table(name, table, "sql_result", False, who, query=shown, origin=origin)
         ws.audit.write(who, "sql_query", name, query=text, rows=table.num_rows)
@@ -627,6 +630,11 @@ class ConnectionTables:
             code=code or None,
             place=place,
             whole=opened is None,
+        )
+        # A connection's table read: in the query history as what was sent (its SELECT, else its name).
+        text = sql or f"[{connection}].{place[2] if place else name}"
+        self._datasets.ws.history.record(
+            text, "dax" if dax else "sql", connection or None, who, name, {"kind": "read"}, 0, table.num_rows
         )
         result = await self._datasets.store_table(
             name, table, "connection", True, who, opened=opened, origin=origin

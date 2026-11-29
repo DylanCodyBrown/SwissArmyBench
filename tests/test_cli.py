@@ -315,6 +315,10 @@ NOT_COMMANDS = {
     "/collaboration/show": "the owner, 2026-11-25: the agent posts only with collaboration_post",
     "/collaboration/read": "the user's own unread marks, set as the panel shows a thread",
     "/collaboration/image": "a pasted picture's bytes for the panel: collaboration_thread names each one",
+    # The query history (the owner, 2026-11-29): a kernel's SQL cell tells the app itself; the tabs' marks are
+    # each table's staleness, which connections_queries table= says with its lines.
+    "/queries/history/ran": "a Workbench kernel's own report of its SQL or DAX cell (connection_use.py)",
+    "/queries/stale": "the Tables page's tab marks: connections_queries table= gives a table's staleness",
 }
 
 

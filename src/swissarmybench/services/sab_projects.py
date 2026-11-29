@@ -51,6 +51,7 @@ from swissarmybench.services.connections import ConnectionService
 from swissarmybench.services.datasets import DatasetService
 from swissarmybench.services.ports import BACKGROUND, Approvals
 from swissarmybench.services.projects import Projects
+from swissarmybench.services.query_history import from_source
 from swissarmybench.services.relationships import Models
 from swissarmybench.services.workspace import Conflict, NotFound, Refused, Workspace
 
@@ -584,7 +585,8 @@ class SabProjects:
         await self._rescope()
         ordered = sorted(manifest.tables, key=lambda t: t.source.kind == "query")  # queries read the others
         for table in ordered:
-            await self._load(table, who)
+            with from_source({"kind": "reopen"}):  # the query history: a query table read again, said so
+                await self._load(table, who)
         cards_text = await self._state_text(folder, manifest.visualizations)
         if cards_text is not None:
             try:
@@ -677,9 +679,14 @@ class SabProjects:
             return "needs_password"
         if source.sql and not source.table:
             # A query of the user's on the connection (its table's connection was swapped): run again.
-            read = await self._connections.read_query(
-                listed[name.casefold()], source.sql, {"dataset": source.schema} if source.dax else {}
-            )
+            language = "dax" if source.dax else "sql"
+            async with self.ws.history.run(
+                source.sql, language, listed[name.casefold()], who, table.name
+            ) as run:
+                read = await self._connections.read_query(
+                    listed[name.casefold()], source.sql, {"dataset": source.schema} if source.dax else {}
+                )
+                run.rows = read.table.num_rows
             origin = Origin("connection", connection=read.connection, sql=source.sql, dax=read.dax)
             await self._datasets.store_table(table.name, read.table, "connection", True, who, origin=origin)
             return None

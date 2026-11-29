@@ -107,6 +107,9 @@ PARTS: dict[str, dict[str, Any]] = {
         "split": NAMES,  # two tables side by side: their names
         "tabs": NAMES,
         "panels": NAMES,
+        # A query's table (the query history, 2026-11-29): who made it and how out of date, in words only.
+        "query": {"maker": SENTENCE, "lines": Many(SENTENCE), "stale": FLAG},
+        "stale": NAMES,  # the tabs marked out of date
     },
     # A notebook: the cell in focus and each cell on screen.
     "notebook": {
@@ -139,6 +142,8 @@ PARTS: dict[str, dict[str, Any]] = {
     # The Connections page (read from its address: `clean`): the cards, a card's detail, a form.
     "connections": {"view": NAME, "selected": NAME},
     "settings": {"section": NAME, "sections": NAMES},
+    # The Queries window: its tab (now or history), the History tab's filters and how many runs it lists.
+    "queries": {"tab": NAME, "filters": NAMES, "connection": NAME, "entries": COUNT, "diff": FLAG},
     "home": {"view": NAME},
 }
 

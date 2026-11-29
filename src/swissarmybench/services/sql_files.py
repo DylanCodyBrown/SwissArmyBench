@@ -16,6 +16,7 @@ own folder with no project open), written only when it is not there yet; the pat
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from contextlib import nullcontext
 from typing import Any, Protocol
 
 from swissarmybench.domain import refusals
@@ -23,6 +24,7 @@ from swissarmybench.domain import sql_files as rules
 from swissarmybench.domain import workbook_queries as workbook_rules
 from swissarmybench.domain.variable_refs import MissingVariables
 from swissarmybench.services.m_files import PowerQueryFiles
+from swissarmybench.services.query_history import from_source
 from swissarmybench.services.workbook_queries import WorkbookQueries
 from swissarmybench.services.workspace import NotFound, Refused, Workspace
 
@@ -127,13 +129,20 @@ class SqlFiles:
         table = body.get("table") if isinstance(body.get("table"), str) and body["table"].strip() else None
         name = rules.table_name(table or path)
         statement = rules.to_run(text, selection, line)
+        # The query history: this file and this line (no file: whoever called says, else the "+" tab's).
+        told = (
+            from_source({"kind": "file", "path": path, "line": statement.line}, text)
+            if path
+            else nullcontext()
+        )
         try:
-            if connection:
-                built = await self._connection_query(
-                    name, {"connection": connection, "sql": statement.text, "replace": True}, who
-                )
-            else:
-                built = await self._tables.build_from_query(name, statement.text, True, who)
+            with told:
+                if connection:
+                    built = await self._connection_query(
+                        name, {"connection": connection, "sql": statement.text, "replace": True}, who
+                    )
+                else:
+                    built = await self._tables.build_from_query(name, statement.text, True, who)
         except (MissingVariables, refusals.Explained):
             raise  # their own fixes (Set it, Sign in) said as they are
         except Exception as error:
@@ -174,3 +183,21 @@ class SqlFiles:
             await self._touched(path, who)
             self.ws.audit.write(who, "sql_file_made", path, table=table)
         return {"path": path, "made": made, "connection": connection, "table": table}
+
+    async def from_history(
+        self, table: str, text: str, connection: str | None, who: str = "user"
+    ) -> dict[str, Any]:
+        """A query of the history as a new .sql file (Open as script, its own file gone): scripts/<table>.sql,
+        or <table>_2.sql when that name is taken (never over a file); {path, made: true}."""
+        current = self._projects.current
+        project = current.folder if current is not None else None
+        base = project.rstrip("\\/") + "/scripts" if project else self._files.made_default_folder()
+        stem = rules.table_name(table)
+        path = f"{base}/{stem}.sql"
+        number = 2
+        while self._files.exists(path):
+            path, number = f"{base}/{stem}_{number}.sql", number + 1
+        path = self._files.write(path, rules.file_for(stem, text, connection), make_folder=True)[0]
+        await self._touched(path, who)
+        self.ws.audit.write(who, "sql_file_made", path, table=table)
+        return {"path": path, "made": True, "connection": connection, "table": table}

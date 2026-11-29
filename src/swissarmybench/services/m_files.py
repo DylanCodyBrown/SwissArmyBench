@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from typing import Any, Protocol
 
 import duckpq
@@ -36,6 +37,7 @@ from swissarmybench.domain import new_files, refusals
 from swissarmybench.domain.blades import detect_settings
 from swissarmybench.domain.table_cells import Origin
 from swissarmybench.domain.variable_refs import MissingVariables
+from swissarmybench.services.query_history import from_source
 from swissarmybench.services.workspace import Conflict, NotFound, Refused, Workspace
 
 
@@ -364,8 +366,16 @@ class PowerQueryFiles:
             written = "\n".join(lines[query.line - 1 : query.end_line])
             origin = Origin("query", sql=query.sql, path=path, m=written, m_query=query.name)
             tables = {s: held.tables[s] for s in query.sources if s in held.tables}
+            told = (
+                from_source({"kind": "file", "path": path, "line": query.line}, text)
+                if path
+                else nullcontext()
+            )
             try:
-                made = await self._tables.build_from_query(name, str(query.sql), True, who, tables, origin)
+                with told:  # the query history: this file, this query's line
+                    made = await self._tables.build_from_query(
+                        name, str(query.sql), True, who, tables, origin
+                    )
             except (MissingVariables, refusals.Explained):
                 raise
             except Exception as error:

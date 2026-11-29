@@ -687,8 +687,11 @@ def run(found: Connection, sql: str) -> Any:
     try:
         # One of the connection's slots in a Workbench kernel (client/connection_slot.py; none elsewhere).
         dialect = "dax" if found.language == "dax" else ""
-        with connection_slot.slot(found.name, "query", sql=text, dialect=dialect):
-            answer = _run(found, text)
+        with (
+            connection_use.ran(text, "dax" if dialect else "sql", found.name) as said,
+            connection_slot.slot(found.name, "query", sql=text, dialect=dialect),
+        ):
+            answer = said.answer = _run(found, text)
     except Exception:
         connection_use.report(found.name, "query", ok=False)
         raise
@@ -803,7 +806,9 @@ def _cell(shell: Any, line: str, cell: str, dax: bool = False) -> Any:
 
 def _here_cell(shell: Any, cell: str) -> Any:
     try:
-        return duck(cell, shell.user_ns)
+        with connection_use.ran(cell, "sql") as said:  # the query history (a Workbench kernel's only)
+            said.answer = duck(cell, shell.user_ns)
+        return said.answer
     except SqlCellError:
         raise
     except Exception as error:  # DuckDB's own refusal, in its words

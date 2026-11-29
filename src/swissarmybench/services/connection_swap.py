@@ -342,7 +342,10 @@ class ConnectionSwap:
             )
             if not (body.get("replace") is True and made_here):
                 raise ValueError(f"A table named {name!r} already exists; pick a new name.")
-        read = await self._connections.read_query(to, sql, {"dataset": body.get("dataset") or ""})
+        language = "dax" if body.get("dataset") else "sql"
+        async with self.ws.history.run(sql, language, to, who, name) as run:  # the query history
+            read = await self._connections.read_query(to, sql, {"dataset": body.get("dataset") or ""})
+            run.rows = read.table.num_rows
         origin = Origin(
             "connection", connection=read.connection or to, sql=read.sql or sql, dax=read.dax, whole=True
         )

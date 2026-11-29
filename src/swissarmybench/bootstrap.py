@@ -64,6 +64,7 @@ from swissarmybench.adapters.presence import PresenceFiles
 from swissarmybench.adapters.project_explorer import ExplorerFiles, ExplorerSettings
 from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.adapters.projects import ProjectFiles
+from swissarmybench.adapters.query_history import QueryFiles
 from swissarmybench.adapters.sab_files import RecentProjects, SabArchive
 from swissarmybench.adapters.scaffold import ScaffoldFiles
 from swissarmybench.adapters.script_ide import ScriptCode, python_roots
@@ -181,6 +182,7 @@ from swissarmybench.services.project_outline import CardPortability, ProjectOutl
 from swissarmybench.services.project_python import NeedSources, ProjectInstalls, ProjectPython
 from swissarmybench.services.project_scope import ProjectScope, ProjectUse, UseSources
 from swissarmybench.services.projects import Projects
+from swissarmybench.services.query_history import QueryHistory
 from swissarmybench.services.regression import Regression
 from swissarmybench.services.relationship_scope import ProjectTables
 from swissarmybench.services.relationships import Compares, Finder, KeyFinder, Models
@@ -232,6 +234,7 @@ class Services:
     timeseries: TimeSeries
     sql: SqlBox
     sql_files: SqlFiles
+    query_history: QueryHistory
     exports: Exports
     codes: CodeService
     cards: Cards
@@ -361,17 +364,10 @@ def _blade_store(settings: Settings, library_folder: LibraryFolder, on_extension
 
 
 def _workspace(
-    settings: Settings,
-    port: int,
-    token: str,
-    store: DatasetStore,
-    connection: Any,
-    live: LiveUpdates,
-    workers: PriorityWorkers,
-    session_log: SessionLog,
-    state_file: Callable[[str], Path | None],
+    settings: Settings, port: int, token: str, store: DatasetStore, connection: Any, live: LiveUpdates,
+    workers: PriorityWorkers, session_log: SessionLog, state_file: Callable[[str], Path | None],
     changes: ChangeLog,
-) -> Workspace:
+) -> Workspace:  # fmt: skip
     """The workspace: the ports every use case shares."""
     return Workspace(
         settings=settings,
@@ -631,6 +627,7 @@ class Built:
     connection_slots: ConnectionSlots
     call_stats: CallStats
     changes: ChangeLog
+    query_history: QueryHistory
     datasets: DatasetService
     file_watch: FileWatch
     catalogs: CatalogService
@@ -912,6 +909,8 @@ def _workspace_and_beta(b: Built) -> None:
         b.changes,
     )  # fmt: skip
     b.beta = _beta_log(b.ws, b.settings, b.store, b.token, b.state_file)
+    # Every query run (services/query_history.py): the open project's .sab/queries/, else memory.
+    b.ws.history = b.query_history = QueryHistory(QueryFiles(), project, b.live)
 
 
 # ----- the data: the open tables, the catalogs, the blades -----
@@ -1871,6 +1870,7 @@ def _doors(b: Built) -> None:
     b.sql_files = SqlFiles(
         ws, b.datasets, b.connection_swap, b.documents, b.sab_projects, b.code_files, b.connections, b.hooks
     )
+    b.query_history.bind(b.datasets, b.connections, b.sql_files, b.workbench, b.sab_projects)
     b.exports = Exports(ws, export_writer, b.tickets, now=lambda: datetime.now(UTC))
     b.codes = CodeService(ws, b.verifier)
     b.inbox = Inbox(ws, b.variables.secret_values)

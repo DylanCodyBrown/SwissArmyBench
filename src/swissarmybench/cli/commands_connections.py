@@ -7,6 +7,7 @@ then each command's place here). Standard library only.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlencode
 
 from swissarmybench.cli import api
 from swissarmybench.cli.command_kit import _q, command, opt, req
@@ -89,16 +90,52 @@ def connections_slots(a: dict[str, Any]) -> Any:
 
 @command(
     "connections_queries",
-    "Running, waiting and finished queries (no SQL). "
-    "Running, waiting and finished queries (who, what, tables, place, time); no SQL",
+    "Running and finished queries; the query history. "
+    "Running, waiting and finished queries (no SQL); history: every query run (SQL as written), searched and "
+    "filtered; table: its query and how out of date; action on an id or table: script, diff, copy, run, check",
     opt("connection", "One connection's (default: every one's)."),
     opt("clear", "true: empty the finished list first.", "bool"),
+    opt("history", "true: the query history, newest first.", "bool"),
+    opt("search", "History: words in its SQL, table, connection or file."),
+    opt("filter", "History: made, failed, agent (commas)."),
+    opt("table", "A table's query and staleness (with history: its runs)."),
+    opt("id", "A history entry."),
+    opt("action", "script, diff, copy, run or check."),
+    opt("against", "diff: another entry of the same table."),
 )
 def connections_queries(a: dict[str, Any]) -> Any:
+    action = a.get("action")
+    if action:
+        return _history_action(str(action), a)
+    if a.get("id"):
+        return api.call("GET", f"/queries/history/{_q(a['id'])}")
+    if a.get("history"):
+        wanted = {k: str(a[k]) for k in ("search", "filter", "connection", "table") if a.get(k)}
+        return api.call("GET", "/queries/history" + ("?" + urlencode(wanted) if wanted else ""))
+    if a.get("table"):
+        return api.call("GET", f"/queries/table/{_q(a['table'])}")
     if a.get("clear"):
         api.call("POST", "/connections/queries/clear", {})
     query = "?connection=" + _q(a["connection"]) if a.get("connection") else ""
     return api.call("GET", "/connections/queries" + query)
+
+
+def _history_action(action: str, a: dict[str, Any]) -> Any:
+    """The query history's actions (the table's panel's, each History entry's): by an entry or a table."""
+    picked = {"id": a["id"]} if a.get("id") else {"table": a.get("table") or ""}
+    if action == "script":
+        return api.call("POST", "/queries/history/script", picked)
+    if action == "run":
+        return api.call("POST", "/queries/history/run", picked)
+    if action == "check":
+        return api.call("POST", f"/queries/table/{_q(a.get('table') or '')}/check", {})
+    entry = a.get("id") or api.call("GET", f"/queries/table/{_q(a.get('table') or '')}")["entry"]["id"]
+    if action == "copy":
+        return api.call("GET", f"/queries/history/{_q(entry)}/copy")
+    if action == "diff":
+        wanted = {"a": entry} | ({"b": a["against"]} if a.get("against") else {})
+        return api.call("GET", f"/queries/history/diff?{urlencode(wanted)}")
+    raise ValueError("action is script, diff, copy, run or check.")
 
 
 @command(
