@@ -146,6 +146,14 @@ html.rail-names .nav-rail-toggle { padding-left: 22px; font-size: 12px; }
 .area-page-title .icon-svg { width: 22px; height: 22px; }
 .area-page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .area-page-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px 24px 24px; }
+/* The one page header (Components/AreaHeader): the name and its facts on the left, the actions on the right. */
+.page-header-name { display: grid; flex: 1 1 auto; gap: 4px; min-width: 0; }
+.page-header-name > .area-page-title { flex: none; }
+.page-header-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.area-page-head.compact { gap: 6px 12px; padding-top: 6px; padding-bottom: 6px; padding-left: 12px; }
+.area-page-head.compact .area-page-title { font-size: 16px; }
+.area-page-head.compact .area-page-title .icon-svg { width: 18px; height: 18px; }
+.area-page-head .project-name { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
 .not-yet { padding: 24px; gap: 12px; }
 .not-yet h1 { font-size: 20px; }
 
@@ -252,10 +260,8 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 /* ===== Home's summary of the open project (Pages/Home/SummarySections) ===== */
 .project-summary { overflow: auto; }
 .summary-head { align-items: flex-start; padding-top: 18px; padding-bottom: 16px; }
-.summary-title { display: grid; flex: 1 1 420px; gap: 6px; min-width: 0; }
-.summary-name { font-size: 28px; font-weight: 700; }
-.summary-name span { min-width: 0; overflow-wrap: anywhere; }
-.summary-name .icon-svg { width: 28px; height: 28px; }
+.summary-head .page-header-name { flex: 1 1 420px; gap: 6px; }
+.summary-name .page-header-title { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .summary-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; }
 .summary-facts .chip { font-size: 12.5px; padding: 1px 8px; }
 .summary-unsaved { display: inline-flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 600; }
@@ -700,7 +706,6 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 /* A popped-out window draws its page alone (no rail), and its top bar keeps room for Reattach. */
 body.popped-out { --collab-buddy-room: 136px; }
 body.popped-out .page-frame { inset: 0; }
-.grids-page > .tabs-row { padding-right: var(--collab-buddy-room); }
 .pop-out-placeholder > .icon-svg { width: 32px; height: 32px; color: var(--muted); }
 .panes > .pane-popped-out { flex: 1 1 0; min-width: 0; }
 /* A document popped out of the Notebooks or Scripts page: its tab stays, its body blank but for the placeholder. */

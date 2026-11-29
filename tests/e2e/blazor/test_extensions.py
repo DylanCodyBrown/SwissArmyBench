@@ -25,7 +25,7 @@ def test_the_page_draws_what_the_server_lists_with_nothing_to_install(
     expect(card).to_contain_text(listed[0]["name"])
     expect(card.locator(".extension-status")).to_have_text("Built in")
     expect(card.locator(".extension-install, .extension-remove")).to_have_count(0)
-    expect(page.locator("button:has-text('New extension…')")).to_be_visible()
+    expect(page.locator(".extension-new")).to_be_visible()
     expect(page.locator(".extension-card[data-extension=streamlit]")).to_have_count(0)
     page.close()
 
@@ -51,7 +51,7 @@ def test_a_new_folder_extension(browser: Browser, server: dict[str, Any]) -> Non
     path, Remove and Show its folder; Remove takes it away (a folder's goes at once, no restart)."""
     listed = call(server, "GET", "/extensions")["extensions"]
     page = open_page(browser, server, "extensions")
-    page.click("button:has-text('New extension…')")
+    page.click(".extension-new")
     dialog = page.locator(".dialog[aria-label='New extension']")
     dialog.locator("input[name=id]").fill("madeupstock")
     dialog.locator("input[name=name]").fill("Made-up stock")

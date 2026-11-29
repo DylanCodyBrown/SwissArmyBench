@@ -329,19 +329,20 @@
   display: none;
 }
 .tour-btn.tour-new .icon-svg {
-  color: var(--accent);
+  color: var(--on);
   animation: tour-pulse 1.6s ease-in-out infinite;
 }
+/* Quiet: a link's weight, never a second main action beside the page's one (the owner, 2026-11-29). */
 .tour-bubble {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 1px 2px 1px 10px;
+  padding: 0 2px 0 8px;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--raised);
+  color: var(--fg);
   font-size: 12px;
-  font-weight: 600;
   white-space: nowrap;
 }
 .tour-bubble .tour-bubble-go {
@@ -463,6 +464,19 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+/* The tour and What's new as quiet links: no border, muted until hovered. */
+.area-page-actions .tour-btn,
+.area-page-actions .whatsnew-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.area-page-actions .tour-btn:hover,
+.area-page-actions .whatsnew-btn:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
 body:has(> .tour) > .context-menu {
   z-index: 2800;

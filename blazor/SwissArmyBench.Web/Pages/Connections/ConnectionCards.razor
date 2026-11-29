@@ -10,15 +10,16 @@
 
 <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
 <Busy IsBusy="_cards is null" Words="Loading the connections…">
-    @if (_cards is { Count: 0 })
+    @* No connection of the user's yet (a project's Sandbox card alone is not one): one sentence, one button. *@
+    @if (_cards is { } none && none.All(c => c.Connection == SandboxKind))
     {
-        <div class="empty-state">
+        <div class="empty-state connections-none">
             <Icon Name="plug" />
-            <p>A connection lists a database's or a folder's tables, so DuckDB SQL can read them by name. A key vault gives your connections their secrets.</p>
+            <p>A connection lists a database's or a folder's tables, so DuckDB SQL can read them by name.</p>
             <a class="btn primary" href="connections?add=1"><Icon Name="plus" /> Add connection</a>
         </div>
     }
-    else if (_cards is { } cards)
+    @if (_cards is { Count: > 0 } cards)
     {
         <div class="connection-groups">
             @foreach (var (title, belongs) in ConnectionWords.CardGroups)

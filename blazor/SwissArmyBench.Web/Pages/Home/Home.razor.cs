@@ -195,12 +195,6 @@ public partial class Home : IDisposable
         await LoadAsync();
     }
 
-    private async Task CloseProjectAsync()
-    {
-        await GuardAsync(() => ProjectAsks.CloseAsync(Dialogs, Project, Projects));
-        await LoadAsync();
-    }
-
     /// <summary>Open a file as a table (CSV, Parquet, Excel, JSON): it opens on the Tables page.</summary>
     private async Task OpenFileAsync()
     {

@@ -115,7 +115,9 @@ public sealed class CanvasLandingTests : AppTestContext
         var landing = Render<CanvasLanding>();
         landing.WaitForElement(".empty-state");
 
-        Assert.Contains("Open a project first", landing.Find(".empty-state").TextContent);
+        // One sentence, one button (the visual review's finding 29).
+        Assert.Contains("open one, or make a new one", landing.Find(".empty-state").TextContent);
+        Assert.Equal("Open or make a project", landing.Find(".empty-state .btn").TextContent.Trim());
         Assert.Empty(landing.FindAll(".area-page-actions button"));
     }
 }

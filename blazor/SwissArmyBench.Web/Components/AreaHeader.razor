@@ -1,0 +1,57 @@
+@* The one page header (the owner, 2026-11-29: "One header, one main"): the page's name on the left (its icon, and
+   what it says about itself under it, Facts), its actions on the right: at most one accent main action (.btn
+   primary), the rest plain or in a "…" menu, the tour and What's new as quiet links. It keeps room in the window's
+   top right corner for Pop out and the Collaboration buddy (collaboration.css, --collab-buddy-room). Compact: the
+   Tables page's slimmer one, over its tab row. *@
+
+<header class="area-page-head page-header @(Compact ? "compact" : null) @Class">
+    <div class="page-header-name">
+        <h1 class="area-page-title @TitleClass" title="@Hover">
+            @if (Icon is { Length: > 0 } icon)
+            {
+                <Icon Name="@icon" />
+            }
+            <span class="page-header-title">@Title</span>
+            @TitleExtra
+        </h1>
+        @Facts
+    </div>
+    @if (ChildContent is not null)
+    {
+        <div class="area-page-actions">@ChildContent</div>
+    }
+</header>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Icon { get; set; }
+
+    /// <summary>The title's hover (a project's whole path).</summary>
+    [Parameter]
+    public string? Hover { get; set; }
+
+    /// <summary>Beside the name, inside the heading (a project's name chip, an unsaved dot).</summary>
+    [Parameter]
+    public RenderFragment? TitleExtra { get; set; }
+
+    /// <summary>Under the name: what the page says about itself (a project's type, folder, Python).</summary>
+    [Parameter]
+    public RenderFragment? Facts { get; set; }
+
+    /// <summary>The actions, on the right.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public bool Compact { get; set; }
+
+    /// <summary>A class of the heading's own (Home's summary-name).</summary>
+    [Parameter]
+    public string? TitleClass { get; set; }
+
+    [Parameter]
+    public string? Class { get; set; }
+}

@@ -8,6 +8,7 @@
 @page "/grids"
 
 <section class="area-page grids-page" @onkeydown="PageKeyAsync">
+    <ProjectGroup @ref="_projectGroup" />
     <GridTabs @ref="_tabRow" Tabs="TabsShown" Order="_order" Designations="Designations" ChangedOnDisk="_changedOnDisk" Stale="_stale" Active="@_active" Split="_split"
               OnActivate="ActivateAsync" OnClose="CloseGridAsync" OnMenu="TabMenu" OnSplit="SplitWithAsync" OnOrder="SetOrderAsync"
               OnDragging="d => _dragging = d" OnRename="RenameAsync">
@@ -20,7 +21,6 @@
             <button type="button" class="btn ghost icon tab-new" aria-label="Tables" title="Tables" @onclick="() => _dialog = TablesList"><Icon Name="rows" /></button>
         </Extra>
     </GridTabs>
-    <ProjectGroup @ref="_projectGroup" />
     <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
     @if (_tabs.Count == 0 && _loaded)
     {
@@ -34,7 +34,7 @@
     else if (_info is { } info)
     {
         @* The page's heading, for screen readers: the tab row shows the table's name on screen. *@
-        <h1 class="grid-title sr-only">@info.Title</h1>
+        <h2 class="grid-title sr-only">@info.Title</h2>
         <Ribbon Info="info" Selection="_selection" ConnectionLabel="@ConnectionLabel" ProfilesOn="_profilesOn" OnTool="RunToolAsync">
             <Steps>
                 <StepsStrip Info="info" OnToggle="ToggleStepAsync" OnDelete="DeleteStepAsync" OnEdit="EditStep" OnUndo="UndoAsync" OnRedo="RedoAsync"

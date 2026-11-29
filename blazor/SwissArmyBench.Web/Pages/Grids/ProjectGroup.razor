@@ -1,5 +1,7 @@
-@* The open project's group (the classic startView.ts drawGroup, the Application row's): its name (● with unsaved
-   changes), Save (Ctrl+S), Copy to… (Ctrl+Shift+S), Export outline, Close, the Autosave switch. *@
+@* The Tables page's header (Components/AreaHeader, compact, over the tab row): "Tables", the open project's name (●
+   with unsaved changes) and its actions on the right: Save (Ctrl+S), Copy to… (Ctrl+Shift+S), Export outline, the
+   Autosave and Private switches. Closing the project is Home's project card's and the project menu's (the owner,
+   2026-11-29: here Close sat beside the tables and closed every one): this page closes tables only. *@
 @implements IDisposable
 @inject ProjectState Project
 @inject ProjectsClient Projects
@@ -12,19 +14,26 @@
 
 @if (Project.Current is { } project)
 {
-    <div class="app-row project-group" role="toolbar" aria-label="Project">
-        <strong class="project-name" title="@(project.Folder ?? project.Path)">@project.Name@(project.Dirty ? " ●" : string.Empty)</strong>
-        <button type="button" class="btn small ribbon-btn" title="@(project.ReadOnly ?? "Save (Ctrl+S)")" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
-        <button type="button" class="btn small ribbon-btn" title="Copy project to another folder (Ctrl+Shift+S)" @onclick="CopyAsync"><Icon Name="copy" /> Copy to…</button>
-        <button type="button" class="btn small ribbon-btn" title="ARCHITECTURE.md: the project for someone joining it" @onclick="OutlineAsync"><Icon Name="outline" /> Export outline</button>
-        <button type="button" class="btn small ribbon-btn" title="Close the project" @onclick="CloseAsync"><Icon Name="close" /> Close</button>
-        <label class="check" title="@project.AutosaveError"><input type="checkbox" role="switch" aria-label="Autosave" checked="@project.Autosave" @onchange="e => AutosaveAsync(e.Value is true)" /> Autosave</label>
-        <label class="check" title="Nothing of a private project is sent to an AI completion service"><input type="checkbox" role="switch" aria-label="Private" checked="@project.Private" @onchange="e => PrivateAsync(e.Value is true)" /> Private</label>
-        @if (project.AutosaveError is { } failed)
-        {
-            <span class="warning-text" role="status">@failed <button type="button" class="btn small" @onclick="SaveAsync">Save now</button></span>
-        }
-    </div>
+    <AreaHeader Title="Tables" Icon="grids" Compact="true" Class="project-group">
+        <TitleExtra>
+            <span class="chip project-name" title="@(project.Folder ?? project.Path)"><Icon Name="project" /> @project.Name@(project.Dirty ? " ●" : string.Empty)</span>
+        </TitleExtra>
+        <ChildContent>
+            <button type="button" class="btn small ribbon-btn" title="@(project.ReadOnly ?? "Save (Ctrl+S)")" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
+            <button type="button" class="btn small ribbon-btn" title="Copy project to another folder (Ctrl+Shift+S)" @onclick="CopyAsync"><Icon Name="copy" /> Copy to…</button>
+            <button type="button" class="btn small ribbon-btn" title="ARCHITECTURE.md: the project for someone joining it" @onclick="OutlineAsync"><Icon Name="outline" /> Export outline</button>
+            <label class="check" title="@project.AutosaveError"><input type="checkbox" role="switch" aria-label="Autosave" checked="@project.Autosave" @onchange="e => AutosaveAsync(e.Value is true)" /> Autosave</label>
+            <label class="check" title="Nothing of a private project is sent to an AI completion service"><input type="checkbox" role="switch" aria-label="Private" checked="@project.Private" @onchange="e => PrivateAsync(e.Value is true)" /> Private</label>
+            @if (project.AutosaveError is { } failed)
+            {
+                <span class="warning-text" role="status">@failed <button type="button" class="btn small" @onclick="SaveAsync">Save now</button></span>
+            }
+        </ChildContent>
+    </AreaHeader>
+}
+else
+{
+    <AreaHeader Title="Tables" Icon="grids" Compact="true" />
 }
 @if (_keepRows is { } asking)
 {
@@ -119,8 +128,6 @@
         var (done, words) = await OutlineExport.RunAsync(Exports, Dialogs);
         _ = Notes.SayAsync(words, "Download", () => Js.InvokeVoidAsync("sab.saveText", done.File, done.Text).AsTask());
     });
-
-    private Task CloseAsync() => GuardAsync(() => ProjectAsks.CloseAsync(Dialogs, Project, Projects));
 
     private Task AutosaveAsync(bool on) => GuardAsync(async () =>
     {

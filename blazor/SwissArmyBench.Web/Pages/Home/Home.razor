@@ -11,24 +11,17 @@
 else
 {
 <section class="area-page">
-    <header class="area-page-head">
-        <h1 class="area-page-title"><Icon Name="home" /> Projects</h1>
-        <div class="area-page-actions">
-            @if (Project.Current is { } back)
-            {
-                <a class="btn ghost projects-back" href="./"><Icon Name="back" /> Back to @back.Name</a>
-            }
-            <button type="button" class="btn primary" @onclick="() => _newOpen = true"><Icon Name="plus" /> New project</button>
-            <button type="button" class="btn" @onclick="OpenProjectAsync"><Icon Name="folder" /> Open project…</button>
-            <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="file" /> Open a file…</button>
-            <button type="button" class="btn" @onclick="() => _pasting = true"><Icon Name="table" /> Paste data</button>
-            @if (Project.Current is not null)
-            {
-                <button type="button" class="btn ghost" @onclick="CloseProjectAsync"><Icon Name="close" /> Close project</button>
-            }
-            <TourButton />
-        </div>
-    </header>
+    <AreaHeader Title="Projects" Icon="home">
+        @if (Project.Current is { } back)
+        {
+            <a class="btn ghost projects-back" href="./"><Icon Name="back" /> Back to @back.Name</a>
+        }
+        <button type="button" class="btn primary" @onclick="() => _newOpen = true"><Icon Name="plus" /> New project</button>
+        <button type="button" class="btn" @onclick="OpenProjectAsync"><Icon Name="folder" /> Open project…</button>
+        <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="file" /> Open a file…</button>
+        <button type="button" class="btn" @onclick="() => _pasting = true"><Icon Name="table" /> Paste data</button>
+        <TourButton />
+    </AreaHeader>
     <div class="area-page-body">
         <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
         <Busy IsBusy="_busy" Words="Loading the projects…">

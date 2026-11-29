@@ -37,7 +37,8 @@ def test_new_project_from_the_dialog_then_its_card(browser: Browser, server: dic
     page.click(".dialog-foot >> text=Rename")
     expect(page.locator(".error-note")).to_be_visible()
 
-    page.click("text=Close project")
+    page.locator(".projects-back").click()
+    page.locator(".summary-head").get_by_role("button", name="Close project").click()
     expect(page.locator(".status-project")).to_contain_text("No project open")
     card.locator(".explorer-more").click()
     card.locator(".menu-item", has_text="Rename").click()
@@ -100,12 +101,12 @@ def test_open_project_asks_in_the_classic_words(browser: Browser, server: dict[s
     assert call(server, "GET", "/project")["project"]["name"] == "made_up_plain_folder"
     call(server, "POST", "/project/autosave", {"on": False})
     call(server, "POST", "/samples/store", {})
-    page.goto(page.url.split("/blazor/")[0] + "/blazor/grids")
-    page.locator(".project-group").get_by_role("button", name="Close").click()
+    page.goto(page.url.split("/blazor/")[0] + "/blazor/")
+    page.locator(".summary-head").get_by_role("button", name="Close project").click()
     expect(asked).to_contain_text("made_up_plain_folder has unsaved changes.")
     expect(asked).to_contain_text("Let them go and close the project?")
     page.locator(".dialog-foot").get_by_role("button", name="OK").click()
-    expect(page.locator(".project-group")).to_have_count(0)
+    expect(page.locator(".status-project")).to_contain_text("No project open")
     page.close()
 
 

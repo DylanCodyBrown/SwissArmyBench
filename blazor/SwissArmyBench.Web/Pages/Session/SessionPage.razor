@@ -4,19 +4,16 @@
 @page "/session"
 
 <section class="area-page">
-    <header class="area-page-head">
-        <h1 class="area-page-title"><Icon Name="session" /> Session</h1>
-        <div class="area-page-actions">
-            <div class="form-grid" role="radiogroup" aria-label="Whose">
-                @foreach (var (value, label) in _whose)
-                {
-                    <button type="button" class="btn small" aria-pressed="@(_who == value ? "true" : "false")" @onclick="() => WhoAsync(value)">@label</button>
-                }
-            </div>
-            <label class="check"><input type="checkbox" checked="@_changesOnly" @onchange="ChangesAsync" /> Changes</label>
-            <label class="check"><input type="checkbox" role="switch" checked="@_follow" @onchange="FollowAsync" /> Follow the agent</label>
+    <AreaHeader Title="Session" Icon="session">
+        <div class="form-grid" role="radiogroup" aria-label="Whose">
+            @foreach (var (value, label) in _whose)
+            {
+                <button type="button" class="btn small" aria-pressed="@(_who == value ? "true" : "false")" @onclick="() => WhoAsync(value)">@label</button>
+            }
         </div>
-    </header>
+        <label class="check"><input type="checkbox" checked="@_changesOnly" @onchange="ChangesAsync" /> Changes</label>
+        <label class="check"><input type="checkbox" role="switch" checked="@_follow" @onchange="FollowAsync" /> Follow the agent</label>
+    </AreaHeader>
     <div class="area-page-body">
         <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
         <Busy IsBusy="_entries is null" Words="Loading the session…">

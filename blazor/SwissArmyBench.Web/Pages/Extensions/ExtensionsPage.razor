@@ -8,12 +8,20 @@
 @implements IDisposable
 
 <section class="area-page">
-    <header class="area-page-head">
-        <h1 class="area-page-title">My extensions</h1>
-        <div class="area-page-actions"><button type="button" class="btn extension-new" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button></div>
-    </header>
+    <AreaHeader Title="My extensions" Icon="extensions">
+        <button type="button" class="btn extension-new" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button>
+    </AreaHeader>
     <div class="area-page-body extensions-page">
         <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
+        @if (_list is { } listed && listed.Extensions.All(e => e.Source != "folder"))
+        {
+            @* No extension of the user's own yet: one sentence, one button (the owner, 2026-11-29). *@
+            <div class="empty-state extensions-none">
+                <Icon Name="extensions" />
+                <p>An extension of your own is a folder in your library that adds a page, a route and an agent command to the app.</p>
+                <button type="button" class="btn primary" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button>
+            </div>
+        }
         <div class="extension-cards">
             @foreach (var ext in _list?.Extensions ?? [])
             {
@@ -66,10 +74,6 @@
                 </article>
             }
         </div>
-        @if (_list is { Extensions.Count: 0 })
-        {
-            <p class="extensions-none muted">No extensions of your own yet. New extension… makes one: a folder in your library with a page route and an agent command to grow from.</p>
-        }
     </div>
 </section>
 @if (_newing)

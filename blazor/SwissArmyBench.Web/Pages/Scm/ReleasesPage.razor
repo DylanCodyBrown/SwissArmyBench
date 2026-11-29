@@ -10,16 +10,13 @@
 @implements IDisposable
 
 <section class="area-page">
-    <header class="area-page-head">
-        <h1 class="area-page-title">Releases</h1>
+    <AreaHeader Title="Releases" Icon="source-control">
         @if (CanRelease)
         {
-            <div class="area-page-actions">
-                <button type="button" class="btn primary releases-new" disabled="@(_status?.Behind is not null)" title="@(_status?.Behind is { } b ? $"Rebase onto {b.Version} first" : null)"
-                        @onclick="() => _releasing = true"><Icon Name="tag" /> Release a new version</button>
-            </div>
+            <button type="button" class="btn primary releases-new" disabled="@(_status?.Behind is not null)" title="@(_status?.Behind is { } b ? $"Rebase onto {b.Version} first" : null)"
+                    @onclick="() => _releasing = true"><Icon Name="tag" /> Release a new version</button>
         }
-    </header>
+    </AreaHeader>
     <div class="area-page-body releases-page">
         <ErrorNote Error="_error" OnRetry="() => LoadAsync(true)" OnClose="() => _error = null" />
         @if (_status is null)
@@ -28,7 +25,11 @@
         }
         else if (_status.Project is null)
         {
-            <p class="releases-empty">Open a project to release its versions.</p>
+            <div class="empty-state releases-empty">
+                <Icon Name="source-control" />
+                <p>Open a project to release its versions.</p>
+                <a class="btn primary" href="./?view=projects"><Icon Name="folder" /> Open project</a>
+            </div>
         }
         else if (_status.Copy is { } copy)
         {

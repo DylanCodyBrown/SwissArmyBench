@@ -4,9 +4,8 @@
    Connections it uses and Recent activity with their counts, each item a link to where it lives; the type's
    deliverable and Export outline. Drawn from its parameters only (ProjectSummaryView loads and follows it). *@
 
-<header class="area-page-head summary-head">
-    <div class="summary-title">
-        <h1 class="area-page-title summary-name" title="@Project.Path"><Icon Name="project" /> <span>@Project.Name</span></h1>
+<AreaHeader Title="@Project.Name" Icon="project" Hover="@Project.Path" Class="summary-head" TitleClass="summary-name">
+    <Facts>
         <div class="summary-facts" aria-label="About the project">
             <span class="chip" data-fact="type">@TypeWords</span>
             <span class="chip @(Project.Where == "shared" ? "shared" : string.Empty)" data-fact="where">@(Project.Where == "shared" ? "Shared" : "Local")</span>
@@ -31,8 +30,10 @@
         <div class="summary-python" data-fact="python">
             <Icon Name="python" /> <span>@PythonWords</span>
         </div>
-    </div>
-    <div class="area-page-actions">
+    </Facts>
+    <ChildContent>
+        @* One accent main action: Save while there is something to save; the rest plain, the tour and What's new
+           quiet links (the owner, 2026-11-29: "One header, one main"). *@
         @if (Project.Dirty)
         {
             <button type="button" class="btn primary" @onclick="OnSave"><Icon Name="save" /> Save</button>
@@ -47,8 +48,8 @@
         }
         <button type="button" class="btn ghost" @onclick="OnClose"><Icon Name="close" /> Close project</button>
         <TourButton />
-    </div>
-</header>
+    </ChildContent>
+</AreaHeader>
 
 <div class="summary-sections">
     <SummaryFigures Summary="Summary" />
