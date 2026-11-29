@@ -27,7 +27,8 @@ from typing import Any
 #   sign_in        Sign in: the connection's sign-in (`connection`)
 #   open_settings  Open its settings: the connection's form (`connection`)
 #   try_again      Try again: the same request once more
-ACTIONS: tuple[str, ...] = ("install", "set_variable", "sign_in", "open_settings", "try_again")
+#   use_name       Use <name>: a free name in its place (`name`; New file's, 2026-11-29)
+ACTIONS: tuple[str, ...] = ("install", "set_variable", "sign_in", "open_settings", "try_again", "use_name")
 
 
 def fix(label: str, action: str, **more: Any) -> dict[str, Any]:
@@ -55,6 +56,10 @@ def open_settings(connection: str) -> dict[str, Any]:
 
 def try_again() -> dict[str, Any]:
     return fix("Try again", "try_again")
+
+
+def use_name(name: str) -> dict[str, Any]:
+    return fix(f"Use {name}", "use_name", name=name)
 
 
 class Explained(Exception):

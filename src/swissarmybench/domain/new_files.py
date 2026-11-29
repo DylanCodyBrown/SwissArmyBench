@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from swissarmybench.domain import m_files, notebooks, sql_files
+from swissarmybench.domain.refusals import Explained
 from swissarmybench.domain.script_ide import valid_identifier
 
 DEFAULT_TYPE = "python"  # Ctrl+N's, and a call that names no type
@@ -32,8 +33,8 @@ MAX_NAME = 120
 SQL_ROWS = 100  # the first rows a new SQL file selects
 
 
-class NewFileError(ValueError):
-    """A new file that cannot be made as asked: one plain sentence."""
+class NewFileError(Explained, ValueError):
+    """A new file that cannot be made as asked: one plain sentence (and, where one is near, a free name)."""
 
 
 class NameTaken(NewFileError):
@@ -406,6 +407,35 @@ def named(kind: FileType, name: Any) -> str:
             f"{stem!r} is not a module's name: letters, digits and _, not starting with a digit."
         )
     return str(name)
+
+
+_SUGGEST_TRIES = 50  # free names tried after a taken one (name_2 ... name_51)
+
+
+def free_name(kind: FileType, name: Any, taken: Callable[[str], bool]) -> str | None:
+    """A name the dialog may offer in one click (finding 15, 2026-11-29: "Disable and suggest"): the asked
+    name made a valid one of its type (its unsafe characters as _), then _2, _3... past a name that is taken.
+    `taken`: is this file name there already? None: no good name near it."""
+    if not isinstance(name, str) or not name.strip():
+        return None
+    stem = stem_of(name.strip(), kind)
+    safe = re.sub(
+        r"_+", "_", re.sub(r"[^A-Za-z0-9_]" if kind.id == "python" else r'[<>:"/\\|?*\x00-\x1f ]', "_", stem)
+    )
+    safe = safe.strip("._ ")[: MAX_NAME - len(kind.ending) - 4]
+    if kind.id == "python" and safe[:1].isdigit():
+        safe = f"_{safe}"
+    if not safe:
+        return None
+    for n in range(1, _SUGGEST_TRIES + 2):
+        candidate = (safe if n == 1 else f"{safe}_{n}") + kind.ending
+        try:
+            named(kind, candidate)
+        except NewFileError:
+            return None
+        if not taken(candidate):
+            return candidate
+    return None
 
 
 def folder_of(kind: FileType, folder: Any) -> str:

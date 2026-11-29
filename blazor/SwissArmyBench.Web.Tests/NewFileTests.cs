@@ -199,7 +199,7 @@ public sealed class NewFileTests : AppTestContext
         var check = dialog.Find(".new-file-check");
         Assert.Contains("error", check.ClassList);
         Assert.Equal("Not here.", check.TextContent);
-        Assert.False(dialog.Find(".new-file-create").HasAttribute("disabled")); // another name can be tried
+        Assert.True(dialog.Find(".new-file-create").HasAttribute("disabled")); // Create waits for a good name (2026-11-29)
     }
 
     [Fact]
@@ -213,5 +213,23 @@ public sealed class NewFileTests : AppTestContext
         Assert.Equal("Document", notes.KindLabel);
         Assert.True(notes.CanRename);
         Assert.False(new OpenDocument(3, false) { Path = "/made/up/shop/load.py" }.IsText);
+    }
+
+    [Fact]
+    public void A_taken_name_waits_with_Create_off_and_offers_a_free_name_in_one_click()
+    {
+        // Finding 15 (the owner, 2026-11-29: "Disable and suggest").
+        _server.Refuse("POST /scripts/files/new", """{"error": "scripts/clean_orders.py is there already: pick another name.", "fixes": [{"label": "Use clean_orders_2.py", "action": "use_name", "name": "clean_orders_2.py"}]}""");
+        var dialog = Render<NewFileDialog>(p => p.Add(d => d.Type, _python).Add(d => d.HasProject, true));
+        dialog.WaitForState(() => dialog.FindAll(".new-file-free").Count == 1);
+
+        Assert.True(dialog.Find(".new-file-create").HasAttribute("disabled"));
+        Assert.Equal("Use clean_orders_2.py", dialog.Find(".new-file-free").TextContent.Trim());
+
+        _server.Answer("POST /scripts/files/new", Made("scripts/clean_orders_2.py", "script", made: false));
+        dialog.Find(".new-file-free").Click();
+        dialog.WaitForState(() => !dialog.Find(".new-file-create").HasAttribute("disabled"));
+        Assert.Equal("clean_orders_2.py", dialog.Find(".new-file-name").GetAttribute("value"));
+        Assert.Empty(dialog.FindAll(".new-file-free"));
     }
 }
