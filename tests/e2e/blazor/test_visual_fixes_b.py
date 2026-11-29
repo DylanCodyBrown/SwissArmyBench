@@ -233,3 +233,19 @@ def test_analyze_cards_take_the_row_when_narrow(browser: Browser, server: dict[s
     style = note.get_attribute("style") or ""
     assert "min-height" in style
     page.close()
+
+
+def test_opening_the_widgets_window_keeps_the_canvas_up(browser: Browser, server: dict[str, Any]) -> None:
+    # The same crash as View steps (finding 1): window.open's answer read in C# took the page down.
+    call(server, "POST", "/project/new", {"name": "made_up_widgets_window", "type": "streamlit"})
+    path = str(call(server, "GET", "/streamlit/canvases")["canvases"][0]["path"])
+    page = open_page(browser, server, f"canvas?path={quote(path)}")
+    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
+    with page.context.expect_page() as opened:
+        page.get_by_role("button", name="Open the Widgets window").click()
+    expect(opened.value).to_have_url(re.compile(r"/blazor/widgets"))
+    page.wait_for_timeout(1000)
+    expect(page.locator("#blazor-error-ui")).to_be_hidden()
+    expect(page.locator(".cvs-board")).to_be_visible()
+    opened.value.close()
+    page.close()
