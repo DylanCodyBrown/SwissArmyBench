@@ -295,3 +295,11 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 /* Run file while it runs: a spinner and Running… where the button was, never a pale button (2026-11-29). */
 .wb-running { display: inline-flex; align-items: center; gap: 6px; cursor: progress; }
 .wb-run-spinner { width: 12px; height: 12px; border-color: currentColor; border-top-color: transparent; }
+/* The status bar's one session chip, coloured by its state, and the panel switches grouped on the right (2026-11-29). */
+.wb-status .wb-session { white-space: nowrap; border-left: 3px solid var(--border-strong); }
+.wb-status .wb-session[data-state="ready"] { border-left-color: var(--ok); }
+.wb-status .wb-session[data-state="running"], .wb-status .wb-session[data-state="starting"] { border-left-color: var(--warn); }
+.wb-status .wb-session[data-state="needs"] { border-left-color: var(--error); }
+.wb-status .wb-status-env, .wb-status .wb-status-env button { white-space: nowrap; }
+.wb-status-panels { display: inline-flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+.wb-status-panels .btn { white-space: nowrap; }
