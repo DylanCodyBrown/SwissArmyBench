@@ -122,11 +122,12 @@ class ProjectSummary:
             used = self._s.project_use.connections()
         except Exception:  # a library that cannot be read: the rest of the summary still says itself
             used = []
+        scope = self._s.project_scope.documents()
         answer: dict[str, Any] = {
             "project": about,
             "python": self._s.project_python.state(),
             "tables": rules.tables(project.get("tables") or [], self._s.datasets.listing()["datasets"]),
-            "documents": rules.documents(self._s.project_scope.documents()["documents"]),
+            "documents": rules.documents(scope["documents"], scope.get("docs") or []),
             "connections": rules.connections(
                 used,
                 self._s.connection_usage.overview()["connections"],

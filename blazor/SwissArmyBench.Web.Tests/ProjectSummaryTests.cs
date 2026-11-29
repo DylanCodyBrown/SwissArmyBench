@@ -24,10 +24,23 @@ public sealed class ProjectSummaryTests : AppTestContext
             new SummaryDocument("data.ipynb", "data.ipynb", "/home/made-up/Captive_Unassigned/data.ipynb", "notebook", "notebooks"),
             new SummaryDocument("load.py", "load.py", "/home/made-up/Captive_Unassigned/load.py", "script", "scripts"),
             new SummaryDocument("API.py", "API.py", "/home/made-up/Captive_Unassigned/API.py", "script", "scripts", Api: true),
+            new SummaryDocument("top.sql", "scripts/top.sql", "/home/made-up/Captive_Unassigned/scripts/top.sql", "sql", "scripts"),
+            new SummaryDocument("orders.pq", "orders.pq", "/home/made-up/Captive_Unassigned/orders.pq", "powerquery", "scripts"),
         ],
         Connections = [new SummaryConnection("Warehouse", "SQLite", "Ready", "#2f6fd6")],
         Recent = [new SessionEntry(1, "2026-11-24T09:30:00+00:00", "user", "open", "Opened orders", "grids", new SessionTarget("grids", Dataset: "orders"))],
     };
+
+    [Fact]
+    public void DocumentsAreListedByEveryKindWithACountEach()
+    {
+        var summary = Render<SummarySections>(p => p.Add(s => s.Summary, Canned()));
+
+        var kinds = summary.FindAll(".summary-kind").Select(h => h.TextContent.Trim()).ToArray();
+        Assert.Equal(["Notebooks 1", "Scripts 2", "SQL files 1", "Power Query 1"], kinds);
+        var sql = summary.Find("li[data-kind=sql] a");
+        Assert.Equal("scripts?path=%2Fhome%2Fmade-up%2FCaptive_Unassigned%2Fscripts%2Ftop.sql", sql.GetAttribute("href"));
+    }
 
     [Fact]
     public void TheHeadSaysWhichProjectIsOpenUnmistakably()

@@ -7,4 +7,7 @@ public sealed record SummaryCounts(
     int Scripts = 0,
     int Apps = 0,
     int Structures = 0,
-    int Connections = 0);
+    int Connections = 0,
+    int Sql = 0,
+    int Powerquery = 0,
+    int Docs = 0);

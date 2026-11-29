@@ -275,6 +275,8 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 .summary-count { padding: 0 7px; border-radius: 10px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
 .summary-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .summary-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.summary-kind { margin: 10px 0 4px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.summary-kind:first-of-type { margin-top: 0; }
 .summary-link { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .summary-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--border-strong); }
 

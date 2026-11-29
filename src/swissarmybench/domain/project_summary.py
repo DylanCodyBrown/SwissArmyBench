@@ -3,14 +3,16 @@ summary of the current open project its confusing trying to figure out what proj
 Pure rules, no I/O: the answers other services already give, joined into one.
 
   tables       the project's tables with their rows and columns (the store's) and where each came from
-  documents    its notebooks (data.ipynb first), scripts, API.py, canvases and structures, each with the page
-               it opens on
+  documents    every kind the Files pane lists (the owner, 2026-11-29: "List every kind"): its notebooks
+               (data.ipynb first), scripts (API.py first), SQL files, Power Query files, canvases,
+               structures and docs, each with the page it opens on
   connections  the connections it uses (ProjectUse), each with its card's status word and its colour
   recent       the Session page's last entries, as it words them
 """
 
 from __future__ import annotations
 
+import posixpath
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
@@ -19,9 +21,14 @@ from typing import Any
 PAGES: dict[str, str] = {
     "notebook": "notebooks",
     "script": "scripts",
-    "structure": "scripts",
+    "sql": "scripts",
+    "powerquery": "scripts",
     "app": "canvas",
+    "structure": "scripts",
+    "text": "scripts",
 }
+# The order the kinds are listed in (the Files pane's groups); a doc (Markdown, HTML, a diagram) is "text".
+ORDER: tuple[str, ...] = ("notebook", "script", "sql", "powerquery", "app", "structure", "text")
 DATA_NOTEBOOK = "data.ipynb"
 API_FILE = "API.py"
 RECENT = 6  # the Session entries shown; See all opens the Session page
@@ -47,16 +54,30 @@ def tables(kept: Iterable[Mapping[str, Any]], open_now: Iterable[Mapping[str, An
     return out
 
 
-def documents(listed: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    """The project's documents by kind (notebooks with data.ipynb first, scripts with API.py first,
-    canvases, structures), each with its page; the made files (data.py, adapter.py, ...) left out: they are
-    the app's."""
-    order = {kind: at for at, kind in enumerate(("notebook", "script", "app", "structure"))}
+def documents(
+    listed: Iterable[Mapping[str, Any]], docs: Iterable[Mapping[str, Any]] = ()
+) -> list[dict[str, Any]]:
+    """The project's documents by kind (ORDER: notebooks with data.ipynb first, scripts with API.py first,
+    SQL and Power Query files, canvases, structures, then its docs: project_scope's `docs`, by path), each
+    with its page; the made files (data.py, adapter.py, ...) left out: they are the app's."""
+    order = {kind: at for at, kind in enumerate(ORDER)}
+    every = [
+        *listed,
+        *(
+            {
+                "path": d["path"],
+                "name": posixpath.basename(str(d["path"])),
+                "full": d.get("full"),
+                "kind": "text",
+            }
+            for d in docs
+        ),
+    ]
 
     def first(document: Mapping[str, Any]) -> int:
         return 0 if str(document["path"]) in (DATA_NOTEBOOK, API_FILE) else 1
 
-    shown = [d for d in listed if not d.get("made") and str(d.get("kind")) in PAGES]
+    shown = [d for d in every if not d.get("made") and str(d.get("kind")) in PAGES]
     shown.sort(key=lambda d: (order[str(d["kind"])], first(d), str(d["path"]).casefold()))
     return [
         {
@@ -100,6 +121,9 @@ def counts(answer: Mapping[str, Any]) -> dict[str, int]:
         "notebooks": sum(1 for d in docs if d["kind"] == "notebook"),
         "scripts": sum(1 for d in docs if d["kind"] == "script"),
         "apps": sum(1 for d in docs if d["kind"] == "app"),
+        "sql": sum(1 for d in docs if d["kind"] == "sql"),
+        "powerquery": sum(1 for d in docs if d["kind"] == "powerquery"),
         "structures": sum(1 for d in docs if d["kind"] == "structure"),
+        "docs": sum(1 for d in docs if d["kind"] == "text"),
         "connections": len(answer.get("connections") or []),
     }

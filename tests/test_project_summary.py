@@ -69,7 +69,36 @@ def test_connections_take_their_status_and_colour_and_counts_each_section() -> N
         {"name": "Lake", "type": "", "status": "", "colour": ""},
     ]
     counts = rules.counts({"tables": [{}], "documents": rules.documents([]), "connections": used})
-    assert counts == {"tables": 1, "notebooks": 0, "scripts": 0, "apps": 0, "structures": 0, "connections": 2}
+    assert counts == {
+        "tables": 1,
+        "notebooks": 0,
+        "scripts": 0,
+        "apps": 0,
+        "sql": 0,
+        "powerquery": 0,
+        "structures": 0,
+        "docs": 0,
+        "connections": 2,
+    }
+
+
+def test_every_kind_the_files_pane_lists_is_listed() -> None:
+    """The visual review's finding 12: .sql and .pq files (and the docs) were left out of Home's summary."""
+    listed: list[dict[str, Any]] = [
+        {"path": "orders_query.pq", "name": "orders_query.pq", "kind": "powerquery"},
+        {"path": "scripts/top_customers.sql", "name": "top_customers.sql", "kind": "sql"},
+        {"path": "load.py", "name": "load.py", "kind": "script"},
+    ]
+    docs = [{"path": "README.md", "title": "Orders", "full": "/made-up/README.md"}]
+    shown = rules.documents(listed, docs)
+    assert [(d["path"], d["kind"], d["page"]) for d in shown] == [
+        ("load.py", "script", "scripts"),
+        ("scripts/top_customers.sql", "sql", "scripts"),
+        ("orders_query.pq", "powerquery", "scripts"),
+        ("README.md", "text", "scripts"),
+    ]
+    counts = rules.counts({"documents": shown})
+    assert (counts["scripts"], counts["sql"], counts["powerquery"], counts["docs"]) == (1, 1, 1, 1)
 
 
 def test_the_summary_of_a_made_up_project_and_of_none(tmp_path: Path) -> None:
@@ -92,6 +121,7 @@ def test_the_summary_of_a_made_up_project_and_of_none(tmp_path: Path) -> None:
         cells = [notebooks.Cell("code", "%%sql Warehouse\nSELECT 1")]
         Path(made["folder"], "analysis.ipynb").write_text(notebooks.write_notebook(cells), encoding="utf-8")
         Path(made["folder"], "load.py").write_text("print('made-up')\n", encoding="utf-8")
+        Path(made["folder"], "top.sql").write_text("SELECT 1\n", encoding="utf-8")
 
         summary = ok(client.get("/project/summary", headers=AUTH))
         project = summary["project"]
@@ -100,7 +130,7 @@ def test_the_summary_of_a_made_up_project_and_of_none(tmp_path: Path) -> None:
         assert [t["name"] for t in summary["tables"]] == ["orders"]
         assert summary["tables"][0]["rows"] == 2
         assert [d["path"] for d in summary["documents"]][:2] == ["data.ipynb", "analysis.ipynb"]
-        assert "load.py" in {d["path"] for d in summary["documents"]}
+        assert {"load.py", "top.sql"} <= {d["path"] for d in summary["documents"]}
         assert [c["name"] for c in summary["connections"]] == ["Warehouse"]
         assert summary["connections"][0]["status"]
         assert summary["counts"]["tables"] == 1 and summary["counts"]["connections"] == 1

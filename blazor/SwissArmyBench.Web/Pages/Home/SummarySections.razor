@@ -83,20 +83,24 @@
         </div>
         @if (Summary.Documents.Count == 0)
         {
-            <p class="muted">No notebooks or scripts yet.</p>
+            <p class="muted">No notebooks, scripts or other files yet.</p>
         }
         else
         {
-            <ul class="summary-list">
-                @foreach (var document in Summary.Documents)
-                {
-                    <li data-kind="@document.Kind">
-                        <Icon Name="@DocumentIcon(document)" />
-                        <a href="@($"{document.Page}?path={Uri.EscapeDataString(document.Full)}")" class="summary-link" title="@document.Full">@document.Path</a>
-                        <span class="muted">@DocumentWords(document)</span>
-                    </li>
-                }
-            </ul>
+            @foreach (var group in Summary.Documents.GroupBy(d => d.Kind))
+            {
+                <h3 class="summary-kind" data-kind="@group.Key">@KindWords(group.Key) <span class="summary-count">@group.Count()</span></h3>
+                <ul class="summary-list">
+                    @foreach (var document in group)
+                    {
+                        <li data-kind="@document.Kind">
+                            <Icon Name="@DocumentIcon(document)" />
+                            <a href="@($"{document.Page}?path={Uri.EscapeDataString(document.Full)}")" class="summary-link" title="@document.Full">@document.Path</a>
+                            <span class="muted">@DocumentWords(document)</span>
+                        </li>
+                    }
+                </ul>
+            }
         }
     </section>
 
@@ -240,9 +244,25 @@
         "notebook" => "Notebook",
         "script" when document.Api => "The local sandbox API",
         "script" => "Script",
+        "sql" => "SQL file",
+        "powerquery" => "Power Query",
         "app" => "Canvas",
         "structure" => "Structure",
+        "text" => "Document",
         _ => document.Kind,
+    };
+
+    /// <summary>A kind's heading, as the Files pane names its group.</summary>
+    private static string KindWords(string kind) => kind switch
+    {
+        "notebook" => "Notebooks",
+        "script" => "Scripts",
+        "sql" => "SQL files",
+        "powerquery" => "Power Query",
+        "app" => "Canvases",
+        "structure" => "Structures",
+        "text" => "Docs",
+        _ => kind,
     };
 
     private static string DocumentIcon(SummaryDocument document) => document.Kind switch
@@ -250,6 +270,9 @@
         "notebook" => "notebook",
         "script" when document.Api => "apis",
         "script" => "python",
+        "sql" => "sql",
+        "powerquery" => "powerquery",
+        "text" => "markdown",
         "app" => "page",
         "structure" => "structures",
         _ => "file",
