@@ -84,7 +84,16 @@ const OFF = {
 monaco.json.jsonDefaults.setModeConfiguration({ ...OFF, tokens: true });
 monaco.html.htmlDefaults.setModeConfiguration({ ...OFF, links: false, documentHighlights: false, rename: false });
 
-const THEMES = { light: "vs", dark: "vs-dark", "hc-light": "hc-light", "hc-dark": "hc-black" };
+// The dark theme is Monaco's own with its strings lightened: on the Git-style diff's removed highlight
+// (tokens.css --diff-removed-text) vs-dark's #ce9178 was hard to read (tests/test_editor_theme.py).
+const DARK_STRING = "f0c8ae";
+monaco.editor.defineTheme("sab-dark", {
+  base: "vs-dark",
+  inherit: true,
+  rules: [{ token: "string", foreground: DARK_STRING }],
+  colors: {},
+});
+const THEMES = { light: "vs", dark: "sab-dark", "hc-light": "hc-light", "hc-dark": "hc-black" };
 const LANGUAGES = { dax: "msdax", toml: "ini", tsx: "typescript" };
 // Power Query (M): Monaco's own "powerquery" (monaco-editor's languages/definitions/powerquery); its problems are
 // the server's (powerQueryProblems), it has no completion provider.
