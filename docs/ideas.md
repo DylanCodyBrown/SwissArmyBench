@@ -10082,7 +10082,7 @@ Decisions:
 Open:
 - guard.json is read, merged and written without a lock across computers: two saves at the same instant can
   lose one fingerprint (a spurious "changed outside" line). A per-file fingerprint store would avoid it if it
-  shows up in practice.
+  shows up in practice. (Answered 2026-11-29, "Make it airtight": .sab/guard/, one file a fingerprint.)
 - "Never silent" holds where saves carry a stamp: the Workbench (notebooks, scripts, .sql, .pq, text), a
   structure's tab, a blade's IDE, a workbook's queries. The guard's versions cover the rest (anything the app
   writes is kept first).
@@ -10097,7 +10097,7 @@ Open:
   `builds/`, a data file, a file over 5 MB), and the rebase's line says where the files went ("The files as they
   were are kept in .sab/versions/"). Dropping the backup outright was not safe: those files would have no copy.
   Open: the guard keeps 10 versions a file and 50 MB a project, so a rebase's "before" can be pruned by later
-  saves. Say if a rebase should pin its versions.
+  saves. Say if a rebase should pin its versions. (Answered 2026-11-29: "Pin until next release".)
 - **Who else is here** is the base's presence (`others_in`): fresh files only, this app's own file never counted
   (the Releases default counted every file younger than 120 s, its own too).
 - **A release never carries** `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/` or `.sab/presence/`, named in
@@ -10109,3 +10109,57 @@ Open:
   would make Releases' count as cheap as the guard's look.
 - **A read-only project** (a release opened as a copy, or a newer format) is never guarded and gets no presence
   file: `writable_folder` is None there. Open: a newer-format project on a share then shows nobody here.
+
+## The owner's answers, 2026-11-29
+
+The open questions left by the team folder, the guard, Releases and Power Query, answered one at a time. Each
+answer in the owner's chosen words, then what it did (branch decisions-1128).
+
+1. **GitHub teams: "Remove it".** A team is a team folder on a file share only; Git is Releases only. The Team
+   box's GitHub choices (Join a team…, Start a team… through a repository, its sign-in step, Pull, Push, "Team:
+   owner/repo"), the Git feature's TeamPort and services/team.py, `github_pull` and `github_push`, `/git/pull`
+   and `/git/push`, GitHubSync's folder clone, pull and push, the shared projects' sync by link, the shared
+   cards' Pull and Push and the Collaboration panel's sync line went; domain/sync.py keeps diff3, the blob SHA,
+   the rebase's plan (`pull_plan`, which the rebase uses) and the secret check, and lost the status and pull
+   words. The GitHub sign-in, `github_status` and `github_repositories` stay for Releases. For one release,
+   `team_join` or `team_start` naming a repository, `/team/join` and `/team/start` with one, and `github_pull`
+   and `github_push` answer in one sentence with the team folder's (or Releases') way. **An existing GitHub
+   team** (team.json without `kind: folder`) is put away at the next start: the library and the shared projects
+   folder go back as Leave would, nothing is deleted, and it is said once: "Teams now live in a team folder on a
+   file share; your GitHub team's copy is left at <path>", with Start a team folder… and Join a team folder….
+   The Collaboration panel's name still follows the GitHub login while signed in (hooks.github_login).
+2. **The "Check for new releases" switch: "On the Releases page".** No change: it stays there.
+3. **A rebase's backup copies: "Pin until next release".** The versions a rebase keeps in `.sab/versions/` and its
+   `.sab/backup/` folder are named in `.sab/pinned.json` (the rebase's version, the backup, each file's version
+   names; byte-stable, Git-ignored, never released); the guard's pruning (10 a file, 50 MB a project) never drops
+   them. The project's next successful release lifts the pin, and they age out like any other version.
+4. **Two saves at the same instant: "Make it airtight".** `.sab/guard.json` became `.sab/guard/`, one small file a
+   guarded file, named by the sha256 of its relative path (its path, sha256, size and time). Two computers saving
+   two files never write the same file, so neither loses the other's fingerprint; an existing guard.json is read
+   once, converted and removed. A look still costs one listing: a fingerprint file is read again only when its
+   size or time moved. Releases leaves out `.sab/guard/` and `.sab/pinned.json`; `.sab/.gitignore` ignores both.
+5. **Data files in versions: "Leave as is".** No change: a data file is fingerprinted, never kept as a version.
+6. **A read-only release copy: "Block every write".** While a released version's copy is open its folder is
+   frozen (the team folder's FROZEN mechanism): every write through the atomic writer is refused with "This is a
+   copy of 1.2.0; Copy into a new project to change it." (409): the Scripts and Notebooks pages, structures,
+   workbook queries, New file, the agent. Closing the copy (or opening another project) thaws it.
+7. **Power Query, recorded only:** a missing file inside `try` takes the otherwise value while an unmatched
+   database is refused: **"Keep the split"**. No note on "Add Power Query to this workbook": **"No note"**. The
+   package's version stamp stays the specification example's: **"Keep the example's"**.
+8. **The Extensions page: "Rename it 'My extensions'".** The rail item, the page's title, the tour, the commands'
+   descriptions, the guide and the user guide say My extensions; the address (`extensions`), the area id and
+   the code kept the old word.
+9. **Releases and Power BI on the rail: "Show when relevant".** GET /app/areas carries each built-in area's
+   `when` (in words) and `shown`, decided by the backend through its feature's `hooks.area_state`: Releases while
+   the open project is connected to a repository (or is a release's copy), Power BI while a Power BI project is
+   open or a Power BI workspace or .pbix file connection is saved. An open project not connected gets
+   `action: Connect to releases` (Home's project card, the palette). The rail draws only the shown ones and
+   reads them again on the notices that change them (project, connections, sync, areas_changed); the palette's
+   Go to lists every one, and `app_navigate` reaches either by its id or name ("releases", "Power BI") always.
+   The front end names neither.
+
+Open:
+- A rebase pinned and never followed by a release keeps its versions for good; Releases could say how many
+  bytes are pinned.
+- `.sab/guard/` on a share is one listing a look; a project of many thousands of files makes that listing as
+  large as the project's own. Fine at the sizes seen so far.

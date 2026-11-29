@@ -32,8 +32,10 @@ on a tick, into `.sab/data/`, which Git ignores (`.gitignore`, `.sab/.gitignore`
   portability rule): teammates and a Function App can't use them.
 
 ## Guarded by the app (`projects_guard`)
-Every project keeps each file's fingerprint in `.sab/guard.json` and its last versions in `.sab/versions/`
-(10 a file, 50 MB a project). A file changed, deleted or added outside Swiss Army Bench is said in one line.
+Every project keeps each file's fingerprint in `.sab/guard/` (one small file each, so two computers saving at
+the same instant lose nothing) and its last versions in `.sab/versions/` (10 a file, 50 MB a project; a
+rebase's pinned in `.sab/pinned.json` until the next release; a data file never kept). A file changed, deleted
+or added outside Swiss Army Bench is said in one line. A release opened as a copy refuses every write.
 - `projects_guard()`: `files` (each `path`, `state` changed|deleted|added, `restore`, `by`), `words`, and
   `presence` (who else is in the project now: `here`, `words`; read only).
 - `projects_guard(action="keep"|"restore"|"diff", paths=[...], project?)`: Keep their change, Put mine back

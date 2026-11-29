@@ -1,6 +1,8 @@
-"""The Blazor Extensions page: every packaged extension is built in (the owner, 2026-11-27), so the page lists
-only what the server lists (a built-in feature's own panel, and the user's folder extensions) with no Install
-and no Remove of anything built in; the rail shows Releases and Power BI on every install."""
+"""The Blazor My extensions page (the owner, 2026-11-29: "Rename it 'My extensions'"): every packaged
+extension is built in (2026-11-27), so the page lists only what the server lists (a built-in feature's own
+panel, and the user's folder extensions) with no Install and no Remove of anything built in; the rail draws
+Releases and Power BI only while relevant (2026-11-29: "Show when relevant"); the palette reaches both
+always."""
 
 from __future__ import annotations
 
@@ -28,15 +30,19 @@ def test_the_page_draws_what_the_server_lists_with_nothing_to_install(
     page.close()
 
 
-def test_the_rail_has_releases_and_power_bi(browser: Browser, server: dict[str, Any]) -> None:
-    areas = [a["area"] for a in call(server, "GET", "/app/areas")["areas"]]
-    assert areas == ["scm", "powerbi"]
-    page = open_page(browser, server, "home")
+def test_the_rail_draws_releases_and_power_bi_when_relevant(browser: Browser, server: dict[str, Any]) -> None:
+    found = call(server, "GET", "/app/areas")["areas"]
+    assert [a["area"] for a in found] == ["scm", "powerbi"]
+    page = open_page(browser, server, "extensions")
+    expect(page.locator("h1.area-page-title")).to_have_text("My extensions")
     rail = page.locator(".nav-rail")
-    for area in call(server, "GET", "/app/areas")["areas"]:
+    for area in found:
         item = rail.locator(f".nav-rail-item[data-area={area['area']}]")
-        expect(item).to_be_visible()
-        expect(item.locator(".nav-rail-name")).to_have_text(area["name"])
+        expect(item).to_have_count(1 if area["shown"] else 0)
+    page.keyboard.press("Control+Shift+P")
+    for area in found:  # the palette reaches every one, on the rail or not
+        expect(page.locator(".wb-palette-item", has_text=area["name"]).first).to_be_visible()
+    page.keyboard.press("Escape")
     page.close()
 
 

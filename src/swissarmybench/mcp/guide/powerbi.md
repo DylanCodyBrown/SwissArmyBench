@@ -1,6 +1,8 @@
 # Power BI
 
-Built in (an extension of its own before 2026-11-27): on every install, with its rail page.
+Built in (an extension of its own before 2026-11-27): on every install. Its rail page shows while a Power BI
+project is open or a Power BI workspace or .pbix connection is saved (`app_mode(areas=true)`: `shown`, `when`);
+`app_navigate(to="power bi")` goes there always.
 
 - `powerbi_export`: Export to Power BI… as the ERD page does it: the tables (default: the ERD's), their
   relationships and each table's Power Query as a Power BI Project in the open project's `powerbi/` (no project

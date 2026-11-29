@@ -31,7 +31,7 @@ flowchart TB
     subgraph extensions["extensions"]
         ext_accounting["accounting<br/>9 modules"]
         ext_copilot["copilot<br/>9 modules"]
-        ext_git["git<br/>11 modules"]
+        ext_git["git<br/>10 modules"]
         ext_powerapps["powerapps<br/>20 modules"]
         ext_powerbi["powerbi<br/>18 modules"]
         ext_streamlit["streamlit<br/>32 modules"]
@@ -39,7 +39,7 @@ flowchart TB
     adapters -->|62| domain
     adapters -->|1| root
     adapters -->|3| services
-    bootstrap -->|46| adapters
+    bootstrap -->|47| adapters
     bootstrap -->|1| client
     bootstrap -->|14| domain
     bootstrap -->|2| root
@@ -67,7 +67,7 @@ flowchart TB
     ext_git -->|3| adapters
     ext_git -->|2| cli
     ext_git -->|1| server
-    ext_git -->|7| services
+    ext_git -->|6| services
     ext_powerapps -->|2| adapters
     ext_powerapps -->|2| cli
     ext_powerapps -->|14| domain
@@ -126,17 +126,17 @@ low by design and its D says little; the measure bites for the components that h
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | domain | the model and its rules | 140 | 183 | 0 | 0.00 | 383 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 6 | 1 | 0.14 | 2 | 0 | 0.00 | 0.86 |
-| services | the use cases | 98 | 100 | 125 | 0.56 | 357 | 190 | 0.53 | 0.09 |
+| services | the use cases | 98 | 99 | 125 | 0.56 | 355 | 188 | 0.53 | 0.09 |
 | adapters | the driven edge: DuckDB, files, the keyring | 51 | 23 | 45 | 0.66 | 116 | 3 | 0.03 | 0.31 |
 | cli | the agent's commands | 42 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 26 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
 | server | the HTTP door and what starts a process | 96 | 12 | 139 | 0.92 | 43 | 2 | 0.05 | 0.03 |
-| bootstrap | the composition root | 1 | 1 | 165 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| bootstrap | the composition root | 1 | 1 | 166 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 2 | 0 | 3 | 1.00 | 1 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
-| git | an extension | 11 | 0 | 9 | 1.00 | 23 | 7 | 0.30 | 0.30 |
+| git | an extension | 10 | 0 | 9 | 1.00 | 22 | 7 | 0.32 | 0.32 |
 | powerapps | an extension | 20 | 0 | 22 | 1.00 | 39 | 15 | 0.38 | 0.38 |
 | powerbi | an extension | 18 | 0 | 24 | 1.00 | 50 | 9 | 0.18 | 0.18 |
 | streamlit | an extension | 32 | 0 | 17 | 1.00 | 58 | 3 | 0.05 | 0.05 |
@@ -145,13 +145,13 @@ low by design and its D says little; the measure bites for the components that h
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 98 |
+| `swissarmybench.services.workspace` | 97 |
 | `swissarmybench.server.http` | 79 |
 | `swissarmybench.services.ports` | 61 |
 | `swissarmybench.domain.datasets` | 53 |
 | `swissarmybench.cli.api` | 47 |
 | `swissarmybench.domain.blades` | 45 |
-| `swissarmybench.adapters.atomic_files` | 39 |
+| `swissarmybench.adapters.atomic_files` | 40 |
 | `swissarmybench.cli.command_kit` | 38 |
 | `swissarmybench.domain.steps` | 31 |
 | `swissarmybench.domain.grids` | 28 |

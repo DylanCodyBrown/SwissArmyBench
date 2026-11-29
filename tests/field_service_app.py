@@ -44,6 +44,8 @@ NOT_KEPT = (
     ".venv",
     # The guard's and presence's (2026-11-28), Git-ignored by .sab/.gitignore (itself ignored: SAB_GITIGNORE).
     "guard.json",
+    "guard",
+    "pinned.json",
     "versions",
     "presence",
 )

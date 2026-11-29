@@ -6,10 +6,10 @@
 - Every extension is built in: nothing to install
 - Streamlit, Accounting, Power Apps: always there
 - Power BI, Git and GitHub Copilot: always there
-- Releases and Power BI are on the rail
-- Extensions page lists your own folder extensions
+- Releases and Power BI show on the rail when relevant
+- Connect to releases from Home and the palette
+- My extensions lists your own folder extensions
 - One download: updates need only the app itself
-- Joining a team needs no install first
 - Power Query .pq files: Run and each query is a table
 - Import a Power BI dataset's queries as one file
 - A Power Query table shows its M and the SQL composed
@@ -31,10 +31,15 @@
 - Copy a release into a new project
 - A team folder on a file share: no Git, no sign-in
 - Join or start a team folder from Settings' Team box
+- Teams are team folders only: GitHub teams went
+- An old GitHub team is put away; nothing is deleted
 - Find team folders on this computer's drives and shares
 - Off the network: the team library as last read
 - Files changed outside the app are said, with Put back
 - The last 10 versions of every project file are kept
+- A rebase's versions are kept until the next release
+- Two saves at the same instant never lose a fingerprint
+- A release opened as a copy refuses every write
 - See who else is in the project right now
 - "Sam saved orders.sql" with Reload
 

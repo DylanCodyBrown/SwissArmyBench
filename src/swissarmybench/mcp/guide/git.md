@@ -7,8 +7,14 @@ line ("Essentially we can treat the file share as a checked out branch. And we n
 needed"). The project's `base` is the release it was last released from or rebased onto (`.sab/project.json`
 `version` and `base`).
 
+The rail shows Releases only while the open project is connected (`app_mode(areas=true)`: `shown`, `when`; an
+open project not connected has `action` Connect to releases); `app_navigate(to="releases")` goes there always.
+A rebase's versions (and its `.sab/backup/` copy) are pinned in `.sab/pinned.json` until the next release. A
+release opened as a copy refuses every write into it while it is open: "This is a copy of 1.2.0; Copy into a
+new project to change it." (409).
+
 ## Signing in
-- Signing in and out is the user's own (a token or Sign in with GitHub, on the Releases page or Settings, Team).
+- Signing in and out is the user's own (a token or Sign in with GitHub, on the Releases page).
   You cannot. `github_status` says who is signed in (never the token); `github_repositories` lists repositories.
 
 ## Releases (`releases_`)
@@ -21,7 +27,7 @@ needed"). The project's `base` is the release it was last released from or rebas
   No file moves. Waits for Allow.
 - `releases_release(notes, bump?)`: the whole project as one commit "Release 1.3.0: <notes>", tagged v1.3.0, a
   GitHub Release. `bump`: patch, minor or major (the first: major 1.0.0 or minor 0.1.0). What never goes:
-  .gitignore's files, `.sab/data/`, `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`,
+  .gitignore's files, `.sab/data/`, `.sab/guard/`, `.sab/pinned.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`,
   `.sab/backup/`, `sandbox/`, `.venv/`,
   `local/`, files over 50 MB. Refused while behind ("Rebase onto 1.4.0 first"), while a conflict waits, or when a
   file looks like it holds a secret (it names the file). Waits for Allow.

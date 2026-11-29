@@ -945,6 +945,8 @@ class Releases:
         project = _name(folder)
         place = str(self._sync._files.full(self._folders.copy_place(words.project_name(project), version)))
         said = words.copy_words(version, project)
+        if self._folder() == place:  # open already: its folder refuses every write, and nothing needs one
+            return {"folder": place, "version": version, "files": 0, "words": said, "project": None}
 
         def fetch() -> int:
             files = self._files_of(token, folder, link, version)

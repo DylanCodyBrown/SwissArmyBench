@@ -7096,3 +7096,41 @@ tools added (team_find, projects_guard: 479), the tool list under 100,000 charac
   test_performance's million rows, test_desktop_shell under load: 4 passed on its own once the front end was
   built); the browser suite on the Release build, 230 passed, 7 skipped; bUnit 373 passed; ruff, ruff format,
   mypy (the one known error at sab_canvas.py:622), dotnet build -warnaserror and dotnet format clean.
+
+## The owner's answers of 2026-11-29 carried out (branch decisions-1128)
+
+- A team held in GitHub went: `/team/join` and `/team/start` naming a repository answer 403 with one sentence
+  (the user's and the agent's), `/team/pull`, `/team/push`, `/team/pending`, `/team/repositories`, `/team/owners`,
+  `/git/pull` and `/git/push` are gone, and `team_join`/`team_start` with a repository and `github_pull`/
+  `github_push` answer in one sentence (tests/test_team.py, tests/test_scm.py). An older GitHub team in team.json
+  is put away at a start: the library and the shared projects folder back to what they were, the local copy and
+  its projects left on disk, `moved` said once to the page (the agent reads it without taking it) and as a library
+  notice (tests/test_team.py). The Team box draws team folder choices only and the moved sentence (bUnit
+  TeamFolderTests; browser tests/e2e/blazor/test_settings_parity.py).
+- The guard's fingerprints are one file each in `.sab/guard/`: two GuardFiles (two computers) updating two files
+  at the same instant, 40 rounds on threads started by a barrier, leave no file "changed outside the app"; an
+  older guard.json is converted once and removed (tests/test_project_guard.py).
+- A rebase's versions are pinned in `.sab/pinned.json`: 20 later saves of a rebased file keep its rebase version;
+  the next release lifts the pin and the file's versions are pruned back to 10, the rebase's gone after 11 more
+  saves; pinned.json is never released (tests/test_releases.py, tests/test_project_guard.py).
+- A read-only release copy refuses every write while open: an app write raises the copy's sentence, and a script
+  save, a notebook save and the agent's save answer 409 "This is a copy of 1.0.0; Copy into a new project to
+  change it."; once the copy closes its folder takes a write (tests/test_releases.py); New file in the copy shows
+  the sentence in the dialog (tests/e2e/blazor/test_releases.py, screenshots).
+- My extensions: the rail, the page's title and the tour say it (tests/e2e/blazor/test_shell.py,
+  tests/e2e/blazor/test_extensions.py).
+- Releases and Power BI shown when relevant: GET /app/areas with no project (both hidden), a project not connected
+  (Releases hidden with Connect to releases), a .pbix connection saved or a Power BI project open (Power BI shown),
+  a project connected (Releases shown) (tests/test_rail_areas.py, tests/test_releases.py); the rail follows a
+  notice and the palette lists both always (bUnit RailAreasTests); in the browser Releases is off the rail before
+  Connect and on it after, with Home's Connect to releases (tests/e2e/blazor/test_releases.py); app_navigate's
+  place takes "releases", "scm" and "power bi" (tests/test_rail_areas.py).
+- The suites (Linux, 2026-11-29): unit 6,600 passed, 43 skipped, 9 failed: 8 known local ones (the four data.py
+  tests in test_projects, test_script_export, test_updater, test_connection_drivers, test_performance's million
+  rows) and test_field_service_app's list of `.sab/` names, fixed after (17 passed on its own). The browser suite
+  on the Release build, 2 workers: 227 passed, 7 skipped, 3 failed: test_extensions' old "Releases and Power BI on
+  every install" (rewritten for shown when relevant), and test_workbook and test_forms_recon_app under load (7
+  passed on their own with the rewritten one). bUnit 370 passed. ruff, ruff format, mypy (the one known error at
+  sab_canvas.py:622), dotnet build -warnaserror and dotnet format clean; tests/test_architecture.py,
+  tests/test_extension_layers.py and the architecture map current; bootstrap.py 1,973 lines (ceiling 1,974); the
+  MCP tool list 471 commands.

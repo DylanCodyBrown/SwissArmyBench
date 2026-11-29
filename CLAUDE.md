@@ -200,7 +200,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   (Plans/editions.plan.md) and "It's not an edition now it's the streamlit extension. Preinstalled". **Streamlit**
   (the Canvas and widgets), **Accounting** (an Excel workbook from a Python automation; cession statements and
   invoices), **Power Apps** (code apps), **Power BI** (the model as a Power BI Desktop file, a .pbix as a project,
-  Edit in Power BI Desktop), **Git** (Releases, and GitHub sync for a team library) and **GitHub Copilot** (ghost text in
+  Edit in Power BI Desktop), **Git** (Releases) and **GitHub Copilot** (ghost text in
   the editors, off until the user signs in) are on every install, always on: no Install, no Remove, no switch
   (`SWISSARMYBENCH_EXTENSIONS` is not read any more). ONE wheel holds them: each keeps a package of its own beside
   the app's (`src/swissarmybench_<id>/`, the same three layers, tests/test_extension_layers.py) and still declares
@@ -208,9 +208,15 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `swissarmybench/extensions.py`'s BUILT_IN, the only place the shared code names them; the front end names none
   and draws what the backend says (modes, areas, panels). Their project types (Streamlit, Accounting, a Power Apps
   code app, Power BI) are project types like the base's BI; the rail's Releases and Power BI areas show
-  always. Power BI's `pbixray` and `pythonnet` (Windows) are in the `[server]` extra. The app's name in the status
+  when relevant (the owner, 2026-11-29: "Show when relevant"): GET /app/areas carries each one's `when` in words
+  and `shown`, the backend's decision through its feature's `hooks.area_state` (Releases while the open project
+  is connected to a repository, Power BI while a Power BI project is open or a Power BI workspace or .pbix
+  connection is saved; an open project not connected gets `action` Connect to releases on Home's project card and
+  in the palette); the rail draws the shown ones and follows the notices that change them, the palette's Go to
+  and `app_navigate` reach either always, and the front end names neither. Power BI's `pbixray` and `pythonnet` (Windows) are in the `[server]` extra. The app's name in the status
   bar stays Swiss Army Bench. Write "built in", never "preinstalled". **Folder extensions stay** (the user's own, the
-  library's `extensions/<id>/`, Plans/folder-extensions.plan.md): the rail's **Extensions** page lists those, with New
+  library's `extensions/<id>/`, Plans/folder-extensions.plan.md): the rail's **My extensions** page (the owner, 2026-11-29: "Rename it 'My extensions'"; its
+  address and area id stay `extensions`) lists those, with New
   extension…, their Install (missing packages, then Load again), Remove (to the trash) and Show its folder, and a
   built-in feature's own panel where it has one (GitHub Copilot's sign-in). `extensions_install` or
   `extensions_remove` of a built-in feature answers in one sentence that it is built in. An install of 0.0.42 or
@@ -308,20 +314,25 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   mapped drive, a synced OneDrive or SharePoint folder), the team library at its top, the shared projects in
   `projects/`, and `swissarmybench-team.toml` (format, name, made, made_by, used_at: names and paths only, never a
   secret; byte-stable). The Team box offers Join a team folder…, Start a team folder… (this library copied in once,
-  asked first, never `local/`) and Find team folders beside the GitHub choices; joined, "Team folder: <name>
+  asked first, never `local/`) and Find team folders (a team held in GitHub went, the owner 2026-11-29: "Remove it"); joined, "Team folder: <name>
   (<path>)", no Pull or Push. Off the network (each look waits 2 s at most, every 10 s) it says so in one line,
   the library moves to its last read copy (the state folder's `team-folders/`) and both are frozen (every atomic
   write refused in one sentence: adapters/atomic_files.py FROZEN), back by itself when the share answers.
-  **The guard** (domain/project_guard.py, services/project_guard.py), every project: `.sab/guard.json` holds each
-  file's fingerprint (path, sha256, size, time; never contents) as any Swiss Army Bench last wrote or saw it,
-  shared with the project so a teammate's app save is not "outside"; every atomic write (adapters/atomic_files.py
+  **The guard** (domain/project_guard.py, services/project_guard.py), every project: `.sab/guard/` holds each
+  file's fingerprint (path, sha256, size, time; never contents) in a small file of its own named by the sha256 of
+  its path, as any Swiss Army Bench last wrote or saw it, shared with the project so a teammate's app save is not
+  "outside"; two saves on two computers at the same instant never write the same file (the owner, 2026-11-29:
+  "Make it airtight"; an older `.sab/guard.json` is converted once and removed); every atomic write (adapters/atomic_files.py
   WATCHERS) keeps the bytes before and after in `.sab/versions/<path>/<UTC time>` (10 a file, 50 MB a project,
-  oldest dropped first; a file over 5 MB never kept); on opening and every 5 s a change made outside the app is
+  oldest dropped first; a file over 5 MB or a data file never kept, the owner 2026-11-29: "Leave as is"; a
+  rebase's versions and backup pinned in `.sab/pinned.json` until the next release: "Pin until next release"); on opening and every 5 s a change made outside the app is
   said in ONE line ("3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …", the bar under
   every page's top) with Keep their change, Put mine back and Show the difference; a card says "Changed outside
   the app". A read-only project (a released version opened as a copy) is never guarded and gets no presence
-  file (sab_projects' `writable_folder`). Another feature reaches both through Seams (`project_guard`: keeps,
-  held; `presence`: others_in). Not guarded: what .gitignore ignores, `.sab/`, `sandbox/`, `.venv/`, `.git/`, `builds/`, caches. A
+  file (sab_projects' `writable_folder`), and while it is open its folder is frozen: every atomic write into it
+  is refused with "This is a copy of 1.2.0; Copy into a new project to change it." (409; the owner, 2026-11-29:
+  "Block every write"), thawed when it closes. Another feature reaches both through Seams (`project_guard`:
+  keeps, held, pinned, unpin; `presence`: others_in). Not guarded: what .gitignore ignores, `.sab/`, `sandbox/`, `.venv/`, `.git/`, `builds/`, caches. A
   save over another's change: "Reload, or Keep mine". **Presence** (domain/presence.py, services/presence.py):
   `.sab/presence/<user>-<computer>.json` every 30 s (the name, the page and a file's path inside the project),
   removed on close, fresh for 90 s ("Sam is in this project: orders.sql": the Collaboration panel's header and
@@ -417,9 +428,10 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   reaction or resolve, pasted pictures beside them (5 MB at most); only what people write, names, words and
   references, never a row or a value; shared in Git, never ignored) on the user's post, reply, edit, delete, react,
   resolve, pin and channel, and the agent's collaboration_post (its only write there),
-  `.sab/guard.json` (each guarded file's path, sha256, size and time; never contents), `.sab/versions/` (the last
-  versions of each file the app wrote or first saw: 10 a file, 50 MB a project) and `.sab/presence/` (who has the
-  project open: a name, a computer, a page and a file's path), all three Git-ignored (`.sab/.gitignore`, which
+  `.sab/guard/` (each guarded file's path, sha256, size and time, a file each; never contents), `.sab/versions/`
+  (the last versions of each file the app wrote or first saw: 10 a file, 50 MB a project; a rebase's pinned in
+  `.sab/pinned.json` until the next release) and `.sab/presence/` (who has the project open: a name, a computer,
+  a page and a file's path), all Git-ignored (`.sab/.gitignore`, which
   ignores itself), a team folder's `swissarmybench-team.toml` on the user's Start (and this computer's path
   added to it on Join), and the state folder's `team-folders/` (a joined team folder's library as last read),
   `.sab/api-shapes/` as its local sandbox API's endpoints are called (each one's learned shape: paths and
@@ -432,9 +444,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   connection's code, variable or secret), the audit log and, in beta mode,
   the beta log (`~/.swissarmybench/logs`: redacted errors, slow requests, processes, page errors and
   the user's notes; no data, SQL, code, secrets or paths; the owner's call for the beta, 2026-11-15).
-  **GitHub sync (the owner, 2026-11-18; the Git extension) sends the team library's and shared projects' files to
-  GitHub on the user's Clone, Pull, Push and Commit only (`sync.json` in the state folder: links, never a file's
-  content or the token); see the library bullet. Releases (2026-11-28) send a project's files on the user's Release
+  **GitHub (the Git feature) is Releases only (a team held in GitHub went, the owner 2026-11-29: "Remove it"):
+  `sync.json` in the state folder keeps a connected project's link, never a file's content or the token.
+  Releases (2026-11-28) send a project's files on the user's Release
   only, and look for new releases by themselves (one conditional read, signed in, switch on); a version opened as a
   copy is written into the state folder's `releases/` (never guarded, no presence written there), and a rebase
   writes the open project (each file's last bytes in the guard's `.sab/versions/`) and, only for what the guard
@@ -509,7 +521,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   tangs/) moved in once at start (the old files in `backup/before-library-<date>/`, said once on the page;
   the library's tangs/, a relationship set's old name, became relationship-sets/ once, 2026-11-17);
   an older project's own `.sab/blades` are copied in as it opens (the same skipped, a different one kept as
-  `<name> from <project>`, said) and its next save leaves them out. The app never runs git: **GitHub sync is
+  `<name> from <project>`, said) and its next save leaves them out. The app never runs git: **GitHub is
   built in instead, as the Git extension (the owner, 2026-11-18: "connect a local GitHub repo and push and pull and fork
   projects so you could work a shared project and clone it into a local project"; chose "Built-in, signed in to
   GitHub"; then "literally steal VS Code's panel for git with the graph and commit and show it with a diff navigator on
@@ -529,7 +541,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `.sab/project.json`, then commits the whole project as ONE commit "Release 1.3.0: <notes>" through the Git Data
   API (a whole tree, no base), tags it `v1.3.0`, makes a GitHub Release with the notes and moves the branch
   fast-forward only (the agent's on Allow). What never goes: .gitignore's files, `local/`, `.sab/data/`,
-  `.sab/guard.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
+  `.sab/guard/` (and an older `.sab/guard.json`), `.sab/pinned.json`, `.sab/.gitignore`, `.sab/versions/`,
+  `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
   file that looks like it holds a secret stops it, named. **The model:** the project folder (on the team file share)
   is a checked-out branch and GitHub's releases the main line; the project's **base** is the release it was last
   released from or rebased onto (`.sab/project.json` `base`; each file's blob SHA at the base in `sync.json`), so the
@@ -541,7 +554,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   nothing; every file the rebase touches keeps its bytes before in the project guard's `.sab/versions/` (each
   write and removal through the atomic writer, the guard's looks held meanwhile, so none is said as changed outside
   the app), and only what the guard does not keep (`.sab/`, `builds/`, a data file, a file over 5 MB) is copied
-  into `.sab/backup/<date>/`; the result's line says where. It takes what only they changed, keeps what only you changed, merges both by lines
+  into `.sab/backup/<date>/`; the result's line says where; both are pinned in `.sab/pinned.json` (never pruned)
+  until the project's next release succeeds (the owner, 2026-11-29: "Pin until next release"). It takes what only they changed, keeps what only you changed, merges both by lines
   (domain/sync.py's diff3), and a true conflict keeps yours with theirs beside it as `<name>.theirs` (Show the
   difference, Take theirs, Keep mine); someone else with the project open (fresh `.sab/presence/` files, through the base's
   presence: this app's own file never counts) is asked about first; the base becomes 1.4.0. In the open project the agent's rebase needs no Allow. **The look by itself
@@ -551,46 +565,43 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   ("Sam released 1.3.0: <notes>", See what changed, Open as a copy: the `action_notice` notice) with
   `releases_changed` to the pages. It never writes the project: the recorded version stays until the user acts.
   Its switch, **Check for new releases** (on by default), is `sync.json`'s `check_releases` (the agent's on Allow,
-  `releases_status check`). **Open as a copy**: a version's files into the state folder's
+  `releases_status check`), on the Releases page (the owner, 2026-11-29: "On the Releases page"). **Open as a copy**: a version's files into the state folder's
   `releases/<project>/<version>/<project>/`, opened read-only (its `.sab/project.json` `read_only` sentence, which
-  the base's project opening honours; Save and Autosave refused), the page saying plainly it is a copy; **Copy into
+  the base's project opening honours; Save and Autosave refused, and every other write into its folder too:
+  "This is a copy of 1.2.0; Copy into a new project to change it."), the page saying plainly it is a copy; **Copy into
   a new project** writes a new project folder in the projects folder (`copied_from`); the working project is never
   written over. The agent: `releases_status`, `releases_connect`, `releases_release`, `releases_rebase` (and a
   conflict's resolve), `releases_diff`, `releases_open`, `releases_copy`. Stage, discard, commit, sync, the graph,
   branches, checkout and the folders' clone, connect and disconnect left with the Source Control page (VS Code's code
   with it: THIRD_PARTY_NOTICES.md lost that entry); their commands answer in one sentence with the Releases way, one
-  release. **Kept for a team library held in GitHub** (the Team box's GitHub option, beside the team file share):
-  the sign-in, `github_status`, `github_repositories`, `github_pull`, `github_push`, `/git/pull` and `/git/push`
-  (the shared projects' cards), TeamPort's clone, pull and push, the three-way pull and fast-forward push of
-  services/sync.py. "Fork" means a local copy of a shared project (Make a local copy), not a GitHub fork.
+  release. **A team held in GitHub went (the owner, 2026-11-29: "Remove it"):** the GitHub sign-in,
+  `github_status` and `github_repositories` stay for Releases; `github_pull`, `github_push`, `/git/pull`, `/git/push`,
+  TeamPort and GitHubSync's folder clone, pull and push went, and the old commands answer in one sentence with the
+  team folder's or Releases' way for one release. "Fork" means a local copy of a shared project (Make a local copy), not a GitHub fork.
   **A team (the owner, 2026-11-19: "you have made linking a meta store and shared project folder way too
-  difficult; the settings menu makes no sense"; it replaces 2026-11-17/18's Meta store folder):** a team is ONE place that holds the team's
-  library at its top and the team's shared projects in its `projects/`: a **team folder** on a file share (below;
-  the owner, 2026-11-28: "I like the repo for project work, but I need something else for real time
-  collaborations"), where the day-to-day sharing happens, or a GitHub repository (Join a team… and Start a team…,
-  this paragraph). Git is for Releases (the bullet above), not the day-to-day. Settings has
-  one **Team** box (first after Theme; no rail page, no Projects-page entry): no team: Join a team… and Start a
-  team…; joined: "Team: owner/repo", its sync words only when something is to do, Pull, Push and "…" (Open on
-  GitHub, Set up this computer, Show its folder, Leave the team); the local projects folder's row; Advanced
-  (folded): the two folders as their own paths. Join (one dialog: Sign in; the repository; GitHub sync is built in, so nothing is installed first) makes the local copy itself in the state
-  folder's `team/<owner>-<repo>/` (no path asked), points the library at it and the shared projects folder at its
-  `projects/`, then shows Set up this computer; Start makes a private repository (README.md, .gitignore with
-  local/ and .sab/data/, projects/) and pushes this computer's library; Leave asks whether to keep a copy of the
-  team's items, puts both folders back as they were and leaves the local copy on disk (`team_status`, `team_join`,
-  `team_start`, `team_leave`; the agent's on Allow; signing in the user's only). The screen says **Team library**
-  (never meta store, working copy, clone or Git in its main words); the code keeps `library`, `shared_folder`,
-  `sync`. The shared projects folder inside the team library syncs through that one link. Its `catalog/<connection>.json` is the **shared catalog** (names,
+  difficult; the settings menu makes no sense"; it replaces 2026-11-17/18's Meta store folder):** a team is ONE
+  **team folder** on a file share (the owner, 2026-11-28: "I like the repo for project work, but I need something
+  else for real time collaborations"; a team held in a GitHub repository went, 2026-11-29: "Remove it"): the team's
+  library at its top and the team's shared projects in its `projects/`, `swissarmybench-team.toml` beside them,
+  joined in place (no local copy, no Pull or Push; team.json's `kind: folder` and `known`, the folders joined
+  before), its library's last read copy in the state folder's `team-folders/`. Git is for Releases (the bullet
+  above), not the day-to-day. Settings has one **Team** box (first after Theme; no rail page, no Projects-page
+  entry): no team: Join a team folder…, Start a team folder… and Find team folders; joined: "Team folder: <name>
+  (<path>)" and "…" (Set up this computer, Show its folder, Leave the team); the local projects folder's row;
+  Advanced (folded): the two folders as their own paths. Leave asks whether to keep a copy of the team's items and
+  puts both folders back as they were (`team_status`, `team_join`, `team_start`, `team_leave`, `team_find`; the
+  agent's on Allow). **An older GitHub team** (team.json without `kind: folder`) is put away at the next start:
+  the library and the shared projects folder back as Leave would, nothing deleted, said once ("Teams now live in
+  a team folder on a file share; your GitHub team's copy is left at <path>"). The screen says **Team library**
+  (never meta store, working copy, clone or Git in its main words); the code keeps `library`, `shared_folder`.
+  Its `catalog/<connection>.json` is the **shared catalog** (names,
   types, keys, relationships, `used_by` project folder names, present or gone; never a value, count or secret),
   written on the events (a connection saved, its tables listed, relationships changed, a project opened or saved),
-  pruned (a deleted connection's file, a table gone 30 days), byte-stable, and read again when the user's pull
-  changes it (looked at every few seconds, said once); a file with merge markers is reported and left alone.
-  **A team folder (2026-11-28)** is the other kind of team, and the one for working together day to day: a folder
-  on a share with the same layout and
-  `swissarmybench-team.toml`, joined in place (no local copy, no Pull or Push; team.json's `kind: folder` and
-  `known`, the folders joined before), its library's last read copy in the state folder's `team-folders/`.
+  pruned (a deleted connection's file, a table gone 30 days), byte-stable, and read again when its files change
+  (looked at every few seconds, said once); a file with merge markers is reported and left alone.
   **Set up this computer** (the Team box) is a new computer's checklist: vault sign-ins, values to type once,
   each connection's status, Move to a vault. **Local and shared projects (2026-11-18):** projects.json's
-  `local_folder` (the older `folder` key read as it) and `shared_folder` (none by default; pushed and pulled by the user); each card Local or Shared; Share and Make a local copy (`copied_from` in its project.json),
+  `local_folder` (the older `folder` key read as it) and `shared_folder` (none by default; a team folder's `projects/`); each card Local or Shared; Share and Make a local copy (`copied_from` in its project.json),
   never .sab/data/ nor .git.
 
 ## Layout
@@ -816,19 +827,21 @@ src/swissarmybench/
                          download (Microsoft's store, Content-MD5, Windows' and macOS' signatures), each command line
                          (values checked; never anonymous; never the server's port), its output read (--json, host's
                          address, the device code), a policy's words (what to ask IT), the states and the words
-    team.py              a team (one GitHub repository: the library at its top, projects/): the layout (README.md,
-                         .gitignore, projects/), the local copy's place (team/<owner>-<repo>), the steps and the one
-                         kept over Install's restart, the repositories newest first, what a new team takes, Leave's
-                         choices, the Joined row's words (only when something is to do)
+    team.py              a team's library (a team folder's: the library at its top, projects/): what an item is,
+                         what a new team takes from this computer, Leave's choices (a team held in GitHub went,
+                         2026-11-29: its layout, local copy, steps and sync words with it)
     team_folder.py       a team folder on a share (2026-11-28): swissarmybench-team.toml (byte-stable, read back,
                          used_at), its layout, an older team library told by its names, the last read copy's place
-                         and what it keeps, the words (joined, unreachable, Start's question, Leave)
+                         and what it keeps, the words (joined, unreachable, Start's question, Leave); REPOSITORY_GONE
+                         and moved_words (an older GitHub team put away, said once)
     team_scan.py         Find team folders: each system's places (remote drives, Network Shortcuts' names, OneDrive,
                          /Volumes, CloudStorage, network mounts, /mnt, /media, recent and known folders), the depth
                          and time caps, the results (each once; known ones that do not answer), the words
-    project_guard.py     the guard (2026-11-28): what is guarded (.gitignore's rules, .sab/, sandbox/...), guard.json's
-                         text, the plan (changed, deleted, added), each file's choices, the one line, the versions
-                         pruned (10 a file, 50 MB), the .gitignore lines, a save's conflict words
+    project_guard.py     the guard (2026-11-28): what is guarded (.gitignore's rules, .sab/, sandbox/...), one
+                         fingerprint file's name and text (.sab/guard/<sha256 of the path>.json; the older
+                         guard.json read once), the plan (changed, deleted, added), each file's choices, the one
+                         line, the versions pruned (10 a file, 50 MB; a rebase's pinned in .sab/pinned.json never),
+                         the .gitignore lines, a save's conflict words
     presence.py          who is here: the file's name and text, fresh (90 s), stale (10 minutes), who saved a file,
                          the words
     library.py           the library's rules: its layout, which folder a blade's file goes in (vaults/,
@@ -1008,7 +1021,7 @@ src/swissarmybench/
                          update's plan (uv tool install --force, the user's own packages `--with`)
     whats_new.py         What's New: WHATSNEW.md read (parse, problems: its shape and its line), the releases newer
                          than the version last seen, whether it opens by itself (the first start after an update)
-    extensions.py        the Extensions page's rules: BuiltIn (a built-in feature's id, name and panel), Found (a
+    extensions.py        the My extensions page's rules: BuiltIn (a built-in feature's id, name and panel), Found (a
                          folder extension), the cards (listed: a built-in feature with a panel of its own as
                          "builtin"; a folder extension's source, path, on, error, missing: the one missing
                          answer; a contract's project type and deliverable), built_in_words (Install or Remove
@@ -1381,8 +1394,10 @@ src/swissarmybench/
                          for the agent (workbench_complete, workbench_signature, workbench_problems)
     modes.py             project modes: the open project's type (.sab/project.json) to its mode (canvases,
                          families, languages, cell kinds, tool group, export); GET /app/mode, app_mode; the rail's
-                         areas the on extensions add (GET /app/areas: their RAIL, and the footer's mark route)
-    navigation.py        app_navigate: a window sent Home, Back, Forward or to a view (the page moves itself);
+                         areas the on extensions add (GET /app/areas: their RAIL, the footer's mark route, `when`
+                         and `shown` by hooks.area_state, an `action` such as Connect to releases)
+    navigation.py        app_navigate: a window sent Home, Back, Forward or to a view (the page moves itself; a
+                         built-in feature's area by its id or name, x-<area>, always);
                          the rail's names switch (GET/PUT /rail, rail.json, rail_changed; app_rail)
     lineage.py           a lineage with each step's value: from the kernel, a playing page, the grid
     script_ide.py        the Scripts IDE: its tree (the project's code, the library's, Generated), go to definition,
@@ -1432,7 +1447,7 @@ src/swissarmybench/
     desktop.py           desktop_status and desktop_open: the app's windows, a page opened in one
     file_watch.py        a table read from a file, watched (a stat every few seconds, off the loop): Changed on
                          disk said once (`file_changed`), Not now; Reload is datasets.py's (steps kept)
-    extensions.py        the Extensions page: the cards; a built-in feature's Install or Remove refused in one
+    extensions.py        the My extensions page: the cards; a built-in feature's Install or Remove refused in one
                          sentence; a folder extension with no restart: Install (its missing packages, then Load
                          again: its routes mounted), Remove (to the trash, asked first), Show its folder (the
                          user's only), New extension (the agent's on Allow; written, loaded, mounted)
@@ -1458,7 +1473,8 @@ src/swissarmybench/
                          own file, the cells shown live, a new project's app; a project's dataset connection
                          names resolving through its own setting (dataset_aliases: connection tables' DuckDB SQL and
                          a kernel's %%dax cell, GET /connections/sql/alias), api_uses (the canvases' endpoint
-                         uses), query_hints (an app registration's COUNTROWS tables); each a plain default with
+                         uses), query_hints (an app registration's COUNTROWS tables), area_state (each built-in rail
+                         area's shown and action), github_login (the Collaboration name); each a plain default with
                          none on. Seams, the other way: what the base offers an extension, typed (the project's
                          folder, opened and saved listeners, live listeners, variable names, connection tables,
                          the local API, the actions, the shared ports, one small Protocol per base service an
@@ -1482,13 +1498,15 @@ src/swissarmybench/
     sharing.py           Share…: status, install, sign in (the user's only), start (the target's port, a tunnel with the
                          tenant's access read back, the port, host, the link), stop; ends with the app (app_stopped)
                          and the server (stop_all); share_start and share_stop audited (the app, never the link)
-    team.py              Settings' Team box: status, join, start, leave (the folders pointed and put back,
-                         team.json), pull, push, show; the GitHub work is hooks.team's (the Git extension's TeamPort);
-                         a team folder: join, start, leave, the look every 10 s (offline: the last read copy, frozen),
-                         find and cancel (the agent's on Allow)
+    team.py              Settings' Team box, a team folder only (2026-11-29): status, join, start, leave (the
+                         folders pointed and put back, team.json), show, the look every 10 s (offline: the last read
+                         copy, frozen), find and cancel (the agent's on Allow); a repository refused in one sentence;
+                         put_away (an older GitHub team at the next start: the folders back, nothing deleted, said
+                         once)
     project_guard.py     the guard: the look (the first one takes every file; every 5 s; `project_guard` when what is
                          outside changed), status, keep, restore (another project's on Allow), diff; keeps and held
-                         (another feature's many writes: a rebase)
+                         (another feature's many writes: a rebase), pinned and unpin (a rebase's versions until
+                         the next release)
     presence.py          who is here: the tick (this app's file every 30 s, the others read, stale ones cleaned,
                          `presence`), wrote (the app's saves), saved_by, others_in (Releases' rebase), status, stop
     library.py           the library: info, Settings' Library folder (the agent's on Allow), the notices said
@@ -1622,13 +1640,14 @@ src/swissarmybench/
                          read-only calls (Microsoft's sign-in, Power BI's groups, datasets, one COUNTROWS; MicrosoftProbe:
                          Azure SQL by mssql-python with the token, Dataverse's WhoAmI and roles, Graph's site, lists
                          and libraries, a lake path's listing)
-    team.py              a team's local copy and this library as files: hashes, copy, the layout written, show; a
+    team.py              a team folder and this library as files: hashes, copy, the layout written, show; a
                          team folder: answers (2 s at most, in a thread), its marker, names, projects, the last read
                          copy (only what moved), freeze and thaw
     team_scan.py         Find team folders on this computer (TeamFinder: GetDriveTypeW, the registry's MountPoint,
                          /proc/mounts; SWISSARMYBENCH_FIND_HOME and _SYSTEM: a stand-in computer for tests)
     project_guard.py     the guard's files (GuardFiles: the walk by os.scandir, a file hashed only when its size or
-                         time moved; guard.json merged before each write; the versions; the atomic writes' watcher)
+                         time moved; .sab/guard/'s files, each read again only when it moved, an older guard.json
+                         converted once; the versions, pinning and unpin; the atomic writes' watcher)
     presence.py          .sab/presence/'s files (listed, read, this app's written and removed)
     scaffold.py          the project scaffold's made files read, written atomically (only changed bytes), removed
     sandbox.py           a project's sandbox file (move_old: an older .sab/sandbox/ copied to sandbox/, checked file
@@ -1834,7 +1853,7 @@ src/swissarmybench/
                          agent), main.py (the `sab` terminal command; `sab pack new` runs here, no server)
   mcp/index.md, guide/   the agent's index (read first: the resource swissarmybench://index, and `guide` with no
                          arguments) and the guide's topics (swissarmybench://guide/<topic>, guide(topic=...))
-  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (473, their list under 100,000 characters: the base's 377 and every built-in feature's).
+  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (471, their list under 100,000 characters: the base's 377 and every built-in feature's).
                          It holds no logic; add a command in cli/commands.py and it appears
 blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; blazor/README.md has its layout, checks
                          and what each page does): SwissArmyBench.Web/ (Program.cs the composition root; Api/<Area>/
@@ -2061,33 +2080,34 @@ src/swissarmybench_streamlit/    Streamlit (project type streamlit; its canvas o
                          53 of them in eight starter packs (sales_, ops_, cs_, de_, admin_, input_, excel_, form_);
                          four, api_*, call the local sandbox API
     starters/            the Streamlit, Components, Controllers and Text and layout starters (52)
-src/swissarmybench_git/  Git (no project type: a rail area, RAIL, and the footer's mark): Releases (a project's
-                         versions on GitHub; 2026-11-28) and GitHub sync for a team library, through GitHub's web API
+src/swissarmybench_git/  Git (no project type: a rail area, RAIL, shown while the open project is connected, and
+                         the footer's mark): Releases (a project's versions on GitHub; 2026-11-28), through
+                         GitHub's web API (a team held in GitHub went, 2026-11-29)
     extension.py         ID, NAME, ADDS, AREAS (github_, releases_), RAIL ({area: scm, name: Releases, mark:
                          /git/mark}), CLIENT_ID, SESSION_RULES; routes(seams) its composition root (the look by itself
-                         on a project opened, a window focused, a file saved, every 10 minutes); stop; gone_commands
+                         on a project opened, a window focused, a file saved, every 10 minutes; hooks.area_state's
+                         scm, hooks.github_login); stop; gone_commands
     commands.py          releases_status, _connect, _release, _rebase, _diff, _open, _copy; github_status,
-                         _repositories, _pull, _push; GONE: the Source Control page's 13, each with the Releases way
+                         _repositories; GONE: the Source Control page's 13, each with the Releases way, and
+                         github_pull and github_push (2026-11-29), each with the team folder's way
     domain/releases.py   versions and bumps (the first 1.0.0 or 0.1.0), what a release leaves out, the commit's
                          message, what changed with line counts, behind and its words, the rebase's rows and words,
                          someone else with it open, a copy's names and its read-only sentence
     domain/sync.py       git's blob SHA, .gitignore's patterns and the app's own exclusions (and a release's), a
-                         folder's or a project's link (mode release: version, base, announced), a pull's plan, the
-                         line-based three-way merge (diff3 on difflib), a push's secrets, the words, unified diff text
+                         project's link (mode release: version, base, announced), a rebase's plan (pull_plan), the
+                         line-based three-way merge (diff3 on difflib), a release's secrets, unified diff text
     adapters/github.py    GitHubClient (urllib: user, repositories, refs, trees, blobs, compare, tags, Releases with an
                          ETag, the Git Data API's writes, a tag, a Release, the device flow), GitHubToken (the keyring),
                          SyncLinks (sync.json), SyncFolder (a folder's files walked, written atomically), known_secrets
     adapters/releases.py ReleaseFolders: a version's files into a copy's folder or a new project, its project.json
                          marked (read_only, copied_from), a rebase's backup (only what the guard does not keep)
-    services/sync.py     GitHubSync: sign-in (token, device flow; the user's only), status (remote at most once a
-                         minute), clone (Join), pull, push (fast-forward, scoped to a project); a shared projects
-                         folder inside the team library synced by its link
+    services/sync.py     GitHubSync: sign-in (token, device flow; the user's only), status, repositories, the
+                         links Releases keeps
     services/releases.py Releases: status, check (the look by itself: conditional, once a minute, said once), connect,
                          release, rebase (dry run, backup, conflicts) and resolve, diff, open (a read-only copy), copy
-                         (a new project), the footer's dot
-    services/team.py     TeamPort: what the base's Team box asks (hooks.team): sign-in state, repositories, owners, a new
-                         repository, the local copy (clone, or pull), its first push, status, pull, push
-    server/routes.py     /git, /git/sign-in/*, /git/repositories, /git/pull, /git/push, /git/mark, /git/releases/*
+                         (a new project), the footer's dot, area_state (the rail's Releases, Connect to releases);
+                         a release lifts the guard's pin of a rebase's versions
+    server/routes.py     /git, /git/sign-in/*, /git/repositories, /git/mark, /git/releases/*
 src/swissarmybench_powerapps/    Power Apps (project type codeapp): Power Apps code
                          apps built with Microsoft's own command lines (pa for the app, pac for environments and
                          custom connectors); docs/ideas.md "The Power Apps extension, phase 1" and "phase 2" (the data
@@ -2174,7 +2194,7 @@ src/swissarmybench_copilot/      GitHub Copilot (no project type): Copilot's gho
                          Node.js 20.8+); off until that server is installed and the user signed in; nothing sent
                          for a project marked private
     extension.py         ID, NAME, ADDS, INLINE_COMPLETION (the editors' routes, as data), PANEL (its card's panel on the
-                         Extensions page), AREAS, SESSION_RULES, routes, stop, commands
+                         My extensions page), AREAS, SESSION_RULES, routes, stop, commands
     commands.py          copilot_status, copilot_toggle, copilot_install (Allow); sign-in is the user's only
     domain/lsp.py        the protocol: Content-Length framing, initialize, telemetry off, UTF-16 positions,
                          incremental changes, inline completion's parameters and items, signIn/checkStatus read
