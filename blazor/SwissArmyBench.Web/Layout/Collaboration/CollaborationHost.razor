@@ -1,7 +1,7 @@
 @* The Collaboration panel on every page (the owner, 2026-11-25: "overlay panel only but it should be a show hide
    option on every page and it should overlay not be a stationary panel"): the buddy icon in the top right corner
-   (CollaborationButton) or Ctrl+Shift+M shows and hides it; open or closed is kept per kind of window in this
-   browser (interop/collaboration.js). *@
+   (CollaborationButton) or Ctrl+Shift+M shows and hides it, Escape closes it; a reload opens it never by itself
+   (the owner, 2026-11-29: it came back after a reload, over the page's data). *@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 @inject CollaborationState State
@@ -17,7 +17,6 @@
     private IJSObjectReference? _keys;
     private DotNetObjectReference<CollaborationHost>? _self;
     private string _kind = "home";
-    private bool _wasOpen;
 
     protected override void OnInitialized() => State.Changed += Redraw;
 
@@ -29,22 +28,15 @@
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/collaboration.js");
             _keys = await _module.InvokeAsync<IJSObjectReference>("installKeys", _self);
             _kind = await _module.InvokeAsync<string>("windowKind");
-            if (await _module.InvokeAsync<bool?>("recallOpen", _kind) is true)
-            {
-                State.SetOpen(true);
-            }
-            _wasOpen = State.Open;
             await State.StartAsync();
-        }
-        else if (_module is not null && _wasOpen != State.Open)
-        {
-            _wasOpen = State.Open;
-            await _module.InvokeVoidAsync("rememberOpen", _kind, State.Open);
         }
     }
 
     [JSInvokable]
     public void Toggle() => State.Toggle();
+
+    [JSInvokable]
+    public void Close() => State.SetOpen(false);
 
     private Task CloseAsync()
     {

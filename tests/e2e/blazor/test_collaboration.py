@@ -74,6 +74,56 @@ def test_shown_and_hidden_on_two_pages_over_the_page(browser: Browser, server: d
     page.close()
 
 
+def test_escape_closes_it_a_reload_keeps_it_closed_and_it_sits_under_a_dialog(
+    browser: Browser, server: dict[str, Any]
+) -> None:
+    """The visual review's finding 18 (the owner, 2026-11-29: "All four")."""
+    _project(server, "Panel manners")
+    made = call(server, "POST", "/samples/store", {})
+    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
+    page = open_page(browser, server, f"tables?grid={grid}")
+    expect(page.locator(".ag-row").first).to_be_visible()
+    table = page.locator(".grids-page")
+    wide = table.bounding_box()
+    page.keyboard.press("Control+Shift+M")
+    expect(_panel(page)).to_be_visible()
+    # Beside the page at the window's right edge: the table narrows, its right columns stay in sight.
+    narrow = table.bounding_box()
+    assert wide is not None and narrow is not None and narrow["width"] < wide["width"] - 200
+    # Under a dialog's backdrop: the shade is what a point on the panel finds.
+    page.click("[data-tool=filter]")
+    expect(page.locator(".dialog")).to_be_visible()
+    box = _panel(page).bounding_box()
+    assert box is not None
+    under = page.evaluate(
+        "([x, y]) => !!document.elementFromPoint(x, y).closest('.dialog-shade')",
+        [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2],
+    )
+    assert under
+    for corner in (".collab-buddy", ".pop-out-corner"):  # the corner's buttons dim under it too (finding 19)
+        at = page.locator(corner).bounding_box()
+        assert at is not None
+        assert page.evaluate(
+            "([x, y]) => !!document.elementFromPoint(x, y).closest('.dialog-shade')",
+            [at["x"] + at["width"] / 2, at["y"] + at["height"] / 2],
+        ), corner
+    page.keyboard.press("Escape")  # the dialog takes the first Escape
+    expect(page.locator(".dialog")).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(_panel(page)).to_have_count(0)
+    assert table.bounding_box() == wide
+    # Open, then reloaded: it does not come back by itself.
+    page.keyboard.press("Control+Shift+M")
+    expect(_panel(page)).to_be_visible()
+    page.reload()
+    page.wait_for_selector(".nav-rail", timeout=60_000)
+    expect(page.locator(".collab-buddy")).to_be_visible()
+    page.wait_for_timeout(800)
+    expect(_panel(page)).to_have_count(0)
+    page.close()
+
+
 def test_a_note_with_a_cell_reference_reply_react_resolve(browser: Browser, server: dict[str, Any]) -> None:
     folder = _project(server, "Panel notes")
     page = open_page(browser, server, "tables")

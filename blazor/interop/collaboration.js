@@ -1,6 +1,6 @@
 // collaboration.js: the Collaboration panel's own JavaScript (Layout/CollaborationPanel): the floating card moved by
 // its title bar and resized by its edge (its place kept per kind of window in this browser's storage), the
-// Ctrl+Shift+M key that shows and hides it on every page, the composer's keys (Enter sends, Shift+Enter a new line,
+// Ctrl+Shift+M key that shows and hides it on every page (Escape closes it; a reload never opens it again), the composer's keys (Enter sends, Shift+Enter a new line,
 // Ctrl+B, Ctrl+I, Ctrl+Shift+X, Ctrl+Shift+C, Ctrl+Alt+C, Ctrl+K, Ctrl+Shift+7, 8 and 9: Slack's), a pasted
 // picture read as base64 (5 MB at most), and the SQL and Python code blocks coloured by Monaco's own colouriser.
 
@@ -35,16 +35,6 @@ export function windowKind() {
   return page || "home";
 }
 
-/** Whether the panel was open in this kind of window (null: never said). */
-export function recallOpen(kind) {
-  const kept = recall(kind);
-  return kept && typeof kept.open === "boolean" ? kept.open : null;
-}
-
-export function rememberOpen(kind, open) {
-  remember(kind, { ...(recall(kind) ?? {}), open });
-}
-
 function clamp(box) {
   const width = Math.min(Math.max(box.width, MIN_WIDTH), window.innerWidth - 2 * MARGIN);
   const height = Math.min(Math.max(box.height, MIN_HEIGHT), window.innerHeight - 2 * MARGIN);
@@ -53,11 +43,16 @@ function clamp(box) {
   return { left, top, width, height };
 }
 
+// A card this near the window's right edge sits beside the page: a table narrows to keep its columns in sight.
+const BESIDE = 48;
+
 function apply(panel, box) {
   panel.style.left = `${box.left}px`;
   panel.style.top = `${box.top}px`;
   panel.style.width = `${box.width}px`;
   panel.style.height = `${box.height}px`;
+  const room = window.innerWidth - (box.left + box.width) <= BESIDE ? window.innerWidth - box.left : 0;
+  document.documentElement.style.setProperty("--collab-room", `${room}px`);
 }
 
 /** The card placed where it was in this kind of window (else at the right, above the status bar), moved by its title
@@ -107,16 +102,26 @@ export function place(panel, handle, edge, kind) {
       handle.removeEventListener("pointerdown", moving);
       edge.removeEventListener("pointerdown", sizing);
       window.removeEventListener("resize", resized);
+      document.documentElement.style.removeProperty("--collab-room");
     },
   };
 }
 
-/** Ctrl+Shift+M on every page: the panel shown or hidden. */
+// What answers Escape before the panel does: a dialog, a menu or the palette over the page.
+const ABOVE = ".dialog-shade, .menu-shade, .palette-shade, .wb-palette-shade, .whatsnew-shade";
+
+/** Ctrl+Shift+M on every page: the panel shown or hidden; Escape closes it (the owner, 2026-11-29), unless
+ *  something over the page (a dialog, a menu, the composer's own list) takes the key first. */
 export function installKeys(listener) {
   const heard = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toUpperCase() === "M") {
       e.preventDefault();
       listener.invokeMethodAsync("Toggle");
+      return;
+    }
+    if (e.key === "Escape" && !e.defaultPrevented && document.querySelector(".collab-panel") && !document.querySelector(ABOVE)) {
+      e.preventDefault();
+      listener.invokeMethodAsync("Close");
     }
   };
   document.addEventListener("keydown", heard);

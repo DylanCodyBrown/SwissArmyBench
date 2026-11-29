@@ -141,6 +141,9 @@ a.collab-ref:hover { text-decoration: underline; }
 .dock-zone.dock-right .dock-pane:first-of-type > .dock-pane-head { padding-right: var(--collab-buddy-room); }
 .wg-page .wg-main > .code-ide > .ide-bar { padding-right: var(--collab-buddy-room); }
 .cvs > .cvs-top { padding-right: var(--collab-buddy-room); }
+/* The panel beside the page (at the window's right edge: collaboration.js sets --collab-room): a table narrows so
+   its right columns stay in sight (the owner, 2026-11-29). */
+.grids-page { margin-right: var(--collab-room, 0px); }
 /* The `@` list's parts and the emoji picker. */
 .collab-pick-section { padding: 4px 6px 2px; color: var(--muted); font-size: 11px; font-weight: 600; cursor: default; }
 .collab-pick-section:hover { background: none; }
