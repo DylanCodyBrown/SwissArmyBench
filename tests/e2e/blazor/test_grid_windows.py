@@ -21,6 +21,11 @@ def test_steps_and_the_key_finder_open_in_their_own_windows(browser: Browser, se
         page.locator(".steps-strip").get_by_role("button", name="View steps").click()
     steps = opened.value
     steps.wait_for_selector(".panel-window", timeout=60_000)
+    # Opening the window never takes the page down (the visual review's first finding: a Window object's focus
+    # was called from C#, and the page crashed).
+    page.wait_for_timeout(500)
+    expect(page.locator("#blazor-error-ui")).to_be_hidden()
+    expect(page.locator(".steps-strip")).to_contain_text("Keep distinct rows")
     expect(steps.locator(".window-top")).to_contain_text("orders")
     expect(steps.get_by_role("dialog", name="Transformations")).to_contain_text("Keep distinct rows")
     # A step taken off in the window: the grid page hears it.

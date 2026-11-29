@@ -88,17 +88,24 @@ public partial class GridsPage
         _ = OpenWindowAsync(PanelWindow.SqlAddress(review.To, review.Tables, review.Sql), "sab-connsql", SqlFeatures, "The browser blocked the SQL window: allow pop-ups for this address.");
     }
 
+    // Opened and brought forward in one helper (shell.js sab.openWindow): a Window object cannot cross into C#, so
+    // its focus is never called from here; a failure of the call itself is said as a blocked window, never a crash.
     private async Task OpenWindowAsync(string address, string name, string features, string blocked)
     {
         _dialog = null;
-        var opened = await Js.InvokeAsync<IJSObjectReference?>("open", address, name, features);
-        if (opened is null)
+        bool opened;
+        try
+        {
+            opened = await Js.InvokeAsync<bool>("sab.openWindow", address, name, features);
+        }
+        catch (JSException)
+        {
+            opened = false;
+        }
+        if (!opened)
         {
             _error = new InvalidOperationException(blocked);
             StateHasChanged();
-            return;
         }
-        await opened.InvokeVoidAsync("focus");
-        await opened.DisposeAsync();
     }
 }
