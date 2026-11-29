@@ -6,17 +6,22 @@ using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.SessionLog;
+using SwissArmyBench.Web.Navigation;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Session;
 
 public partial class SessionPage : IDisposable
 {
-    private readonly (string Value, string Label)[] _whose = [("agent", "The agent"), ("user", "Me"), ("both", "Both")];
+    /// <summary>Everyone first and by default (the owner, 2026-11-29: the person's own work was hidden under The
+    /// agent); the choice is remembered in this browser.</summary>
+    internal const string Everyone = "both";
+
+    private readonly (string Value, string Label)[] _whose = [(Everyone, "Everyone"), ("user", "Me"), ("agent", "The agent")];
 
     private List<SessionEntry>? _entries;
     private Exception? _error;
-    private string _who = "agent";
+    private string _who = Everyone;
     private bool _changesOnly;
     private bool _follow = true;
 
@@ -35,7 +40,7 @@ public partial class SessionPage : IDisposable
     protected override async Task OnInitializedAsync()
     {
         await Js.InvokeVoidAsync("sab.setTitle", "Session");
-        _who = await Js.InvokeAsync<string?>("sab.recall", "sessionWho") ?? "agent";
+        _who = await Js.InvokeAsync<string?>("sab.recall", "sessionWho") ?? Everyone;
         Live.NoticeArrived += OnNotice;
         RailState.SessionSeen();
         await LoadAsync();
@@ -97,6 +102,34 @@ public partial class SessionPage : IDisposable
         _ => null,
     };
 
+    private string EmptyWords => _who switch
+    {
+        "user" => "What you open, change and make this session shows here, each line a link back to it.",
+        "agent" => "What your agent opens, changes and makes this session shows here, each line a link back to it.",
+        _ => "What you and your agent open, change and make this session shows here, each line a link back to it.",
+    };
+
+    /// <summary>The page an entry's area is, by its own name (the rail's), never the internal word ("grids" is
+    /// Tables).</summary>
+    public static string WhereOf(string? area) => PageArea(area)?.Name ?? area ?? string.Empty;
+
+    /// <summary>The address of the page an entry's area is (Where's link), or null for none.</summary>
+    internal static string? PageOf(string? area) => PageArea(area) is { } page ? (page.Route.Length > 0 ? page.Route : "./") : null;
+
+    // The log's own areas that are not a page of their own go to the page that holds them.
+    private static RailArea? PageArea(string? area)
+    {
+        var page = area switch
+        {
+            "apps" => Areas.Canvas,
+            "variables" => "environment",
+            "project" => "projects",
+            "blades" => "scripts",
+            _ => area,
+        };
+        return Areas.All.FirstOrDefault(a => a.Area == page);
+    }
+
     private void OnNotice(Notice notice)
     {
         if (notice.Type == "session_follow")
@@ -117,7 +150,7 @@ public partial class SessionPage : IDisposable
     }
 
     private bool Wanted(SessionEntry entry) =>
-        (_who == "both" || entry.Actor == _who) && (!_changesOnly || entry.Change is not null);
+        (_who == Everyone || entry.Actor == _who) && (!_changesOnly || entry.Change is not null);
 
     public void Dispose()
     {

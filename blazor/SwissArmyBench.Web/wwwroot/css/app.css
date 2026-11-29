@@ -317,6 +317,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 /* ===== tables of rows (Session, Environment) ===== */
 .rows { width: 100%; border-collapse: collapse; }
 .rows th, .rows td { padding: 5px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.session-log td { overflow-wrap: anywhere; }
 .rows th { position: sticky; top: 0; background: var(--surface); color: var(--muted); font-weight: 600; }
 .rows tr:hover td { background: var(--row-hover); }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }

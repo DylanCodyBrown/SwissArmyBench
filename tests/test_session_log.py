@@ -112,7 +112,7 @@ def test_the_filter_and_the_switchs_words() -> None:
     assert [e["id"] for e in rules.shown(entries, "agent", 10)] == [3, 1]  # newest first
     assert [e["id"] for e in rules.shown(entries, "user", 10)] == [2]
     assert [e["id"] for e in rules.shown(entries, "both", 2)] == [3, 2]
-    assert rules.check_filter(None) == "agent"
+    assert rules.check_filter(None) == "both"
     with pytest.raises(rules.SessionLogError, match="agent, user, both"):
         rules.check_filter("everyone")
     assert rules.check_follow({"on": False}) is False
@@ -162,7 +162,9 @@ def test_the_agents_actions_arrive_naming_their_objects(tmp_path: Path) -> None:
         # The user's own action: on the Session page under Me (and Both), not under The agent.
         _ok(client.post(f"/grids/{grid}/step-ops", json={"op": "delete", "index": 0}, headers=AUTH))
 
-        log = _ok(client.get("/session-log", headers=AUTH))
+        # Everyone by default (the visual review's finding 3: the user's own work was hidden).
+        assert _ok(client.get("/session-log", headers=AUTH))["who"] == "both"
+        log = _ok(client.get("/session-log", params={"who": "agent"}, headers=AUTH))
         assert log["who"] == "agent" and log["follow"] is True
         by_action = {e["action"]: e for e in log["entries"]}
         assert all(e["actor"] == "agent" for e in log["entries"])
@@ -202,3 +204,12 @@ def test_follow_is_the_users_switch_kept_across_restarts(tmp_path: Path) -> None
 def test_the_agent_reads_the_session(live: Live) -> None:  # noqa: F811
     read = command("app_session", who="both", limit=5)
     assert set(read) >= {"entries", "follow", "who"} and read["who"] == "both"
+
+
+def test_a_file_in_a_long_folder_is_named_whole() -> None:
+    """The visual review's finding 28: a path cut before its last part was taken said "Ran scrip… into"."""
+    deep = "/home/made-up/" + "very-long-folder-name/" * 8 + "scripts/top_customers.sql"
+    made = rules.entry("user", "sql_file_run", deep, {"table": "top_customers"})
+    assert made is not None and made["what"] == "Ran top_customers.sql into top_customers"
+    named = rules.entry("user", "open_grid", "x" * 300, {"grid": "g1"})
+    assert named is not None and len(named["what"]) < 200  # a name is still cut

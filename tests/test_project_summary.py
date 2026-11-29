@@ -105,7 +105,9 @@ def test_the_summary_of_a_made_up_project_and_of_none(tmp_path: Path) -> None:
         assert summary["connections"][0]["status"]
         assert summary["counts"]["tables"] == 1 and summary["counts"]["connections"] == 1
         assert summary["python"]["status"]
-        assert isinstance(summary["recent"], list)  # the Session page's last entries, as it words them
+        # The Session page's last entries as it words them, the user's own among them (the visual review's
+        # finding 3: Recent activity listed only the agent's).
+        assert any(e["actor"] == "user" for e in summary["recent"])
 
         ok(client.post("/project/close", json={"discard": True}, headers=AUTH))
         assert ok(client.get("/project/summary", headers=AUTH)) == {"project": None}

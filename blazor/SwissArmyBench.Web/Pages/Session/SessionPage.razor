@@ -1,4 +1,5 @@
-@* The Session page (the classic sessionPage.ts): this session's log, newest first and live; The agent / Me / Both;
+@* The Session page (the classic sessionPage.ts): this session's log, newest first and live; Everyone / Me / The agent
+   (Everyone by default, the choice remembered);
    Changes only; Follow the agent; each entry a link to its place. Names and counts only. *@
 @page "/session"
 
@@ -23,7 +24,7 @@
             {
                 <div class="empty-state">
                     <Icon Name="session" />
-                    <p>@(_who == "user" ? "What you open, change and make this session shows here, each line a link back to it." : "What your agent opens, changes and makes this session shows here, each line a link back to it.")</p>
+                    <p>@EmptyWords</p>
                     <button type="button" class="btn primary" @onclick="LaunchClaudeAsync"><Icon Name="claude" /> Launch Claude</button>
                 </div>
             }
@@ -40,7 +41,7 @@
                                 <td>
                                     @if (LinkOf(entry) is { } link)
                                     {
-                                        <a href="@link" class="session-link" title="@($"Go to it ({entry.Area})")">@entry.What</a>
+                                        <a href="@link" class="session-link" title="@($"Go to it ({WhereOf(entry.Area)})")">@entry.What</a>
                                     }
                                     else
                                     {
@@ -51,7 +52,16 @@
                                         <div class="muted">@change</div>
                                     }
                                 </td>
-                                <td class="muted">@entry.Area</td>
+                                <td class="session-where">
+                                    @if (PageOf(entry.Area) is { } pageLink)
+                                    {
+                                        <a href="@pageLink">@WhereOf(entry.Area)</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted">@WhereOf(entry.Area)</span>
+                                    }
+                                </td>
                             </tr>
                         }
                     </tbody>

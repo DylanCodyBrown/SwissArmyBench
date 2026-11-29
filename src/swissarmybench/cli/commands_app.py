@@ -86,7 +86,7 @@ def app_gates(a: dict[str, Any]) -> Any:
     "The Session log: what changed this session. "
     "The Session page's log: what you (and the user) made or changed this session, newest first, each "
     "with its area and its object; and whether the user follows you (their switch, read-only to you)",
-    opt("who", "agent (default), user or both."),
+    opt("who", "both (default: everyone), agent or user."),
     opt("limit", "Default 200.", "int"),
     opt("changes", "true: only the entries that changed something (the page's Changes).", "bool"),
 )

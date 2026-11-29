@@ -33,9 +33,9 @@ AREAS: tuple[str, ...] = (
     "project",
 )
 ACTORS: tuple[str, ...] = ("agent", "user")
-# The Session page's filter: the agent's entries (the default), the user's, or both.
+# The Session page's filter: the agent's entries, the user's, or both (everyone: the default, 2026-11-29).
 FILTERS: tuple[str, ...] = ("agent", "user", "both")
-DEFAULT_FILTER = "agent"
+DEFAULT_FILTER = "both"
 # Follow the agent (a switch on the Session page and in Settings): on until the user turns it off.
 DEFAULT_FOLLOW = True
 # This session's entries, newest kept (memory only: the audit log is the record on disk).
@@ -57,6 +57,13 @@ def _name(value: Any) -> str:
         return ""
     text = " ".join(str(value).split())
     return text if len(text) <= MAX_NAME else text[: MAX_NAME - 1] + "…"
+
+
+def _subject(value: Any) -> str:
+    """An entry's object as its rule reads it: a name cut as _name cuts it, a path whole (its rule takes its
+    last part with _file; cut first, a long folder left "Ran scrip… into orders": the visual review's 28)."""
+    text = " ".join(str(value).split()) if value is not None else ""
+    return text if "/" in text or "\\" in text else _name(value)
 
 
 def _file(value: Any) -> str:
@@ -533,7 +540,7 @@ def entry(actor: Any, action: Any, dataset: Any, details: dict[str, Any]) -> Ent
     rule = _changed if action == "changed" else RULES.get(action)
     if rule is None:
         return None
-    said = rule(_name(dataset), details)
+    said = rule(_subject(dataset), details)
     if said is None:
         return None
     what, area, target = said
