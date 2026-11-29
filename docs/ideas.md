@@ -10206,3 +10206,44 @@ Decisions taken here:
   Diff (a dialog the panel opens); `.sab/queries/` is not in `.sab/.gitignore` (a user who commits the folder
   themselves would commit the history; releases leave it out by name). A failed read of a connection's table
   opened from its tree is not a history entry (only its success is recorded, after the read).
+
+## The visual review's fixes: Builder B's decisions (2026-11-29)
+
+The owner's answers are the decisions (Builder A's block has them); these are the choices made building them.
+
+- **Test connection checks the boxes first (finding 4).** A box the kind's form data still holds a stand-in for (its
+  `placeholder`: "it needs the person's own value") and a password the code asks for with nothing typed, named or
+  saved are the required ones: no new field on the server. A real failure's first sentence stays in view, the rest
+  under Details (the page splits at the first ". " when the server gave no details of its own).
+- **Local connection (24).** The tiles use the cards' LocalOnlyBadge, its short words now "Local connection"; the form,
+  the starters, an export and the agent keep the whole sentence. The back buttons beside a breadcrumb went (Add
+  connection, the form, the Python form, the Sandbox card); a form opened to edit gets its own crumbs.
+- **An error names the cell (8).** The server's `where` keeps the run's number (the agent reads it with the kernel's
+  own words); the notebook page writes "cell #2 load orders, line 2" from the cell whose last run has that number.
+- **Run all stops and says so (9).** Every run of several cells (Run all, above, below, up to here) stops at the first
+  error, marks the rest Not run and shows one line with Go to the error and Run the rest; the palette's `run.rest` is
+  the agent's way (workbench_window runs palette commands), so no new MCP tool.
+- **A script's fixes (10).** `explain_detail(script=True)` (a Run file, or a run for a .py document) turns the notebook's
+  "Run the cell that makes x" into "Go to the first use of x" (`goto`); a similar name and Add the import stay.
+- **The best-fitting table (13).** POST /analyze/plan takes `best: true` for a fresh form (no table named by an
+  address or a run): the first of the open tables (12 looked at) that fits now, else after its fixes, the current one
+  kept when it fits as well. A plan that is not ready names `instead_grid` and `instead_label`: a table that fits now.
+- **A free name in one click (15).** A refusal's new fix action `use_name` (domain/refusals.py ACTIONS) carries the
+  name; New file's check and Create both answer it, so the agent's `workbench_file` new reads it too.
+- **Faint style hints (16).** Ruff's isort, pycodestyle spacing and line length, quotes and commas (I, E1, E2, E3, E5,
+  W, Q, COM) are hints at their first line with "Style: Format the document (Shift+Alt+F) fixes it."; the Problems list
+  counts them in one line that runs Format. The pop-up's place is worked out from its own length (15 problems at
+  most, "N more" past them) and it scrolls when the window is short; the shared ContextMenu is not changed.
+- **Run file (17).** The toast went: the Output line (rows, table, connection) with Open in Tables is the result; the
+  Tables page comes forward only while that file is still in front. Power Query's Run file the same.
+- **The ERD (23).** A suggestion's `held` says why it is only offered: a date, or a number or text whose name is no
+  identifier (an id, key, code, number or reference, or the table's own name in it; a shared name such as `name` is
+  not). Held joins never imply another, never take a pair's active path and sort last. Each box shows 24 columns at
+  most, keys first ("and N more").
+- **The Canvas (25).** Fit on first opening only (no view kept in this browser), never past 100%; the zoom and its
+  one-click 100% were there already. The large preview goes beside the Widgets pane on the side with room.
+- **Analyze cards (27).** A note, table, diagram or picture grows to its content (a viewer's height a minimum) and is
+  clipped past 640 pixels with Show more; a chart keeps its height. Below 1100 pixels wide every card takes the row.
+- **The query history's follow-ups.** A connection table that does not open is a failed run of `[Conn].table`; the
+  dark editor theme is Monaco's own with strings lightened to #f0c8ae (7.9:1 on the removed highlight); `.sab/queries/`
+  is in the app's `.sab/.gitignore`.
