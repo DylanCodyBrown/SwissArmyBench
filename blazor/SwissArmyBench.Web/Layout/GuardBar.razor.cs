@@ -25,18 +25,50 @@ public sealed partial class GuardBar : IDisposable
     [Inject]
     private LiveUpdates Live { get; set; } = default!;
 
+    [Inject]
+    private ProjectState Project { get; set; } = default!;
+
+    // The project folder last asked about: asked once per project opened, never with none open.
+    private string? _asked;
+
     protected override async Task OnInitializedAsync()
     {
         Live.NoticeArrived += OnNotice;
+        Project.Changed += OnProjectChanged;
+        await AskAsync();
+    }
+
+    // The guard is asked only once a project is open (the visual review's finding 30: with none, every page logged
+    // a refusal); a project closed leaves nothing to say.
+    private async Task AskAsync()
+    {
+        var folder = Project.Current?.Path;
+        if (folder is null)
+        {
+            _asked = null;
+            _status = null;
+            return;
+        }
+        if (folder == _asked)
+        {
+            return;
+        }
+        _asked = folder;
         try
         {
             _status = await Projects.GuardAsync();
         }
         catch (ApiException)
         {
-            _status = null; // no project open: nothing to say
+            _status = null; // the project closed meanwhile: nothing to say
         }
     }
+
+    private void OnProjectChanged() => _ = InvokeAsync(async () =>
+    {
+        await AskAsync();
+        StateHasChanged();
+    });
 
     /// <summary>One file's state in words.</summary>
     public static string StateWords(GuardFile file) => file.State switch
@@ -97,5 +129,9 @@ public sealed partial class GuardBar : IDisposable
         await ActAsync(KeepAction, [path]);
     }
 
-    public void Dispose() => Live.NoticeArrived -= OnNotice;
+    public void Dispose()
+    {
+        Live.NoticeArrived -= OnNotice;
+        Project.Changed -= OnProjectChanged;
+    }
 }

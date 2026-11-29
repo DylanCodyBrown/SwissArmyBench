@@ -184,6 +184,11 @@ class ProjectGuard:
         return open_now, True
 
     async def status(self, body: Any = None, who: str = "user") -> dict[str, Any]:
+        named = body.get("project") if isinstance(body, dict) else None
+        if not named and not self._project():
+            # No project open: nothing is guarded, so nothing is outside (a plain empty answer, never a
+            # refusal every page would log; the visual review's finding 30).
+            return {"project": None, "files": [], "count": 0, "words": None}
         folder, is_open = self._folder(body)
         if is_open:
             answer = await self.look()

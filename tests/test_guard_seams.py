@@ -6,10 +6,13 @@ files are written; who else is here, never this app's own file. Made-up names an
 
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 from pathlib import Path
 from typing import Any
+
+import pytest
 
 from swissarmybench.adapters import atomic_files
 from swissarmybench.adapters.atomic_files import remove_file, write_atomic
@@ -18,6 +21,7 @@ from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.domain import presence as presence_rules
 from swissarmybench.services.presence import Presence
 from swissarmybench.services.project_guard import ProjectGuard
+from swissarmybench.services.workspace import Conflict
 
 
 def guarded_project(tmp_path: Path) -> tuple[Path, GuardFiles, ProjectGuard]:
@@ -99,3 +103,14 @@ def test_others_here_never_this_app(tmp_path: Path) -> None:
         record("Sam", "made-up-pc", now - 300, "", "", []),
     )
     assert presence.others_in(str(folder)) == ["Ana"]  # the same person on another computer; Sam is stale
+
+
+def test_no_project_open_answers_a_plain_empty_status(tmp_path: Path) -> None:
+    """With no project open the guard's status is empty, never a refusal every page would log (the visual
+    review's finding 30); keep and restore still need a project."""
+    guard = ProjectGuard(None, GuardFiles(lambda: None), lambda: None, None)  # type: ignore[arg-type]
+    answer = asyncio.run(guard.status())
+    assert answer == {"project": None, "files": [], "count": 0, "words": None}
+    assert asyncio.run(guard.act({"action": "status"})) == answer
+    with pytest.raises(Conflict):
+        asyncio.run(guard.act({"action": "keep", "paths": ["notes.md"]}))

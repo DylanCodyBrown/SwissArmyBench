@@ -46,6 +46,7 @@ public sealed class TeamFolderTests : AppTestContext
         .Answer("GET /team", NoTeam)
         .Answer("POST /team/find", Found)
         .Answer("POST /team/join", """{"joined": "Finance team", "folder": "\\\\made-up-files\\share\\Team"}""")
+        .Answer("GET /project", """{"project": {"name": "Close", "path": "/made-up/Close", "type": "bi", "dirty": false, "autosave": true}, "loose": false}""")
         .Answer("GET /project/guard", Guarded)
         .Answer("POST /project/guard", """{"project": "/made-up/Close", "files": [], "count": 0, "words": null}""")
         .Answer("GET /presence", """{"here": [{"name": "Sam", "computer": "LAPTOP-7", "page": "scripts", "file": "scripts/orders.sql", "seconds_ago": 4}], "words": "Sam is in this project: orders.sql"}""");
@@ -131,8 +132,20 @@ public sealed class TeamFolderTests : AppTestContext
     }
 
     [Fact]
-    public void TheGuardSaysWhatChangedOutsideAndPutsMineBack()
+    public async Task TheGuardIsAskedOnlyWithAProjectOpenAsync()
     {
+        var bar = Render<GuardBar>();
+
+        Assert.DoesNotContain(_server.Asked, a => a.Route == "GET /project/guard");
+        Assert.Empty(bar.FindAll(".guard-bar"));
+        await Get<ProjectState>().RefreshAsync();
+        bar.WaitForAssertion(() => Assert.Contains(_server.Asked, a => a.Route == "GET /project/guard"));
+    }
+
+    [Fact]
+    public async Task TheGuardSaysWhatChangedOutsideAndPutsMineBackAsync()
+    {
+        await Get<ProjectState>().RefreshAsync();
         var bar = Render<GuardBar>();
 
         bar.WaitForAssertion(() => Assert.StartsWith("2 files were changed outside Swiss Army Bench", bar.Find(".guard-bar-words").TextContent, StringComparison.Ordinal));
