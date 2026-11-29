@@ -39,12 +39,13 @@ MAX_COUNTED_BYTES: int = 2 * 1024 * 1024  # a file larger than this is listed wi
 # What a release leaves out beside .gitignore and the app's own exclusions (domain/sync.py ALWAYS).
 # The project guard's and presence's files (also in .sab/.gitignore, named here so they never go without it).
 LEFT_OUT_TEXT: str = (
-    "/.sab/guard.json\n/.sab/.gitignore\n/.sab/versions/\n/.sab/presence/\n/.sab/backup/\n/sandbox/\n.venv/\n"
+    "/.sab/guard.json\n/.sab/guard/\n/.sab/pinned.json\n/.sab/.gitignore\n/.sab/versions/\n/.sab/presence/\n"
+    "/.sab/backup/\n/sandbox/\n.venv/\n"
 )
 LEFT_OUT_WORDS: tuple[str, ...] = (
     "what .gitignore leaves out",
     ".sab/data/ (kept rows)",
-    ".sab/guard.json, .sab/versions/, .sab/presence/ and .sab/backup/",
+    ".sab/guard/, .sab/versions/, .sab/pinned.json, .sab/presence/ and .sab/backup/",
     "sandbox/",
     ".venv/",
     "local/",

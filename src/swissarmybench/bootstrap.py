@@ -1902,7 +1902,7 @@ def _doors(b: Built) -> None:
         system_name=system_name(), hooks=b.hooks, team=b.team, explorer=b.project_explorer,
     )  # fmt: skip
     b.sab_projects.opened.append(b.collaboration.opened)
-    # Who is here (.sab/presence/); the guard (.sab/guard.json, .sab/versions/: every atomic write tells it).
+    # Who is here (.sab/presence/); the guard (.sab/guard/, .sab/versions/: every atomic write tells it).
     me, folder = (lambda: b.collaboration.me().name), b.sab_projects.writable_folder  # never a read-only copy
     guard = GuardFiles(folder).watch()  # told of every atomic write from here on
     b.presence = Presence(ws, PresenceFiles(), folder, me, socket.gethostname(), b.screen.read)

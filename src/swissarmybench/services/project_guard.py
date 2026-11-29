@@ -4,8 +4,8 @@ project, shared or local: the open one is looked at as it opens and every few se
 a file changed, deleted or added outside Swiss Army Bench is said in one short notice (`project_guard`), with
 each file's choices.
 
-  look      the open project: its first look takes every file as it is (guard.json made); then the plan
-            against guard.json, said when it changes
+  look      the open project: its first look takes every file as it is (.sab/guard/ made); then the plan
+            against the fingerprints, said when it changes
   status    the open project's (or a named one's) files outside the app's word, the words, who is here
   keep      Keep their change: the file as it is now is the new fingerprint (a deleted one is let go)
   restore   Put mine back: the version the app last wrote or saw written back (a deleted one too). A write:
@@ -15,6 +15,9 @@ each file's choices.
             needed only where it does not: a rebase's)
   held      the looks wait while another feature writes many files of the open project (a rebase), so none of
             its writes is ever seen half done and said as made outside the app
+  pinned    the versions a rebase keeps (and its .sab/backup/ copy) pinned in .sab/pinned.json: never pruned
+            (10 a file, 50 MB a project) until unpin, the project's next release (the owner, 2026-11-29: "Pin
+            until next release")
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import asyncio
 import contextlib
 import threading
 from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager
 from typing import Any, Protocol
 
 from swissarmybench.domain import project_guard as rules
@@ -59,6 +63,10 @@ class Files(Protocol):
 
     def keeps(self, folder: str, rel: str) -> bool: ...
 
+    def pinning(self, folder: str, rebase: str, backup: str | None) -> AbstractContextManager[None]: ...
+
+    def unpin(self, folder: str) -> bool: ...
+
 
 class ProjectGuard:
     def __init__(
@@ -89,6 +97,14 @@ class ProjectGuard:
         """Looks wait until the block ends (a look already running ends first)."""
         with self._quiet:
             yield
+
+    def pinned(self, folder: str, rebase: str, backup: str | None) -> AbstractContextManager[None]:
+        """Every version kept while the block runs (a rebase's) pinned until unpin: never pruned meanwhile."""
+        return self._files.pinning(folder, rebase, backup)
+
+    def unpin(self, folder: str) -> bool:
+        """The project's next release went: the rebase's versions age out like any other from now."""
+        return self._files.unpin(folder)
 
     # ===== the look =====
 

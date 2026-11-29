@@ -1,21 +1,23 @@
 """A project's guard as files (services/project_guard.py; domain/project_guard.py the rules): the project's
 files walked (os.scandir: on a Windows share a folder's listing carries each file's size and time, so a look
-costs one listing a folder, and a file is hashed only when its size or time moved), .sab/guard.json read and
-written (read again and merged just before each write, so two computers on one share keep each other's
-fingerprints), the versions in .sab/versions/<path>/<UTC time> (kept, listed, read, put back, pruned), and the
-watcher every atomic write tells (adapters/atomic_files.py WATCHERS): the app's own writes of a guarded file
-of
-the open project keep the bytes before and after and take the new fingerprint, so only a change made outside
-any Swiss Army Bench is ever said."""
+costs one listing a folder, and a file is hashed only when its size or time moved), .sab/guard/ read and
+written (one small fingerprint file a guarded file, so two computers on one share saving two files at the same
+instant never write the same one; an older .sab/guard.json converted once), the versions in
+.sab/versions/<path>/<UTC time> (kept, listed, read, put back, pruned; a rebase's pinned in .sab/pinned.json
+until the next release), and the watcher every atomic write tells (adapters/atomic_files.py WATCHERS): the
+app's own writes of a guarded file of the open project keep the bytes before and after and take the new
+fingerprint, so only a change made outside any Swiss Army Bench is ever said."""
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import os
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from swissarmybench.adapters import atomic_files
 from swissarmybench.adapters.atomic_files import write_atomic
@@ -52,6 +54,9 @@ class GuardFiles:
         self._project = project
         self._lock = threading.RLock()
         self._hashes: dict[str, tuple[int, int, str]] = {}  # whole path -> (size, mtime_ns, sha)
+        # a fingerprint file's whole path -> (size, mtime_ns, what it says)
+        self._prints: dict[str, tuple[int, int, tuple[str, Print] | None]] = {}
+        self._pinning: tuple[str, dict[str, set[str]]] | None = None  # a rebase's: its folder, the names kept
 
     # ===== the watcher =====
 
@@ -124,7 +129,7 @@ class GuardFiles:
         except OSError:
             return False
 
-    # ===== guard.json =====
+    # ===== the fingerprints: .sab/guard/, one small file a guarded file =====
 
     @staticmethod
     def _ignore(root: Path) -> rules.Ignore:
@@ -133,31 +138,86 @@ class GuardFiles:
         except (OSError, UnicodeDecodeError):
             return rules.Ignore()
 
-    @staticmethod
-    def read(folder: str) -> dict[str, Print] | None:
+    def _convert(self, folder: str) -> None:
+        """An older project's single .sab/guard.json read once, written as one file a fingerprint (a print
+        already in .sab/guard/ wins), then removed."""
+        old = Path(folder) / rules.GUARD_FILE
+        if not old.is_file():
+            return
+        with self._lock:
+            try:
+                prints = rules.read_guard(old.read_text(encoding="utf-8")) or {}
+            except (OSError, UnicodeDecodeError):
+                prints = {}
+            place = Path(folder) / rules.GUARD_FOLDER
+            place.mkdir(parents=True, exist_ok=True)
+            for rel, printed in prints.items():
+                target = place / rules.print_name(rel)
+                if not target.exists():
+                    write_atomic(target, rules.print_text(rel, printed), newline="\n")
+            old.unlink(missing_ok=True)
+
+    def read(self, folder: str) -> dict[str, Print] | None:
+        """Every fingerprint (None: none yet: the project gets its first look). A fingerprint file is read
+        again
+        only when its size or time moved (a look costs one listing of .sab/guard/)."""
+        self._convert(folder)
+        place = Path(folder) / rules.GUARD_FOLDER
         try:
-            return rules.read_guard((Path(folder) / rules.GUARD_FILE).read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError):
+            entries = list(os.scandir(place))
+        except OSError:
             return None
+        out: dict[str, Print] = {}
+        for entry in entries:
+            if not entry.name.endswith(".json"):
+                continue
+            try:
+                stat = entry.stat(follow_symlinks=False)
+            except OSError:
+                continue
+            cached = self._prints.get(entry.path)
+            if cached is None or cached[:2] != (stat.st_size, stat.st_mtime_ns):
+                try:
+                    found = rules.read_print(Path(entry.path).read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError):
+                    found = None
+                cached = (stat.st_size, stat.st_mtime_ns, found)
+                self._prints[entry.path] = cached
+            found = cached[2]
+            if found is not None and rules.print_name(found[0]) == entry.name:
+                out[found[0]] = found[1]
+        return out
+
+    def _put(self, place: Path, rel: str, printed: Print) -> None:
+        write_atomic(
+            place / rules.print_name(rel), rules.print_text(rel, printed), if_changed=True, newline="\n"
+        )
 
     def update(self, folder: str, prints: dict[str, Print], gone: list[str]) -> None:
-        """guard.json read again, these fingerprints set and these taken out, written when it changes."""
+        """These fingerprints written and these taken away, each its own file: nothing else is read or
+        written, so another computer's save of another file at the same instant is never lost."""
+        self._convert(folder)
+        place = Path(folder) / rules.GUARD_FOLDER
+        if not place.is_dir():
+            return  # not guarded yet: the first look takes every file as it is
         with self._lock:
-            kept = self.read(folder)
-            if kept is None:
-                return  # not guarded yet: the first look takes every file as it is
-            kept.update(prints)
-            for path in gone:
-                kept.pop(path, None)
-            write_atomic(
-                Path(folder) / rules.GUARD_FILE, rules.guard_text(kept), if_changed=True, newline="\n"
-            )
+            for rel, printed in prints.items():
+                self._put(place, rel, printed)
+            for rel in gone:
+                (place / rules.print_name(rel)).unlink(missing_ok=True)
 
     def replace(self, folder: str, prints: dict[str, Print]) -> None:
+        """The first look: every fingerprint written, any other one taken away."""
+        self._convert(folder)
+        place = Path(folder) / rules.GUARD_FOLDER
         with self._lock:
-            write_atomic(
-                Path(folder) / rules.GUARD_FILE, rules.guard_text(prints), if_changed=True, newline="\n"
-            )
+            place.mkdir(parents=True, exist_ok=True)
+            wanted = {rules.print_name(rel) for rel in prints}
+            for rel, printed in prints.items():
+                self._put(place, rel, printed)
+            for item in place.glob("*.json"):
+                if item.name not in wanted:
+                    item.unlink(missing_ok=True)
 
     # ===== the files as they are =====
 
@@ -202,7 +262,8 @@ class GuardFiles:
         return Print(sha, size, mtime)
 
     def outside(self, folder: str) -> bool:
-        """Is anything changed outside the app (the Project Explorer's card)? False with no guard.json yet."""
+        """Is anything changed outside the app (the Project Explorer's card)? False with no fingerprints
+        yet."""
         kept = self.read(folder)
         return kept is not None and bool(rules.plan(kept, self.walk(folder)).outside)
 
@@ -220,6 +281,7 @@ class GuardFiles:
             if names:
                 try:
                     if (place / names[-1]).read_bytes() == data:
+                        self._pinned_now(folder, rel, names[-1])
                         return False
                 except OSError:
                     pass
@@ -229,8 +291,55 @@ class GuardFiles:
                 name = f"{base}-{len(names)}"
                 names.append(name)
             write_atomic(place / name, data)
+            self._pinned_now(folder, rel, name)
             self.prune(folder)
         return True
+
+    # ===== a rebase's versions, pinned until the next release =====
+
+    def _pinned_now(self, folder: str, rel: str, name: str) -> None:
+        if self._pinning is not None and os.path.abspath(self._pinning[0]) == os.path.abspath(folder):
+            self._pinning[1].setdefault(rel, set()).add(name)
+
+    @staticmethod
+    def pins(folder: str) -> dict[str, Any]:
+        try:
+            return rules.read_pinned((Path(folder) / rules.PINNED).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            return {}
+
+    @contextlib.contextmanager
+    def pinning(self, folder: str, rebase: str, backup: str | None) -> Iterator[None]:
+        """Every version kept while the block runs (a rebase's writes) pinned in .sab/pinned.json, with the
+        rebase's version and its backup folder: never pruned until unpin (the next release)."""
+        with self._lock:
+            self._pinning = (folder, {})
+        try:
+            yield
+        finally:
+            with self._lock:
+                _place, kept = self._pinning or (folder, {})
+                self._pinning = None
+                pins = self.pins(folder)
+                files: dict[str, list[str]] = dict(pins.get("files") or {})
+                for rel, names in kept.items():
+                    files[rel] = sorted({*files.get(rel, []), *names})
+                if files or backup:
+                    self._gitignore(Path(folder))
+                    text = rules.pinned_text(
+                        {"rebase": rebase, "backup": backup or pins.get("backup"), "files": files}
+                    )
+                    write_atomic(Path(folder) / rules.PINNED, text, if_changed=True, newline="\n")
+
+    def unpin(self, folder: str) -> bool:
+        """The pin lifted (the project's next release went): its versions age out like any other from now."""
+        with self._lock:
+            path = Path(folder) / rules.PINNED
+            had = path.is_file()
+            path.unlink(missing_ok=True)
+            if had:
+                self.prune(folder)
+        return had
 
     def versions(self, folder: str, rel: str) -> list[tuple[str, str]]:
         """A file's versions, oldest first: (time, sha)."""
@@ -263,7 +372,7 @@ class GuardFiles:
                 except OSError:
                     continue
                 found.append(rules.Version(here.relative_to(top).as_posix(), name, size))
-        dropped = rules.to_drop(found)
+        dropped = rules.to_drop(found, pinned=rules.pinned_set(self.pins(folder)))
         for version in dropped:
             (top / version.path / version.name).unlink(missing_ok=True)
         return len(dropped)

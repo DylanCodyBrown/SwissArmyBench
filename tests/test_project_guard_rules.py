@@ -77,3 +77,21 @@ def test_the_gitignore_lines_and_the_conflict() -> None:
     assert rules.conflict_words("orders.sql", "Sam") == (
         "orders.sql was changed by Sam since you opened it: Reload, or Keep mine to save over it."
     )
+
+
+def test_one_fingerprint_file_and_the_pins_are_byte_stable() -> None:
+    printed = Print("ab" * 32, 7, 9)
+    text = rules.print_text("scripts/orders.sql", printed)
+    assert rules.read_print(text) == ("scripts/orders.sql", printed)
+    assert rules.read_print("{") is None and rules.read_print('{"path": 1}') is None
+    assert rules.print_name("a.sql") != rules.print_name("b.sql") and rules.print_name("a.sql").endswith(
+        ".json"
+    )
+    pins = {"rebase": "1.4.0", "backup": None, "files": {"b.md": ["2", "1"], "a.md": ["3"]}}
+    text = rules.pinned_text(pins)
+    assert rules.pinned_text(rules.read_pinned(text)) == text
+    assert rules.pinned_set(rules.read_pinned(text)) == {("a.md", "3"), ("b.md", "1"), ("b.md", "2")}
+    many = [Version("a.md", f"2026112{i:02d}", 10) for i in range(12)]
+    assert rules.to_drop(many, pinned=frozenset({("a.md", "202611200")})) == [
+        Version("a.md", "202611201", 10)
+    ]

@@ -22,8 +22,9 @@ services/sync.py. No Git on this computer.
             file); each file it touches keeps the bytes it had as a version (the project guard's .sab/versions/:
             every write goes through the atomic writer, the guard's looks held meanwhile, so none is said as
             changed outside the app), and only what the guard does not keep (.sab/, builds/, a data file, a file
-            over 5 MB) is copied into .sab/backup/<date>/; a dry run writes nothing; someone else with the
-            project open (presence, never this app's own file) is asked about first; the base is then the newer
+            over 5 MB) is copied into .sab/backup/<date>/; both pinned (.sab/pinned.json) until the next release,
+            never pruned meanwhile; a dry run writes nothing; someone else with the project open (presence, never
+            this app's own file) is asked about first; the base is then the newer
   resolve   a conflict: Take theirs or Keep mine
   diff      a file's two sides: a release against the one before, the base against here, yours against theirs
   open      a released version as a read-only copy (the state folder's releases/), opened as the project
@@ -89,6 +90,10 @@ class Guard(Protocol):
     def keeps(self, folder: str, rel: str) -> bool: ...
 
     def held(self) -> AbstractContextManager[None]: ...
+
+    def pinned(self, folder: str, rebase: str, backup: str | None) -> AbstractContextManager[None]: ...
+
+    def unpin(self, folder: str) -> bool: ...
 
 
 def _name(folder: str) -> str:
@@ -603,6 +608,9 @@ class Releases:
                 await self._projects.set_setting("version", was[0], who)
                 await self._projects.set_setting("base", was[1], who)
                 raise
+        if self._guard is not None:  # a rebase's pinned versions age out like any other from now
+            with contextlib.suppress(OSError):
+                self._guard.unpin(folder)
         self._sync.ws.audit.write(who, "releases_release", None, version=str(version), files=done["files"])
         await self._said()
         return done | {"bump": bump}
@@ -762,7 +770,7 @@ class Releases:
         guarded = [p for p in touched if self._guard is not None and self._guard.keeps(folder, p)]
         copied = [p for p in touched if p not in guarded]
         backup = self._folders.backup(folder, copied, self._today()) if copied else None
-        with self._held():
+        with self._held(), self._pinned(folder, str(link.version), backup):
             conflicts = self._write_steps(client, folder, link, steps, merged)
         link.files = dict(theirs)
         link.base = link.announced = link.version
@@ -772,6 +780,12 @@ class Releases:
 
     def _held(self) -> AbstractContextManager[None]:
         return self._guard.held() if self._guard is not None else contextlib.nullcontext()
+
+    def _pinned(self, folder: str, rebase: str, backup: str | None) -> AbstractContextManager[None]:
+        """The rebase's versions (and its backup) pinned until the next release (the owner, 2026-11-29)."""
+        if self._guard is None:
+            return contextlib.nullcontext()
+        return self._guard.pinned(folder, rebase, backup)
 
     def _write_steps(
         self,

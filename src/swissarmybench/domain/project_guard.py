@@ -4,8 +4,12 @@ project stays a folder: the app keeps each file's fingerprint as an app (on any 
 it, says plainly when one was changed, deleted or added outside it, and keeps the last versions so it can
 put them back. Git keeps working beside it.
 
-  .sab/guard.json   each guarded file's fingerprint: its path, sha256, size and time (never its contents);
-                    shared on a file share, so a teammate's app save is not "outside"; byte-stable
+  .sab/guard/       each guarded file's fingerprint in a small file of its own, named by the sha256 of its
+                    path (<sha>.json: its path, sha256, size and time; never its contents): two saves on two
+                    computers at the same instant never write the same file (the owner, 2026-11-29: "Make it
+                    airtight"); shared on a file share, so a teammate's app save is not "outside";
+                    byte-stable.
+                    An older project's single .sab/guard.json is read once, written as these, then removed
   guarded           every file of the project but what Git ignores (its top .gitignore), .sab/ (the app's own
                     state: guard.json, versions, presence, collaboration), sandbox/, .venv/, .git/, builds/,
                     caches, an atomic write's temporary file and Excel's owner file
@@ -13,6 +17,9 @@ put them back. Git keeps working beside it.
   versions          .sab/versions/<path>/<UTC time>: a guarded file's bytes before and after each app write
                     (a data file or one over 5 MB is fingerprinted, never kept); the last 10 a file,
                     50 MB a project, the oldest dropped first; Git-ignored (.sab/.gitignore, itself ignored)
+  pinned            a rebase's versions (and its .sab/backup/ copy) named in .sab/pinned.json: never pruned
+                    until the project's next release succeeds, then they age out like any other (the owner,
+                    2026-11-29: "Pin until next release")
   the words         "3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …"; each file's
                     choices: Keep their change, Put mine back (a version is kept), Show the difference
 
@@ -22,14 +29,17 @@ Pure rules: no I/O, no clock.
 from __future__ import annotations
 
 import fnmatch
+import hashlib
 import json
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-GUARD_FILE: str = ".sab/guard.json"
+GUARD_FILE: str = ".sab/guard.json"  # an older project's one file: read once, converted, removed
+GUARD_FOLDER: str = ".sab/guard"  # one fingerprint file a guarded file
 VERSIONS: str = ".sab/versions"
+PINNED: str = ".sab/pinned.json"  # a rebase's versions, kept until the next release
 FORMAT: int = 1
 KEEP_EACH: int = 10  # versions a file
 KEEP_BYTES: int = 50 * 1024 * 1024  # versions a project
@@ -41,7 +51,14 @@ SKIPPED_ANYWHERE: frozenset[str] = frozenset(
 )
 # .sab/.gitignore's lines (it ignores itself too: opening a project never leaves Git a change to push).
 GITIGNORE: str = ".sab/.gitignore"
-GITIGNORE_LINES: tuple[str, ...] = ("/.gitignore", "/guard.json", "/versions/", "/presence/")
+GITIGNORE_LINES: tuple[str, ...] = (
+    "/.gitignore",
+    "/guard.json",
+    "/guard/",
+    "/versions/",
+    "/presence/",
+    "/pinned.json",
+)
 STATES: tuple[str, ...] = ("changed", "deleted", "added")
 # A data file is fingerprinted, never kept as a version: rows are never copied into .sab/ by the guard.
 DATA_ENDINGS: tuple[str, ...] = (
@@ -135,6 +152,31 @@ def guard_text(prints: Mapping[str, Print]) -> str:
     return '{\n "format": 1,\n "files": {\n' + ",\n".join(f" {line}" for line in lines) + "\n }\n}\n"
 
 
+def print_name(path: str) -> str:
+    """A guarded file's fingerprint file in .sab/guard/: the sha256 of its relative path (slashes), so two
+    files never share one and the name says nothing of the path."""
+    return hashlib.sha256(path.encode("utf-8")).hexdigest() + ".json"
+
+
+def print_text(path: str, printed: Print) -> str:
+    """One fingerprint file's text: its path and print, sorted keys, the same bytes for the same file."""
+    return json.dumps({"format": FORMAT, "path": path} | printed.to_json(), sort_keys=True) + "\n"
+
+
+def read_print(text: str | None) -> tuple[str, Print] | None:
+    """One fingerprint file read back (None: not one we can read; the file is then looked at again)."""
+    try:
+        raw = json.loads(text) if text is not None else None
+    except ValueError:
+        return None
+    if not isinstance(raw, dict) or not isinstance(raw.get("path"), str):
+        return None
+    if not isinstance(raw.get("sha"), str) or not isinstance(raw.get("size"), int):
+        return None
+    mtime = raw.get("mtime")
+    return str(raw["path"]), Print(raw["sha"], int(raw["size"]), int(mtime) if isinstance(mtime, int) else 0)
+
+
 def read_guard(text: str | None) -> dict[str, Print] | None:
     """guard.json read back (None: none yet, or not one we can read: the project gets its first look)."""
     if text is None:
@@ -220,10 +262,18 @@ class Version:
     size: int
 
 
-def to_drop(versions: Iterable[Version], each: int = KEEP_EACH, most: int = KEEP_BYTES) -> list[Version]:
-    """The versions pruned: past the last `each` of a file, then the oldest first until `most` bytes."""
+def to_drop(
+    versions: Iterable[Version],
+    each: int = KEEP_EACH,
+    most: int = KEEP_BYTES,
+    pinned: frozenset[tuple[str, str]] = frozenset(),
+) -> list[Version]:
+    """The versions pruned: past the last `each` of a file, then the oldest first until `most` bytes. A pinned
+    one ((path, name): a rebase's, until the next release) is never dropped nor counted."""
     by_file: dict[str, list[Version]] = {}
     for v in versions:
+        if (v.path, v.name) in pinned:
+            continue
         by_file.setdefault(v.path, []).append(v)
     drop: list[Version] = []
     kept: list[Version] = []
@@ -238,6 +288,46 @@ def to_drop(versions: Iterable[Version], each: int = KEEP_EACH, most: int = KEEP
         drop.append(v)
         total -= v.size
     return drop
+
+
+# ===== a rebase's versions, pinned until the next release =====
+
+
+def pinned_text(pins: Mapping[str, Any]) -> str:
+    """.sab/pinned.json's text: {"format", "rebase": the version rebased onto, "backup": its .sab/backup/
+    folder or null, "files": {path: [version names]}}; sorted, the same bytes for the same pins."""
+    raw = pins.get("files")
+    files: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}
+    data = {
+        "format": FORMAT,
+        "rebase": pins.get("rebase"),
+        "backup": pins.get("backup"),
+        "files": {str(p): sorted({str(n) for n in names}) for p, names in sorted(files.items()) if names},
+    }
+    return json.dumps(data, indent=1, sort_keys=True) + "\n"
+
+
+def read_pinned(text: str | None) -> dict[str, Any]:
+    """.sab/pinned.json read back ({} : none, or not one we can read)."""
+    try:
+        raw = json.loads(text) if text is not None else None
+    except ValueError:
+        return {}
+    if not isinstance(raw, dict) or not isinstance(raw.get("files"), dict):
+        return {}
+    files = {
+        str(p): [str(n) for n in names if isinstance(n, str)]
+        for p, names in raw["files"].items()
+        if isinstance(names, list)
+    }
+    return {"rebase": raw.get("rebase"), "backup": raw.get("backup"), "files": files}
+
+
+def pinned_set(pins: Mapping[str, Any]) -> frozenset[tuple[str, str]]:
+    """The pinned versions as (path, name) pairs, for to_drop."""
+    raw = pins.get("files")
+    files: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}
+    return frozenset((str(p), str(n)) for p, names in files.items() for n in names)
 
 
 def gitignore_with(text: str | None) -> str | None:

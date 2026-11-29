@@ -318,11 +318,16 @@ class RegistrationsSeam(Protocol):
 
 class GuardSeam(Protocol):
     """The project guard (services/project_guard.py ProjectGuard): whether an app write of a file keeps its
-    version, and the looks held while many files are written (a rebase)."""
+    version, the looks held while many files are written (a rebase), and those versions pinned until the next
+    release (unpin)."""
 
     def keeps(self, folder: str, rel: str) -> bool: ...
 
     def held(self) -> AbstractContextManager[None]: ...
+
+    def pinned(self, folder: str, rebase: str, backup: str | None) -> AbstractContextManager[None]: ...
+
+    def unpin(self, folder: str) -> bool: ...
 
 
 class PresenceSeam(Protocol):

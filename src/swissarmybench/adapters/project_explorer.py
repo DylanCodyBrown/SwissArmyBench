@@ -157,7 +157,7 @@ class ExplorerFiles:
     def facts(folder: str) -> dict[str, Any] | None:
         """A project's facts for its card (None: the folder is not there; a share that does not answer in
         time: as last read, `offline`). `outside`: the guard has files changed outside the app
-        (.sab/guard.json)."""
+        (.sab/guard/)."""
         if folder in _LAST_FACTS and said(folder) is None:
             return _LAST_FACTS[folder] | {"offline": True}
         found = ExplorerFiles._facts(folder)

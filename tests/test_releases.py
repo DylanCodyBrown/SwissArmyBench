@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.domain import presence as presence_rules
 from swissarmybench_git import extension as git_extension
 from tests.conftest import AGENT, AUTH, make_client
@@ -106,11 +107,9 @@ def test_connect_release_the_list_unreleased_and_copies(
         )
         assert page["unreleased"]["words"].endswith("files to release")
 
-        # The guard has looked: guard.json, the versions and .sab/.gitignore are there, and none of them goes.
+        # The guard has looked: its fingerprints, the versions and .sab/.gitignore are there, and none goes.
         settle_guard(client)
-        assert all(
-            (folder / ".sab" / p).exists() for p in ("guard.json", "versions", ".gitignore", "presence")
-        )
+        assert all((folder / ".sab" / p).exists() for p in ("guard", "versions", ".gitignore", "presence"))
         going = {f["path"] for f in status(client)["unreleased"]["files"]}
         assert not [p for p in going if p.startswith((".sab/guard", ".sab/versions/", ".sab/.gitignore"))]
         # Notes are required; then the first release.
@@ -188,7 +187,7 @@ def test_connect_release_the_list_unreleased_and_copies(
         from swissarmybench.adapters.atomic_files import write_atomic
 
         write_atomic(copy / "scratch.md", "an app write in the copy\n")  # as the app's own would go
-        assert not [p for p in ("guard.json", "versions", "presence") if (copy / ".sab" / p).exists()]
+        assert not [p for p in ("guard", "versions", "presence") if (copy / ".sab" / p).exists()]
         page = status(client)
         assert page["copy"]["version"] == "1.0.0" and page["project"]["folder"] == str(folder.resolve())
         refused = client.post("/git/releases/release", json={"bump": "patch", "notes": "x"}, headers=AUTH)
@@ -343,8 +342,17 @@ def test_behind_the_dry_run_the_rebase_and_a_conflict(
         assert "one\ntwo\nthree\n" in kept_versions(folder, "notes.md")
         # None of the rebase's writes, nor its deleted file, is said as changed outside the app.
         assert guard_files(client) == []
-        assert "gone.md" not in json.loads((folder / ".sab" / "guard.json").read_text())["files"]
+        assert "gone.md" not in (GuardFiles().read(str(folder)) or {})
         assert manifest(folder)["base"] == "1.1.0"
+        # The rebase's versions are pinned until the next release: 20 later saves never prune them.
+        pins = json.loads((folder / ".sab" / "pinned.json").read_text())
+        assert pins["rebase"] == "1.1.0" and {"notes.md", "gone.md"} <= set(pins["files"])
+        from swissarmybench.adapters.atomic_files import write_atomic
+
+        for n in range(20):
+            write_atomic(folder / "notes.md", f"one\ntwo\nthree\nTHEIRS\nsave {n}\n")
+        assert "one\ntwo\nthree\n" in kept_versions(folder, "notes.md")
+        assert len(kept_versions(folder, "notes.md")) > 10
         page = status(client)
         assert page["behind"] is None and page["base"] == "1.1.0" and page["conflicts"] == ["clash.md"]
         # A waiting conflict stops a release; Keep mine ends it; then the release goes on top of 1.1.0.
@@ -359,7 +367,13 @@ def test_behind_the_dry_run_the_rebase_and_a_conflict(
         assert made["version"] == "1.1.1"
         there = hub.files(REPO)
         assert there["clash.md"] == b"mine\n" and there["shared.md"] == b"ALPHA\nbeta\nGAMMA\n"
-        assert ".sab/backup/" not in " ".join(there)
+        assert ".sab/backup/" not in " ".join(there) and ".sab/pinned.json" not in there
+        # The release lifted the pin: the rebase's versions age out like any other.
+        assert not (folder / ".sab" / "pinned.json").exists()
+        assert len(kept_versions(folder, "notes.md")) == 10
+        for n in range(11):
+            write_atomic(folder / "notes.md", f"after {n}\n")
+        assert "one\ntwo\nthree\n" not in kept_versions(folder, "notes.md")
 
 
 def guard_files(client: TestClient) -> list[dict[str, Any]]:
