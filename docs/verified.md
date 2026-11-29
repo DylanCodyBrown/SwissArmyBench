@@ -7134,3 +7134,44 @@ tools added (team_find, projects_guard: 479), the tool list under 100,000 charac
   sab_canvas.py:622), dotnet build -warnaserror and dotnet format clean; tests/test_architecture.py,
   tests/test_extension_layers.py and the architecture map current; bootstrap.py 1,973 lines (ceiling 1,974); the
   MCP tool list 471 commands.
+
+## The query history, tied to the tables it made (2026-11-29, branch query-history)
+
+The owner: "a query history and tie it to a table ... how out of date it is along with an option to open as a script,
+diff against a current script, or copy the query"; "I want a side by side diff"; "Git style with highlights".
+On made-up data only.
+- tests/test_query_history_domain.py (13): an entry's file byte-stable with no value (a source's extra keys dropped,
+  `${NAME}` as written), an error's quoted values taken out, a newer or broken file refused, pruning (1,000; a
+  table's last making run kept, a table gone from the project not), search and the three filters, the three
+  staleness lines in their order with their words, Made by in words (a reopen naming the run it repeats), the
+  names a query reads (CTEs and quoted text left out, `[Conn].table` apart), the guard never watching
+  `.sab/queries/`, the screen's words only, a diff's count in Git's words.
+- tests/test_query_history.py (10): a .sql file's run recorded in the project (relative path, line, the file's
+  fingerprint) and its failure; the agent's query and a connection's table read (SQLite, made up); memory only with
+  no project open (nothing written); a .pq run recorded as M; a project closed, its script edited, its CSV touched
+  two hours on and opened again: "Made by north.sql, line 2 · read again as the project opened", "north.sql changed
+  since this ran", "The source has newer data (orders.csv changed … after this ran)", the stale list; Diff against
+  the script and between two runs; Copy as written; Open as script both ways (there, at its line; gone: made again);
+  Run again keeping a sort step; two services over one made-up team folder see each other's runs; a kernel's
+  report and a REAL Workbench kernel's `%%sql` cell (its document and cell 7); every agent action through
+  `connections_queries`.
+- tests/test_kind_records.py: every connection kind says how its source tells it changed (file, delta, sql with a
+  SELECT naming {table}) or why it cannot; a record saying both, neither, or sql without its query is refused.
+- tests/test_releases_rules.py: a release leaves `.sab/queries/` out.
+- bUnit (QueryHistoryTests, 5; 375 in all): the panel's maker and three lines (stale ones marked) and Check now,
+  a table with no history, the tab's ring with the reason, the diff (count, both sides labelled with when, Previous
+  and Next, Inline off by default, Monaco's diff made with `git`, Inline hiding the side labels), the History tab
+  (rows, the filter pressed, a run opened with its actions).
+- Browser (tests/e2e/blazor/test_query_history.py, Chromium, a Release build): a project's .sql file run from the
+  Scripts page; edited, its source touched, closed and opened again; "Ran … ago", "changed since", newer data, the
+  tab's ring; the diff side by side with both labels, the changed characters highlighted on both sides, the plus
+  markers, and the added highlight's colour equal to the theme's `--diff-added-text`, light and dark; Copy puts the
+  SQL on the clipboard; Open as script opens north.sql; the History tab lists both runs.
+- The checks: ruff and ruff format clean; mypy only the known sab_canvas.py:622; test_architecture,
+  test_extension_layers and the map current; bootstrap.py 1,973 lines (its ceiling 1,974); the MCP tool list
+  under its ceiling (test_cli); `dotnet build -warnaserror`, `dotnet format --verify-no-changes`, bUnit 375 passed;
+  the unit suite with 4 workers 6,629 passed, the known 7 failing here (test_projects' four data.py tests,
+  test_connection_drivers, test_desktop_shell under load, test_performance under load: it passes alone); the browser
+  suite with 2 workers 231 passed, 7 skipped.
+- Not verified: a real SQL Server's `sys.dm_db_index_usage_stats`, MySQL's UPDATE_TIME or Snowflake's LAST_ALTERED
+  (no such server here; the queries are the kinds' records, run through the connection's own read).

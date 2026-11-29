@@ -219,7 +219,7 @@ public partial class NotebookView
         }
         var request = cell.Role == "transformations" && cell.Table is { } table
             ? new RunRequest(cell.Source, "table", Table: table, Document: Path)
-            : new RunRequest(cell.Source, cell.Kind, cell.Kind is "sql" or "dax" ? cell.Connection : null, Document: Path);
+            : new RunRequest(cell.Source, cell.Kind, cell.Kind is "sql" or "dax" ? cell.Connection : null, Document: Path, Cell: cell.Number);
         try
         {
             await _runner.RunAsync(cell, request, Path, () => InvokeAsync(StateHasChanged));

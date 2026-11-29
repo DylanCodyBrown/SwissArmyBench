@@ -490,6 +490,7 @@ class QueryHistory:
     def diff(self, query: Mapping[str, Any]) -> dict[str, Any]:
         """{a, b?}: the query as it ran (a) beside its script now, or a newer run of the same table (b)."""
         older = self._get(str(query.get("a") or ""))
+        right: dict[str, Any]
         if query.get("b"):
             newer = self._get(str(query["b"]))
             if (older.table or "").casefold() != (newer.table or "").casefold() or not older.table:

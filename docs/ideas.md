@@ -10163,3 +10163,46 @@ Open:
   bytes are pinned.
 - `.sab/guard/` on a share is one listing a look; a project of many thousands of files makes that listing as
   large as the project's own. Fine at the sizes seen so far.
+
+## The query history (the owner, 2026-11-29; decisions and open notes)
+
+The owner: "I wish we could have a query history and tie it to a table so when a project and its tables are
+reopened we can read the SQL that created that table and how out of date it is along with an option to open as a
+script, diff against a current script, or copy the query"; chosen: all three of "Time since it ran", "Script changed
+since" and "Source data changed", and "Every query run"; then "I want a side by side diff" and "Git style with
+highlights".
+
+Decisions taken here:
+- **One recorder on the workspace** (`ws.history`, a port with a no-op default): every use case that runs a query
+  wraps its work in `history.run(...)`; one run inside another (a .sql file's run reading a connection's table) is
+  recorded once, as the outer one. Where it came from is the caller's to say (`from_source`): a file's run its path,
+  line and text's fingerprint; a project's reopening says "reopen" and the entry names the run it repeats, so the
+  table's panel still says "Made by north.sql, line 2 · read again as the project opened".
+- **The file per run** is `.sab/queries/<UTC time to the ms>-<12 hex>.json`, sorted keys: two computers on a team
+  folder never write one file; each service reads the folder again when asked (a teammate's runs appear), parsing
+  each file once.
+- **What a kernel sends** grew: client/connection_use.py's `ran` posts the cell's text, language, connection, time
+  and rows or its error's first line (never a row) to `/queries/history/ran`; the Workbench says the document and
+  the cell's number (the page now sends `cell` with a run).
+- **The agent reads the history's SQL.** The Queries window's running queries keep their SQL the user's (403 for
+  the agent), but the golden rule asks for Copy and Diff for the agent, so the history's text is the agent's to
+  read. **For the owner:** keep it so, or make the history's text the user's only like the Queries window's.
+- **The diff** compares the query as it ran with the statement at its line in the file now (the whole file when
+  the line holds none, and for a .pq): what ran is one statement of the file, so a comment above it is not a change.
+- **Database times** come from the kind's record: SQL Server and Azure SQL `sys.dm_db_index_usage_stats`'
+  `last_user_update` (a data change; `sys.tables.modify_date` is a change of the table's shape only), which needs
+  VIEW SERVER STATE and is reset by a restart: then "it gave no time for this table"; MySQL and MariaDB
+  `information_schema.tables.UPDATE_TIME` (InnoDB may say none); Snowflake `LAST_ALTERED`. Every other kind says
+  why it cannot (tests/test_kind_records.py). Asked only as a project opens and on Check now, never on a timer.
+- **Not known yet**: a Power Query's own sources (its query's DuckDB SQL reads tables the compiler resolved) and a
+  DAX query's dataset say "Not known for this source". A file connection's table named `[Files].orders` in a query
+  is not looked at (its path is in the connection's code); the same table opened is (its origin keeps the path).
+- **Monaco's words**: its folded stretches say "12 hidden lines"; a MutationObserver on the diff's own host says
+  "unchanged lines" instead. Its own width limit (900 px) makes a narrow window inline, and the dialog says so.
+- **Contrast**: the diff's tokens are readable on their backgrounds with the app's text colour; Monaco's SQL
+  strings are pure red in its own themes, which stays a little low on the dark removed highlight. Open: give
+  Monaco's dark theme a lighter string colour app-wide.
+- **Open notes**: the palette has Open as script, Copy, Run again, Check and History for the table in front, not
+  Diff (a dialog the panel opens); `.sab/queries/` is not in `.sab/.gitignore` (a user who commits the folder
+  themselves would commit the history; releases leave it out by name). A failed read of a connection's table
+  opened from its tree is not a history entry (only its success is recorded, after the read).
