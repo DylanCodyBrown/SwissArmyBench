@@ -92,8 +92,10 @@
     public EventCallback<(IReadOnlyCollection<string> Filters, int Count)> OnListed { get; set; }
 
     private string KeptWords => _listing.KeptIn == "project"
-        ? $"{_listing.Count:N0} runs kept in this project"
-        : $"{_listing.Count:N0} runs this session (no project open: not kept)";
+        ? $"{Runs(_listing.Count)} kept in this project"
+        : $"{Runs(_listing.Count)} this session (no project open: not kept)";
+
+    private static string Runs(int count) => count == 1 ? "1 run" : $"{count:N0} runs";
 
     protected override async Task OnInitializedAsync()
     {

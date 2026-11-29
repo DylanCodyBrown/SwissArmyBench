@@ -70,8 +70,8 @@ html[data-theme="dark"] {
   --highlight: #4a3f10;
   --changed: #133d24;
   /* A diff, Git style (the query history's): removed lines and their changed characters, added the same. */
-  --diff-removed-line: #3a1c1f; --diff-removed-text: #7a2e33; --diff-removed-mark: #ff9a94;
-  --diff-added-line: #14301f; --diff-added-text: #23683a; --diff-added-mark: #6fdc85;
+  --diff-removed-line: #3a1c1f; --diff-removed-text: #5a2428; --diff-removed-mark: #ff9a94;
+  --diff-added-line: #14301f; --diff-added-text: #1c4f2c; --diff-added-mark: #6fdc85;
   --selected: #253342;
   --row-hover: #1d2228;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -183,8 +183,8 @@ html[data-theme="hc-dark"] {
     --method-get: #123530; --method-get-fg: #7fdccb; --method-post: #172a43; --method-post-fg: #9cc6f2;
     --method-put: #3a2d12; --method-put-fg: #f2c46d; --method-delete: #401b1f; --method-delete-fg: #ff9a94;
     --busy-cover: rgba(18, 21, 24, 0.72); --busy-spin: #a2acb6; --busy-track: #343c45;
-    --diff-removed-line: #3a1c1f; --diff-removed-text: #7a2e33; --diff-removed-mark: #ff9a94;
-    --diff-added-line: #14301f; --diff-added-text: #23683a; --diff-added-mark: #6fdc85;
+    --diff-removed-line: #3a1c1f; --diff-removed-text: #5a2428; --diff-removed-mark: #ff9a94;
+    --diff-added-line: #14301f; --diff-added-text: #1c4f2c; --diff-added-mark: #6fdc85;
   }
 }
 

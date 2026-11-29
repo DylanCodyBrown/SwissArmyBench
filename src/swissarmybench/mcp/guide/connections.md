@@ -246,10 +246,33 @@ cell with no connection, `sab.sql(query)`. Joins across connections work.
 - So batch: one query that reads what you need (a join, a GROUP BY, columns named) beats many small ones in
   parallel, and a burst of reads past your share only waits. `connections_slots` shows each connection's
   running and waiting counts and limits; `connections_queries` the queries themselves (who, what, tables,
-  place in line, elapsed; never the SQL text, which is the user's) and the finished ones.
+  place in line, elapsed; never the SQL text, which is the user's) and the finished ones; the query history's
+  SQL is yours to read (below).
 - `connections_cancel_query(id)` stops one: yours at once, the user's only on their Allow.
   `connections_set_limits(name, total, agent, wait)` changes a connection's (total 1 to 64, your share at
   most the total), written into its library file's `[queries]` table and shared with the team library.
+
+## The query history: every query run, tied to its table
+- The owner, 2026-11-29: "a query history and tie it to a table so when a project and its tables are reopened we
+  can read the SQL that created that table and how out of date it is". Every query that runs through the app is
+  kept: a .sql or .pq file's Run (and the statement at the cursor), a `%%sql` or `%%dax` cell and `sab.sql` or
+  `sab.dax` in a Workbench kernel, your queries (`steps_run_sql`), a connection's table opened, the "+" tab's query,
+  a project's table read again as it opens. Each run: its SQL (or M, or DAX) as written (a `${NAME}` never
+  resolved), its language and connection, where it came from (a file and its line, a notebook and its cell, you),
+  when (UTC), how long, who, its rows or its error's one sentence, the table it made. Never a row or a value.
+- In the open project it is `.sab/queries/` (one small file a run, the last 1,000; each table's last making run
+  kept); with no project open, memory only. Shared on a team folder, left out of a release.
+- `connections_queries(history=true, search=, filter="made,failed,agent", connection=, table=)`: the runs,
+  newest first. `connections_queries(table="north")`: a table's query, who made it ("Made by north.sql, line 2")
+  and how out of date it is, three lines in this order: "Ran 3 days ago", "north.sql changed since this ran" (or
+  "is gone"), "The source has newer data (orders.csv changed 2 hours after this ran)" or "Not known for this
+  source: <why>" (never a guess). `stale` is true when the script or the source says so.
+- Actions, by `id` (a run) or `table` (its last making run): `action="check"` asks its sources again (a file's or
+  folder's time, a Delta log, a database's own table time where its kind can say: SQL Server, Azure SQL, MySQL,
+  MariaDB, Snowflake; another open table made again since); `"copy"` its text as written; `"diff"` the run beside
+  its script now (the statement at its line), or beside another run of the same table with `against`; `"script"`
+  opens its own file at its line, else makes `scripts/<table>.sql` from it (never over a file); `"run"` runs it
+  again as its table, the steps kept.
 
 ## Statistics: how each call went (`stats`)
 - `stats(action="summary")`: this session's calls (connections' reads, queries and writes; APIs' actions), the

@@ -42,7 +42,7 @@
     }
     @if (_open)
     {
-        <pre class="query-shown-sql mono" aria-label="@(IsPowerQuery && !_asSql ? "Power Query (M)" : "SQL query")">@(_asSql && ComposedSql is { } composed ? composed : Sql)</pre>
+        <pre class="query-shown-sql mono" aria-label="@(IsPowerQuery && !_asSql ? "Power Query (M)" : "SQL query")">@(_asSql && ComposedSql is { } composed ? composed : !IsPowerQuery && _made is { } kept ? kept.Formatted : Sql)</pre>
     }
 </section>
 

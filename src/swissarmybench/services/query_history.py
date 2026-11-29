@@ -39,6 +39,7 @@ from swissarmybench.domain.context_md import code
 from swissarmybench.domain.query_history import Entry, Probe, Script
 from swissarmybench.domain.query_text import format_sql
 from swissarmybench.domain.refusals import first_sentence
+from swissarmybench.domain.sql_files import statement_at
 from swissarmybench.services import background
 from swissarmybench.services.workspace import NotFound, Refused
 
@@ -508,8 +509,20 @@ class QueryHistory:
             text = self._files.read(path)
             if text is None:
                 raise NotFound(f"{path.rsplit('/', 1)[-1]} is gone: nothing to compare with.")
-            right = {"label": f"{path.rsplit('/', 1)[-1]} now", "when": None, "text": text, "path": path}
-        left = {"label": "As it ran", "when": rules.iso(older.ran_at), "text": older.text, "id": older.id}
+            name = path.rsplit("/", 1)[-1]
+            line = older.maker.get("line")
+            now = statement_at(text, line) if older.language == "sql" and isinstance(line, int) else None
+            if now is not None:  # the statement at its line now: what ran is one statement of the file
+                text, name = now.text, f"{name} now, line {now.line}"
+            else:
+                name = f"{name} now"
+            right = {"label": name, "when": None, "text": text.rstrip() + "\n", "path": path}
+        left = {
+            "label": "As it ran",
+            "when": rules.iso(older.ran_at),
+            "text": older.text.rstrip() + "\n",
+            "id": older.id,
+        }
         suffix = ".pq" if older.language == "m" else ".sql"
         return rules.diff_counts(left["text"], right["text"]) | {
             "left": left,

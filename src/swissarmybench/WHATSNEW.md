@@ -1,5 +1,19 @@
 # What's new in Swiss Army Bench
 
+## 0.0.44 · 2026-11-29 17:00 UTC
+
+### New features
+- Query history: every query run is kept in the project
+- A query table says who made it and when it ran
+- It says when its script changed since it ran
+- It says when its source has newer data
+- Out of date tables carry a mark on their tab
+- Open as script, Diff, Copy query, Run again
+- Diff side by side, Git style, with highlights
+- The Queries window has a History tab to search
+
+### Bug fixes
+
 ## 0.0.43 · 2026-11-29 04:28 UTC
 
 ### New features

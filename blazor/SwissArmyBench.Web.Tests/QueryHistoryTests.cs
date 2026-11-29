@@ -123,7 +123,7 @@ public sealed class QueryHistoryTests : AppTestContext
         _server.Answer("GET /queries/history", $$"""{"entries": [{{Entry}}], "count": 1, "kept_in": "project", "connections": ["Warehouse"]}""");
         var tab = Render<QueryHistoryTab>();
         tab.WaitForAssertion(() => Assert.Single(tab.FindAll(".history-row")));
-        Assert.Equal("1 runs kept in this project", tab.Find(".history-kept").TextContent);
+        Assert.Equal("1 run kept in this project", tab.Find(".history-kept").TextContent);
         var row = tab.Find(".history-row");
         Assert.Contains("north.sql, line 2", row.TextContent, StringComparison.Ordinal);
         Assert.Contains("3 days ago", row.TextContent, StringComparison.Ordinal);

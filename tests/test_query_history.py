@@ -139,7 +139,7 @@ def test_a_reopened_table_shows_its_maker_its_time_and_what_changed(tmp_path: Pa
         # Diff: the query as it ran beside the script now.
         diff = ok(client.get("/queries/history/diff", params={"a": said["entry"]["id"]}, headers=AUTH))
         assert "'North'" in diff["left"]["text"] and "'South'" in diff["right"]["text"]
-        assert diff["right"]["label"] == "north.sql now" and diff["left"]["label"] == "As it ran"
+        assert diff["right"]["label"] == "north.sql now, line 1" and diff["left"]["label"] == "As it ran"
         assert diff["left"]["when"] and diff["added"] >= 1 and diff["removed"] == 1
         # Two runs of the same table.
         first, second = sorted(history(client, table="north"), key=lambda e: e["ran_at"])

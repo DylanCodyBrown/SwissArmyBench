@@ -161,6 +161,41 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `powerquery_workbook` with `source`; `workbench_sql` workbook, preview (the dry run), save (outside the open
   project: on the user's Allow; `add` for a workbook with no Power Query), reload; `app_screen` names the
   tab's workbook.
+- **A query history, tied to the tables it made (the owner, 2026-11-29: "I wish we could have a query history and
+  tie it to a table so when a project and its tables are reopened we can read the SQL that created that table and
+  how out of date it is along with an option to open as a script, diff against a current script, or copy the
+  query"; asked, all three of "Time since it ran", "Script changed since" and "Source data changed", and "Every
+  query run"; then "I want a side by side diff" and "Git style with highlights").** Every query that runs through
+  the app is one entry (domain/query_history.py, services/query_history.py): a .sql or .pq file's Run and the
+  statement at the cursor, a `%%sql` or `%%dax` cell and `sab.sql`/`sab.dax` in a Workbench kernel (its report,
+  client/connection_use.py `ran`), the agent's and the SQL box's queries, a connection's table opened, the "+"
+  tab's query, a project's table read again as it opens (said "read again as the project opened", the run it
+  repeats named). Its SQL (or M, or DAX) as written (`${NAME}` never resolved), language, connection, where from
+  (a file and its line, a notebook and its cell, the agent), when (UTC), how long, who, its rows or its error's one
+  sentence (quoted values taken out), the table it made, its script's fingerprint; NEVER a row, a value, a
+  parameter's value, a secret. In the open project `.sab/queries/<UTC time>-<id>.json`, one file a run,
+  byte-stable (two computers on a team folder never write one file), the last 1,000 kept and each open table's last
+  making run never dropped; with no project open, memory only. Left out of a release (the team's working record,
+  not part of a version: releases.py LEFT_OUT); the guard never watches `.sab/`. **How out of date**, in this
+  order: "Ran 3 days ago" (always), "<script> changed since this ran" or "is gone", and "The source has newer data
+  (orders.csv changed 2 hours after this ran)" or "Not known for this source: <why>", never a guess; the source is
+  asked off the loop as the project opens and on Check now: a file's or folder's time, a Delta log, another open
+  table made again since, and a database's own table time where its kind's record says how
+  (connection_kinds.py `changed`/`changed_sql`, or `unchanged`: why it cannot; tests/test_kind_records.py holds
+  every kind to one of the two). A query's table shows its maker and the three lines on its query panel (Check
+  now), its tab a ring while its script or source makes it out of date (the reason on hover). **The actions,
+  the same everywhere** (the panel, each History entry, the palette): Open as script (its own file at its line,
+  else `scripts/<table>.sql` made from it, never over a file), Diff, Copy query (as written), Run again (its
+  table, the steps kept), History. **The Diff is side by side, Git style** (Components/QueryHistory/QueryDiff,
+  Monaco's diff editor with `git`): removed lines red on the left, added green on the right, the changed
+  characters stronger, a minus or plus beside each changed line, line numbers both sides, unchanged stretches
+  folded ("12 unchanged lines"), each side labelled with when, "1 line added, 1 removed" at the top, Previous and
+  Next change, an Inline switch (side by side by default; below Monaco's own 900 px it shows inline and says so);
+  the colours are tokens.css's `--diff-*` in every theme. The Queries window has a **History** tab (search, Made a
+  table, Failed, By the agent, a connection). The agent: `connections_queries` `history`, `search`, `filter`,
+  `table`, `id`, `action` (script, diff, copy, run, check), `against`; its SQL is the agent's to read (the running
+  queries' SQL stays the user's); `app_screen` names a table's maker and staleness in words and the History tab;
+  context.md a query table's maker and staleness by name only.
 - **What a connection is (the owner, 2026-11-17): "any connection ... exposes tables that we can write
   duckdb against" / "that is the definition of a connection here".** Every connection kind lists its tables
   and reads one through one contract, and DuckDB SQL names them by the connection
@@ -424,6 +459,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   own .gitignore ignoring all of it, else `<name>.backup.xlsx` beside the workbook),
   `.sab/stats.json` (the calls' running figures: names, times, sizes) and `.sab/changes.jsonl` (the change log: names,
   types, fingerprints), both Git-ignored and never a value (Plans/stats.plan.md, Plans/changes.plan.md, 2026-11-22),
+  `.sab/queries/` (the query history, the owner 2026-11-29: one small file a query run, its SQL as written, names,
+  times and counts, never a row or a value; the last 1,000; shared on a team folder, left out of a release),
   `.sab/collaboration/` (the Collaboration panel, the owner 2026-11-25: the team's notes, one small file per message,
   reaction or resolve, pasted pictures beside them (5 MB at most); only what people write, names, words and
   references, never a row or a value; shared in Git, never ignored) on the user's post, reply, edit, delete, react,
@@ -674,7 +711,8 @@ src/swissarmybench/
                          the service reads it, how SQL names its tables, versions; its dialect, other names,
                          sqlglot name, filters sent, the adapter's, its count, the mock's marks; what it writes
                          or why not; what only this computer has; its Entra scope, area, place and refusals; its
-                         variables' prefix; what the pages say). It imports no module of the app. Every other
+                         variables' prefix; what the pages say; whether its source changed since a query ran: `changed` file,
+                         delta or sql with `changed_sql`, else `unchanged` and why). It imports no module of the app. Every other
                          per-kind table is its view under the old name (TABLE_KINDS, PATH_KINDS, VERSIONED,
                          DIALECTS, WRITABLE, READ_ONLY, portability.KINDS, CHECKED_KINDS, AREAS, lakes.KINDS,
                          LABELS, ENV_PREFIX, PARAMSTYLE...); problems() refuses a part half filled; a new
@@ -1138,6 +1176,12 @@ src/swissarmybench/
     connection_slots.py  how many queries run at once on a connection (the owner, 2026-11-21): limits (8 at once,
                          4 the agent's, a 2-minute wait; the file's [queries] table), a Board of lines (FIFO within
                          a priority: the user's before background loads; the agent's share), places, leases, words
+    query_history.py     the query history (the owner, 2026-11-29): one run (Entry: its text as written, language,
+                         connection, source, who, ms, rows or its error's sentence, table, the script's fingerprint;
+                         never a value), its byte-stable file (.sab/queries/<UTC time>-<id>.json), prune (1,000; each
+                         table's last making run kept), search and filters, where from and Made by in words, how out
+                         of date (staleness: ran, script, source, in that order; Probe, Script), the names a query
+                         reads (names_in), a diff's count in Git's words (diff_counts)
     query_text.py        a query's SQL formatted for reading (sqlglot's pretty printer in its dialect; DAX and what
                          does not parse as written; `${NAME}` as written): the Queries window's, the user's only
     file_dialogs.py      the system's own file dialog (the owner, 2026-11-17): a request checked, the tool per system
@@ -1291,6 +1335,12 @@ src/swissarmybench/
                          session by what was sent, Refresh), the Connections page's tree, Open all of a dataset;
                          listed (a loaded catalog's tables as SQL names them) and read_named (one `[Conn].table`
                          read whole: a widget's table property)
+    query_history.py     the query history: run (the async context every query-running use case wraps its work in,
+                         ws.history; one inside another recorded once), from_source (a file's run says its path,
+                         line and text), record, entries (the project's folder read again: a teammate's runs too),
+                         kernel_ran, listing, entry, copy, table_query, stale, made_words (context.md), check (the
+                         sources asked off the loop as a project opens and on Check now), open_script, diff,
+                         run_again; the `query_history` notice
     connection_slots.py  the one gate every connection run passes (bootstrap's run_blade): wait in line, Cancel
                          (the child killed), the wait limit (Try again); who from the request (CURRENT: the agent,
                          a page's X-Sab-Client, a kernel's X-Kernel); kernels' leased slots; the Queries window's
@@ -1607,6 +1657,8 @@ src/swissarmybench/
     collaboration.py     .sab/collaboration/'s files (read, written atomically only when the bytes change, stamped for
                          the look) and the project's objects as `@` finds them and a reference checks them (there or
                          gone, at which line)
+    query_history.py     the open project's .sab/queries/ (a file a run, written whole), a script's fingerprint, when
+                         a file, a folder or a Delta table last changed
     m_files.py           a Power BI dataset's queries read from its file: a .pbit's DataModelSchema, a .pbip's
                          TMDL or model.bim, a .pbix's own schema part else pbixray's frames (imported only here)
     workbook_queries.py  a workbook's file for its Power Query: its bytes read, Excel's owner file looked for, the one
@@ -1724,7 +1776,8 @@ src/swissarmybench/
                          connection_swap, variables, connection_colours, connection_tables, connection_slots, sandbox, scaffold, local_api,
                          explorer, library, project_python,
                          shared_catalog, team, found_connections, script_ide, sql_files, debugger, sharing, actions,
-                         call_stats, changes, collaboration, screen, pop_outs, project_guard, presence). Every route serves
+                         call_stats, changes, collaboration, screen, pop_outs, project_guard, presence,
+                         query_history). Every route serves
                          the agent too (the golden rule) but answering approvals, /blades/{name}/python and a
                          project's Show in folder and Delete. routes_pop_outs.py: /pop-outs (app_navigate's pop). routes_screen.py: GET /screen and /screen/{window}
                          (app_screen); the windows report over their live socket (/ws, app.py), never by a route

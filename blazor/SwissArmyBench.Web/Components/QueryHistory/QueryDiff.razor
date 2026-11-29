@@ -9,9 +9,9 @@
         <span class="query-diff-count" role="status">
             @if (Diff.Added > 0 || Diff.Removed > 0)
             {
-                <span class="added">+@Diff.Added</span> <span class="removed">−@Diff.Removed</span>
+                <span class="added">+@Diff.Added</span> <span class="removed">−@Diff.Removed</span><span class="query-diff-dot"> · </span>
             }
-            @Diff.Words
+            <span class="query-diff-words">@Diff.Words</span>
         </span>
         <button type="button" class="btn small ghost diff-previous" title="The change before (Shift+F7)" @onclick="() => MoveAsync(false)"><Icon Name="up" /> Previous change</button>
         <button type="button" class="btn small ghost diff-next" title="The next change (F7)" @onclick="() => MoveAsync(true)"><Icon Name="down" /> Next change</button>
