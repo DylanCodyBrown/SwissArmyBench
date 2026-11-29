@@ -158,3 +158,40 @@ def test_the_key_finder_finds_as_it_opens(browser: Browser, server: dict[str, An
     expect(page.locator(".note-corner")).to_contain_text("On the Analyze board")
     page.close()
     grids.close()
+
+
+def test_a_header_click_edits_the_tables_one_sort(browser: Browser, server: dict[str, Any]) -> None:
+    """The visual review's finding 6 (the owner, 2026-11-29: "Edit the one sort"): the arrow shows the sort
+    step's direction; a click cycles ascending, descending, none on that one step, never a second one."""
+    grid = orders(server)
+    call(
+        server,
+        "POST",
+        f"/grids/{grid}/step-ops",
+        {"op": "add", "step": {"kind": "sort", "params": {"keys": [["amount", "desc"]]}}},
+    )
+    page = open_page(browser, server, f"tables?grid={grid}")
+    page.set_viewport_size(WIDE)
+    arrow = page.locator(".ag-header-cell[col-id=amount] .sab-header-sort")
+    expect(arrow).to_have_text("↓")
+    strip = page.locator(".steps-strip")
+    expect(strip).to_contain_text("Sort by amount descending")
+
+    def sorts() -> list[Any]:
+        return [s for s in call(server, "GET", f"/grids/{grid}")["steps"] if s["kind"] == "sort"]
+
+    arrow.click()  # descending was on: the next is none, the one sort taken away
+    expect(arrow).to_have_text("⇅")
+    expect(strip).not_to_contain_text("Sort by")
+    assert sorts() == []
+    arrow.click()
+    expect(arrow).to_have_text("↑")
+    expect(strip).to_contain_text("Sort by amount ascending")
+    arrow.click()
+    expect(arrow).to_have_text("↓")
+    expect(strip).to_contain_text("Sort by amount descending")
+    assert [s["params"]["keys"] for s in sorts()] == [[["amount", "desc"]]]  # one sort step, edited
+    page.locator(".ag-header-cell[col-id=order_id] .sab-header-sort").click(modifiers=["Shift"])
+    expect(strip).to_contain_text("Sort by amount descending, order_id ascending")
+    assert len(sorts()) == 1
+    page.close()

@@ -829,14 +829,31 @@ def _aggregate(stage: Stage, agg: Any, names: set[str]) -> str:
     return f"{sql} AS {quote(out_name)}"
 
 
+# Steps that keep every column as it is: a sort step with only these after it sorts the headers' columns.
+_SAME_COLUMNS: frozenset[str] = frozenset({"filter", "sort", "limit", "distinct"})
+
+
 def with_header_sort(steps: list[Step], keys: list[list[str]]) -> list[Step]:
-    """Clicking a column header edits the trailing header-sort step (or adds/removes it)."""
-    base = steps[:-1] if steps and steps[-1].params.get("header") else steps
+    """Clicking a column header edits the table's one sort step (the owner, 2026-11-29: "Edit the one
+    sort"): the last sort step, wherever it is, while nothing after it changes the columns (it keeps its
+    place and its id; a click to none takes it away); else a header sort step at the end, edited by the next
+    click the same way."""
+    at = next(
+        (
+            i
+            for i in range(len(steps) - 1, -1, -1)
+            if steps[i].kind == "sort"
+            and steps[i].enabled
+            and all(s.kind in _SAME_COLUMNS for s in steps[i + 1 :])
+        ),
+        None,
+    )
+    if at is None:
+        return [*steps, Step(kind="sort", params={"keys": keys, "header": True})] if keys else list(steps)
     if not keys:
-        return list(base)
-    previous = steps[-1] if steps and steps[-1].params.get("header") else None
-    step = Step(kind="sort", params={"keys": keys, "header": True})
-    return [*base, replace(step, id=previous.id) if previous else step]
+        return [*steps[:at], *steps[at + 1 :]]
+    edited = replace(steps[at], params={**steps[at].params, "keys": keys})
+    return [*steps[:at], edited, *steps[at + 1 :]]
 
 
 # ===== Steps in plain language: "Keep rows where city equals 'Oslo'" =====

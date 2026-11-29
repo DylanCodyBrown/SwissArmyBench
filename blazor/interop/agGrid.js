@@ -461,6 +461,23 @@ export function mount(host, listener, gridId, firstColumns, clientId) {
       api.purgeInfiniteCache(); // a step that adds or removes columns must purge, not only refresh
       changed();
     },
+    /** The table's one sort step drawn as the headers' arrows ([[column, "asc"|"desc"], ...]); taken as already
+     *  sent, so drawing it posts no header sort back (the owner, 2026-11-29: "Edit the one sort"). */
+    showSort(keys) {
+      const wanted = JSON.stringify(keys ?? []);
+      const now = JSON.stringify(
+        (api.getColumnState() ?? [])
+          .filter((c) => c.sort && c.colId !== ROW_NUMBER)
+          .sort((a, b) => (a.sortIndex ?? 0) - (b.sortIndex ?? 0))
+          .map((c) => [c.colId, c.sort]),
+      );
+      sentSort = wanted;
+      if (now === wanted) return;
+      api.applyColumnState({
+        state: (keys ?? []).filter(([c]) => names.includes(c)).map(([c, d], i) => ({ colId: c, sort: d, sortIndex: i })),
+        defaultState: { sort: null },
+      });
+    },
     /** Compare mode on ({id, side}) or off (null): every row window asked for anew. */
     setCompare(next) {
       if (JSON.stringify(next) === JSON.stringify(compare)) return;

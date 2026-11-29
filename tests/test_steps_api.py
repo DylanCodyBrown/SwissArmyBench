@@ -66,6 +66,49 @@ def test_header_sort_replaces_itself(client: TestClient) -> None:
     assert [s["kind"] for s in cleared["steps"]] == ["filter"]
 
 
+def test_a_header_click_edits_the_tables_one_sort_step(client: TestClient) -> None:
+    """The visual review's finding 6: a header click stacked a second sort that contradicted the first."""
+    grid = grid_id(push(client, "orders", ORDERS))
+    set_steps(
+        client,
+        grid,
+        [
+            {"kind": "filter", "params": {"column": "qty", "op": "not_blank"}},
+            {"kind": "sort", "params": {"keys": [["qty", "desc"]]}},
+            {"kind": "limit", "params": {"n": 10}},
+        ],
+    )
+    first = client.get(f"/grids/{grid}", headers=AUTH).json()["steps"][1]["id"]
+    described = client.post(
+        f"/grids/{grid}/header-sort", json={"keys": [["id", "desc"]]}, headers=AUTH
+    ).json()
+    assert [s["kind"] for s in described["steps"]] == ["filter", "sort", "limit"]  # edited in its place
+    assert described["steps"][1]["id"] == first and described["steps"][1]["params"]["keys"] == [
+        ["id", "desc"]
+    ]
+    assert ids(client, grid) == [6, 5, 4, 2, 1]
+    two = client.post(
+        f"/grids/{grid}/header-sort", json={"keys": [["id", "desc"], ["qty", "asc"]]}, headers=AUTH
+    )
+    assert two.json()["steps"][1]["params"]["keys"] == [
+        ["id", "desc"],
+        ["qty", "asc"],
+    ]  # Shift+click: a second key
+    cleared = client.post(f"/grids/{grid}/header-sort", json={"keys": []}, headers=AUTH).json()
+    assert [s["kind"] for s in cleared["steps"]] == ["filter", "limit"]  # none: the one sort taken away
+    # A sort before a step that changes the columns is left alone: the header sort is a step at the end.
+    set_steps(
+        client,
+        grid,
+        [
+            {"kind": "sort", "params": {"keys": [["qty", "desc"]]}},
+            {"kind": "columns", "params": {"keep": ["id", "qty"]}},
+        ],
+    )
+    after = client.post(f"/grids/{grid}/header-sort", json={"keys": [["id", "asc"]]}, headers=AUTH).json()
+    assert [s["kind"] for s in after["steps"]] == ["sort", "columns", "sort"]
+
+
 def test_settings_apply(client: TestClient) -> None:
     grid = grid_id(push(client, "orders", ORDERS))
     set_steps(

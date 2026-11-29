@@ -48,7 +48,7 @@ def test_the_footer_zooms_and_the_project_group_saves(browser: Browser, server: 
     assert call(server, "GET", "/project")["project"]["private"] is True
     group.get_by_label("Autosave").uncheck()
     assert call(server, "GET", "/project")["project"]["autosave"] is False
-    # The Tables page closes tables only: closing the project is Home's project card's (the visual review's 11).
+    # The Tables page closes tables only: closing the project is Home's card's (the visual review's 11).
     expect(group.get_by_role("button", name=re.compile("^Close"))).to_have_count(0)
     expect(group.locator(".page-header-title")).to_have_text("Tables")
     page.close()

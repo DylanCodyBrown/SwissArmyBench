@@ -24,7 +24,7 @@
     <div class="grid-body">
         <AgGrid @ref="_grid" GridId="@Info.Grid" Columns="Info.Columns" OnHeaderClicked="OnHeaderClicked" OnCounted="OnCounted" OnChanged="OnChanged" OnFailed="OnFailed"
                 OnSelectionChanged="OnSelectionChanged" OnCellMenu="OnCellMenu" OnHeaderMenu="OnHeaderMenu" OnSaid="OnSaid" OnRowPicked="OnRowPicked" OnCellOpened="OnCellOpened" OnShown="OnShown" OnColumnRenamed="OnColumnRenamed"
-                Compare="Compare" OnlyColumns="OnlyColumns" KeyRows="KeyRows" Upto="Upto" />
+                Compare="Compare" OnlyColumns="OnlyColumns" KeyRows="KeyRows" Upto="Upto" Sort="HeaderSort.Keys(Info.Steps)" />
         @ChildContent
     </div>
 </section>

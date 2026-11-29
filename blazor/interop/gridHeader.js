@@ -148,7 +148,7 @@ export class Header {
       event.preventDefault();
       own.headerMenu(name, event);
     });
-    const sort = el("button", { type: "button", class: "sab-header-sort", title: `Sort by ${name} (Shift+click adds a key)`, "aria-label": `Sort by ${name}` });
+    const sort = el("button", { type: "button", class: "sab-header-sort", title: `Sort by ${name}: ascending, descending, none (Shift+click adds a second column)`, "aria-label": `Sort by ${name}` });
     this.sort = sort;
     sort.addEventListener("click", (event) => {
       event.stopPropagation();

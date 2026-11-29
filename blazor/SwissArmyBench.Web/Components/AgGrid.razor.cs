@@ -18,6 +18,7 @@ public partial class AgGrid
     private string _sentCompare = "null";
     private string _sentOnly = "null";
     private string _sentKeys = "null";
+    private string _sentSort = "null";
     private int? _sentUpto;
 
     [Inject]
@@ -41,6 +42,10 @@ public partial class AgGrid
     /// <summary>A step's preview: the rows after the first Upto steps (null: the whole view).</summary>
     [Parameter]
     public int? Upto { get; set; }
+
+    /// <summary>The table's one sort step's keys ([column, "asc"|"desc"]), drawn as the headers' arrows.</summary>
+    [Parameter]
+    public IReadOnlyList<IReadOnlyList<string>> Sort { get; set; } = [];
 
     /// <summary>The compare rows sharing a picked row's key, lit up (null: none).</summary>
     [Parameter]
@@ -107,7 +112,7 @@ public partial class AgGrid
         }
         _self ??= DotNetObjectReference.Create(this);
         _grid = await _module.InvokeAsync<IJSObjectReference>("mount", _host, _self, GridId, Columns, ApiClient.ClientId);
-        _sentCompare = _sentOnly = _sentKeys = "null";
+        _sentCompare = _sentOnly = _sentKeys = _sentSort = "null";
         _sentUpto = null;
         await SyncAsync();
     }
@@ -137,6 +142,12 @@ public partial class AgGrid
             _sentOnly = only;
             await _grid.InvokeVoidAsync("showOnly", OnlyColumns);
         }
+        var sort = JsonSerializer.Serialize(Sort);
+        if (sort != _sentSort && Compare is null)
+        {
+            _sentSort = sort;
+            await _grid.InvokeVoidAsync("showSort", Sort);
+        }
         var keys = JsonSerializer.Serialize(KeyRows is null ? null : new { first = KeyRows.First, last = KeyRows.Last });
         if (keys != _sentKeys)
         {
@@ -152,6 +163,11 @@ public partial class AgGrid
         {
             await _grid.InvokeVoidAsync("refresh", columns);
             _sentOnly = "null"; // a new view shows every column until the next sync hides them again
+            _sentSort = JsonSerializer.Serialize(Sort); // and its arrows drawn again from its sort step
+            if (Compare is null)
+            {
+                await _grid.InvokeVoidAsync("showSort", Sort);
+            }
         }
     }
 
