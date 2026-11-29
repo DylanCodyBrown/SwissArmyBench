@@ -1,0 +1,107 @@
+@* A query of the history's actions, the same everywhere an entry shows (a table's query panel, each History entry):
+   Open as script (its own file at its line, else a new .sql file made from it), Diff (side by side, Git style,
+   against its script now, or a later run of its table), Copy (as written: a ${NAME} never resolved), Run again (its
+   table, the steps kept) and History (the table's runs in the Queries window). *@
+@using SwissArmyBench.Web.Api.QueryHistory
+@inject QueryHistoryClient History
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+@inject SwissArmyBench.Web.State.Notes Notes
+
+<div class="query-actions" role="group" aria-label="The query's actions">
+    <button type="button" class="btn small query-open-script" title="The query as a script on the Scripts page" @onclick="OpenScriptAsync"><Icon Name="edit" /> Open as script</button>
+    @if (CanDiff)
+    {
+        <button type="button" class="btn small ghost query-diff-button" title="@(Against is null ? "Side by side with its script now" : "Side by side with a later run")" @onclick="DiffAsync"><Icon Name="branch" /> Diff</button>
+    }
+    <button type="button" class="btn small ghost query-copy" title="The query as written" @onclick="CopyAsync"><Icon Name="copy" /> Copy query</button>
+    @if (Entry.Made && Entry.Language == "sql")
+    {
+        <button type="button" class="btn small ghost query-run-again" title="@($"Run it again as {Entry.Table}, its steps kept")" @onclick="RunAgainAsync"><Icon Name="play" /> Run again</button>
+    }
+    @if (ShowHistory && Entry.Table is { } table)
+    {
+        <button type="button" class="btn small ghost query-history-button" title="@($"{table}'s runs, newest first")" @onclick="() => HistoryOfAsync(table)"><Icon Name="history" /> History</button>
+    }
+    <ErrorNote Error="_error" OnClose="() => _error = null" />
+</div>
+@if (_diff is { } diff)
+{
+    <AppDialog Title="@($"{Entry.Table ?? "The query"}: the difference")" Wide="true" Class="query-diff-dialog" OnClose="() => _diff = null">
+        <QueryDiff Diff="diff" />
+    </AppDialog>
+}
+
+@code {
+    private HistoryDiff? _diff;
+    private Exception? _error;
+
+    [Parameter, EditorRequired]
+    public HistoryEntry Entry { get; set; } = default!;
+
+    /// <summary>A later run of the same table to compare with (none: its script now).</summary>
+    [Parameter]
+    public string? Against { get; set; }
+
+    [Parameter]
+    public bool ShowHistory { get; set; } = true;
+
+    /// <summary>A query that came from a file can be compared with it; any run with a later one.</summary>
+    private bool CanDiff => Against is not null || Entry.Source.Kind == "file" || Entry.Source.Kind == "reopen";
+
+    private async Task OpenScriptAsync()
+    {
+        try
+        {
+            var opened = await History.ScriptAsync(Entry.Id);
+            var page = opened.Path.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebooks" : "scripts";
+            Nav.NavigateTo($"{page}?path={Uri.EscapeDataString(opened.Path)}&line={opened.Line}");
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private async Task DiffAsync()
+    {
+        try
+        {
+            _diff = await History.DiffAsync(Entry.Id, Against);
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            var said = await History.CopyAsync(Entry.Id);
+            await Js.InvokeAsync<bool>("sab.copy", said.Text);
+            _ = Notes.SayAsync("Copied the query");
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private async Task RunAgainAsync()
+    {
+        try
+        {
+            var ran = await History.RunAgainAsync(Entry.Id);
+            _ = Notes.SayAsync($"{ran.Table} ran again");
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private Task HistoryOfAsync(string table) =>
+        Js.InvokeAsync<bool>("sab.openWindow", $"connections?queries=&history={Uri.EscapeDataString(table)}", "sab-queries-all", "popup,width=1120,height=720").AsTask();
+}

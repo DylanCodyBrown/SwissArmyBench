@@ -19,6 +19,7 @@ Pure rules: no I/O, no clock (the times are given)."""
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import json
 import re
@@ -482,3 +483,21 @@ def brief(found: Entry, now: float) -> dict[str, Any]:
         "ago": f"{ago(now - found.ran_at)} ago",
         "made": found.made,
     }
+
+
+def diff_counts(before: str, after: str) -> dict[str, Any]:
+    """A diff's count, as Git tools say it at the top: lines added and removed, and in words."""
+    added = removed = 0
+    for line in difflib.unified_diff(before.splitlines(), after.splitlines(), lineterm="", n=0):
+        if line.startswith("+") and not line.startswith("+++"):
+            added += 1
+        elif line.startswith("-") and not line.startswith("---"):
+            removed += 1
+    if not added and not removed:
+        return {"added": 0, "removed": 0, "words": "No changes"}
+    parts = [f"{added} line{'' if added == 1 else 's'} added"] if added else []
+    if removed:
+        parts.append(
+            f"{removed} removed" if parts else f"{removed} line{'' if removed == 1 else 's'} removed"
+        )
+    return {"added": added, "removed": removed, "words": ", ".join(parts)}

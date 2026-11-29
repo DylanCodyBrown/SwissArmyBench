@@ -495,7 +495,12 @@ class QueryHistory:
                 raise ValueError("Two runs are compared only when they made the same table.")
             if newer.ran_at < older.ran_at:
                 older, newer = newer, older
-            right = {"label": f"Run {rules.iso(newer.ran_at)}", "text": newer.text, "id": newer.id}
+            right = {
+                "label": "A later run",
+                "when": rules.iso(newer.ran_at),
+                "text": newer.text,
+                "id": newer.id,
+            }
         else:
             path = self._script_path(older)
             if path is None or older.maker.get("kind") != "file":
@@ -503,10 +508,10 @@ class QueryHistory:
             text = self._files.read(path)
             if text is None:
                 raise NotFound(f"{path.rsplit('/', 1)[-1]} is gone: nothing to compare with.")
-            right = {"label": f"{path.rsplit('/', 1)[-1]} now", "text": text, "path": path}
-        left = {"label": f"As it ran {rules.iso(older.ran_at)}", "text": older.text, "id": older.id}
+            right = {"label": f"{path.rsplit('/', 1)[-1]} now", "when": None, "text": text, "path": path}
+        left = {"label": "As it ran", "when": rules.iso(older.ran_at), "text": older.text, "id": older.id}
         suffix = ".pq" if older.language == "m" else ".sql"
-        return {
+        return rules.diff_counts(left["text"], right["text"]) | {
             "left": left,
             "right": right,
             "file": f"{older.table or 'query'}{suffix}",

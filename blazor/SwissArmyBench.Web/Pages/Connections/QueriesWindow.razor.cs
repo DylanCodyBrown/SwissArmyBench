@@ -18,6 +18,12 @@ public sealed partial class QueriesWindow : IDisposable
     private static readonly string[] _headings = ["Connection", "Who", "What", "State", "Started", "Elapsed", "Rows", string.Empty];
     private static readonly string[] _finishedHeadings = ["Connection", "Who", "What", "Result", "Took", "Rows", "Ended"];
 
+    private const string NowTab = "now";
+    private const string HistoryTab = "history";
+
+    private string _tab = NowTab;
+    private IReadOnlyCollection<string> _historyFilters = [];
+    private int _historyCount;
     private QueriesListing _listing = new([], [], [], string.Empty, 0);
     private IReadOnlyList<string> _names = [];
     private string? _connection;
@@ -51,6 +57,13 @@ public sealed partial class QueriesWindow : IDisposable
 
     [Inject]
     private IJSRuntime Js { get; set; } = default!;
+
+    /// <summary>The History tab opened as it comes up ("": every run; a table's name: its runs).</summary>
+    [Parameter]
+    public string? History { get; set; }
+
+    [Inject]
+    private ScreenState Screen { get; set; } = default!;
 
     /// <summary>The connection whose queries it shows (null: every connection's).</summary>
     [Parameter]
@@ -91,6 +104,8 @@ public sealed partial class QueriesWindow : IDisposable
     protected override async Task OnInitializedAsync()
     {
         _connection = Connection;
+        _tab = History is null ? NowTab : HistoryTab;
+        Screen.Show(this, ScreenPart);
         Live.NoticeArrived += OnNotice;
         _ticker = new Timer(_ => InvokeAsync(StateHasChanged), null, 1000, 1000);
         try
@@ -107,6 +122,30 @@ public sealed partial class QueriesWindow : IDisposable
         }
         await RefreshAsync();
     }
+
+    private void PickTab(string tab)
+    {
+        _tab = tab;
+        Screen.Touch();
+    }
+
+    private void Listed((IReadOnlyCollection<string> Filters, int Count) listed)
+    {
+        (_historyFilters, _historyCount) = (listed.Filters.ToList(), listed.Count);
+        Screen.Touch();
+    }
+
+    /// <summary>What the window shows, for the agent's app_screen: its tab, the History tab's filters and count.</summary>
+    private Dictionary<string, object?> ScreenPart() => new()
+    {
+        ["queries"] = new Dictionary<string, object?>
+        {
+            ["tab"] = _tab,
+            ["filters"] = _tab == HistoryTab ? _historyFilters.ToList() : null,
+            ["connection"] = _connection,
+            ["entries"] = _tab == HistoryTab ? _historyCount : Shown.Count,
+        },
+    };
 
     private Task PickAsync(ChangeEventArgs e)
     {
@@ -332,6 +371,7 @@ public sealed partial class QueriesWindow : IDisposable
     public void Dispose()
     {
         Live.NoticeArrived -= OnNotice;
+        Screen.Hide(this);
         _ticker?.Dispose();
     }
 }

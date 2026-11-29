@@ -72,6 +72,7 @@ public partial class GridsPage
             all.Add(new("tabs.compare-with", "Tabs", $"Compare {info.Dataset} with…", () => CompareWithAsync(info.Grid, 0, 0), WhyNot: many ? null : "Open another table to compare with"));
             all.Add(new("tabs.rename", "Tabs", $"Rename {info.Dataset}", () => _tabRow?.StartRenameAsync(info.Grid) ?? Task.CompletedTask, "F2"));
             all.Add(new("tabs.close", "Tabs", $"Close {info.Dataset}", () => CloseGridAsync(info.Grid), "Delete"));
+            all.AddRange(QueryCommands(info.Dataset));
         }
         all.AddRange(_tabs.Select(t => new PaletteCommand($"tabs.go.{t.Grid}", "Tabs", $"Go to {TabOrder.Label(t, _tabs, _order)}", () => ActivateAsync(t.Grid))));
         all.Add(new("tabs.analyze", "Tabs", "Go to Analyze", () => Navigate("analyze")));

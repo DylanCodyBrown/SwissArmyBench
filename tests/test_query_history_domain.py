@@ -178,3 +178,10 @@ def test_the_screen_names_a_tables_staleness_and_the_history_tab_in_words_only()
         "stale": True,
     }
     assert said["queries"] == {"tab": "history", "filters": ["made"], "entries": 12}  # no place for a value
+
+
+def test_a_diffs_count_in_git_words() -> None:
+    assert rules.diff_counts("a\nb\nc", "a\nB\nc\nd\ne")["words"] == "3 lines added, 1 removed"
+    assert rules.diff_counts("a", "a\nb") == {"added": 1, "removed": 0, "words": "1 line added"}
+    assert rules.diff_counts("a\nb", "a")["words"] == "1 line removed"
+    assert rules.diff_counts("same", "same")["words"] == "No changes"

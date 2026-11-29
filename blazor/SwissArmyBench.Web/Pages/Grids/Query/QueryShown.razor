@@ -1,8 +1,14 @@
 @* A table a query made: its query read-only (a Power Query file's: its M, with Show as SQL for the DuckDB SQL composed
    from it), where it runs, and Edit in Scripts (the owner, 2026-11-24: "sql
    authorship will have one place in scripts and not on the grid menu"): its .sql file (made from the query the first
-   time) opened on the Scripts page, where running it replaces this table. *@
+   time) opened on the Scripts page, where running it replaces this table. The query history (the owner, 2026-11-29):
+   who made it and how out of date it is (the time since it ran, its script changed since, its source's newer data),
+   Check now, and the history's actions (QueryActions). *@
+@using SwissArmyBench.Web.Api.QueryHistory
+@implements IDisposable
 @inject SwissArmyBench.Web.Api.Workbench.ScriptIdeClient Ide
+@inject QueryHistoryClient History
+@inject SwissArmyBench.Web.State.LiveUpdates Live
 @inject NavigationManager Nav
 
 <section class="query-shown" aria-label="The query that builds this table">
@@ -18,6 +24,22 @@
         <button type="button" class="btn small query-edit" title="@(IsPowerQuery ? "Its Power Query file on the Scripts page: run it there to replace this table" : "Its .sql file on the Scripts page: run it there to replace this table")" @onclick="EditAsync"><Icon Name="edit" /> Edit in Scripts</button>
         <ErrorNote Error="_error" OnClose="() => _error = null" />
     </div>
+    @if (_made is { } made)
+    {
+        <div class="query-made" aria-label="Who made this table and how out of date it is">
+            <span class="query-made-by">@made.Maker</span>
+            <ul class="query-stale-lines">
+                @foreach (var line in made.Lines)
+                {
+                    <li class="query-stale-line line-@line.Kind @(line.Stale ? "stale" : null)">@line.Words</li>
+                }
+            </ul>
+            <div class="query-actions-row">
+                <QueryActions Entry="made.Entry" />
+                <button type="button" class="btn small ghost query-check" title="Ask its sources again whether they changed" @onclick="CheckAsync"><Icon Name="reset" /> Check now</button>
+            </div>
+        </div>
+    }
     @if (_open)
     {
         <pre class="query-shown-sql mono" aria-label="@(IsPowerQuery && !_asSql ? "Power Query (M)" : "SQL query")">@(_asSql && ComposedSql is { } composed ? composed : Sql)</pre>
@@ -49,6 +71,58 @@
     public string? ComposedSql { get; set; }
 
     private bool IsPowerQuery => Language == "powerquery";
+
+    private TableQuery? _made;
+
+    /// <summary>Told once the panel knows (the tab's state for the screen): its maker and lines.</summary>
+    [Parameter]
+    public EventCallback<TableQuery?> OnMade { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Live.NoticeArrived += OnNotice;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _made = await History.TableAsync(Table);
+        }
+        catch (ApiException)
+        {
+            _made = null; // no run of it in the history (made before it kept one)
+        }
+        await OnMade.InvokeAsync(_made);
+    }
+
+    private async Task CheckAsync()
+    {
+        try
+        {
+            _made = await History.CheckAsync(Table);
+            await OnMade.InvokeAsync(_made);
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private void OnNotice(SwissArmyBench.Web.State.Notice notice)
+    {
+        if (notice.Type == "query_history")
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    public void Dispose() => Live.NoticeArrived -= OnNotice;
 
     private async Task EditAsync()
     {

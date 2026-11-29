@@ -38,6 +38,7 @@ NOT_KEPT = (
     "__pycache__",
     "stats.json",
     "changes.jsonl",
+    "queries",  # the query history: the team's working record, never part of a version
     "api-shapes",
     "api-discover.json",
     "scaffold.json",

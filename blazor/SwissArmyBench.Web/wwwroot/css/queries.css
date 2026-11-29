@@ -1,0 +1,46 @@
+/* The query history (the owner, 2026-11-29): a table's query panel, the Queries window's History tab, the tab's
+   out-of-date mark and the Git style diff. Every colour is a theme token (tokens.css). */
+
+.query-made { display: flex; flex-direction: column; gap: 2px; padding: 4px 8px 6px; font-size: 12px; }
+.query-made-by { font-weight: 600; }
+.query-stale-lines { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); }
+.query-stale-lines li.stale { color: var(--warn); font-weight: 600; }
+.query-stale-lines li.stale::before { content: "● "; }
+.query-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+.tab-stale { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
+
+.queries-tabs { display: flex; gap: 4px; padding: 0 0 8px; }
+.history-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 0 8px; }
+.history-bar input[type="search"] { min-width: 240px; flex: 1; }
+.history-table td.history-first { font-family: var(--mono, monospace); max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-table tr.failed td.history-outcome { color: var(--error); }
+.history-kept { color: var(--muted); font-size: 12px; }
+
+/* The diff: two labelled sides over Monaco's diff editor, Git's colours from the tokens. */
+.query-diff { display: flex; flex-direction: column; gap: 6px; min-height: 420px; }
+.query-diff-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.query-diff-count { font-weight: 600; }
+.query-diff-count .added { color: var(--diff-added-mark); }
+.query-diff-count .removed { color: var(--diff-removed-mark); }
+.query-diff-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-bottom: none; }
+.query-diff-side { padding: 4px 8px; font-size: 12px; background: var(--surface); }
+.query-diff-side + .query-diff-side { border-left: 1px solid var(--border); }
+.query-diff-side strong { margin-right: 6px; }
+.query-diff-host { height: 420px; border: 1px solid var(--border); }
+.query-diff-narrow { display: none; color: var(--muted); font-size: 12px; }
+.query-diff[data-narrow="true"] .query-diff-narrow { display: block; }
+.query-diff[data-narrow="true"] .query-diff-sides { grid-template-columns: 1fr; }
+
+.git-diff .monaco-editor,
+.git-diff.monaco-diff-editor,
+.git-diff .monaco-diff-editor {
+  --vscode-diffEditor-removedLineBackground: var(--diff-removed-line) !important;
+  --vscode-diffEditor-removedTextBackground: var(--diff-removed-text) !important;
+  --vscode-diffEditor-insertedLineBackground: var(--diff-added-line) !important;
+  --vscode-diffEditor-insertedTextBackground: var(--diff-added-text) !important;
+  --vscode-diffEditorGutter-removedLineBackground: var(--diff-removed-line) !important;
+  --vscode-diffEditorGutter-insertedLineBackground: var(--diff-added-line) !important;
+}
+.git-diff .delete-sign { color: var(--diff-removed-mark) !important; opacity: 1 !important; }
+.git-diff .insert-sign { color: var(--diff-added-mark) !important; opacity: 1 !important; }

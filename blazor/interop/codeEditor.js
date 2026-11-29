@@ -889,7 +889,14 @@ export function create(host, dotnet, options) {
  * puts two texts side by side (or inline), their language from the file's name; next() and previous() move between
  * the changes (F7, Shift+F7).
  */
+// Monaco's own width below which a side by side diff shows inline (renderSideBySideInlineBreakpoint).
+const SIDE_BY_SIDE_LIMIT = 900;
+
 export function createDiff(host, options) {
+  // Git style (the owner, 2026-11-29: "I want a side by side diff" / "Git style with highlights"): a
+  // marker beside each changed line, the changed characters highlighted, every space counted, the
+  // unchanged stretches folded; the colours are the theme's tokens (css/diff.css).
+  const git = options.git === true;
   const viewer = monaco.editor.createDiffEditor(host, {
     theme: THEMES[options.theme] ?? "vs",
     automaticLayout: true,
@@ -899,7 +906,39 @@ export function createDiff(host, options) {
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
     fontSize: 13,
+    ...(git
+      ? {
+          renderIndicators: true,
+          ignoreTrimWhitespace: false,
+          lineNumbers: "on",
+          renderMarginRevertIcon: false,
+          useInlineViewWhenSpaceIsLimited: true,
+          renderSideBySideInlineBreakpoint: SIDE_BY_SIDE_LIMIT,
+          hideUnchangedRegions: { enabled: true, contextLineCount: 3, minimumLineCount: 3, revealLineCount: 20 },
+        }
+      : {}),
   });
+  let watcher = null;
+  let sizer = null;
+  if (git) {
+    host.classList.add("git-diff");
+    // Monaco says "12 hidden lines"; a Git tool says unchanged.
+    const reword = () => {
+      host.querySelectorAll(".diff-hidden-lines .center span, .diff-hidden-lines-compact .text").forEach((node) => {
+        if (node.textContent && node.textContent.includes("hidden line")) {
+          node.textContent = node.textContent.replace("hidden lines", "unchanged lines").replace("hidden line", "unchanged line");
+        }
+      });
+    };
+    watcher = new MutationObserver(reword);
+    watcher.observe(host, { childList: true, subtree: true, characterData: true });
+    // Narrower than Monaco's limit: it shows inline, and the page says so (its frame's data-narrow).
+    sizer = new ResizeObserver(() => {
+      const frame = host.closest("[data-diff-frame]");
+      if (frame) frame.dataset.narrow = host.clientWidth > 0 && host.clientWidth < SIDE_BY_SIDE_LIMIT ? "true" : "false";
+    });
+    sizer.observe(host);
+  }
   const EXTENSIONS = { py: "python", sql: "sql", json: "json", md: "markdown", html: "html", js: "javascript", ts: "typescript", tsx: "typescript", yaml: "yaml", yml: "yaml", toml: "ini", xml: "xml", css: "css" };
   let models = [];
   const show = (before, after, file) => {
@@ -915,6 +954,8 @@ export function createDiff(host, options) {
     previous: () => viewer.goToDiff("previous"),
     setInline: (on) => viewer.updateOptions({ renderSideBySide: !on }),
     dispose: () => {
+      watcher?.disconnect();
+      sizer?.disconnect();
       viewer.dispose();
       models.forEach((m) => m.dispose());
     },

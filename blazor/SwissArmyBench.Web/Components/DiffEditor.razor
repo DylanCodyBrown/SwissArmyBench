@@ -1,5 +1,6 @@
 @* Monaco's diff editor (interop/codeEditor.js createDiff): two texts side by side, or inline; the next and previous
-   change. A build's files compared, and the Source Control page's diff. *@
+   change. A build's files compared, the Releases page's diff, and the query history's
+   (Git style). *@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
 @inject SwissArmyBench.Web.State.ThemeState Theme
@@ -29,12 +30,17 @@
     [Parameter]
     public string Label { get; set; } = "Changes";
 
+    /// <summary>Git style (the query history's diff): a marker beside each changed line, its changed characters
+    /// highlighted, every space counted, the unchanged stretches folded, the theme's diff colours.</summary>
+    [Parameter]
+    public bool Git { get; set; }
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/codeEditor.js");
-            _viewer = await _module.InvokeAsync<IJSObjectReference>("createDiff", _host, new { theme = Theme.Effective, inline = Inline });
+            _viewer = await _module.InvokeAsync<IJSObjectReference>("createDiff", _host, new { theme = Theme.Effective, inline = Inline, git = Git });
             _inline = Inline;
         }
         if (_viewer is null)

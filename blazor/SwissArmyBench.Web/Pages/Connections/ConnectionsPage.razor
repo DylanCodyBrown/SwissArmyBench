@@ -7,7 +7,7 @@
 
 @if (View == QueriesView)
 {
-    <QueriesWindow Connection="@(Queries is { Length: > 0 } ? Queries : null)" />
+    <QueriesWindow Connection="@(Queries is { Length: > 0 } ? Queries : null)" History="@History" />
 }
 else
 {
@@ -101,6 +101,10 @@ else
 
     [SupplyParameterFromQuery]
     public string? Queries { get; set; }
+
+    /// <summary>The Queries window opened on its History tab (a table's runs when it names one: ?history=orders).</summary>
+    [SupplyParameterFromQuery]
+    public string? History { get; set; }
 
     [Inject]
     private IJSRuntime Js { get; set; } = default!;

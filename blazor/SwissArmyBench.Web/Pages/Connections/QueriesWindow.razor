@@ -22,6 +22,16 @@
         }
     </header>
     <ErrorNote Error="_error" OnClose="() => _error = null" />
+    <div class="queries-tabs" role="tablist" aria-label="Queries">
+        <button type="button" role="tab" class="btn small @(_tab == NowTab ? "on" : "ghost") queries-tab-now" aria-selected="@(_tab == NowTab ? "true" : "false")" @onclick="() => PickTab(NowTab)"><Icon Name="rows" /> Now</button>
+        <button type="button" role="tab" class="btn small @(_tab == HistoryTab ? "on" : "ghost") queries-tab-history" aria-selected="@(_tab == HistoryTab ? "true" : "false")" @onclick="() => PickTab(HistoryTab)"><Icon Name="history" /> History</button>
+    </div>
+    @if (_tab == HistoryTab)
+    {
+        <QueryHistoryTab Table="@(History is { Length: > 0 } ? History : null)" OnListed="Listed" />
+    }
+    else
+    {
     @if (_restarted)
     {
         <div class="queries-note">The app restarted: these queries ended.</div>
@@ -120,5 +130,6 @@
                 </tbody>
             </table>
         </section>
+    }
     }
 </main>

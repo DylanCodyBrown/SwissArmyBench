@@ -1,0 +1,180 @@
+@* The Queries window's History tab (the owner, 2026-11-29: "Every query run"): this project's history newest first
+   (memory only with no project open), a search over the SQL, a table, a connection or a file, the filters Made a
+   table, Failed and By the agent, a connection; each run's first line, connection, where from, when ("3 hours
+   ago"), how long, its rows (or its error), and its table as a link. A run opened shows its SQL formatted for
+   reading and the history's actions (QueryActions). Live through the query_history notice. *@
+@using SwissArmyBench.Web.Api.QueryHistory
+@implements IDisposable
+@inject QueryHistoryClient History
+@inject QueriesClient Queries
+@inject GridsClient Grids
+@inject SwissArmyBench.Web.State.LiveUpdates Live
+
+<section class="query-history" aria-label="Query history">
+    <div class="history-bar">
+        <input type="search" class="history-search" placeholder="Search the SQL, a table, a connection or a file" aria-label="Search the history" value="@_search" @oninput="SearchAsync" />
+        @foreach (var (key, words) in _filterWords)
+        {
+            <button type="button" class="btn small @(_filters.Contains(key) ? "on" : "ghost") history-filter filter-@key" aria-pressed="@(_filters.Contains(key) ? "true" : "false")" @onclick="() => ToggleAsync(key)">@words</button>
+        }
+        <select class="history-connection" aria-label="Connection" value="@(_connection ?? string.Empty)" @onchange="ConnectionAsync">
+            <option value="">Every connection</option>
+            @foreach (var name in _listing.Connections)
+            {
+                <option value="@name">@name</option>
+            }
+        </select>
+        @if (Table is { Length: > 0 } table)
+        {
+            <span class="chip history-table-chip">@table <button type="button" class="btn ghost icon small" aria-label="Every table" @onclick="EveryTableAsync"><Icon Name="close" /></button></span>
+        }
+        <span class="history-kept" role="status">@KeptWords</span>
+    </div>
+    <ErrorNote Error="_error" OnClose="() => _error = null" />
+    @if (_listing.Entries.Count == 0)
+    {
+        <p class="queries-empty">No query in the history@(_search.Length > 0 || _filters.Count > 0 ? " matches" : " yet").</p>
+    }
+    else
+    {
+        <table class="history-table rows" aria-label="Query runs, newest first">
+            <thead><tr>@foreach (var heading in _headings)
+            {
+                <th>@heading</th>
+            }</tr></thead>
+            <tbody>
+                @foreach (var e in _listing.Entries)
+                {
+                    <tr class="history-row @(e.Error is null ? null : "failed") @(e.Id == _opened ? "opened" : null)" data-id="@e.Id" @onclick="() => Toggle(e)">
+                        <td class="history-first" title="@e.FirstLine">@e.FirstLine</td>
+                        <td>@(e.Connection ?? "DuckDB")</td>
+                        <td class="history-from">@e.From@(e.Who == "agent" ? " · the agent" : string.Empty)</td>
+                        <td title="@e.RanAt">@e.Ago</td>
+                        <td>@Took(e.Ms)</td>
+                        <td class="history-outcome">@(e.Error ?? (e.Rows is { } rows ? $"{rows:N0} rows" : string.Empty))</td>
+                        <td>@if (e.Table is { } made && e.Made)
+                            {
+                                <a href="" class="history-table-link" @onclick="() => OpenTableAsync(made)" @onclick:preventDefault="true" @onclick:stopPropagation="true">@made</a>
+                            }</td>
+                    </tr>
+                    @if (e.Id == _opened)
+                    {
+                        <tr class="history-detail"><td colspan="7">
+                            <pre class="query-shown-sql mono" aria-label="The query as written">@e.Text</pre>
+                            <QueryActions Entry="e" Against="LaterRunOf(e)" ShowHistory="Table is null" />
+                        </td></tr>
+                    }
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private const int MillisecondsInSecond = 1000;
+
+    private static readonly string[] _headings = ["Query", "Connection", "From", "When", "Took", "Rows", "Table"];
+    private static readonly (string Key, string Words)[] _filterWords = [("made", "Made a table"), ("failed", "Failed"), ("agent", "By the agent")];
+
+    private HistoryListing _listing = new([], 0, "memory", []);
+    private readonly HashSet<string> _filters = [];
+    private string _search = string.Empty;
+    private string? _connection;
+    private string? _opened;
+    private Exception? _error;
+
+    /// <summary>One table's runs (the table's History action); none: every run.</summary>
+    [Parameter]
+    public string? Table { get; set; }
+
+    /// <summary>Told as the list changes (the screen's report): the filters and how many runs it lists.</summary>
+    [Parameter]
+    public EventCallback<(IReadOnlyCollection<string> Filters, int Count)> OnListed { get; set; }
+
+    private string KeptWords => _listing.KeptIn == "project"
+        ? $"{_listing.Count:N0} runs kept in this project"
+        : $"{_listing.Count:N0} runs this session (no project open: not kept)";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Live.NoticeArrived += OnNotice;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _listing = await History.ListAsync(_search, _filters, _connection, Table);
+            _error = null;
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+        await OnListed.InvokeAsync((_filters, _listing.Entries.Count));
+    }
+
+    private Task SearchAsync(ChangeEventArgs e)
+    {
+        _search = e.Value?.ToString() ?? string.Empty;
+        return LoadAsync();
+    }
+
+    private Task ToggleAsync(string key)
+    {
+        if (!_filters.Remove(key))
+        {
+            _filters.Add(key);
+        }
+        return LoadAsync();
+    }
+
+    private Task ConnectionAsync(ChangeEventArgs e)
+    {
+        _connection = e.Value?.ToString() is { Length: > 0 } picked ? picked : null;
+        return LoadAsync();
+    }
+
+    private Task EveryTableAsync()
+    {
+        Table = null;
+        return LoadAsync();
+    }
+
+    private void Toggle(HistoryEntry e) => _opened = _opened == e.Id ? null : e.Id;
+
+    /// <summary>A later run of the same table, when there is one: what its Diff compares with (else its script).</summary>
+    private string? LaterRunOf(HistoryEntry e) => e.Table is null || e.Source.Kind == "file"
+        ? null
+        : _listing.Entries.TakeWhile(x => x.Id != e.Id).LastOrDefault(x => x.Made && x.Table == e.Table)?.Id;
+
+    private static string Took(int ms) => ms < MillisecondsInSecond ? $"{ms} ms" : $"{ms / (double)MillisecondsInSecond:0.0} s";
+
+    private async Task OpenTableAsync(string table)
+    {
+        try
+        {
+            var grid = (await Grids.ListAsync()).FirstOrDefault(g => string.Equals(g.Dataset, table, StringComparison.OrdinalIgnoreCase));
+            await Queries.NavigateAsync(grid is null ? "tables" : $"grid:{grid.Grid}");
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
+    private void OnNotice(SwissArmyBench.Web.State.Notice notice)
+    {
+        if (notice.Type == "query_history")
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    public void Dispose() => Live.NoticeArrived -= OnNotice;
+}

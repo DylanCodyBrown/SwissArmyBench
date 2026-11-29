@@ -8,7 +8,7 @@
 @page "/grids"
 
 <section class="area-page grids-page" @onkeydown="PageKeyAsync">
-    <GridTabs @ref="_tabRow" Tabs="TabsShown" Order="_order" Designations="Designations" ChangedOnDisk="_changedOnDisk" Active="@_active" Split="_split"
+    <GridTabs @ref="_tabRow" Tabs="TabsShown" Order="_order" Designations="Designations" ChangedOnDisk="_changedOnDisk" Stale="_stale" Active="@_active" Split="_split"
               OnActivate="ActivateAsync" OnClose="CloseGridAsync" OnMenu="TabMenu" OnSplit="SplitWithAsync" OnOrder="SetOrderAsync"
               OnDragging="d => _dragging = d" OnRename="RenameAsync">
         <Extra>
@@ -65,7 +65,7 @@
                     <Banner>
                         @if (shown.Query is { } query)
                         {
-                            <QueryShown @key="@($"built:{shown.Grid}")" Sql="@query" Table="@shown.Dataset" Connection="@shown.QueryConnection" Language="@shown.QueryLanguage" ComposedSql="@shown.QuerySql" />
+                            <QueryShown @key="@($"built:{shown.Grid}")" Sql="@query" Table="@shown.Dataset" Connection="@shown.QueryConnection" Language="@shown.QueryLanguage" ComposedSql="@shown.QuerySql" OnMade="MadeShown" />
                         }
                         @if (_changedOnDisk.Contains(shown.Dataset))
                         {

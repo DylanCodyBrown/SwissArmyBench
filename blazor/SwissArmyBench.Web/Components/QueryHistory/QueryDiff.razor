@@ -1,0 +1,40 @@
+@* A query's diff, Git style and side by side (the owner, 2026-11-29: "I want a side by side diff" / "Git style with
+   highlights"): the count at the top ("3 lines added, 1 removed"), each side's label (the run, the file now) and when,
+   the next and previous change, an Inline switch (side by side by default); below Monaco's own width it shows
+   inline by itself and says so. The colours are the theme's tokens (css/queries.css). *@
+@using SwissArmyBench.Web.Api.QueryHistory
+
+<div class="query-diff" data-diff-frame aria-label="The query's difference">
+    <div class="query-diff-top">
+        <span class="query-diff-count" role="status">
+            @if (Diff.Added > 0 || Diff.Removed > 0)
+            {
+                <span class="added">+@Diff.Added</span> <span class="removed">−@Diff.Removed</span>
+            }
+            @Diff.Words
+        </span>
+        <button type="button" class="btn small ghost diff-previous" title="The change before (Shift+F7)" @onclick="() => MoveAsync(false)"><Icon Name="up" /> Previous change</button>
+        <button type="button" class="btn small ghost diff-next" title="The next change (F7)" @onclick="() => MoveAsync(true)"><Icon Name="down" /> Next change</button>
+        <label class="diff-inline"><input type="checkbox" checked="@_inline" @onchange="e => _inline = e.Value is true" /> Inline</label>
+    </div>
+    <p class="query-diff-narrow">This window is too narrow for two sides: the difference is shown inline.</p>
+    <div class="query-diff-sides" aria-hidden="@(_inline ? "true" : "false")" hidden="@_inline">
+        <div class="query-diff-side side-left"><strong>@Diff.Left.Label</strong><span class="query-diff-when">@WhenWords(Diff.Left.When)</span></div>
+        <div class="query-diff-side side-right"><strong>@Diff.Right.Label</strong><span class="query-diff-when">@WhenWords(Diff.Right.When)</span></div>
+    </div>
+    <div class="query-diff-host"><DiffEditor @ref="_editor" Before="@Diff.Left.Text" After="@Diff.Right.Text" File="@Diff.File" Inline="_inline" Git="true" Label="@($"{Diff.Left.Label} beside {Diff.Right.Label}")" /></div>
+</div>
+
+@code {
+    private DiffEditor? _editor;
+    private bool _inline;
+
+    [Parameter, EditorRequired]
+    public HistoryDiff Diff { get; set; } = default!;
+
+    /// <summary>A side's time in words: "3 hours ago"; none: the file as it is now.</summary>
+    public static string WhenWords(string? when) =>
+        when is { Length: > 0 } && DateTimeOffset.TryParse(when, out var at) ? $" · {SwissArmyBench.Web.TimeAgo.Words(at, DateTimeOffset.UtcNow)}" : string.Empty;
+
+    private Task MoveAsync(bool next) => _editor?.MoveAsync(next) ?? Task.CompletedTask;
+}

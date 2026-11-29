@@ -69,6 +69,7 @@ public static class Program
         services.AddScoped<SettingsClient>();
         services.AddScoped<ConnectionsClient>();
         services.AddScoped<QueriesClient>();
+        services.AddScoped<SwissArmyBench.Web.Api.QueryHistory.QueryHistoryClient>();
         services.AddScoped<SandboxClient>();
         services.AddScoped<SwissArmyBench.Web.Api.LocalApi.LocalApiClient>();
         services.AddScoped<GridsClient>();

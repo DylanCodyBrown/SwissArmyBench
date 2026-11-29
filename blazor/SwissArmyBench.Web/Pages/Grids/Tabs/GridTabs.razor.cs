@@ -39,6 +39,11 @@ public partial class GridTabs
     [Parameter]
     public IReadOnlySet<string> ChangedOnDisk { get; set; } = new HashSet<string>();
 
+    /// <summary>The tables out of date by the query history (their script changed since, their source has newer
+    /// data), each with the reason: their tab's mark.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string> Stale { get; set; } = new Dictionary<string, string>();
+
     /// <summary>The two grids side by side, left then right (null: one grid).</summary>
     [Parameter]
     public IReadOnlyList<string>? Split { get; set; }

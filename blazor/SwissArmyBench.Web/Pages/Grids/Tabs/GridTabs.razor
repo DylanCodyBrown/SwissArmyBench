@@ -81,6 +81,10 @@
             {
                 <span class="tab-changed" title="Changed on disk" aria-label="Changed on disk"></span>
             }
+            @if (Stale.TryGetValue(tab.Dataset, out var stale))
+            {
+                <span class="tab-stale" title="@($"Out of date: {stale}")" aria-label="@($"Out of date: {stale}")"></span>
+            }
             @if (tab.Steps > 0)
             {
                 <span class="chip">@tab.Steps</span>

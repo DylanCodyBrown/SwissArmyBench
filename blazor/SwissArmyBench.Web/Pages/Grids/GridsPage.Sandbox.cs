@@ -51,6 +51,7 @@ public partial class GridsPage
         {
             // The marks are a convenience: the grids work without them.
         }
+        await LoadStaleAsync();
     }
 
     /// <summary>A sandbox grid's cell opens its editor; any other cell its value.</summary>

@@ -252,6 +252,11 @@ class ContextMd:
         kind = line.removeprefix("This ").split(" project keeps", 1)[0] if line.startswith("This ") else ""
         return closed, kind
 
+    def _made(self, table: str) -> str:
+        """A query's table in the history (who made it, how out of date), names only; "" with no history."""
+        history = getattr(self.ws, "history", None)
+        return str(history.made_words(table)) if history is not None else ""
+
     def _tables(self) -> tuple[rules.TableFacts, ...]:
         ws = self.ws
         out = []
@@ -267,9 +272,7 @@ class ContextMd:
                     tuple((c.name, c.type) for c in info.columns),
                     steps,
                     "; ".join(
-                        w
-                        for w in (origin_words(self._origin_of(info.name)), ws.history.made_words(info.name))
-                        if w
+                        w for w in (origin_words(self._origin_of(info.name)), self._made(info.name)) if w
                     ),
                     tuple(g.id for g in grids),
                 )
