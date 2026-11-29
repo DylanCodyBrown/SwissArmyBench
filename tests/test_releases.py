@@ -181,7 +181,8 @@ def test_connect_release_the_list_unreleased_and_copies(
         assert client.post("/project/save", json={}, headers=AUTH).status_code == 403
         # A read-only copy is never guarded, and nobody's presence is written into it (nor counted there).
         assert ok(client.get("/presence", headers=AUTH))["project"] is None
-        assert client.get("/project/guard", headers=AUTH).status_code == 409
+        # (with no guarded project its status is empty, never a refusal: the visual review's finding 30)
+        assert ok(client.get("/project/guard", headers=AUTH))["files"] == []
         guard = client.app.state.ctx.project_guard  # type: ignore[attr-defined]
         assert guard.keeps(str(copy), "notes.md") is False
         from swissarmybench.adapters.atomic_files import write_atomic

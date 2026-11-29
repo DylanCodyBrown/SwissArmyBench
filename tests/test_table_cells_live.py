@@ -115,9 +115,12 @@ def test_a_tables_cell_is_the_grids_steps_and_running_it_twice_changes_nothing(l
     # Each transformation in plain words (the Scripts page's card).
     assert listed["step_words"] == ["Keep rows where amount is greater than 5", "Sort by amount descending"]
     assert len(expected) == 5 and namespace["orders"] is not ORDERS and len(ORDERS) == 6
-    # A sort made by clicking a header is a way of looking: the cell does not change.
+    # A header click edits the table's one sort step (the owner, 2026-11-29: "Edit the one sort"): the cell
+    # says the sort it now makes.
     live.user("POST", f"/grids/{grid}/header-sort", {"keys": [["region", "asc"]]})
-    assert table(live, "orders")["code"] == code
+    resorted = table(live, "orders")
+    assert resorted["step_words"] == ["Keep rows where amount is greater than 5", "Sort by region ascending"]
+    assert "region" in resorted["code"] and resorted["code"] != code
     # A step that cannot run: the cell says so instead of holding a query that fails.
     live.user(
         "POST", f"/grids/{grid}/steps", {"steps": [*STEPS, {"kind": "columns", "params": {"keep": ["x"]}}]}
