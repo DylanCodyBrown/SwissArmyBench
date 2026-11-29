@@ -80,7 +80,7 @@
   background: var(--row-hover);
 }
 .file-place[aria-current] {
-  background: var(--accent-soft);
+  background: var(--on-soft);
   font-weight: 600;
 }
 .file-main {
@@ -171,7 +171,7 @@
   background: var(--selected);
 }
 .file-list:focus .file-row[aria-selected="true"] {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--on);
 }
 .file-name {
   display: flex;

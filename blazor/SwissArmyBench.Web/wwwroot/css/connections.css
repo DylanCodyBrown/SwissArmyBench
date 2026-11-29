@@ -917,7 +917,7 @@
   box-shadow: inset 0 -3px 0 var(--conn-a);
 }
 .tab-item.active.conn-worn {
-  box-shadow: inset 0 2px 0 var(--accent), inset 0 -3px 0 var(--conn-a);
+  box-shadow: inset 0 2px 0 var(--on), inset 0 -3px 0 var(--conn-a);
 }
 /* The Workbench: a cell that names a connection wears a stripe at its left (two connections: two). */
 .conn-cell.conn-worn {
@@ -1243,7 +1243,7 @@ body.queries-window {
   background: var(--selected);
 }
 .queries-row.opened td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--on);
 }
 .queries-row.st-waiting .queries-state {
   color: var(--warn);

@@ -14,6 +14,9 @@ html[data-theme="light"] {
   --accent: #c8102e;
   --accent-fg: #ffffff;
   --accent-soft: #fbe6e9;
+  /* On and selected (a pressed toggle, a chosen pill, a selected card or tab): their own accent, never the
+     red that errors and destructive buttons keep (the owner, 2026-11-29). */
+  --on: #2d5f8b; --on-soft: #e2ecf5; --on-fg: #ffffff;
   --focus: #38434e;
   --ok: #17722f;
   --ok-fg: #ffffff;
@@ -58,6 +61,7 @@ html[data-theme="dark"] {
   --accent: #ff6b73;
   --accent-fg: #1c0a0c;
   --accent-soft: #3d1c21;
+  --on: #8ab8e0; --on-soft: #1e3247; --on-fg: #0b1220;
   --focus: #c4ccd4;
   --ok: #3fb950;
   --ok-fg: #0b1220;
@@ -101,6 +105,7 @@ html[data-theme="hc-light"] {
   --accent: #0033a0;
   --accent-fg: #ffffff;
   --accent-soft: #d6e0ff;
+  --on: #0033a0; --on-soft: #d6e0ff; --on-fg: #ffffff;
   --focus: #b30000;
   --ok: #005c00;
   --ok-fg: #ffffff;
@@ -143,6 +148,7 @@ html[data-theme="hc-dark"] {
   --accent: #8cc8ff;
   --accent-fg: #000000;
   --accent-soft: #002a52;
+  --on: #8cc8ff; --on-soft: #002a52; --on-fg: #000000;
   --focus: #ffd400;
   --ok: #7dff7d;
   --ok-fg: #000000;
@@ -179,6 +185,7 @@ html[data-theme="hc-dark"] {
     --bg: #121518; --surface: #191d22; --surface-2: #21272d; --raised: #21272d;
     --fg: #e8ecef; --muted: #a2acb6; --border: #343c45; --border-strong: #707b86;
     --accent: #ff6b73; --accent-fg: #1c0a0c; --accent-soft: #3d1c21; --focus: #c4ccd4;
+    --on: #8ab8e0; --on-soft: #1e3247; --on-fg: #0b1220;
     --kind-app: #b79cf2; --kind-notebook: #7db3ee; --kind-script: #6fc77d;
     --method-get: #123530; --method-get-fg: #7fdccb; --method-post: #172a43; --method-post-fg: #9cc6f2;
     --method-put: #3a2d12; --method-put-fg: #f2c46d; --method-delete: #401b1f; --method-delete-fg: #ff9a94;

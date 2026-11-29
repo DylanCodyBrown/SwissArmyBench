@@ -153,7 +153,7 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-debug-part h4 { margin: 0 0 4px; font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, inherit); }
 .wb-debug-stack { margin: 0; padding: 0; list-style: none; }
 .wb-debug-frame { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 2px 4px; color: inherit; cursor: pointer; }
-.wb-debug-frame.current { background: color-mix(in srgb, var(--accent, #2563eb) 16%, transparent); }
+.wb-debug-frame.current { background: color-mix(in srgb, var(--on, #2563eb) 16%, transparent); }
 .wb-debug-frame.library { opacity: 0.75; }
 .wb-debug-varlist, .wb-debug-watch { margin: 0; padding: 0 0 0 4px; list-style: none; }
 .wb-debug-var { display: flex; gap: 8px; align-items: baseline; }
@@ -195,7 +195,7 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .ide-run.folded { flex: none; min-height: 0; }
 .ide-run-tabs { display: flex; flex: none; align-items: center; gap: 4px; padding: 2px 8px; border-bottom: 1px solid var(--border); }
 .ide-run-tab { padding: 4px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; cursor: pointer; }
-.ide-run-tab.active { border-bottom-color: var(--accent); color: var(--fg); }
+.ide-run-tab.active { border-bottom-color: var(--on); color: var(--fg); }
 .ide-run-body { flex: 1 1 auto; overflow: auto; padding: 6px 10px; }
 .ide-result-table { overflow: auto; }
 .ide-problems { margin: 0; padding-left: 16px; }
@@ -231,7 +231,7 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-view-toggle .btn { border-radius: 0; margin-left: -1px; }
 .wb-view-toggle .btn:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
 .wb-view-toggle .btn:last-child { border-radius: 0 4px 4px 0; }
-.wb-view-toggle .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--fg); font-weight: 600; position: relative; }
+.wb-view-toggle .btn[aria-pressed="true"] { background: var(--on-soft); border-color: var(--on); color: var(--fg); font-weight: 600; position: relative; }
 .wb-preview-note { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid var(--border-strong); background: var(--surface); }
 .wb-preview-error { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--error); border-radius: 4px; background: var(--error-soft); color: var(--fg); }
 .wb-preview-error-words { margin: 6px 0 0; font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }

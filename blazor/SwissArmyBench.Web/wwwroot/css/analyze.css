@@ -6,7 +6,7 @@
 .theme-controls { display: inline-flex; align-items: center; gap: 4px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .board-card { position: relative; }
-.board-card.pinned { border-top: 3px solid var(--accent); }
+.board-card.pinned { border-top: 3px solid var(--on); }
 .board-card.moving { opacity: 0.5; }
 .board-card-head { cursor: grab; }
 .board-card-head .badge.agent { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }

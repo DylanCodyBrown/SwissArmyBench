@@ -31,7 +31,7 @@
 .pane .grid-body { flex: 1 1 auto; }
 .pane-head { display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--border); background: var(--surface); font-size: max(0.9em, 12px); }
 .panes[data-split="on"] .pane + .pane { border-left: 3px solid var(--border); }
-.panes[data-split="on"] .pane.active .pane-head { background: var(--accent-soft); box-shadow: inset 0 -2px 0 var(--accent); }
+.panes[data-split="on"] .pane.active .pane-head { background: var(--on-soft); box-shadow: inset 0 -2px 0 var(--on); }
 .pane-drop { position: absolute; z-index: 5; top: 0; bottom: 0; display: grid; place-items: center; width: 50%; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); font-weight: 600; }
 .pane-drop.left { left: 0; }
 .pane-drop.right { right: 0; }
@@ -44,7 +44,7 @@
 .ag-cell.cell-diff { background: var(--warn-soft) !important; box-shadow: inset 3px 0 0 var(--warn); font-weight: 600; }
 .ag-row.row-key-match .ag-cell { background-color: color-mix(in srgb, var(--accent) 16%, var(--bg)) !important; }
 .ag-row.row-key-match { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
-.ribbon .ribbon-btn.pressed, .diff-column.pressed { border-color: var(--accent); background: var(--accent-soft); color: var(--fg); }
+.ribbon .ribbon-btn.pressed, .diff-column.pressed { border-color: var(--on); background: var(--on-soft); color: var(--fg); }
 .ribbon-note { color: var(--muted); font-size: 0.92em; }
 .diff-note { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .compare-dialog .kf-table td:first-child { width: 3em; text-align: center; }
@@ -67,7 +67,7 @@
 .step .text { overflow-wrap: anywhere; cursor: pointer; }
 .step .text:hover { text-decoration: underline; }
 .step.off .text { color: var(--muted); text-decoration: line-through; }
-.step.previewing { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.step.previewing { border-color: var(--on); box-shadow: inset 3px 0 0 var(--on); }
 .step.broken { border-color: var(--error); background: var(--error-soft); }
 .step .actions { display: flex; gap: 2px; }
 .step .meta { grid-column: 3 / -1; color: var(--muted); font-size: 0.88em; }
@@ -118,7 +118,7 @@
 .sab-header-spark span { flex: 1; min-height: 1px; background: var(--border-strong); }
 .sab-header-spark-empty { height: 10px; }
 .sab-header-rename { width: 100%; min-width: 60px; padding: 0 4px; font: inherit; }
-button.sab-header-sort.active { color: var(--accent); font-weight: 700; }
+button.sab-header-sort.active { color: var(--on); font-weight: 700; }
 .sab-corner-cell { display: flex; align-items: center; width: 100%; height: 100%; }
 .sab-corner { flex: 1; align-self: stretch; min-width: 8px; height: 100%; border: 0; background: transparent; cursor: pointer; }
 .sab-corner:hover { background-color: var(--accent-soft); }
@@ -198,7 +198,7 @@ body.dropping-file .grids-page { outline: 3px dashed var(--accent); outline-offs
 .rel-table tr.run-broken td { color: var(--error); }
 .rel-group th { background: var(--surface-2); }
 .scope-switch { display: inline-flex; gap: 2px; }
-.scope-choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.scope-choice[aria-pressed="true"] { border-color: var(--on); background: var(--on-soft); }
 /* The ERD's empty state is the shared one (.empty-state), its icon large, its sentence a little wider. */
 .erd-empty { max-width: 520px; }
 .erd-empty > .icon-svg { width: 40px; height: 40px; color: var(--muted); }
@@ -253,7 +253,7 @@ kbd { padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px
 .ex-search { flex: 1; }
 .ex-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ex-chips, .ex-recent { display: flex; flex-wrap: wrap; gap: 4px; }
-.ex-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.ex-chip[aria-pressed="true"] { border-color: var(--on); background: var(--on-soft); }
 .ex-column-chip, .ex-offer { display: flex; align-items: center; gap: 8px; }
 .ex-results { max-height: 60vh; overflow: auto; }
 .ex-group h3 { display: flex; align-items: center; gap: 6px; margin: 8px 0 4px; font-size: 1em; }
@@ -342,7 +342,7 @@ kbd { padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px
 }
 
 .db-node:focus-visible > .db-line {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--on);
   outline-offset: -2px;
 }
 

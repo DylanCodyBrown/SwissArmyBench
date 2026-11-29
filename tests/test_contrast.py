@@ -31,6 +31,9 @@ TEXT_PAIRS = [
     ("accent", "surface"),
     ("accent-fg", "accent"),
     ("fg", "accent-soft"),
+    ("on", "bg"),  # on and selected: their own accent, never the error red (the owner, 2026-11-29)
+    ("on-fg", "on"),
+    ("fg", "on-soft"),
     ("fg", "selected"),
     ("fg", "highlight"),
     ("fg", "changed"),
@@ -50,6 +53,7 @@ UI_PAIRS = [
     ("focus", "bg"),
     ("focus", "surface"),
     ("accent", "accent-soft"),
+    ("on", "on-soft"),
     ("busy-spin", "raised"),  # the loading state's spinner (loading.ts, 2026-11-18)
     ("busy-spin", "busy-track"),
 ]
@@ -100,3 +104,25 @@ def test_interface_and_chart_contrast(theme: str) -> None:
 def test_every_theme_defines_the_same_tokens() -> None:
     names = [set(theme_tokens(t)) for t in THEMES]
     assert all(n == names[0] for n in names), "themes define different token sets"
+
+
+# A rule for an on or selected state (a pressed toggle, a chosen pill, a selected row, card or tab).
+STATE = re.compile(r'\[aria-(pressed|selected)="true"\]|\.(selected|on|active|pressed|chosen|current)\b')
+# The rail's current page keeps the brand's red bar (domain/connection_colours.py ACCENTS: the rail's red).
+BRAND = {".nav-rail-item.current::before"}
+
+
+def test_on_and_selected_states_never_wear_the_red() -> None:
+    """The visual review's finding 2: red (the accent, the errors') read as a problem on every pressed toggle;
+    an on or selected state wears the --on tokens, in every theme."""
+    folder = Path(__file__).resolve().parents[1] / "blazor" / "SwissArmyBench.Web" / "wwwroot" / "css"
+    red = []
+    for sheet in sorted(folder.glob("*.css")):
+        text = re.sub(r"/\*.*?\*/", "", sheet.read_text(encoding="utf-8"), flags=re.S)
+        for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
+            selector, body = rule.group(1).strip(), rule.group(2)
+            if STATE.search(selector) and "var(--accent" in body and selector not in BRAND:
+                red.append(f"{sheet.name}: {selector}")
+    assert red == []
+    for theme in THEMES:
+        assert {"on", "on-soft", "on-fg"} <= theme_tokens(theme).keys(), theme
