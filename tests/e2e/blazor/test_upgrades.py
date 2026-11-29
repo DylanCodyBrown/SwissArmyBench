@@ -156,8 +156,8 @@ def test_the_project_explorers_card(browser: Browser, server: dict[str, Any]) ->
     shown = card.locator(".explorer-folder span")
     expect(shown).to_have_text("…/" + "/".join(folder.parts[-4:]))
     expect(card.locator(".explorer-folder")).to_have_attribute("title", str(folder))
-    # The open project's stripe is the accent's.
-    accent = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()")
+    # The open project's stripe is the on accent's (never the red: the visual review's finding 2).
+    accent = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--on').trim()")
     probe = "e => { const s = getComputedStyle(e); return [s.borderLeftWidth, s.borderLeftColor]; }"
     width, colour = card.evaluate(probe)
     expected = page.evaluate(

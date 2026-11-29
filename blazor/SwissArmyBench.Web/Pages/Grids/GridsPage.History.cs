@@ -90,6 +90,7 @@ public partial class GridsPage
                     break;
                 case "diff":
                     _queryDiff = (made.Table, await QueryHistory.DiffAsync(made.Entry.Id));
+                    StateHasChanged(); // the palette ran it: this page draws its dialog
                     break;
                 case "copy":
                     await Js.InvokeAsync<bool>("sab.copy", (await QueryHistory.CopyAsync(made.Entry.Id)).Text);

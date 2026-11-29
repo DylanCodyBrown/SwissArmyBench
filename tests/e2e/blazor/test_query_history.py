@@ -122,6 +122,8 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
         # The palette has Diff too, beside the history's other actions.
         page.keyboard.press("Control+Shift+P")
         page.keyboard.type("diff north")
+        palette = page.get_by_role("dialog", name="Command palette")
+        expect(palette.locator(".wb-palette-item").first).to_contain_text("Diff north's query")
         page.keyboard.press("Enter")
         expect(page.locator(".dialog.query-diff-dialog .query-diff-count")).to_contain_text("removed")
         page.context.close()

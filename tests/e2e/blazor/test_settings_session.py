@@ -33,7 +33,7 @@ def test_session_shows_the_agents_work_live(browser: Browser, server: dict[str, 
     expect(page.locator("h1")).to_contain_text("Session")
     page.click("button:has-text('Me')")
     expect(page.locator(".session-log")).to_contain_text("Opened orders")
-    page.click("button:has-text('Both')")
+    page.click("button:has-text('Everyone')")
     expect(page.locator(".session-log tbody tr").first).to_be_visible()
     # Each entry with a place is a link named for it (Go to it), and the empty log offers Launch Claude.
     expect(page.locator(".session-log .session-link").first).to_have_attribute(
