@@ -165,3 +165,27 @@ def test_an_empty_files_group_says_none_under_its_heading(browser: Browser, serv
     )
     assert abs(lefts[0] - lefts[1]) <= 3
     page.close()
+
+
+def test_below_1280_the_rail_is_icons_side_panes_overlay_and_the_status_bar_sheds(
+    browser: Browser, server: dict[str, Any]
+) -> None:
+    """The visual review's finding 21 (the owner, 2026-11-29: "Adapt below 1280"), at 1,024 px."""
+    page = browser.new_page(viewport={"width": 1024, "height": 768})
+    page.set_default_timeout(15_000)
+    page.goto(f"http://127.0.0.1:{server['port']}/blazor/widgets#token={server['token']}")
+    page.wait_for_selector(".nav-rail", timeout=FIRST_LOAD_MS)
+    page.locator(".wg-item, [data-widget]").first.wait_for()
+    rail = page.locator(".nav-rail").bounding_box()
+    assert rail is not None and rail["width"] < 80  # icons only, the names switch on or not
+    expect(page.locator(".nav-rail-name").first).to_be_hidden()
+    home = page.locator(".nav-rail-item[data-area=projects]")
+    home.hover()
+    expect(home.locator(".nav-rail-tip")).to_be_visible()  # its name on hover
+    # The side panes lie over the work: the code keeps the window's width beside the rail.
+    center = page.locator(".dock-center").bounding_box()
+    assert center is not None and center["width"] > 1024 - 80 - 40
+    expect(page.locator(".status-bar .credit")).to_be_hidden()
+    page.set_viewport_size({"width": 1360, "height": 768})
+    expect(page.locator(".status-bar .credit")).to_be_visible()
+    page.close()
