@@ -312,7 +312,7 @@ def test_a_table_that_does_not_fit_is_refused_in_the_one_shape_with_the_form(app
     assert board(app) == []
 
 
-def test_a_fresh_form_starts_on_the_table_that_fits_and_a_misfit_offers_one(app: TestClient, table: str) -> None:
+def test_a_fresh_form_starts_on_the_table_that_fits_and_offers_one(app: TestClient, table: str) -> None:
     # Finding 13 (the owner, 2026-11-29: "Best fit, plus offer"): customers has no amounts, orders has.
     people = grid_id(push(app, "customers", pa.table({"name": ["Ann", "Bo", "Cy"], "city": ["X", "Y", "Z"]})))
     best = ok(post(app, "/analyze/plan", {"analysis": "benford", "table": people, "best": True}))

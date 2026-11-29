@@ -59,7 +59,7 @@ def test_a_missing_name_offers_its_import_or_a_close_name() -> None:
 
 def test_a_scripts_missing_name_offers_a_scripts_fixes_never_a_cell() -> None:
     # Finding 10 (the owner, 2026-11-29: "Fixes by page"): a script has no cells.
-    entry = {"type": "NameError", "message": "name 'totl' is not defined"}
+    entry: dict[str, Any] = {"type": "NameError", "message": "name 'totl' is not defined"}
     entry["facts"] = {"name": "totl", "candidates": ["total"]}
     said = errors.explain_detail({"chain": [entry]}, script=True)["chain"][-1]
     kinds = [f["kind"] for f in said["fixes"]]

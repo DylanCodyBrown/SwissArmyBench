@@ -460,7 +460,7 @@ class Problem:
         }
 
 
-# A linter's rules about how code looks, not what it does (import order, spacing, line length, quotes, commas):
+# A linter's rules about how code looks, not what it does (import order, spacing, length, quotes, commas):
 # faint hints whose fix is Format (finding 16, 2026-11-29: "Faint hints"), never drawn as an error.
 STYLE_CODES: tuple[str, ...] = ("I", "E1", "E2", "E3", "E5", "W", "Q", "COM")
 STYLE_WORDS = "Style: Format the document (Shift+Alt+F) fixes it."

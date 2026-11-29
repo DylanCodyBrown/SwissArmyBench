@@ -462,14 +462,16 @@ def sql_position(message: str) -> dict[str, Any] | None:
 
 
 def _for_script(entry: dict[str, Any]) -> None:
-    """A script has no cells (finding 10, 2026-11-29: "Fixes by page"): a name it lacks is spelled differently,
-    defined later or never imported, so its fixes are a similar name, the import and its first use, never a cell."""
+    """A script has no cells (finding 10, 2026-11-29: "Fixes by page"): a name it lacks is spelled
+    differently, defined later or never imported, so its fixes are a similar name, the import and its first
+    use, never a cell."""
     fixes = entry.get("fixes") or []
     named = next((f.get("name") for f in fixes if f.get("kind") == "define"), None)
     if named is None:
         return
     entry["explanation"] = (
-        f"Python has no {_quote(str(named))} here. Check its spelling, or define or import it above this line."
+        f"Python has no {_quote(str(named))} here. "
+        "Check its spelling, or define or import it above this line."
     )
     entry["fixes"] = [
         {"kind": "goto", "title": f"Go to the first use of {_quote(str(named))}", "name": named}

@@ -728,7 +728,7 @@ FIT_ORDER: dict[str, int] = {"now": 2, "fixes": 1, "no": 0}
 def fit_status(
     analysis_id: str, table: str, rows: int, facts: list[Facts], tables: list[dict[str, Any]] | None = None
 ) -> str:
-    """How the table fits the analysis: "now", "fixes" (after its own fixes) or "no" (the form's best table)."""
+    """How the table fits the analysis: "now", "fixes" (after its own fixes) or "no" (a form's best table)."""
     p, applied = _fitted(analysis_id, table, rows, facts, tables)
     return "no" if not p.ready else ("fixes" if applied else "now")
 

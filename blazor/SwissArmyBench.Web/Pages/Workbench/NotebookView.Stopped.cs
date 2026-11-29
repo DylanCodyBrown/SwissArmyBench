@@ -29,7 +29,7 @@ public partial class NotebookView
                 {
                     skipped.NotRun = true;
                 }
-                _stopped = rest.Count > 0 ? new RunStop(order[i], rest) : null;
+                _stopped = rest.Count > 0 ? new RunStop(order[i], rest, _runningAll) : null;
                 return; // the cells after it would read what it did not make
             }
         }
@@ -57,5 +57,5 @@ public partial class NotebookView
     private static string CellWords(CellModel cell) => cell.Name is { Length: > 0 } name ? $"#{cell.Number} ({name})" : $"#{cell.Number}";
 
     private string StopWords(RunStop stop) =>
-        $"{(_runningAll ? "Run all" : "The run")} stopped at cell {CellWords(stop.At)}: {stop.NotRun.Count} cell{(stop.NotRun.Count == 1 ? string.Empty : "s")} not run";
+        $"{(stop.All ? "Run all" : "The run")} stopped at cell {CellWords(stop.At)}: {stop.NotRun.Count} cell{(stop.NotRun.Count == 1 ? string.Empty : "s")} not run";
 }
