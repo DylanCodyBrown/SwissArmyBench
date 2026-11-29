@@ -421,7 +421,12 @@ class ConnectionService:
             return await self._tables.load_file(dataset, path, sheet, who, blade.name, where)
         if not place["table"]:
             raise ValueError("Name the table to open.")
-        read = await self.read_table(blade, kind, place, every, body)
+        try:
+            read = await self.read_table(blade, kind, place, every, body)
+        except Exception as error:  # a failed open is a run of the query history too
+            dax = _tables(blade).reads_with == "dax"
+            self._tables.failed(f"[{blade.name}].{place['table']}", blade.name, who, str(error), dax)
+            raise
         named = body.get("as") if isinstance(body, dict) else None  # a caller's own name for the grid
         stored = await self._tables.store(
             named.strip() if isinstance(named, str) and named.strip() else read.dataset,
@@ -857,6 +862,10 @@ class Tables(Protocol):
         connection: str = "",
         place: tuple[str, str, str] | None = None,
     ) -> dict[str, Any]: ...
+
+    def failed(self, text: str, connection: str, who: str, error: str, dax: bool = False) -> None:
+        """A connection's table that did not open: in the query history with its error's one sentence."""
+        ...
 
     def opened_from(self, name: str) -> str | None:
         """Where the open table of this name came from: its connection ("" when not a connection's;
