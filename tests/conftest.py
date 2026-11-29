@@ -56,6 +56,21 @@ AGENT = AUTH | {"X-Actor": "agent"}
 ARROW = "application/vnd.apache.arrow.stream"
 
 
+@pytest.fixture(autouse=True)
+def atomic_writes_as_they_were() -> Iterator[None]:
+    """Each test starts and ends with the atomic writer's watchers and frozen folders as they were: a guard
+    an earlier test's app left watching (its project, its locks, its threads) never sees a later test's
+    writes. Run in one process, the suite hung in a guard test on the release machine without this."""
+    from swissarmybench.adapters import atomic_files
+
+    watchers = list(atomic_files.WATCHERS)
+    frozen = dict(atomic_files.FROZEN)
+    yield
+    atomic_files.WATCHERS[:] = watchers
+    atomic_files.FROZEN.clear()
+    atomic_files.FROZEN.update(frozen)
+
+
 @pytest.fixture(autouse=True, scope="session")
 def no_folder_in_the_real_home(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     """The app makes its own folder (SwissArmyBench in the home folder) the first time it is needed.
