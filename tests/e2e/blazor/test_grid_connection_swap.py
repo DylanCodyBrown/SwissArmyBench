@@ -48,6 +48,7 @@ def test_a_table_reads_from_another_connection_and_back(browser: Browser, server
     page.locator(".conn-tree-table[data-table=ledger]").locator("button:has-text('Open')").click()
     expect(page.locator(".status-rows")).to_contain_text("of 30")
 
+    page.click(".ribbon-more")
     page.click("[data-tool=connection]")
     chooser = page.locator(".dialog")
     expect(chooser).to_contain_text("Connection: ")
@@ -55,7 +56,9 @@ def test_a_table_reads_from_another_connection_and_back(browser: Browser, server
     chooser.get_by_role("button", name="SouthBooks").click()
     expect(page.locator(".note-corner")).to_contain_text(": SouthBooks")
     expect(page.locator(".status-rows")).to_contain_text("of 12")
+    page.click(".ribbon-more")
     expect(page.locator("[data-tool=connection]")).to_contain_text("Connection: SouthBooks")
+    page.keyboard.press("Escape")
 
     page.locator(".note-corner").get_by_role("button", name="Undo").first.click()
     expect(page.locator(".status-rows")).to_contain_text("of 30")

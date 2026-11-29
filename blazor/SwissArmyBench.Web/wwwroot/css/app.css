@@ -394,8 +394,10 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 .ribbon .ribbon-btn:hover:not(:disabled) { border-color: var(--border); background: var(--raised); }
 .ribbon .ribbon-btn:disabled { opacity: 0.45; cursor: default; }
 /* Narrow windows fold the words away (the later buttons first), icons kept with their names as tooltips. */
-@container (max-width: 1400px) { .ribbon-tools .ribbon-btn:nth-child(n + 10) .ribbon-label { display: none; } }
-@container (max-width: 1150px) { .ribbon-tools .ribbon-btn .ribbon-label { display: none; } .ribbon .ribbon-btn { padding: 4px 6px; } }
+/* The Table row keeps every word (its rest is in More); the Column row folds its words from the end. */
+@container (max-width: 1400px) { .ribbon-group[data-row="column"] .ribbon-btn:nth-child(n + 10) .ribbon-label { display: none; } }
+@container (max-width: 1150px) { .ribbon-group[data-row="column"] .ribbon-btn .ribbon-label { display: none; } .ribbon-group[data-row="column"] .ribbon-btn { padding: 4px 6px; } }
+.ribbon-target.hint { font-style: italic; white-space: normal; }
 .ag-cell.cell-selected { background: var(--selected) !important; }
 .ag-cell.grid-rownum { cursor: e-resize; user-select: none; }
 .ag-cell.grid-rownum.row-selected { background: var(--on); color: var(--on-fg); font-weight: 600; }

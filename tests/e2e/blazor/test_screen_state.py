@@ -96,6 +96,7 @@ def test_a_dialog_says_its_title(browser: Browser, server: dict[str, Any]) -> No
     page = open_page(browser, server, f"tables?grid={grid}")
     expect(page.locator(".ribbon")).to_contain_text("Table")
     said(server, "tables", lambda s: "table" in s, 15)
+    page.click(".ribbon-more")
     page.click("[data-tool=limit]")
     expect(page.locator(".dialog")).to_contain_text("Add step: Keep first rows")
     opened = said(server, "tables", lambda s: bool(s.get("dialogs")))

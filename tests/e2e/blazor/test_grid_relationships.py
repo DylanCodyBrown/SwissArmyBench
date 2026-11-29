@@ -15,6 +15,7 @@ def test_the_relationships_window_finds_manages_and_saves(browser: Browser, serv
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
     page = open_page(browser, server, f"tables?grid={grid}")
+    page.click(".ribbon-more")
     page.click("[data-tool=relationships]")
     window = page.locator(".dialog")
     expect(window).to_contain_text("Saved sets")

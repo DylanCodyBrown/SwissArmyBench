@@ -20,6 +20,26 @@ public static class RibbonTools
         return on.Count > 0 ? string.Join(", ", on) : "ignore case";
     }
 
+    /// <summary>The Table row's tools that keep their words at every width (the owner, 2026-11-29: "Words plus More"):
+    /// the most used, in this order; the rest are in the row's labelled More menu.</summary>
+    public static readonly IReadOnlyList<string> Labelled = ["filter", "sort", Steps, "export", "code"];
+
+    /// <summary>Steps on the Table row: the steps window (the steps strip is the Transformations row of its own).</summary>
+    public const string Steps = "steps";
+
+    private static readonly RibbonTool _stepsTool = new(Steps, "Steps", "steps", "Steps: every step and its code, in a window of its own");
+
+    /// <summary>The Table row's labelled tools (<see cref="Labelled"/>), Steps among them.</summary>
+    public static IReadOnlyList<RibbonTool> LabelledTools(GridInfo info, string connectionLabel)
+    {
+        var all = Table(info, connectionLabel).Append(_stepsTool).ToDictionary(t => t.Id);
+        return [.. Labelled.Select(id => all[id])];
+    }
+
+    /// <summary>The rest of the Table row's tools, in the More menu (the command palette lists every one).</summary>
+    public static IReadOnlyList<RibbonTool> More(GridInfo info, string connectionLabel) =>
+        [.. Table(info, connectionLabel).Where(t => !Labelled.Contains(t.Id))];
+
     public static IEnumerable<RibbonTool> Table(GridInfo info, string connectionLabel)
     {
         yield return new("matching", $"Matching: {MatchingWords(info)}", "case", "How text compares");

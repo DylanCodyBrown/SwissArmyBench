@@ -25,6 +25,7 @@ def test_table_tool_opens_its_step_editor_and_adds_the_step(browser: Browser, se
     grid = orders_grid(server)
     page = open_page(browser, server, f"tables?grid={grid}")
     expect(page.locator(".ribbon")).to_contain_text("Table")
+    page.click(".ribbon-more")
     page.click("[data-tool=limit]")
     expect(page.locator(".dialog")).to_contain_text("Add step: Keep first rows")
     page.fill("input[aria-label='Rows to keep']", "12")

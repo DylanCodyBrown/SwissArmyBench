@@ -136,6 +136,7 @@ def test_the_key_finder_finds_as_it_opens(browser: Browser, server: dict[str, An
     grid = orders(server)
     page = open_page(browser, server, f"tables?grid={grid}")
     # The Key Finder opens in a window of its own (the classic ?panel=keys).
+    page.click(".ribbon-more")
     with page.context.expect_page() as opened:
         page.click("[data-tool=keyfinder]")
     grids = page

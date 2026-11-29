@@ -66,9 +66,9 @@ def test_the_grid_page_keyboard_paths(browser: Browser, server: dict[str, Any]) 
     expect(menu).to_have_count(0)
 
     # Tab walks the ribbon's buttons in order, and the focus shows.
-    page.locator("[data-tool=matching]").focus()
+    page.locator("[data-tool=filter]").focus()
     page.keyboard.press("Tab")
-    assert page.evaluate("document.activeElement.dataset.tool") == "filter"
+    assert page.evaluate("document.activeElement.dataset.tool") == "sort"
     assert page.evaluate("getComputedStyle(document.activeElement).outlineStyle") != "none"
     page.close()
 

@@ -1,15 +1,18 @@
-@* The grid's toolbar (the classic ribbon.ts), rows labelled by what they act on: Table (the whole view),
-   Transformations (the steps strip), Column (the selected columns, named in its caption), Compare (only while two grids are side by side). A row too narrow for its
-   buttons folds their words away from the end, icons kept. Logic in Ribbon.razor.cs. *@
+@* The grid's toolbar (the classic ribbon.ts), rows labelled by what they act on: Table (the whole view: Filter, Sort,
+   Steps, Export and Copy as code always with their words, the rest in its labelled More menu),
+   Transformations (the steps strip), Column (the selected columns, named in its caption), Compare (only while two grids are side by side). The Column row too narrow
+   for its buttons folds their words away from the end, icons kept; with no column picked it says what to do. Logic in Ribbon.razor.cs. *@
 
 <div class="ribbon" aria-label="Tables page tools">
-    <div class="ribbon-group" role="toolbar" aria-label="Table tools">
+    <div class="ribbon-group" role="toolbar" aria-label="Table tools" data-row="table">
         <div class="ribbon-caption"><strong>Table</strong></div>
         <div class="ribbon-tools">
             @foreach (var tool in TableTools)
             {
                 <RibbonButton Tool="tool" OnRun="OnTool" />
             }
+            <button type="button" class="btn small ribbon-btn ribbon-more" aria-haspopup="menu" aria-expanded="@(_more is null ? "false" : "true")"
+                    aria-label="More" title="More table tools" @onclick="OpenMore"><Icon Name="more" /><span class="ribbon-label">More</span></button>
         </div>
     </div>
     @if (Steps is not null)
@@ -19,8 +22,8 @@
             <div class="ribbon-tools">@Steps</div>
         </div>
     }
-    <div class="ribbon-group" role="toolbar" aria-label="@($"Column tools: {ColumnCaption}")">
-        <div class="ribbon-caption" title="@ColumnCaption"><strong>Column</strong><span class="ribbon-target">@ColumnCaption</span></div>
+    <div class="ribbon-group" role="toolbar" aria-label="@($"Column tools: {ColumnCaption}")" data-row="column">
+        <div class="ribbon-caption" title="@ColumnCaption"><strong>Column</strong><span class="ribbon-target @(Target.Count == 0 ? "hint" : null)">@ColumnCaption</span></div>
         <div class="ribbon-tools">
             @foreach (var tool in ColumnTools)
             {
@@ -30,3 +33,7 @@
     </div>
     @Compare
 </div>
+@if (_more is { } at)
+{
+    <ContextMenu Title="More table tools" X="at.X" Y="at.Y" OnClose="() => _more = null" Entries="MoreEntries" />
+}

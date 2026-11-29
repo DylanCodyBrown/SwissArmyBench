@@ -62,6 +62,9 @@ public partial class GridsPage
             case "keyfinder":
                 await OpenKeyFinderWindowAsync();
                 break;
+            case RibbonTools.Steps:
+                await OpenStepsWindowAsync();
+                break;
             case "matching" or "export" or "profile" or "connection" or "code":
                 _dialog = tool;
                 break;

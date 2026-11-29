@@ -33,8 +33,9 @@ def test_steps_and_the_key_finder_open_in_their_own_windows(browser: Browser, se
     expect(page.locator(".steps-strip")).not_to_contain_text("Keep distinct rows")
     steps.close()
 
+    page.locator(".ribbon").get_by_role("button", name="More").click()
     with page.context.expect_page() as opened:
-        page.locator(".ribbon").get_by_role("button", name="Key Finder").click()
+        page.get_by_role("menuitem", name="Key Finder").click()
     keys = opened.value
     keys.wait_for_selector(".panel-window", timeout=60_000)
     expect(keys.get_by_role("dialog")).to_contain_text("Key Finder: orders")
