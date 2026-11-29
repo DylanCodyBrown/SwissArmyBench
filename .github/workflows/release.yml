@@ -69,7 +69,10 @@ jobs:
           (cd blazor && dotnet test --project SwissArmyBench.Web.Tests)
       - name: Tests (the browser tests need Edge and run on a desktop before tagging)
         timeout-minutes: 45
-        run: uv run --no-sync pytest -q --ignore=tests/e2e -o faulthandler_timeout=600 --durations=20
+        run: uv run --no-sync pytest -v --ignore=tests/e2e -o faulthandler_timeout=600 --durations=20
+      - name: What was still running (only when the tests failed or timed out)
+        if: failure()
+        run: ps -eo pid,ppid,etime,args --forest | grep -v "ps -eo" | tail -40
       - name: Build
         run: uv run --no-sync python build.py --skip-npm-install
       - uses: actions/upload-artifact@v4
