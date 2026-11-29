@@ -5,6 +5,7 @@ window is open, and writes the move to the audit log. Nothing is kept."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from swissarmybench.domain import navigation as rules
@@ -38,8 +39,15 @@ class _Memory:
 
 
 class Navigation:
-    def __init__(self, ws: Workspace, kept: Kept | None = None) -> None:
+    def __init__(
+        self,
+        ws: Workspace,
+        kept: Kept | None = None,
+        areas: Callable[[], list[dict[str, Any]]] = list,
+    ) -> None:
         self.ws = ws
+        # The built-in features' rail areas (GET /app/areas): places of the home window always (2026-11-29).
+        self._areas = areas
         # The rail's names on or off: this computer's choice (rail.json), shared by every window.
         self._kept: Kept = kept or _Memory()
         self._labels = rules.rail_labels(self._kept.read())
@@ -62,7 +70,10 @@ class Navigation:
         """Send a window somewhere: {"to": "analyze"}, {"window": "catalog", "to": "blade:x"}."""
         if not isinstance(body, dict):
             raise rules.NavigationError('Send {"to": "home"} (and "window": home, catalog or workbench).')
-        notice = rules.place(body.get("window"), body.get("to"), body.get("new_window"))
+        extra = {a["area"]: a["area"] for a in self._areas()} | {
+            str(a.get("name") or a["area"]): a["area"] for a in self._areas()
+        }
+        notice = rules.place(body.get("window"), body.get("to"), body.get("new_window"), extra)
         live = self.ws.live
         window = notice["window"]
         # The Notebooks or Scripts page's window (either for "workbench"): the notice says "workbench".

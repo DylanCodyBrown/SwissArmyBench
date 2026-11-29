@@ -27,7 +27,11 @@ class Modes:
         areas: Callable[[], list[dict[str, Any]]] = list,
         setting: Callable[[str], Any] = lambda _key: None,
         set_setting: Callable[[str, Any, str], Awaitable[Any]] | None = None,
+        state: Callable[[str], dict[str, Any] | None] = lambda area: None,
     ) -> None:
+        # An area's state now, its feature's (hooks.area_state): {"shown": bool, "action"?: {"title", "to"}};
+        # None: shown always (the owner, 2026-11-29: "Show when relevant").
+        self._state = state
         self._setting = setting  # a field of the open project's .sab/project.json
         self._set_setting = set_setting
         self._modes = modes
@@ -40,8 +44,20 @@ class Modes:
 
     def areas(self) -> list[dict[str, Any]]:
         """The rail's areas the on extensions add: {area, name, icon, mark?: a route answering the footer's
-        mark ({"mark": null or {"words", "state", "title"}})}. The page draws them; it never names one."""
-        return self._areas()
+        mark ({"mark": null or {"words", "state", "title"}}), when?: in words, shown: the rail draws it
+        now (its feature decides: the backend's `when`), action?: {"title", "to"}: a way to make it relevant
+        (Home's project card and the palette)}. Every one stays in the palette and app_navigate; the page
+        draws them and never names one."""
+        out = []
+        for area in self._areas():
+            try:
+                now = self._state(str(area["area"])) or {}
+            except Exception:  # a feature's own check that fails: the area shows
+                now = {}
+            out.append(dict(area) | {"shown": bool(now.get("shown", True))} | (
+                {"action": now["action"]} if isinstance(now.get("action"), dict) else {}
+            ))  # fmt: skip
+        return out
 
     def active(self) -> dict[str, Any]:
         folder = self._folder()
@@ -60,7 +76,7 @@ class Modes:
         "data": "Data", "grids": "Grids", "erd": "ERD", "structures": "Structures", "blades": "Blades",
         "notebooks": "Notebooks", "scripts": "Scripts", "canvas": "Canvas", "widgets": "Widgets",
         "analyze": "Analyze",
-        "session": "Session", "extensions": "Extensions", "settings": "Settings",
+        "session": "Session", "extensions": "My extensions", "settings": "Settings",
     }  # fmt: skip
 
     def gates(self) -> dict[str, Any]:

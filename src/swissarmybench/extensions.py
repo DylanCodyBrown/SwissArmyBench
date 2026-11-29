@@ -543,11 +543,12 @@ def requirements_of(project_type: str | None) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-_AREA_FIELDS = ("area", "name", "icon", "mark", "panel")  # panel: only when an area names one
+_AREA_FIELDS = ("area", "name", "icon", "mark", "panel", "when")  # panel, when: only when named
 
 
 def areas() -> list[dict[str, Any]]:
-    """The rail's areas the on extensions add (each one's RAIL: {area, name, icon, mark?}), as data."""
+    """The rail's areas the on extensions add (each one's RAIL: {area, name, icon, mark?, panel?, when?: in
+    words, when the rail shows it: the feature's hooks.area_state decides}), as data."""
     out: list[dict[str, Any]] = []
     for module in enabled():
         for raw in manifest(module).RAIL:
@@ -556,8 +557,9 @@ def areas() -> list[dict[str, Any]]:
                 and isinstance(raw.get("area"), str)
                 and raw["area"] not in {a["area"] for a in out}
             ):
-                said = {k: str(raw.get(k) or "") for k in _AREA_FIELDS if k != "panel"}
-                out.append(said | ({"panel": str(raw["panel"])} if raw.get("panel") else {}))
+                said = {k: str(raw.get(k) or "") for k in _AREA_FIELDS if k not in ("panel", "when")}
+                said |= {k: str(raw[k]) for k in ("panel", "when") if raw.get(k)}
+                out.append(said)
     return out
 
 

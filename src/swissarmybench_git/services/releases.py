@@ -134,6 +134,17 @@ class Releases:
         raw = self._project()
         return str(self._sync._files.full(raw)) if raw else None
 
+    def area_state(self) -> dict[str, Any]:
+        """The rail's Releases (the owner, 2026-11-29: "Show when relevant"): shown while the open project is
+        connected to a repository (or is a released version's copy); an open project not connected offers
+        Connect to releases (Home's project card, the palette). No GitHub asked."""
+        folder = self._folder()
+        if folder is None:
+            return {"shown": False}
+        if self._link(folder) is not None or self._copy_of(folder) is not None:
+            return {"shown": True}
+        return {"shown": False, "action": {"title": "Connect to releases", "to": "x-scm"}}
+
     def _need_folder(self) -> str:
         folder = self._folder()
         if not folder:

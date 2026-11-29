@@ -1660,10 +1660,9 @@ def _editors_and_claude(b: Built) -> None:
         extension_modules.modes,
         lambda: sab_projects.current.folder if sab_projects.current is not None else b.projects.opened,
         b.projects.type_of,
-        extension_modules.areas,
-        sab_projects.setting,
-        sab_projects.set_setting,
-    )
+        extension_modules.areas, sab_projects.setting, sab_projects.set_setting,
+        state=lambda area: (b.hooks.area_state.get(area) or dict)(),  # when it shows (none: always)
+    )  # fmt: skip
     # New file's types the open project's type adds, each made by its extension's own "new" path.
     b.script_ide.extra_types = lambda: b.modes.active()["mode"].get("new_files") or []
     b.script_ide.makers = b.hooks.new_file_makers
@@ -1892,7 +1891,7 @@ def _doors(b: Built) -> None:
     )
     b.switched_on = b.on_extensions
     b.export_writer = export_writer
-    b.navigation = Navigation(ws, JsonFile(b.state_file("rail.json")))
+    b.navigation = Navigation(ws, JsonFile(b.state_file("rail.json")), lambda: b.modes.areas())
     b.desktop = Desktop(SystemShell(info_file_path()), ws.audit, qt_version())
     b.extension = {}  # each extension's own services, by its id (server/app.py mounts them)
     objects = ProjectObjects(b.store.all, b.connections.listing)  # the Collaboration panel's `@`

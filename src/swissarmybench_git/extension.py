@@ -49,7 +49,15 @@ AREAS = (
 )
 # The rail's area it adds (the page draws it from this; web/ never names the extension), and the footer's mark.
 # Releases (the owner, 2026-11-28: "the git page becomes a way to bump versions only"); its id stays scm.
-RAIL = ({"area": "scm", "name": "Releases", "icon": "tag", "mark": "/git/mark"},)
+RAIL = (
+    {
+        "area": "scm",
+        "name": "Releases",
+        "icon": "tag",
+        "mark": "/git/mark",
+        "when": "the open project is connected to a repository",
+    },
+)
 
 
 def _area(what: str) -> tuple[str, str, dict[str, Any]]:
@@ -123,6 +131,7 @@ def routes(seams: Seams) -> list[Any]:
     # The Collaboration panel's name: the GitHub login while signed in.
     seams.hooks.github_login = lambda: service._account() if service._token.get() else None
     seams.extension[f"{ID}.releases"] = releases
+    seams.hooks.area_state["scm"] = releases.area_state  # the rail's Releases: shown when connected
 
     async def changed(*_: Any) -> None:
         await seams.ws.live.broadcast({"type": "sync_changed"})

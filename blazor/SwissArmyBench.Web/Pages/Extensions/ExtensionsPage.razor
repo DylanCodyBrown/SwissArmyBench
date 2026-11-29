@@ -1,4 +1,5 @@
-@* The Extensions page: New extension… in its heading; a card for each thing the server lists (its name, status:
+@* The My extensions page (the owner, 2026-11-29: "Rename it 'My extensions'"; its address and area id stay
+   extensions): New extension… in its heading; a card for each thing the server lists (its name, status:
    Built in or Installed (folder); its version, what it does and adds, the project type it adds, a folder's path,
    its error, its note, its own panel); a folder extension's Install <packages>, Load again, Remove (asked first)
    and Show its folder. What is built in has nothing to install or remove. Logic in ExtensionsPage.razor.cs. *@
@@ -8,7 +9,7 @@
 
 <section class="area-page">
     <header class="area-page-head">
-        <h1 class="area-page-title">Extensions</h1>
+        <h1 class="area-page-title">My extensions</h1>
         <div class="area-page-actions"><button type="button" class="btn extension-new" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button></div>
     </header>
     <div class="area-page-body extensions-page">

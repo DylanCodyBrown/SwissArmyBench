@@ -60,6 +60,10 @@ public static class AgentPlace
         {
             return address;
         }
+        if (to.StartsWith("x-", StringComparison.Ordinal))
+        {
+            return to; // a built-in feature's area, by its page (shown on the rail or not)
+        }
         return Areas.All.FirstOrDefault(a => a.Area == to || a.Route == to)?.Route;
     }
 }

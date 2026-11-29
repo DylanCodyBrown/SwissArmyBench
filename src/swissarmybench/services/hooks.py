@@ -115,6 +115,9 @@ class Hooks:
     app_pages: Callable[[str, str], list[tuple[str, list[tuple[str, int]]]]] = field(
         default=lambda path, text: []
     )
+    # Each built-in feature's rail area's state now, by area id: {"shown": bool, "action"?: {"title", "to"}}
+    # (services/modes.py areas: the backend's `when`; the owner, 2026-11-29: "Show when relevant").
+    area_state: dict[str, Callable[[], dict[str, Any]]] = field(default_factory=dict)
     # The signed-in GitHub login (the Git feature's sign-in), or None: the Collaboration panel's name.
     github_login: Callable[[], str | None] = field(default=lambda: None)
     # The open project's dataset connection names that resolve through its own setting ({} with none).

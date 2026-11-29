@@ -79,7 +79,7 @@ password.
   the releases since the version last seen on this computer, `since` a version, or `all`; `open=true` opens
   the window on the user's main window. It opens by itself on the first start after an update; closing it
   (which marks it seen, `whats_new.json`: the version only) is the user's own (403 for you).
-- `extensions_list`: the Extensions page: the user's own folder extensions in the library (every packaged
+- `extensions_list`: the My extensions page: the user's own folder extensions in the library (every packaged
   extension is built in: nothing of them to install or remove). `extensions_new`, and a folder's
   `extensions_install(id=...)` (its missing packages) and `extensions_remove(id=...)` (to the trash) wait for
   the user's Allow; nothing restarts.
@@ -90,11 +90,11 @@ password.
   There is no tray and no start at sign-in any more.
 
 ## GitHub Copilot (an extension, off until installed)
-- Installed from the Extensions page, it gives the Workbench's editors Copilot's ghost text. `copilot_status`
+- Installed from the My extensions page, it gives the Workbench's editors Copilot's ghost text. `copilot_status`
   says whether its language server is installed, whether it is on, who is signed in, whether the open project
   is private, and whether completions are being asked (`ready`). `copilot_toggle(on)` is its On switch;
   `copilot_install` installs GitHub's language server with npm (waits for Allow). Signing in and out are the
-  user's own (GitHub's device flow on the Extensions page): never yours.
+  user's own (GitHub's device flow on the My extensions page): never yours.
 - What it sends to GitHub: only the document being edited (a cell with the notebook's other code cells, or a
   script), never outputs, rows or variables' values; nothing while off, before sign-in, or for a project
   marked private (`project_private(on=true)`, which waits for Allow). Telemetry is off. Completions are the

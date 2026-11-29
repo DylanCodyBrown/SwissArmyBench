@@ -21,7 +21,7 @@ values (`extension.py` below), the same `commands.py` and the same `contract.jso
   it: `library_info` says where). Found when the app starts, trusted like the library's blades (no signing, no
   question), shared with the library (a team's Git repository too). It loads as the package `sab_ext_<id>`: its own
   files import each other relatively (`from .commands import COMMANDS`), never as top-level modules. One that fails
-  is listed on the Extensions page with its error and the line (the app starts anyway); a folder with a built-in
+  is listed on the My extensions page with its error and the line (the app starts anyway); a folder with a built-in
   feature's id is not loaded (the built-in one wins), and says so.
 - `extensions_list` shows them (`source: "folder"`, its `path`, `on`, its `error`, its `missing` packages), and a
   built-in feature that has a panel of its own (`status: "builtin"`). `extensions_install` and
@@ -109,13 +109,13 @@ Plain module values the base reads; leave out what you do not use.
 
 | Name | What it is |
 |---|---|
-| `ID`, `NAME`, `VERSION`, `DESCRIPTION`, `ADDS` | who it is; `ADDS` is the Extensions card's list of what it adds |
+| `ID`, `NAME`, `VERSION`, `DESCRIPTION`, `ADDS` | who it is; `ADDS` is the My extensions card's list of what it adds |
 | `describe()` | `{"id", "name", "description", "version", "adds"}` |
 | `MODE` | its project type as data (copy the exact keys from `src/swissarmybench_powerbi/extension.py`'s): `type`, `name`, `deliverable`, `canvases`, `families`, `languages`, its extra cell kinds, `tools` (its command prefix), `export`, `areas` (the features open in it), `title`, `for_whom`, `explain`, `example`, `first_open`, `tour` |
 | `scaffold(name, data_names)` | a new project's own files: `{"app", "files", "requirements"}` |
 | `AREAS` | `((area, words),)`: its command prefix and what it covers |
 | `RAIL` | `[{"area", "name", "icon", "panel"}]`: a rail page drawn from the `panel` route's data |
-| `PANEL` | a route whose data draws its card on the Extensions page and in Settings |
+| `PANEL` | a route whose data draws its card on the My extensions page and in Settings |
 | `PAGE_ACTIONS` | buttons it adds to a base page: `{"page", "id", "label", "icon", "title"}` |
 | `INLINE_COMPLETION` | the editors' ghost-text routes |
 | `OPENS` | `{".ext": "/<id>/opened"}`: files it opens when one is dropped on the app |

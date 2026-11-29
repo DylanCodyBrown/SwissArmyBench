@@ -265,6 +265,9 @@ def seed(client: TestClient, tmp_path: Path, hub: GitHubStandin) -> Path:
     )
     signed_in(client)
     ok(client.post("/git/releases/connect", json={"repository": REPO}, headers=AUTH))
+    # Connected: the rail's Releases shows (the owner, 2026-11-29: "Show when relevant").
+    rail = {a["area"]: a for a in ok(client.get("/app/areas", headers=AUTH))["areas"]}
+    assert rail["scm"]["shown"] is True and "action" not in rail["scm"]
     ok(client.post("/git/releases/release", json={"notes": "First cut"}, headers=AUTH))
     return folder
 

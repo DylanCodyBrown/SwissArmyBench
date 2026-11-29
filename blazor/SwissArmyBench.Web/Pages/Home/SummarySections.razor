@@ -41,6 +41,10 @@
         <button type="button" class="btn" @onclick="OnNew"><Icon Name="plus" /> New project</button>
         <button type="button" class="btn" @onclick="OnOpen"><Icon Name="folder" /> Open project…</button>
         <button type="button" class="btn" aria-haspopup="menu" @onclick="OnImport"><Icon Name="import" /> Import…</button>
+        @foreach (var action in Actions)
+        {
+            <a class="btn area-action" href="@action.To"><Icon Name="tag" /> @action.Title</a>
+        }
         <button type="button" class="btn ghost" @onclick="OnClose"><Icon Name="close" /> Close project</button>
         <TourButton />
     </div>
@@ -186,6 +190,10 @@
     /// <summary>The installs bar's words while it checks or installs (ProjectSetup), else null.</summary>
     [Parameter]
     public string? Installing { get; set; }
+
+    /// <summary>What would make a built-in area relevant to this project (Connect to releases), from GET /app/areas.</summary>
+    [Parameter]
+    public IReadOnlyList<SwissArmyBench.Web.Api.App.AreaAction> Actions { get; set; } = [];
 
     [Parameter]
     public EventCallback OnSave { get; set; }

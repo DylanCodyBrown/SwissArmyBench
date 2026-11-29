@@ -28,7 +28,7 @@ public partial class ExtensionsPage
     protected override async Task OnInitializedAsync()
     {
         Live.NoticeArrived += OnNotice;
-        await Js.InvokeVoidAsync("sab.setTitle", "Extensions");
+        await Js.InvokeVoidAsync("sab.setTitle", "My extensions");
         await LoadAsync();
     }
 

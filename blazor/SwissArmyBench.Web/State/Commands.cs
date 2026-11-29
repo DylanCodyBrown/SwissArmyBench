@@ -16,6 +16,7 @@ public sealed class Commands
 
     private readonly List<string> _recent = [];
     private Func<IReadOnlyList<PaletteCommand>>? _page;
+    private Func<IReadOnlyList<PaletteCommand>>? _places;
     private Func<string, System.Text.Json.JsonElement, Task<CommandAnswer?>>? _answers;
 
     public event Action? Changed;
@@ -30,6 +31,13 @@ public sealed class Commands
     public void SetPageCommands(Func<IReadOnlyList<PaletteCommand>>? page)
     {
         _page = page;
+    }
+
+    /// <summary>The app's places on every page (the rail's: Go to each built-in area, shown on the rail or not, and the
+    /// ways to make one relevant, Connect to releases); null: none.</summary>
+    public void SetPlaces(Func<IReadOnlyList<PaletteCommand>>? places)
+    {
+        _places = places;
     }
 
     /// <summary>A page that closes takes its commands back, unless the page now in front has already given its own
@@ -102,7 +110,7 @@ public sealed class Commands
     /// <summary>Every command, the recently used first, then the page's, then the app's.</summary>
     public IReadOnlyList<PaletteCommand> All()
     {
-        var all = (_page?.Invoke() ?? []).Concat(Help()).ToList();
+        var all = (_page?.Invoke() ?? []).Concat(_places?.Invoke() ?? []).Concat(Help()).ToList();
         return all
             .OrderBy(c => _recent.IndexOf(c.Id) is var at && at >= 0 ? at : int.MaxValue)
             .ToList();

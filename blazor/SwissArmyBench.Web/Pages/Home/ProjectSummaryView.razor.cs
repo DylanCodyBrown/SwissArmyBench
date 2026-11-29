@@ -60,6 +60,9 @@ public partial class ProjectSummaryView : IDisposable
     [Inject]
     private IJSRuntime Js { get; set; } = default!;
 
+    [Inject]
+    private RailState Rail { get; set; } = default!;
+
     private string? InstallingWords => Setup.Running && Setup.Now is { } now ? now.Words : null;
 
     protected override async Task OnInitializedAsync()
@@ -67,6 +70,7 @@ public partial class ProjectSummaryView : IDisposable
         await Js.InvokeVoidAsync("sab.setTitle", string.Empty); // the window says the project's name alone
         Live.NoticeArrived += OnNotice;
         Setup.Changed += OnSetup;
+        Rail.Changed += OnSetup; // an area's action (Connect to releases) comes and goes
         await LoadAsync();
     }
 
@@ -184,6 +188,7 @@ public partial class ProjectSummaryView : IDisposable
     {
         Live.NoticeArrived -= OnNotice;
         Setup.Changed -= OnSetup;
+        Rail.Changed -= OnSetup;
         _settling?.Cancel();
         _settling?.Dispose();
         GC.SuppressFinalize(this);

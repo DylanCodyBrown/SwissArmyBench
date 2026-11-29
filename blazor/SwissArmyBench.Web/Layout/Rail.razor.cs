@@ -16,6 +16,9 @@ public partial class Rail : IDisposable
     [Inject]
     private RailState RailState { get; set; } = default!;
 
+    [Inject]
+    private Commands Commands { get; set; } = default!;
+
     private string ToggleWords => RailState.Names ? "Icons only" : "Show names";
 
     /// <summary>The area the address names (a page off the rail marks the area it belongs to).</summary>
@@ -28,7 +31,8 @@ public partial class Rail : IDisposable
         get
         {
             var extensions = RailState.ExtensionAreas
-                .Select(extra => new RailArea(extra.Area, extra.Name, extra.Icon, $"x-{extra.Area}"));
+                .Where(extra => extra.Shown)
+                .Select(extra => new RailArea(extra.Area, extra.Name, extra.Icon, extra.Route));
             var shown = Areas.All
                 .Where(area => RailState.CanvasOn || area.Area is not (Areas.Canvas or Areas.Widgets))
                 .Where(area => RailState.CodeAppOn || area.Area != Areas.CodeApp)
@@ -45,6 +49,20 @@ public partial class Rail : IDisposable
     {
         Nav.LocationChanged += OnLocationChanged;
         RailState.Changed += OnRailChanged;
+        Commands.SetPlaces(Places);
+    }
+
+    /// <summary>The palette's way to every built-in area, shown on the rail or not, and each one's action.</summary>
+    private IReadOnlyList<PaletteCommand> Places() =>
+    [
+        .. RailState.ExtensionAreas.Select(area => new PaletteCommand($"go.{area.Area}", "Go to", area.Name, () => Go(area.Route))),
+        .. RailState.Actions.Select(action => new PaletteCommand($"do.{action.To}", "Project", action.Title, () => Go(action.To))),
+    ];
+
+    private Task Go(string to)
+    {
+        Nav.NavigateTo(to);
+        return Task.CompletedTask;
     }
 
     private string LabelOf(RailArea area) =>
@@ -60,6 +78,7 @@ public partial class Rail : IDisposable
     {
         Nav.LocationChanged -= OnLocationChanged;
         RailState.Changed -= OnRailChanged;
+        Commands.SetPlaces(null);
         GC.SuppressFinalize(this);
     }
 }

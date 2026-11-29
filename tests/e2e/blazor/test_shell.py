@@ -23,7 +23,7 @@ def test_the_rail_in_the_classic_order_and_a_click_moves_this_tab(
     page = open_page(browser, server)
     names = page.locator(".nav-rail-item .nav-rail-name").all_inner_texts()
     assert names[: len(RAIL)] == RAIL
-    assert names[-2:] == ["Extensions", "Settings"]
+    assert names[-2:] == ["My extensions", "Settings"]
     # The token is gone from the address once traded for the page's cookie.
     assert "token" not in page.url
     page.click(".nav-rail-item[data-area=settings]")

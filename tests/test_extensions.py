@@ -70,8 +70,9 @@ def test_every_features_commands_are_the_agents() -> None:
     for prefix in prefixes:
         assert any(name.startswith(prefix) for name in REGISTRY), prefix
     # The base's 377 (team_find and projects_guard, 2026-11-28) and every feature's (477 before
-    # 2026-11-28, when the Source Control page's 13 went for Releases' 7).
-    assert len(REGISTRY) == 473
+    # 2026-11-28, when the Source Control page's 13 went for Releases' 7; github_pull and github_push went
+    # 2026-11-29 with a team held in GitHub).
+    assert len(REGISTRY) == 471
 
 
 # ===== one wheel =====

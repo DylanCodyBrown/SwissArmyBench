@@ -34,7 +34,7 @@ public static class Areas
         new(Widgets, "Widgets", "sliders", "widgets"),
         new("analyze", "Analyze", "sandbox", "analyze"),
         new(Session, "Session", "session", "session"),
-        new(Extensions, "Extensions", "extensions", "extensions"),
+        new(Extensions, "My extensions", "extensions", "extensions"),
         new("settings", "Settings", "cog", "settings"),
     ];
 

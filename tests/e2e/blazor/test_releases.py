@@ -118,6 +118,21 @@ def test_connect_release_change_release_again_and_open_a_copy(
     post(server, "/project/new", {"path": str(folder)})
     (folder / "notes.md").write_text("A made-up plan\n")
     page = open_releases(browser, server)
+    # Not connected: Releases is off the rail (the owner, 2026-11-29: "Show when relevant"), the page
+    # reached all the same; Home's project card offers Connect to releases.
+    expect(page.locator(".nav-rail-item[data-area=scm]")).to_have_count(0)
+    shot(page, "rail-without-releases-light.png")
+    if SHOTS:
+        dark = open_releases(browser, server, dark=True)
+        expect(dark.locator(".nav-rail-item[data-area=scm]")).to_have_count(0)
+        shot(dark, "rail-without-releases-dark.png")
+        dark.close()
+    home = browser.new_page(viewport={"width": 1400, "height": 900})
+    home.goto(f"http://127.0.0.1:{server['port']}/blazor/#token={server['token']}")
+    expect(home.locator(".summary-head .area-action")).to_have_text(
+        "Connect to releases", timeout=FIRST_LOAD_MS
+    )
+    home.close()
     expect(page.locator(".releases-sign-in h2")).to_have_text("Sign in to GitHub")
     if not page.locator(".team-token").is_visible():
         page.locator(".team-token-part summary").click()  # folded while Sign in with GitHub is offered
@@ -128,6 +143,14 @@ def test_connect_release_change_release_again_and_open_a_copy(
     page.locator(".releases-repo").select_option(REPO)
     page.locator(".releases-connect-go").click()
     expect(page.locator(".releases-list")).to_contain_text("Nothing released yet: the first is 1.0.0")
+    # Connected: Releases comes onto the rail by itself.
+    expect(page.locator(".nav-rail-item[data-area=scm]")).to_have_count(1)
+    shot(page, "rail-with-releases-light.png")
+    if SHOTS:
+        dark = open_releases(browser, server, dark=True)
+        expect(dark.locator(".nav-rail-item[data-area=scm]")).to_have_count(1)
+        shot(dark, "rail-with-releases-dark.png")
+        dark.close()
     expect(page.locator(".releases-unreleased-words")).to_contain_text("files to release")
 
     release(page, "major", "First cut", "1.0.0")
@@ -174,6 +197,30 @@ def test_connect_release_change_release_again_and_open_a_copy(
         expect(dark.locator(".releases-copy")).to_be_visible()
         shot(dark, "release-copy-dark.png")
         dark.close()
+    # A write into the open copy is refused in one sentence (the owner, 2026-11-29: "Block every write").
+    refused_in_copy(browser, server, False)
+    if SHOTS:
+        refused_in_copy(browser, server, True)
     page.locator(".releases-back").click()
     expect(page.locator(".release-card")).to_have_count(2, timeout=30_000)
+    page.close()
+
+
+def refused_in_copy(browser: Browser, server: dict[str, Any], dark: bool) -> None:
+    """New file into the open read-only copy: the dialog stays and says the copy's sentence."""
+    page = browser.new_page(
+        viewport={"width": 1400, "height": 900},
+        device_scale_factor=2 if SHOTS else 1,
+        color_scheme="dark" if dark else "light",
+    )
+    page.set_default_timeout(15_000)
+    page.goto(f"http://127.0.0.1:{server['port']}/blazor/scripts?new=python#token={server['token']}")
+    dialog = page.locator(".dialog[aria-label='New Python script']")
+    expect(dialog).to_be_visible(timeout=FIRST_LOAD_MS)
+    dialog.get_by_label("Name").fill("load_orders")
+    dialog.get_by_role("button", name="Create").click()
+    expect(
+        page.get_by_text("This is a copy of 1.0.0; Copy into a new project to change it.").first
+    ).to_be_visible()
+    shot(page, f"refused-write-in-copy-{'dark' if dark else 'light'}.png")
     page.close()

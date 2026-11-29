@@ -41,8 +41,27 @@ PROJECT_TYPE = "powerbi"
 OPENS: dict[str, str] = {".pbix": "/powerbi/opened", ".pbit": "/powerbi/opened", ".pbip": "/powerbi/opened"}
 # The rail's Power BI area (GET /app/areas): its page drawn from data (`panel`), never named in web/.
 RAIL: list[dict[str, str]] = [
-    {"area": "powerbi", "name": "Power BI", "icon": "powerbi", "panel": "/powerbi/panel"}
+    {
+        "area": "powerbi",
+        "name": "Power BI",
+        "icon": "powerbi",
+        "panel": "/powerbi/panel",
+        "when": "a Power BI project is open, or a Power BI workspace or .pbix connection is saved",
+    }
 ]
+
+
+def area_state(project_type: Any, blades: Any) -> dict[str, Any]:
+    """The rail's Power BI (the owner, 2026-11-29: "Show when relevant"): shown while a Power BI project is
+    open or any saved connection is a Power BI workspace or a .pbix file connection."""
+    from swissarmybench_powerbi.domain.pbix_file import is_pbix_connection
+
+    shown = project_type == PROJECT_TYPE or any(
+        b.template == "powerbi" or is_pbix_connection(b.tags or ()) for b in blades
+    )
+    return {"shown": shown}
+
+
 # The Power BI project (the owner, 2026-11-19): its target is one .pbix; it keeps some features closed to stay
 # simple (`areas`: the features open in it; missing: all, as for every other type).
 MODE: dict[str, Any] = {
@@ -210,6 +229,10 @@ def routes(seams: Seams) -> list[Any]:
     seams.hooks.query_hints = project.query_hints  # an app registration's access report
     # Its own place on the record: its stop, and tests (they hand the project a fake reader, live a fake).
     seams.extension[ID] = Own(service, project, live)
+    # The rail's Power BI: shown while a Power BI project is open or a Power BI connection is saved.
+    seams.hooks.area_state["powerbi"] = lambda: area_state(
+        seams.sab_projects.setting("type"), seams.blades.everything()
+    )
     return door.routes(service) + routes_project.routes(project) + routes_project.live_routes(live)
 
 

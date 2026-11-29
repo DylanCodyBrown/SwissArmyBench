@@ -26,7 +26,11 @@ public sealed class RailState : IDisposable
 
     public bool Names { get; private set; } = true;
 
+    /// <summary>Every area the built-in features add: the rail draws the ones Shown, the palette every one.</summary>
     public IReadOnlyList<AreaInfo> ExtensionAreas { get; private set; } = [];
+
+    /// <summary>The ways to make an area relevant now (Connect to releases): Home's project card and the palette.</summary>
+    public IReadOnlyList<AreaAction> Actions => ExtensionAreas.Select(a => a.Action).OfType<AreaAction>().ToList();
 
     /// <summary>A mode of this app offers the Streamlit canvas (the Canvas and Widgets areas show).</summary>
     public bool CanvasOn { get; private set; }
@@ -106,6 +110,12 @@ public sealed class RailState : IDisposable
                 break;
             case "mode_changed":
                 // An extension's project was made or opened: the areas its mode offers (the Canvas, the Code App).
+                await ReadAreasAsync();
+                Changed?.Invoke();
+                break;
+            case "areas_changed" or "project_changed" or "blades_changed" or "sync_changed":
+                // What decides whether an area shows changed: a project opened or closed, a connection saved, a
+                // project connected (the backend says which show; the rail follows at once).
                 await ReadAreasAsync();
                 Changed?.Invoke();
                 break;

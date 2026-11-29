@@ -12,6 +12,7 @@ Pure rules, no I/O: a request read into the notice the window acts on.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 # The windows that move: the home page (/workspace), the Notebooks and Scripts pages. "catalog", the old
@@ -99,10 +100,25 @@ def places(window: str) -> tuple[str, ...]:
     return EVERYWHERE + OWN[OLD_WINDOWS.get(window, window)]
 
 
-def place(window: Any, to: Any, new_window: Any = None) -> dict[str, Any]:
+def extra_place(to: Any, extra: Mapping[str, str]) -> str | None:
+    """A built-in feature's rail area by its id or its name in any case ("scm", "Releases", "Power BI"), as
+    the page's address (x-scm): reachable always, whether the rail shows it now or not (2026-11-29)."""
+    if not isinstance(to, str):
+        return None
+    words = to.strip().casefold()
+    found = {k.casefold(): v for k, v in extra.items()}.get(words)
+    return f"x-{found}" if found else None
+
+
+def place(
+    window: Any, to: Any, new_window: Any = None, extra: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     """The notice for `window` to go `to`: {"window", "to"} and, for a named view, its names;
-    `new_window` (notebooks, scripts, apps): in a Workbench window of its own."""
+    `new_window` (notebooks, scripts, apps): in a Workbench window of its own. `extra`: the built-in features'
+    rail areas (id or name -> id), each a place of the home window."""
     window = "home" if window is None else window
+    if window in ("home", None) and (found := extra_place(to, extra or {})) is not None and not new_window:
+        return {"window": "home", "to": found}
     if window not in WINDOWS:
         raise NavigationError(f"window is one of {', '.join(w for w in WINDOWS if w not in OLD_WINDOWS)}.")
     window = OLD_WINDOWS.get(window, window)
