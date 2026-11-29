@@ -31,6 +31,11 @@ def open_canvas(browser: Browser, server: dict[str, Any], path: str) -> Page:
     page = open_page(browser, server, f"canvas?path={quote(path)}")
     page.set_viewport_size({"width": 1600, "height": 900})
     expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
+    # A canvas opened for the first time opens at Fit (the owner, 2026-11-29); these tests draw at 100%.
+    zoom = page.locator(".cvs-zoom-label")
+    expect(zoom).not_to_have_text("100%")
+    zoom.click()
+    expect(zoom).to_have_text("100%")
     return page
 
 

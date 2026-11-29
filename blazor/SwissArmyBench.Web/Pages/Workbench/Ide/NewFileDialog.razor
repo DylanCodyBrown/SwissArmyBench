@@ -72,12 +72,11 @@
                 </span>
             </label>
         }
-        <div class="table-name-check new-file-check @(_why is null ? "ok" : "error")" role="status" aria-live="polite">@(_why ?? _makes)
-            @if (_why is not null && _free is { } free)
-            {
-                <button type="button" class="btn small new-file-free" @onclick="() => UseAsync(free)">Use @free</button>
-            }
-        </div>
+        <div class="table-name-check new-file-check @(_why is null ? "ok" : "error")" role="status" aria-live="polite">@(_why ?? _makes)</div>
+        @if (_why is not null && _free is { } free)
+        {
+            <button type="button" class="btn small new-file-free" @onclick="() => UseAsync(free)">Use @free</button>
+        }
     </ChildContent>
     <Foot>
         <button type="button" class="btn ghost new-file-cancel" @onclick="OnClose">Cancel</button>

@@ -108,7 +108,7 @@ def test_an_error_panel_with_its_values_and_coloured_traceback(
     page.locator(".wb-cell").first.locator("button[aria-label='Run cell']").click()
     panel = page.locator(".wb-err")
     expect(panel.locator(".wb-err-type")).to_have_text("TypeError", timeout=60_000)
-    expect(panel).to_contain_text("In your code: cell [1], line 4")
+    expect(panel).to_contain_text("In your code: cell #1, line 4")
     expect(panel.locator(".wb-err-values").last).to_contain_text("y 6 int")
     expect(panel.locator(".wb-err-stack .wb-err-lib")).to_contain_text("frame in json")
     panel.locator("summary:has-text('Traceback')").click()
