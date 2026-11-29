@@ -70,7 +70,11 @@ public partial class Home : IDisposable
 
     private bool ShowsSummary => Project.Current is not null && View != ProjectsView;
 
-    protected override void OnInitialized() => Project.Changed += OnProjectChanged;
+    protected override void OnInitialized()
+    {
+        Project.Changed += OnProjectChanged;
+        Palette.SetPageCommands(PageCommands);
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -246,6 +250,7 @@ public partial class Home : IDisposable
     public void Dispose()
     {
         Project.Changed -= OnProjectChanged;
+        Palette.WithdrawPageCommands(PageCommands);
         _typing?.Dispose();
         GC.SuppressFinalize(this);
     }

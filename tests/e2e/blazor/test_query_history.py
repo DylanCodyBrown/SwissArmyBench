@@ -118,6 +118,12 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
         assert added == token, (added, token)  # the theme's own colour
         shot(page, f"diff-side-by-side-{theme}", dialog)
         dialog.get_by_role("button", name="Close").click()
+        expect(dialog).to_have_count(0)
+        # The palette has Diff too, beside the history's other actions.
+        page.keyboard.press("Control+Shift+P")
+        page.keyboard.type("diff north")
+        page.keyboard.press("Enter")
+        expect(page.locator(".dialog.query-diff-dialog .query-diff-count")).to_contain_text("removed")
         page.context.close()
 
     page = opened(browser, server, f"tables?grid={grid}")

@@ -94,7 +94,7 @@ public sealed class WorkbenchTabsTests
             ran.Add(id);
             return Task.CompletedTask;
         }
-        var palette = new Commands();
+        var palette = new Commands(new StandInNavigation("scripts"));
         Func<IReadOnlyList<PaletteCommand>> page = () =>
         [
             new("a", "File", "New notebook", () => RunAsync("a")),
@@ -112,5 +112,34 @@ public sealed class WorkbenchTabsTests
         Assert.Contains(palette.All(), c => c.Id == "a");
         palette.WithdrawPageCommands(page);
         Assert.DoesNotContain(palette.All(), c => c.Id == "a");
+    }
+
+    [Fact]
+    public async Task OnePaletteEverywhereGoesToACommandsPageAndRunsItThereAsync()
+    {
+        var nav = new StandInNavigation();
+        var palette = new Commands(nav);
+        var ran = new List<string>();
+        palette.SetPageCommands(() => [new(EverywhereCommands.NewProject, "Project", "New project…", () => Task.CompletedTask)]);
+
+        // On Home: Home's own New project is listed once, the Scripts page's New SQL file… as the one everywhere.
+        var all = palette.All();
+        Assert.Single(all, c => c.Title == "New project…");
+        var sql = Assert.Single(all, c => c.Id == "everywhere.new-sql");
+
+        await palette.RunAsync(sql);
+        Assert.EndsWith("/blazor/scripts", nav.Uri, StringComparison.Ordinal);
+        palette.SetPageCommands(() => [new("file.newSql", "File", "New SQL file…", () =>
+        {
+            ran.Add("file.newSql");
+            return Task.CompletedTask;
+        })]);
+        for (var tries = 0; tries < 40 && ran.Count == 0; tries++)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+        Assert.Equal(["file.newSql"], ran);
+        // On its own page the page's command is the one listed.
+        Assert.DoesNotContain(palette.All(), c => c.Id == "everywhere.new-sql");
     }
 }

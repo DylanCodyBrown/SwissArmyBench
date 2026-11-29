@@ -240,6 +240,7 @@ body.dropping-file .grids-page { outline: 3px dashed var(--accent); outline-offs
 .wb-palette-item { display: flex; align-items: center; gap: 10px; padding: 5px 14px; cursor: pointer; }
 .wb-palette-item.active { background: var(--selected); }
 .wb-palette-item.off { color: var(--muted); }
+.wb-palette-list > .hint { padding: 8px 14px; color: var(--muted); }
 .wb-palette-group { min-width: 90px; color: var(--muted); font-size: 0.85em; }
 .wb-palette-title { flex: 1; }
 .wb-palette-why { color: var(--muted); font-size: 0.85em; }

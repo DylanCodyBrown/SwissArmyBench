@@ -56,3 +56,32 @@ def test_the_palette_shortcuts_and_find_data(browser: Browser, server: dict[str,
     result.get_by_role("button", name="Open as table").click()
     expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("customers")
     page.close()
+
+
+def test_one_palette_everywhere(browser: Browser, server: dict[str, Any]) -> None:
+    """The visual review's finding 7 (the owner, 2026-11-29: "One palette everywhere"): on Home the palette
+    finds the other pages' commands, goes there and does it; Go to every page; "No matches" in its padding."""
+    page = open_page(browser, server, "?view=projects")
+    page.keyboard.press("Control+Shift+P")
+    palette = page.get_by_role("dialog", name="Command palette")
+    page.keyboard.type("new")
+    expect(palette).to_contain_text("New SQL file…")
+    expect(palette).to_contain_text("New project…")
+    expect(palette.locator("kbd", has_text="Ctrl+N")).to_be_visible()
+    page.keyboard.press("Control+A")
+    page.keyboard.type("go to tables")
+    expect(palette.locator(".wb-palette-item").first).to_contain_text("Tables")
+    page.keyboard.press("Control+A")
+    page.keyboard.type("nothing like this at all")
+    hint = palette.locator(".hint")
+    expect(hint).to_have_text("No matches")
+    box, list_box = hint.bounding_box(), palette.locator(".wb-palette-list").bounding_box()
+    assert box is not None and list_box is not None and box["x"] - list_box["x"] >= 8
+    page.keyboard.press("Control+A")
+    page.keyboard.type("new sql file")
+    page.keyboard.press("Enter")
+    page.wait_for_url("**/blazor/scripts*")
+    dialog = page.locator(".dialog.new-file")
+    expect(dialog).to_be_visible()
+    expect(dialog).to_contain_text("SQL")
+    page.close()

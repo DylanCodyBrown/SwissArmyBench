@@ -103,6 +103,12 @@
         <div class="loading-block">Loading the table…</div>
     }
 </section>
+@if (_queryDiff is { } queryDiff)
+{
+    <AppDialog Title="@($"{queryDiff.Table}: the difference")" Wide="true" Class="query-diff-dialog" OnClose="() => _queryDiff = null">
+        <QueryDiff Diff="queryDiff.Diff" />
+    </AppDialog>
+}
 @if (_variantOf is { } variantOf)
 {
     <SwissArmyBench.Web.Pages.Connections.Sandbox.SandboxVariantDialog Origin="@variantOf" OnClose="_ => _variantOf = null" />

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Components;
+
 namespace SwissArmyBench.Web.State;
 
 /// <summary>
@@ -14,10 +16,21 @@ public sealed class Commands
     public const string ListCommand = "commands";
     public const string PlaceCommand = "place";
 
+    // How long a command run from another page waits for that page to offer it, and how often it looks.
+    private static readonly TimeSpan _pendingFor = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan _pendingLook = TimeSpan.FromMilliseconds(150);
+
     private readonly List<string> _recent = [];
+    private readonly NavigationManager _nav;
+    private ElsewhereCommand? _pending;
     private Func<IReadOnlyList<PaletteCommand>>? _page;
     private Func<IReadOnlyList<PaletteCommand>>? _places;
     private Func<string, System.Text.Json.JsonElement, Task<CommandAnswer?>>? _answers;
+
+    public Commands(NavigationManager nav)
+    {
+        _nav = nav;
+    }
 
     public event Action? Changed;
 
@@ -107,13 +120,51 @@ public sealed class Commands
         Changed?.Invoke();
     }
 
-    /// <summary>Every command, the recently used first, then the page's, then the app's.</summary>
+    /// <summary>Every command, the recently used first, then the page's, then the ones of other pages the palette
+    /// offers everywhere (State/EverywhereCommands), then the app's.</summary>
     public IReadOnlyList<PaletteCommand> All()
     {
-        var all = (_page?.Invoke() ?? []).Concat(_places?.Invoke() ?? []).Concat(Help()).ToList();
+        var page = _page?.Invoke() ?? [];
+        var all = page.Concat(Elsewhere(page)).Concat(_places?.Invoke() ?? []).Concat(Help()).ToList();
         return all
+            .DistinctBy(c => c.Id)
             .OrderBy(c => _recent.IndexOf(c.Id) is var at && at >= 0 ? at : int.MaxValue)
             .ToList();
+    }
+
+    // Another page's commands: listed unless this page is that page (its own command is listed instead).
+    private IEnumerable<PaletteCommand> Elsewhere(IReadOnlyList<PaletteCommand> page)
+    {
+        var here = EverywhereCommands.PageOf(_nav.ToBaseRelativePath(_nav.Uri));
+        return EverywhereCommands.All
+            .Where(e => e.PageName != here || page.All(c => c.Id != e.Runs))
+            .Select(e => new PaletteCommand(e.Id, e.Group, e.Title, () => GoAndRun(e), e.Keys));
+    }
+
+    private Task GoAndRun(ElsewhereCommand command)
+    {
+        _pending = command;
+        _nav.NavigateTo(command.Page);
+        _ = RunPendingAsync();
+        return Task.CompletedTask;
+    }
+
+    // The command asked for on another page, run once that page offers it (and it can run), else let go.
+    private async Task RunPendingAsync()
+    {
+        var until = DateTime.UtcNow + _pendingFor;
+        while (_pending is { } pending && DateTime.UtcNow < until)
+        {
+            var there = EverywhereCommands.PageOf(_nav.ToBaseRelativePath(_nav.Uri)) == pending.PageName;
+            if (there && (_page?.Invoke() ?? []).FirstOrDefault(c => c.Id == pending.Runs) is { WhyNot: null } found)
+            {
+                _pending = null;
+                await found.Run();
+                return;
+            }
+            await Task.Delay(_pendingLook);
+        }
+        _pending = null;
     }
 
     public async Task RunAsync(PaletteCommand command)

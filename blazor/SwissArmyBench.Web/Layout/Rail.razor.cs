@@ -52,9 +52,12 @@ public partial class Rail : IDisposable
         Commands.SetPlaces(Places);
     }
 
-    /// <summary>The palette's way to every built-in area, shown on the rail or not, and each one's action.</summary>
+    /// <summary>The palette's way to every page of the rail (on every page: the owner, 2026-11-29, "One palette
+    /// everywhere"), to every built-in area, shown on the rail or not, and each one's action.</summary>
     private IReadOnlyList<PaletteCommand> Places() =>
     [
+        .. Shown.Where(area => RailState.ExtensionAreas.All(extra => extra.Area != area.Area))
+            .Select(area => new PaletteCommand($"goto.{area.Area}", "Go to", area.Name, () => Go(area.Route.Length > 0 ? area.Route : "./"), area.Keys)),
         .. RailState.ExtensionAreas.Select(area => new PaletteCommand($"go.{area.Area}", "Go to", area.Name, () => Go(area.Route))),
         .. RailState.Actions.Select(action => new PaletteCommand($"do.{action.To}", "Project", action.Title, () => Go(action.To))),
     ];

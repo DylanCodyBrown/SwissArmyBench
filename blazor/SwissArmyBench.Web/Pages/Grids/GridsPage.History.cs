@@ -57,12 +57,17 @@ public partial class GridsPage
         ? new() { ["maker"] = made.Maker, ["lines"] = made.Lines.Select(l => l.Words).ToList(), ["stale"] = made.Stale }
         : null;
 
+    /// <summary>The palette's Diff: the table's query beside its script now (the history's panel has the same).</summary>
+    private (string Table, HistoryDiff Diff)? _queryDiff;
+
     /// <summary>The table in front's query in the palette: the history's actions, as its panel has them.</summary>
     private IEnumerable<PaletteCommand> QueryCommands(string dataset)
     {
         var made = _made is { } m && m.Table == dataset ? m : null;
         var why = made is null ? "This table has no query in the history" : null;
         yield return new("query.open-as-script", "Query", $"Open {dataset}'s query as a script", () => QueryActAsync(made, "script"), WhyNot: why);
+        var diffable = made is { Entry.Source.Kind: "file" or "reopen" } ? null : "Its query came from no file to compare with";
+        yield return new("query.diff", "Query", $"Diff {dataset}'s query with its script now", () => QueryActAsync(made, "diff"), WhyNot: why ?? diffable);
         yield return new("query.copy", "Query", $"Copy {dataset}'s query", () => QueryActAsync(made, "copy"), WhyNot: why);
         yield return new("query.run-again", "Query", $"Run {dataset}'s query again", () => QueryActAsync(made, "run"), WhyNot: why);
         yield return new("query.check", "Query", $"Check whether {dataset} is out of date", () => QueryActAsync(made, "check"), WhyNot: why);
@@ -82,6 +87,9 @@ public partial class GridsPage
                 case "script":
                     var opened = await QueryHistory.ScriptAsync(made.Entry.Id);
                     await Navigate($"scripts?path={Uri.EscapeDataString(opened.Path)}&line={opened.Line}");
+                    break;
+                case "diff":
+                    _queryDiff = (made.Table, await QueryHistory.DiffAsync(made.Entry.Id));
                     break;
                 case "copy":
                     await Js.InvokeAsync<bool>("sab.copy", (await QueryHistory.CopyAsync(made.Entry.Id)).Text);
