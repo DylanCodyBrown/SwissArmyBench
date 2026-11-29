@@ -217,7 +217,9 @@ def test_find_relationships_holds_the_date_and_the_name_on_the_sample_store(clie
     assert client.post("/samples/store", json={}, headers=AUTH).status_code == 200
     made = "SELECT c.customer_id, c.name, c.joined FROM customers c ORDER BY customer_id LIMIT 10"
     assert client.post("/datasets/top_customers/query", json={"sql": made}, headers=AUTH).status_code == 200
-    found = client.post("/relationships/find", json={}, headers=AUTH).json()["suggestions"]
+    answer = client.post("/relationships/find", json={}, headers=AUTH).json()
+    assert answer["keys"]["customers"] == ["customer_id"]  # never the held join's date or name
+    found = answer["suggestions"]
     by = {(s["from"], s["from_columns"][0], s["to"]): s for s in found}
     assert by[("orders", "customer_id", "customers")]["held"] is None
     assert by[("top_customers", "joined", "customers")]["held"]
