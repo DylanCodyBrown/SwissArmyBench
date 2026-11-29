@@ -48,7 +48,7 @@ html.rail-names { --rail-w: 176px; }
 .nav-rail-item:focus-visible { outline-offset: -3px; }
 .nav-rail-item.current::before {
   content: ""; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px;
-  border-radius: 0 2px 2px 0; background: var(--accent);
+  border-radius: 0 2px 2px 0; background: var(--on);
 }
 .km-notebook { --kc: var(--kind-notebook); }
 .km-script { --kc: var(--kind-script); }
@@ -187,7 +187,9 @@ html.rail-names .nav-rail-toggle { padding-left: 22px; font-size: 12px; }
   font: inherit; cursor: pointer; white-space: nowrap; text-decoration: none;
 }
 .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
-.btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+/* The page's one main action wears the steel blue, never the red that errors and destructive buttons keep (the
+   owner, 2026-11-29: "Steel blue for both", with the rail's current bar). */
+.btn.primary { border-color: var(--on); background: var(--on); color: var(--on-fg); font-weight: 600; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn.danger { border-color: var(--error); color: var(--error); }
 .btn.ghost { border-color: transparent; background: transparent; }
@@ -626,7 +628,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 .analyze-big-label {font-size: 1.12em; font-weight: 700; }
 .analyze-big-name,
 .analyze-big-reason {grid-column: 1; color: var(--muted); }
-.analyze-big-verb {grid-column: 2; grid-row: 1 / span 3; display: inline-flex; align-items: center; align-self: center; gap: 5px; padding: 5px 10px; border-radius: 6px; background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.analyze-big-verb {grid-column: 2; grid-row: 1 / span 3; display: inline-flex; align-items: center; align-self: center; gap: 5px; padding: 5px 10px; border-radius: 6px; background: var(--on); color: var(--on-fg); font-weight: 600; }
 .analyze-big-verb .icon-svg {width: 14px; height: 14px; }
 .analyze-ranked {margin: 6px 0 0; padding: 0; list-style: none; }
 .analyze-ranked li {display: flex; flex-direction: column; align-items: flex-start; padding: 4px 0; }

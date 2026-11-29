@@ -1,7 +1,8 @@
 :root,
 html[data-theme="light"] {
-  /* Steel and Swiss army knife red: brushed-steel greys for the structure, one red for the brand and
-     the main action. Errors keep their own deeper red, always with an icon or words beside it. */
+  /* Steel and Swiss army knife red: brushed-steel greys for the structure, one red for the brand. The main
+     action and the rail's current bar wear the steel blue (--on); errors keep their own deeper red, always
+     with an icon or words beside it. */
   color-scheme: light;
   --bg: #ffffff;
   --surface: #eef1f4;
@@ -14,8 +15,9 @@ html[data-theme="light"] {
   --accent: #c8102e;
   --accent-fg: #ffffff;
   --accent-soft: #fbe6e9;
-  /* On and selected (a pressed toggle, a chosen pill, a selected card or tab): their own accent, never the
-     red that errors and destructive buttons keep (the owner, 2026-11-29). */
+  /* On and selected (a pressed toggle, a chosen pill, a selected card or tab), the page's one main action
+     and the rail's current bar: their own accent, never the red that errors and destructive buttons keep
+     (the owner, 2026-11-29). */
   --on: #2d5f8b; --on-soft: #e2ecf5; --on-fg: #ffffff;
   --focus: #38434e;
   --ok: #17722f;

@@ -54,6 +54,8 @@ UI_PAIRS = [
     ("focus", "surface"),
     ("accent", "accent-soft"),
     ("on", "on-soft"),
+    ("on", "surface"),  # the rail's current bar and a main action beside the panels (the owner, 2026-11-29)
+    ("on", "surface-2"),
     ("busy-spin", "raised"),  # the loading state's spinner (loading.ts, 2026-11-18)
     ("busy-spin", "busy-track"),
 ]
@@ -108,8 +110,6 @@ def test_every_theme_defines_the_same_tokens() -> None:
 
 # A rule for an on or selected state (a pressed toggle, a chosen pill, a selected row, card or tab).
 STATE = re.compile(r'\[aria-(pressed|selected)="true"\]|\.(selected|on|active|pressed|chosen|current)\b')
-# The rail's current page keeps the brand's red bar (domain/connection_colours.py ACCENTS: the rail's red).
-BRAND = {".nav-rail-item.current::before"}
 
 
 def test_on_and_selected_states_never_wear_the_red() -> None:
@@ -121,8 +121,42 @@ def test_on_and_selected_states_never_wear_the_red() -> None:
         text = re.sub(r"/\*.*?\*/", "", sheet.read_text(encoding="utf-8"), flags=re.S)
         for rule in re.finditer(r"([^{}]+)\{([^{}]*)\}", text):
             selector, body = rule.group(1).strip(), rule.group(2)
-            if STATE.search(selector) and "var(--accent" in body and selector not in BRAND:
+            if STATE.search(selector) and "var(--accent" in body:
                 red.append(f"{sheet.name}: {selector}")
     assert red == []
     for theme in THEMES:
         assert {"on", "on-soft", "on-fg"} <= theme_tokens(theme).keys(), theme
+
+
+# The page's one main action and the rail's current bar (the owner, 2026-11-29: "Steel blue for both"), and
+# Fluent's accent fill that its own main buttons and checked boxes read.
+MAIN = {
+    ("app.css", ".btn.primary"),
+    ("app.css", ".nav-rail-item.current::before"),
+    ("app.css", ".analyze-big-verb"),
+    ("canvas.css", ".cvs-run .cvs-play"),
+    ("canvas.css", ".cvs-run .cvs-play-more"),
+    ("canvas.css", ".cvs-run .cvs-play.running"),
+}
+
+
+def _rules(sheet: str) -> dict[str, str]:
+    folder = Path(__file__).resolve().parents[1] / "blazor" / "SwissArmyBench.Web" / "wwwroot" / "css"
+    text = re.sub(r"/\*.*?\*/", "", (folder / sheet).read_text(encoding="utf-8"), flags=re.S)
+    return {m.group(1).strip(): m.group(2) for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", text)}
+
+
+def test_the_main_action_and_the_rails_current_bar_are_steel_blue() -> None:
+    """Red means only an error or a destructive action: the main action button and the rail's current-page bar
+    wear the --on steel blue in every theme, and a danger button keeps the error red."""
+    for sheet, selector in sorted(MAIN):
+        body = _rules(sheet)[selector]
+        assert "var(--accent" not in body, f"{sheet}: {selector}"
+        assert "var(--on" in body, f"{sheet}: {selector}"
+    fluent = _rules("fluent-theme.css")["body"]
+    assert "--accent-fill-rest: var(--on)" in fluent
+    assert "--foreground-on-accent-rest: var(--on-fg)" in fluent
+    assert "var(--error)" in _rules("app.css")[".btn.danger"]
+    for theme in ("light", "dark"):
+        tokens = theme_tokens(theme)
+        assert tokens["on"] != tokens["accent"] and tokens["on"] != tokens["error"], theme

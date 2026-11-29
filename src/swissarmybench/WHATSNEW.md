@@ -10,6 +10,7 @@
 - Session shows everyone's work by default
 - One page header; one main action on each page
 - On and selected states wear blue, never red
+- Main actions and the rail's current bar wear steel blue
 - Below 1280 px: icon rail, overlaid side panes
 - Escape closes the Collaboration panel
 - Query history: every query run is kept in the project

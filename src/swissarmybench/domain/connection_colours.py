@@ -5,8 +5,8 @@ associated with that connection etc.? reserve the rail colors for the rail").
   [PALETTE]   eight colours a new connection is given in turn (the first one no connection wears yet;
               when every one is worn, the one worn least). None of them is a rail's colour.
   [RESERVED]  the rail's colours are the rail's: the kind colours (app violet, notebook blue, script
-              green: domain/kind_colours.py), the accent (the rail's current
-              bar, the brand) and amber (out of date). A colour whose hue is within RESERVED_DEGREES of
+              green: domain/kind_colours.py), the accent (the brand's red, the rail's
+              counts; the errors' red beside it) and amber (out of date). A colour whose hue is within RESERVED_DEGREES of
               one of them is refused when chosen; a kept colour that comes too near later (a kind colour
               chosen since) is shown turned just far enough away, its own kept as it was.
   [READABLE]  every colour shown is made readable in each theme by the kind colours' rule (kind_colours.
@@ -42,8 +42,9 @@ PALETTE: tuple[tuple[str, str], ...] = (
     ("Brown", "#7d5a45"),
     ("Slate", "#5f6670"),
 )
-# The accent (grid.css --accent, light and dark) and the error colour: the rail's current bar and the
-# brand. The errors' red sits beside it, so one guard keeps both.
+# The accent (tokens.css --accent, light and dark): the brand and the rail's counts (its current bar is the
+# steel blue --on since 2026-11-29, inside the notebooks' blue's guard). The errors' red sits beside it, so one
+# guard keeps both.
 ACCENTS: tuple[str, ...] = ("#c8102e", "#ff6b73")
 RESERVED_DEGREES = 18.0
 # Below this saturation a colour is a grey: it has no hue to clash with.

@@ -10238,6 +10238,10 @@ the shared parts), as answered:
 - 29 Empty states: one sentence, one button on Releases, the Canvas with no project, My extensions and Connections.
 - 30 The guard with no project: a plain empty answer; the pages ask only once a project is open.
 - The query history: **"The agent may read it"**: the history's SQL stays the agent's to read, as built.
+- 2's follow-up, the main action and the rail's current bar (asked whether they too should leave the brand red):
+  **"Steel blue for both"**: `.btn.primary`, Analyze's run verb, the Canvas's Play and Fluent's accent fill wear
+  `--on` in every theme, so red means only an error or a destructive action (tests/test_contrast.py).
+
 ## The visual review's fixes: Builder B's decisions (2026-11-29)
 
 The owner's answers are the decisions (Builder A's block has them); these are the choices made building them.
