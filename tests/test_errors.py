@@ -57,6 +57,23 @@ def test_a_missing_name_offers_its_import_or_a_close_name() -> None:
     assert "has not run yet" in told["explanation"]
 
 
+def test_a_scripts_missing_name_offers_a_scripts_fixes_never_a_cell() -> None:
+    # Finding 10 (the owner, 2026-11-29: "Fixes by page"): a script has no cells.
+    entry = {"type": "NameError", "message": "name 'totl' is not defined"}
+    entry["facts"] = {"name": "totl", "candidates": ["total"]}
+    said = errors.explain_detail({"chain": [entry]}, script=True)["chain"][-1]
+    kinds = [f["kind"] for f in said["fixes"]]
+    assert "define" not in kinds and kinds == ["replace", "goto"]
+    assert said["fixes"][-1] == {"kind": "goto", "title": "Go to the first use of 'totl'", "name": "totl"}
+    assert "cell" not in said["explanation"] and "Check its spelling" in said["explanation"]
+    imported = {"type": "NameError", "message": "name 'pd' is not defined", "facts": {"name": "pd"}}
+    fixes = errors.explain_detail({"chain": [imported]}, script=True)["chain"][-1]["fixes"]
+    assert [f["kind"] for f in fixes] == ["import"]
+    # A notebook keeps its cell's fix.
+    notebook = errors.explain_detail({"chain": [entry]})["chain"][-1]
+    assert notebook["fixes"][-1]["kind"] == "define"
+
+
 def test_a_missing_module_is_installed_by_its_package_name() -> None:
     told = errors.explain(
         {

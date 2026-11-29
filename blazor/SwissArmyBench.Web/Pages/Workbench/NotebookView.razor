@@ -6,6 +6,15 @@
 @implements IDisposable
 
 <ErrorNote Error="_error" OnClose="() => _error = null" />
+@if (_stopped is { } stop)
+{
+    <div class="wb-run-stopped" role="status">
+        <Icon Name="warning" /> <span class="wb-run-stopped-words">@StopWords(stop)</span>
+        <button type="button" class="btn small" @onclick="GoToStopAsync">Go to the error</button>
+        <button type="button" class="btn small" @onclick="RunTheRestAsync"><Icon Name="play" /> Run the rest</button>
+        <button type="button" class="btn ghost icon small" aria-label="Close" title="Close" @onclick="CloseStop"><Icon Name="close" /></button>
+    </div>
+}
 <div class="wb-notebook-main">
 <div class="wb-cells">
     @if (_kept.Cells.Count == 0)
@@ -25,7 +34,7 @@
         }
         <NotebookCellView @key="cell" @ref="_views[cell]" Cell="cell" Selected="cell == _selected" Connections="Connections" IntelFor="IntelFor"
                           OnRun="RunAsync" OnSelect="Select" OnChanged="ChangedAsync" OnKey="KeyAsync" OnMove="MoveAsync" OnDelete="DeleteCellAsync" OnMenu="ShowCellMenu" OnRunTo="RunToAsync" OnAnswer="AnswerAsync"
-                          OnFix="FixAsync" OnGoTo="GoToFrameAsync" OnLineage="c => OnLineage.InvokeAsync(c.Number)" Routes="Routes" OnOpenTable="OpenRoutedTableAsync" Inline="Inline" InlineFor="InlineFor" Document="@(Path is null ? "the notebook" : FilePaths.Name(Path))" />
+                          OnFix="FixAsync" OnGoTo="GoToFrameAsync" OnLineage="c => OnLineage.InvokeAsync(c.Number)" Routes="Routes" OnOpenTable="OpenRoutedTableAsync" Inline="Inline" InlineFor="InlineFor" Document="@(Path is null ? "the notebook" : FilePaths.Name(Path))" CellNamed="CellNamed" />
     }
 </div>
 @if (OutlineShown)

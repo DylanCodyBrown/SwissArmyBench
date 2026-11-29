@@ -220,6 +220,11 @@ public partial class NotebookView
         var request = cell.Role == "transformations" && cell.Table is { } table
             ? new RunRequest(cell.Source, "table", Table: table, Document: Path)
             : new RunRequest(cell.Source, cell.Kind, cell.Kind is "sql" or "dax" ? cell.Connection : null, Document: Path, Cell: cell.Number);
+        cell.NotRun = false;
+        if (_stopped is { } stopped && (stopped.At == cell || stopped.NotRun.All(c => !c.NotRun)))
+        {
+            _stopped = null; // its error ran again, or every cell it skipped has run since
+        }
         try
         {
             await _runner.RunAsync(cell, request, Path, () => InvokeAsync(StateHasChanged));
@@ -238,14 +243,7 @@ public partial class NotebookView
     public async Task RunAllAsync()
     {
         _runningAll = true;
-        foreach (var cell in _kept.Cells.Where(c => c.Kind != "markdown").ToList())
-        {
-            await RunAsync(cell);
-            if (cell.Outputs.Any(o => OutputReader.Type(o) == "error"))
-            {
-                break; // the cells after it would read what it did not make
-            }
-        }
+        await RunInOrderAsync(_kept.Cells);
         _runningAll = false;
     }
 

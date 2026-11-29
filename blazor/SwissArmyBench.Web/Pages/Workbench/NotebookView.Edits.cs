@@ -181,17 +181,7 @@ public partial class NotebookView
 
     public Task RunUpToHereAsync() => RunRangeAsync(_kept.Cells.TakeWhile(c => c != _selected).Append(_selected!).Where(c => c is not null));
 
-    private async Task RunRangeAsync(IEnumerable<CellModel> cells)
-    {
-        foreach (var cell in cells.Where(c => c.Kind != "markdown").ToList())
-        {
-            await RunAsync(cell);
-            if (cell.Outputs.Any(o => OutputReader.Type(o) == "error"))
-            {
-                break;
-            }
-        }
-    }
+    private Task RunRangeAsync(IEnumerable<CellModel> cells) => RunInOrderAsync(cells);
 
     private async Task DeleteCellAsync(CellModel cell)
     {

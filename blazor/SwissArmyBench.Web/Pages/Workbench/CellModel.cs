@@ -54,6 +54,9 @@ public sealed class CellModel
     /// <summary>The last run failed (its number shows [!]).</summary>
     public bool Failed { get; set; }
 
+    /// <summary>Skipped: a Run all (or a run of several) stopped at an error above it (marked Not run).</summary>
+    public bool NotRun { get; set; }
+
     /// <summary>A cell of the app's (the Tables group): read-only, it follows the grid.</summary>
     public bool IsAppCell => Role.Length > 0;
 

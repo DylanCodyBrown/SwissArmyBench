@@ -285,3 +285,8 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-pq-change .chip { text-transform: capitalize; }
 .wb-pq-change.changed .chip, .wb-pq-change.added .chip { color: var(--accent); border-color: var(--accent); }
 .wb-pq-change .muted, .wb-pq-backup .muted { color: var(--muted); overflow-wrap: anywhere; }
+
+/* A run of several cells that stopped at an error: one line, and each skipped cell marked (2026-11-29). */
+.wb-run-stopped { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--warn-soft); color: var(--fg); }
+.wb-run-stopped .wb-run-stopped-words { flex: 1 1 auto; min-width: 0; }
+.wb-not-run { color: var(--warn); border-color: var(--warn); font-size: 11px; }
