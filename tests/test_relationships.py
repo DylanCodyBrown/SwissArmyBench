@@ -10,7 +10,7 @@ import pyarrow as pa
 import pytest
 from starlette.testclient import TestClient
 
-from swissarmybench.domain.relationships import merge, mermaid_erd, parse_model
+from swissarmybench.domain.relationships import Candidate, merge, mermaid_erd, parse_model, suggest
 from tests.conftest import AGENT, AUTH, grid_id, push
 
 MODEL: dict[str, Any] = {
@@ -173,3 +173,51 @@ def test_a_star_schema_draws_with_its_hub_in_the_middle() -> None:
         'fact_2 }o--|| hub : ""',
         'hub ||--o{ fact_3 : ""',
     ]
+
+
+# ===== finding 23 (the owner, 2026-11-29: "All four") =====
+
+
+def test_a_join_on_a_date_a_plain_number_or_free_text_is_only_offered() -> None:
+    def made_up(column: str, family: str, to_table: str = "customers") -> Candidate:
+        return Candidate("top", (column,), to_table, (column,), 10, 10, 10, True, True, 0, (family, family))
+
+    found = {s.relationship.from_columns[0]: s for s in suggest(
+        [made_up("customer_id", "integer"), made_up("joined", "date"), made_up("name", "text"),
+         made_up("visits", "integer", "people")]
+    )}  # fmt: skip
+    assert found["customer_id"].held == ""
+    assert found["joined"].held.startswith("joined is a date")
+    assert "free text" in found["name"].held and "a number" in found["visits"].held
+    assert found["joined"].to_json()["held"] and found["customer_id"].to_json()["held"] is None
+    # Identifier columns first: the held ones come after, and never take the active path.
+    order = [
+        s.relationship.from_columns[0]
+        for s in suggest([made_up("joined", "date"), made_up("customer_id", "integer")])
+    ]
+    assert order == ["customer_id", "joined"]
+    pair = suggest([made_up("joined", "date"), made_up("customer_id", "integer")])
+    assert next(s for s in pair if s.held).relationship.active is False
+
+
+def test_the_erd_shows_every_column_keys_first() -> None:
+    columns = {
+        "orders": [("note", "VARCHAR"), ("order_id", "BIGINT"), ("cust", "VARCHAR"), ("amount", "DOUBLE")]
+    }
+    box = mermaid_erd(parse_model(MODEL), columns).split("orders {")[1].split("}")[0].split("\n")
+    names = [line.split()[1] for line in box if line.strip()]
+    assert names == ["order_id", "cust", "note", "amount"]
+    wide = {"orders": [("order_id", "BIGINT")] + [(f"c{i}", "INTEGER") for i in range(40)]}
+    assert "and 17_more" in mermaid_erd(parse_model(MODEL), wide)
+
+
+def test_find_relationships_holds_the_date_and_the_name_on_the_sample_store(client: TestClient) -> None:
+    assert client.post("/samples/store", json={}, headers=AUTH).status_code == 200
+    made = "SELECT c.customer_id, c.name, c.joined FROM customers c ORDER BY customer_id LIMIT 10"
+    assert client.post("/datasets/top_customers/query", json={"sql": made}, headers=AUTH).status_code == 200
+    found = client.post("/relationships/find", json={}, headers=AUTH).json()["suggestions"]
+    by = {(s["from"], s["from_columns"][0], s["to"]): s for s in found}
+    assert by[("orders", "customer_id", "customers")]["held"] is None
+    assert by[("top_customers", "joined", "customers")]["held"]
+    assert by[("top_customers", "name", "customers")]["held"]
+    assert [s["held"] is None for s in found] == sorted([s["held"] is None for s in found], reverse=True)

@@ -52,7 +52,8 @@ public partial class FindRelationships
             var found = await Relationships.FindAllAsync();
             _found = found;
             _known = found.Suggestions.Where(s => s.Known).Select(s => s.AsJoin.Key).ToHashSet();
-            var confident = found.Suggestions.Where(s => !s.Known && s.Confidence >= SureAt / 100.0).Select(s => s.AsJoin).ToList();
+            // A join on a date, a number that is no identifier or free text is only offered, unticked (2026-11-29).
+            var confident = found.Suggestions.Where(s => !s.Known && s.Held is null && s.Confidence >= SureAt / 100.0).Select(s => s.AsJoin).ToList();
             if (confident.Count > 0)
             {
                 await Relationships.AddJoinsAsync(confident, found.Keys ?? new Dictionary<string, IReadOnlyList<string>>());
