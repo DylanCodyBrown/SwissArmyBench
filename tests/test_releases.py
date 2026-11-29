@@ -186,7 +186,17 @@ def test_connect_release_the_list_unreleased_and_copies(
         assert guard.keeps(str(copy), "notes.md") is False
         from swissarmybench.adapters.atomic_files import write_atomic
 
-        write_atomic(copy / "scratch.md", "an app write in the copy\n")  # as the app's own would go
+        # Every write into the open copy is refused in one sentence (the owner, 2026-11-29: "Block every
+        # write"): the app's own, a script's and a notebook's Save, the agent's.
+        said = "This is a copy of 1.0.0; Copy into a new project to change it."
+        with pytest.raises(PermissionError, match=r"This is a copy of 1\.0\.0"):
+            write_atomic(copy / "scratch.md", "an app write in the copy\n")
+        script = {"path": str(copy / "load.py"), "text": "print('made-up')\n"}
+        notebook = {"path": str(copy / "data.ipynb"), "cells": [{"kind": "code", "source": "x = 1"}]}
+        for body, who in ((script, AUTH), (notebook, AUTH), (script, AGENT)):
+            refused = client.post("/workbench/save", json=body, headers=who)
+            assert refused.status_code == 409 and refused.json()["error"] == said, refused.text
+        assert not (copy / "scratch.md").exists() and not (copy / "load.py").exists()
         assert not [p for p in ("guard", "versions", "presence") if (copy / ".sab" / p).exists()]
         page = status(client)
         assert page["copy"]["version"] == "1.0.0" and page["project"]["folder"] == str(folder.resolve())
@@ -202,6 +212,8 @@ def test_connect_release_the_list_unreleased_and_copies(
         assert (new / "notes.md").read_text() == "one\ntwo\nthree\n"
         assert manifest(new)["copied_from"] == "Orders 1.0.0" and "read_only" not in manifest(new)
         assert ok(client.get("/project", headers=AUTH))["project"]["read_only"] is None
+        # The copy closed: its folder is plain again.
+        write_atomic(copy / "scratch.md", "the copy's folder, closed\n")
         # A copy is a project of its own (no releases there); a copy is never written over a folder.
         assert client.get("/git/releases", headers=AUTH).json()["connected"] is False
         ok(client.post("/project/open", json={"path": str(folder)}, headers=AUTH))

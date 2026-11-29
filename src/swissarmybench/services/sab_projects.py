@@ -136,6 +136,7 @@ class Current:
     name: str
     folder: str
     read_only: str | None = None  # why it cannot be saved here (a newer format)
+    frozen: str | None = None  # a read-only copy's: every write into its folder refused in this sentence
     manifest: Manifest | None = None  # as last read or written: what this version does not know is kept
     keep_rows: dict[str, bool] = field(default_factory=dict)
     saved_key: str | None = None
@@ -187,8 +188,14 @@ class SabProjects:
         adopt: Callable[[str, str], dict[str, Any]] = lambda folder, name: {},
         autosave_seconds: float = 2.0,
         projects_folder: Callable[[], str] | None = None,
+        freeze: Callable[[str, str | None], None] = lambda folder, words: None,
     ) -> None:
         self.ws = ws
+        # A read-only copy's folder frozen while it is open (every write refused in its one sentence), thawed
+        # when it closes (adapters/atomic_files.py FROZEN): (folder, words), words None to thaw.
+        self._freeze = freeze
+        self._frozen: str | None = None
+        self._current: Current | None = None
         self._archive = archive
         self._recent = recent
         self._datasets = datasets
@@ -210,7 +217,7 @@ class SabProjects:
         # Where a new project's folder goes when none is named (the Project Explorer's projects folder).
         self._projects_folder = projects_folder
         self._settling: str | None = None  # autosave: what a save would write, as last seen
-        self.current: Current | None = None
+        self.current = None
         self._serial = 0
         self._asked: str | None = None  # a project another program asked to open (the page asks the user)
         self._busy = asyncio.Lock()
@@ -357,6 +364,21 @@ class SabProjects:
 
     def projects_folder(self) -> str | None:
         return self._projects_folder() if self._projects_folder is not None else None
+
+    @property
+    def current(self) -> Current | None:
+        return self._current
+
+    @current.setter
+    def current(self, project: Current | None) -> None:
+        """The open project; a read-only copy's folder frozen while it is the one, the last one thawed."""
+        self._current = project
+        frozen = project.folder if project is not None and project.frozen else None
+        if self._frozen is not None and self._frozen != frozen:
+            self._freeze(self._frozen, None)
+        if frozen is not None and project is not None and project.frozen:
+            self._freeze(frozen, project.frozen)
+        self._frozen = frozen
 
     # ===== clearing the workspace =====
 
@@ -531,6 +553,11 @@ class SabProjects:
         # A copy that says it is read-only (a release opened as a copy: its own sentence) is never saved.
         said = manifest.extra.get("read_only")
         read_only = read_only or (said[:500] if isinstance(said, str) and said.strip() else None)
+        frozen = (
+            rules.copy_refusal(manifest.extra.get("version"), said[:500])
+            if isinstance(said, str) and said.strip()
+            else None
+        )
         if not keep_work:
             await self._clear(who)
         self._asked = None
@@ -540,6 +567,7 @@ class SabProjects:
             name=_base(folder),
             folder=folder,
             read_only=read_only,
+            frozen=frozen,
             manifest=manifest,
             keep_rows={t.name: True for t in manifest.tables if t.source.needs_rows and t.source.rows},
             layout={

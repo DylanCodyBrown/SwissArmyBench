@@ -36,6 +36,7 @@ from swissarmybench.adapters import sandbox as sandbox_disk
 from swissarmybench.adapters.api_export import ExportFolder
 from swissarmybench.adapters.apis import ApiFiles, ApiLibrary, SpecSource
 from swissarmybench.adapters.app_registrations import MicrosoftProbe, RegistrationFiles
+from swissarmybench.adapters.atomic_files import freeze as freeze_folder
 from swissarmybench.adapters.beta_log import BetaFiles, BetaSwitch
 from swissarmybench.adapters.beta_log import listen as listen_for_crashes
 from swissarmybench.adapters.blades import BladeStore
@@ -440,9 +441,8 @@ def _extensions(ws: Workspace, live: LiveUpdates, approvals: Approvals, install_
 
 
 def _team(b: Built, file_manager: Any) -> Team:
-    """Settings' Team box: a GitHub repository (the Git feature's hooks.team) or a team folder on a share, for
-    the team library and its projects/ (team.json: the team joined, the folders before it); Find team folders
-    walks this computer's drives, shares and synced folders (SWISSARMYBENCH_FIND_HOME, _SYSTEM: tests)."""
+    """Settings' Team box: a team folder on a share (team.json: the folder joined, what was before); Find team
+    folders walks drives, shares and synced folders (SWISSARMYBENCH_FIND_HOME, _SYSTEM: tests)."""
     finder = TeamFinder(
         home=b.settings.find_home, system=b.settings.find_system, dialogs=b.state_file("dialogs.json"),
         projects=lambda: [r["path"] for r in b.recent_projects.all()], known=lambda: b.team.known_folders(),
@@ -1186,10 +1186,10 @@ def _projects(b: Built) -> None:
         scope=partial(_use_project, b),
         adopt=library.adopt_project,
         autosave_seconds=settings.autosave_seconds,
-        # the projects folder New uses
         projects_folder=lambda: (
             b.project_explorer.folder() if b.has("project_explorer") else str(settings.projects_dir)
         ),
+        freeze=freeze_folder,  # a read-only copy: every write refused while it is open
     )
     # The Project Explorer (the home page): every project in one place, sortable, the types explained.
     b.project_explorer = ProjectExplorer(

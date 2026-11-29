@@ -43,6 +43,14 @@ def folder_key(path: Path | str) -> str:
     return os.path.normcase(os.path.abspath(os.path.expanduser(str(path))))
 
 
+def freeze(folder: str, words: str | None) -> None:
+    """A folder frozen with its sentence (words None: thawed)."""
+    if words is None:
+        FROZEN.pop(folder_key(folder), None)
+    else:
+        FROZEN[folder_key(folder)] = words
+
+
 def frozen_words(path: Path | str) -> str | None:
     """The sentence a write under a frozen folder is refused with (None: it may be written)."""
     if not FROZEN:

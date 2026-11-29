@@ -359,6 +359,15 @@ _KNOWN = {
 _KNOWN |= {"model", "autosave", MARK_KEY}
 
 
+def copy_refusal(version: Any, said: str) -> str:
+    """The one sentence every write into an open read-only copy is refused with (the owner, 2026-11-29:
+    "Block every write"): a released version's copy names its version; any other read-only copy its own
+    sentence."""
+    if isinstance(version, str) and version.strip():
+        return f"This is a copy of {version.strip()[:40]}; Copy into a new project to change it."
+    return said
+
+
 def check_name(name: Any) -> str:
     """A project's name: one line, at most 100 characters, nothing a file system refuses."""
     said = name.strip() if isinstance(name, str) else ""
