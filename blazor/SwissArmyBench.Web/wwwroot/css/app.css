@@ -167,7 +167,7 @@ html.rail-names .nav-rail-toggle { padding-left: 22px; font-size: 12px; }
 }
 .area-page-title { display: flex; flex: 1 1 auto; align-items: center; gap: 10px; min-width: 0; font-size: 20px; font-weight: 600; }
 .area-page-title .icon-svg { width: 22px; height: 22px; }
-.area-page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.area-page-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; margin-left: auto; }
 .area-page-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px 24px 24px; }
 /* The one page header (Components/AreaHeader): the name and its facts on the left, the actions on the right. */
 .page-header-name { display: grid; flex: 1 1 auto; gap: 4px; min-width: 0; }
@@ -414,7 +414,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ===== the grid's ribbon, selection and menus (the classic ribbon.ts, selection.ts, cellMenu.ts) ===== */
 .ribbon { display: flex; flex: none; flex-direction: column; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); container-type: inline-size; }
-.ribbon-group { display: grid; grid-template-columns: 132px 1fr; align-items: center; min-height: 34px; border-top: 1px solid var(--border); }
+.ribbon-group { display: grid; grid-template-columns: 150px 1fr; align-items: center; min-height: 34px; border-top: 1px solid var(--border); }
 .ribbon-group:first-child { border-top: 0; }
 .ribbon-caption { display: flex; flex-direction: column; align-self: stretch; justify-content: center; overflow: hidden; padding: 2px 10px; border-right: 1px solid var(--border); background: var(--surface-2); line-height: 1.2; }
 .ribbon-caption strong { color: var(--fg); font-weight: 650; }
@@ -430,7 +430,7 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 @container (max-width: 1150px) { .ribbon-group[data-row="column"] .ribbon-btn .ribbon-label { display: none; } .ribbon-group[data-row="column"] .ribbon-btn { padding: 4px 6px; } }
 /* The Column row's hint (no column picked) on two lines at most; the row keeps one height picked or not, so the grid
    under it never moves between the two clicks of a double-click. */
-.ribbon-target.hint { display: -webkit-box; font-style: italic; line-height: 1.15; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ribbon-target.hint { display: -webkit-box; font-size: 11px; font-style: italic; line-height: 1.15; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .ribbon-group[data-row="column"] { min-height: 46px; }
 .ag-cell.cell-selected { background: var(--selected) !important; }
 .ag-cell.grid-rownum { cursor: e-resize; user-select: none; }
