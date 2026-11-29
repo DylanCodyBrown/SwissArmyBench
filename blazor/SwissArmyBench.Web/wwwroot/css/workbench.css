@@ -292,3 +292,6 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-not-run { color: var(--warn); border-color: var(--warn); font-size: 11px; }
 /* The status bar's Problems list opens upward and stays inside the window; a long one scrolls (2026-11-29). */
 .context-menu[aria-label="Problems"] { max-height: calc(100vh - 16px); overflow-y: auto; }
+/* Run file while it runs: a spinner and Running… where the button was, never a pale button (2026-11-29). */
+.wb-running { display: inline-flex; align-items: center; gap: 6px; cursor: progress; }
+.wb-run-spinner { width: 12px; height: 12px; border-color: currentColor; border-top-color: transparent; }

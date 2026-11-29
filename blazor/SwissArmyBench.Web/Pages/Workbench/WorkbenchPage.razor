@@ -313,7 +313,7 @@
             }
             else if (doc.IsQueryFile)
             {
-                @if (doc.IsPowerQuery) { <div class="wb-script-host"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="PowerQueryBuiltAsync" OnOpenTable="t => ShowTableAsync(t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="SqlBuiltAsync" OnOpenTable="r => ShowTableAsync(r.Grid)" /></div> }
+                @if (doc.IsPowerQuery) { <div class="wb-script-host"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => PowerQueryBuiltAsync(doc, r)" OnOpenTable="t => ShowTableAsync(t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => SqlBuiltAsync(doc, r)" OnOpenTable="r => ShowTableAsync(r.Grid)" /></div> }
             }
             else
             {
@@ -355,7 +355,7 @@
             }
             else if (doc.IsQueryFile)
             {
-                @if (doc.IsPowerQuery) { <PowerQueryFileBar Running="doc.PowerQueryView?.Running == true" OnRunFile="() => RunMainAsync(doc)" OnRunQuery="() => doc.PowerQueryView?.RunQueryAsync() ?? Task.CompletedTask" OnShowSql="() => doc.PowerQueryView?.ShowSqlAsync() ?? Task.CompletedTask" /> } else { <SqlFileBar Text="@doc.ScriptText" Connections="_sqlConnections" Running="doc.SqlView?.Running == true" OnText="t => ScriptChanged(doc, t)" OnRunFile="() => RunMainAsync(doc)" OnRunSelection="() => doc.SqlView?.RunSelectionAsync() ?? Task.CompletedTask" /> }
+                @if (doc.IsPowerQuery) { <PowerQueryFileBar Running="doc.PowerQueryView?.Running == true" OnCancel="() => doc.PowerQueryView?.Cancel()" OnRunFile="() => RunMainAsync(doc)" OnRunQuery="() => doc.PowerQueryView?.RunQueryAsync() ?? Task.CompletedTask" OnShowSql="() => doc.PowerQueryView?.ShowSqlAsync() ?? Task.CompletedTask" /> } else { <SqlFileBar Text="@doc.ScriptText" Connections="_sqlConnections" Running="doc.SqlView?.Running == true" OnCancel="() => doc.SqlView?.Cancel()" OnText="t => ScriptChanged(doc, t)" OnRunFile="() => RunMainAsync(doc)" OnRunSelection="() => doc.SqlView?.RunSelectionAsync() ?? Task.CompletedTask" /> }
             }
             else if (doc.IsNotebook)
             {
