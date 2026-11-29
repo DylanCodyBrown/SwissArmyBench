@@ -54,6 +54,8 @@ def test_the_empty_boards_sentence_reads_on_one_line(browser: Browser, server: d
 
 def test_an_empty_state_is_centred_as_a_whole(browser: Browser, server: dict[str, Any]) -> None:
     page = open_page(browser, server, "session")
+    # Everyone's work shows by default (this module's tests did things): the agent's own log is empty.
+    page.get_by_role("radiogroup", name="Whose").get_by_role("button", name="The agent").click()
     empty = page.locator(".empty-state")
     expect(empty).to_be_visible()
     words, button = empty.locator("p").first.bounding_box(), empty.locator(".btn").first.bounding_box()

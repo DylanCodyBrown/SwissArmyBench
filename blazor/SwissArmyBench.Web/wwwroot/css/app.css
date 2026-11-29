@@ -428,7 +428,10 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 /* The Table row keeps every word (its rest is in More); the Column row folds its words from the end. */
 @container (max-width: 1400px) { .ribbon-group[data-row="column"] .ribbon-btn:nth-child(n + 10) .ribbon-label { display: none; } }
 @container (max-width: 1150px) { .ribbon-group[data-row="column"] .ribbon-btn .ribbon-label { display: none; } .ribbon-group[data-row="column"] .ribbon-btn { padding: 4px 6px; } }
-.ribbon-target.hint { font-style: italic; white-space: normal; }
+/* The Column row's hint (no column picked) on two lines at most; the row keeps one height picked or not, so the grid
+   under it never moves between the two clicks of a double-click. */
+.ribbon-target.hint { display: -webkit-box; font-style: italic; line-height: 1.15; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ribbon-group[data-row="column"] { min-height: 46px; }
 .ag-cell.cell-selected { background: var(--selected) !important; }
 .ag-cell.grid-rownum { cursor: e-resize; user-select: none; }
 .ag-cell.grid-rownum.row-selected { background: var(--on); color: var(--on-fg); font-weight: 600; }

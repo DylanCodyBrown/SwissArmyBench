@@ -113,19 +113,31 @@ const ABOVE = ".dialog-shade, .menu-shade, .palette-shade, .wb-palette-shade, .w
 /** Ctrl+Shift+M on every page: the panel shown or hidden; Escape closes it (the owner, 2026-11-29), unless
  *  something over the page (a dialog, a menu, the composer's own list) takes the key first. */
 export function installKeys(listener) {
+  // What was over the page as the key went down (read in the capture phase: a dialog that closes on Escape is gone
+  // by the time the key bubbles up here).
+  let above = false;
+  const before = (e) => {
+    if (e.key === "Escape") above = Boolean(document.querySelector(ABOVE));
+  };
   const heard = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toUpperCase() === "M") {
       e.preventDefault();
       listener.invokeMethodAsync("Toggle");
       return;
     }
-    if (e.key === "Escape" && !e.defaultPrevented && document.querySelector(".collab-panel") && !document.querySelector(ABOVE)) {
+    if (e.key === "Escape" && !above && !e.defaultPrevented && document.querySelector(".collab-panel")) {
       e.preventDefault();
       listener.invokeMethodAsync("Close");
     }
   };
+  document.addEventListener("keydown", before, { capture: true });
   document.addEventListener("keydown", heard);
-  return { stop: () => document.removeEventListener("keydown", heard) };
+  return {
+    stop: () => {
+      document.removeEventListener("keydown", before, { capture: true });
+      document.removeEventListener("keydown", heard);
+    },
+  };
 }
 
 // ===== The composer =====

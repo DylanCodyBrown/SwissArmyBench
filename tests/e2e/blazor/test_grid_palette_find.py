@@ -75,8 +75,7 @@ def test_one_palette_everywhere(browser: Browser, server: dict[str, Any]) -> Non
     page.keyboard.type("nothing like this at all")
     hint = palette.locator(".hint")
     expect(hint).to_have_text("No matches")
-    box, list_box = hint.bounding_box(), palette.locator(".wb-palette-list").bounding_box()
-    assert box is not None and list_box is not None and box["x"] - list_box["x"] >= 8
+    assert hint.evaluate("e => parseFloat(getComputedStyle(e).paddingLeft)") >= 8
     page.keyboard.press("Control+A")
     page.keyboard.type("new sql file")
     page.keyboard.press("Enter")
