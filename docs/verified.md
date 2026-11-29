@@ -7140,13 +7140,13 @@ tools added (team_find, projects_guard: 479), the tool list under 100,000 charac
 The owner: "a query history and tie it to a table ... how out of date it is along with an option to open as a script,
 diff against a current script, or copy the query"; "I want a side by side diff"; "Git style with highlights".
 On made-up data only.
-- tests/test_query_history_domain.py (13): an entry's file byte-stable with no value (a source's extra keys dropped,
+- tests/test_query_history_domain.py (11): an entry's file byte-stable with no value (a source's extra keys dropped,
   `${NAME}` as written), an error's quoted values taken out, a newer or broken file refused, pruning (1,000; a
   table's last making run kept, a table gone from the project not), search and the three filters, the three
   staleness lines in their order with their words, Made by in words (a reopen naming the run it repeats), the
   names a query reads (CTEs and quoted text left out, `[Conn].table` apart), the guard never watching
   `.sab/queries/`, the screen's words only, a diff's count in Git's words.
-- tests/test_query_history.py (10): a .sql file's run recorded in the project (relative path, line, the file's
+- tests/test_query_history.py (9): a .sql file's run recorded in the project (relative path, line, the file's
   fingerprint) and its failure; the agent's query and a connection's table read (SQLite, made up); memory only with
   no project open (nothing written); a .pq run recorded as M; a project closed, its script edited, its CSV touched
   two hours on and opened again: "Made by north.sql, line 2 · read again as the project opened", "north.sql changed
