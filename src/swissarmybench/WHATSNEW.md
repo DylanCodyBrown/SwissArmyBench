@@ -3,6 +3,15 @@
 ## 0.0.44 · 2026-11-29 17:00 UTC
 
 ### New features
+- One palette on every page, with every page's commands
+- Tables: Filter, Sort, Steps, Export, Copy labelled
+- A header click edits the table's one sort step
+- Home lists every kind of document, counted
+- Session shows everyone's work by default
+- One page header; one main action on each page
+- On and selected states wear blue, never red
+- Below 1280 px: icon rail, overlaid side panes
+- Escape closes the Collaboration panel
 - Query history: every query run is kept in the project
 - A query table says who made it and when it ran
 - It says when its script changed since it ran
@@ -13,6 +22,11 @@
 - The Queries window has a History tab to search
 
 ### Bug fixes
+- Fixed: View steps no longer crashes the Tables page
+- Fixed: no guard error logged with no project open
+- Fixed: Session names a file in a long folder whole
+- Fixed: Close project moved off the Tables page
+- Fixed: Collaboration panel sits under dialogs
 
 ## 0.0.43 · 2026-11-29 04:28 UTC
 

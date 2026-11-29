@@ -360,7 +360,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   "Make it airtight"; an older `.sab/guard.json` is converted once and removed); every atomic write (adapters/atomic_files.py
   WATCHERS) keeps the bytes before and after in `.sab/versions/<path>/<UTC time>` (10 a file, 50 MB a project,
   oldest dropped first; a file over 5 MB or a data file never kept, the owner 2026-11-29: "Leave as is"; a
-  rebase's versions and backup pinned in `.sab/pinned.json` until the next release: "Pin until next release"); on opening and every 5 s a change made outside the app is
+  rebase's versions and backup pinned in `.sab/pinned.json` until the next release: "Pin until next release"); on opening and every 5 s (with no project open its status is a plain empty answer, and the pages ask only once
+  one is open: the owner, 2026-11-29) a change made outside the app is
   said in ONE line ("3 files were changed outside Swiss Army Bench: orders.sql, data.ipynb, …", the bar under
   every page's top) with Keep their change, Put mine back and Show the difference; a card says "Changed outside
   the app". A read-only project (a released version opened as a copy) is never guarded and gets no presence

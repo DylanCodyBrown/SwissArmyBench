@@ -10206,3 +10206,35 @@ Decisions taken here:
   Diff (a dialog the panel opens); `.sab/queries/` is not in `.sab/.gitignore` (a user who commits the folder
   themselves would commit the history; releases leave it out by name). A failed read of a connection's table
   opened from its tree is not a history entry (only its success is recorded, after the read).
+
+## The visual review's fixes, the owner's answers (2026-11-29; Builder A's part)
+
+The owner asked: "Find some visual improvements, things that will make functionality better"; a reviewer drove
+every page and wrote 30 findings; the owner answered each one. Builder A's (the shell, Home, the Tables page and
+the shared parts), as answered:
+- 1 View steps crashed the page: fixed (the window opened and brought forward in shell.js; a failure is a blocked
+  window, never a crash).
+- 2 Red for on and selected: **accent colour**: the `--on` tokens (a steel blue, in every theme); red stays for
+  errors and destructive buttons. **For the owner:** the one main action (`.btn.primary`) and the rail's current
+  bar keep the brand red; say if the main action should wear `--on` too.
+- 3 Activity: **Everyone, both places**: Session's filter is Everyone by default (remembered), the server's too, so
+  Home's Recent activity lists the person's own actions.
+- 6 Header sort: **edit the one sort**: a header click edits the table's last sort step (unless a step after it
+  changes the columns), cycling ascending, descending, none; Shift+click adds a second column.
+- 7 Palette: **one palette everywhere**: the page's commands first, then the other pages' main ones (going there and
+  running them), Go to every page, the keys shown. The query history's Diff joined the palette.
+- 11 Close: **Close project** only on Home's project card (and the project menu); the Tables page closes tables.
+- 12 Home's documents: **every kind** the Files pane lists, a count each.
+- 14 The Column row: **Click a column header to use these** until a column is picked.
+- 18 Collaboration panel: **all four**: Escape closes it; a reload never opens it by itself (its open state is no
+  longer remembered); under a dialog's backdrop and a menu; at the window's right edge a table narrows beside it.
+- 19 The corner: each page's header keeps its room (as before); the corner's buttons dim under dialogs and menus.
+- 20 Table toolbar: **words plus More**: Filter, Sort, Steps, Export, Copy as code labelled; the rest in More.
+- 21 Narrow window: **adapt below 1280**: icons-only rail, side panes overlay, the status bar sheds the credit, the
+  zoom, then the version.
+- 26 Headers: **one header, one main**: Components/AreaHeader on Home, its summary, Tables, Session, Releases and My
+  extensions; the other pages keep the same classes (the same look) and move to it when next touched.
+- 28 Session: names in full (a path is no longer cut before its last part is taken), Where the page's own name.
+- 29 Empty states: one sentence, one button on Releases, the Canvas with no project, My extensions and Connections.
+- 30 The guard with no project: a plain empty answer; the pages ask only once a project is open.
+- The query history: **"The agent may read it"**: the history's SQL stays the agent's to read, as built.
