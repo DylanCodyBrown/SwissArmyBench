@@ -11,6 +11,8 @@ import json
 import threading
 from pathlib import Path
 
+import pytest
+
 from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.domain import project_guard as rules
 from swissarmybench.domain.project_guard import Print
@@ -98,3 +100,26 @@ def test_a_rebase_s_versions_are_pinned_until_unpinned(tmp_path: Path) -> None:
     kept = [p.read_bytes() for p in sorted((folder / rules.VERSIONS / "orders.sql").iterdir())]
     assert b"select 'rebased'\n" not in kept and len(kept) == 10
     assert files.unpin(str(folder)) is False
+
+
+def test_saves_in_the_same_millisecond_each_keep_a_version(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fast computer saves twice in one millisecond: each version still gets a name of its own, in order
+    (the release machine hung here when the second name was looked for forever)."""
+    from swissarmybench.adapters import project_guard as adapter
+
+    monkeypatch.setattr(adapter, "_now_name", lambda: "20261129T081500123Z")
+    folder = _project(tmp_path)
+    files = GuardFiles(lambda: str(folder))
+    for n in range(4):
+        assert files.keep_version(str(folder), "orders.sql", f"select {n}\n".encode())
+    place = folder / rules.VERSIONS / "orders.sql"
+    names = sorted(p.name for p in place.iterdir())
+    assert names == [
+        "20261129T081500123Z",
+        "20261129T081500123Z-001",
+        "20261129T081500123Z-002",
+        "20261129T081500123Z-003",
+    ]
+    assert [(place / name).read_bytes() for name in names] == [f"select {n}\n".encode() for n in range(4)]

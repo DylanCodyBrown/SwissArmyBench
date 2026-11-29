@@ -287,9 +287,11 @@ class GuardFiles:
                     pass
             self._gitignore(Path(folder))
             name = base = _now_name()
-            while name in names:
-                name = f"{base}-{len(names)}"
-                names.append(name)
+            taken = set(names)
+            n = 1
+            while name in taken:  # two saves in one millisecond: base-001, base-002, still in time order
+                name = f"{base}-{n:03d}"
+                n += 1
             write_atomic(place / name, data)
             self._pinned_now(folder, rel, name)
             self.prune(folder)

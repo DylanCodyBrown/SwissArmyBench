@@ -60,7 +60,7 @@ ARROW = "application/vnd.apache.arrow.stream"
 def atomic_writes_as_they_were() -> Iterator[None]:
     """Each test starts and ends with the atomic writer's watchers and frozen folders as they were: a guard
     an earlier test's app left watching (its project, its locks, its threads) never sees a later test's
-    writes. Run in one process, the suite hung in a guard test on the release machine without this."""
+    writes."""
     from swissarmybench.adapters import atomic_files
 
     watchers = list(atomic_files.WATCHERS)

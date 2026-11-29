@@ -49,6 +49,7 @@
 - Fixed: a path too long gave an error, not a refusal
 - Fixed: the agent's tool list was too long; a fifth shorter
 - Fixed: a save over another's change now says Keep mine
+- Fixed: two quick saves of one file could freeze the app
 
 ## 0.0.42 · 2026-11-27 21:40 UTC
 
