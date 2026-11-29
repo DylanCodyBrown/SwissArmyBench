@@ -290,3 +290,5 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-run-stopped { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--warn-soft); color: var(--fg); }
 .wb-run-stopped .wb-run-stopped-words { flex: 1 1 auto; min-width: 0; }
 .wb-not-run { color: var(--warn); border-color: var(--warn); font-size: 11px; }
+/* The status bar's Problems list opens upward and stays inside the window; a long one scrolls (2026-11-29). */
+.context-menu[aria-label="Problems"] { max-height: calc(100vh - 16px); overflow-y: auto; }

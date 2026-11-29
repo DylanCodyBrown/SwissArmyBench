@@ -238,6 +238,20 @@ def test_ruff_in_the_documents_environment_adds_its_rules(tmp_path: Path) -> Non
     assert unused["unnecessary"] is True and unused["fixes"]
 
 
+def test_a_linters_style_rules_are_faint_hints_format_fixes() -> None:
+    # Finding 16 (the owner, 2026-11-29: "Faint hints"): import order and spacing never look like an error.
+    external = [
+        {"line": 1, "col": 1, "end_line": 3, "end_col": 1, "code": "I001", "name": "", "source": "Ruff",
+         "message": "Import block is un-sorted or un-formatted", "fixes": []},
+        {"line": 4, "col": 1, "end_line": 4, "end_col": 9, "code": "E402", "name": "", "source": "Ruff",
+         "message": "Module level import not at top of file", "fixes": []},
+    ]  # fmt: skip
+    merged = Intellisense._merge([], external, set(), set())
+    style = next(p for p in merged if p["code"] == "I001")
+    assert style["severity"] == "hint" and style["style"] is True and "Format" in style["message"]
+    assert next(p for p in merged if p["code"] == "E402")["severity"] == "warning"
+
+
 def test_without_ruff_or_pyflakes_python_and_the_ast_pass_answer() -> None:
     found = asyncio.run(service().lint({"text": "import os\n", "python": "/nowhere/python"}))
     assert found["checker"] in ("python", "pyflakes")

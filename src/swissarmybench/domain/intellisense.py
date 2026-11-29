@@ -460,6 +460,17 @@ class Problem:
         }
 
 
+# A linter's rules about how code looks, not what it does (import order, spacing, line length, quotes, commas):
+# faint hints whose fix is Format (finding 16, 2026-11-29: "Faint hints"), never drawn as an error.
+STYLE_CODES: tuple[str, ...] = ("I", "E1", "E2", "E3", "E5", "W", "Q", "COM")
+STYLE_WORDS = "Style: Format the document (Shift+Alt+F) fixes it."
+
+
+def is_style(code: str) -> bool:
+    """A linter's code that says how code looks (Ruff's isort, pycodestyle's spacing, quotes, commas)."""
+    return code.startswith(STYLE_CODES) and not code.startswith(("E9",))
+
+
 def syntax_problem(text: str) -> Problem | None:
     """Python's own compile of the text: its first syntax error, where it points."""
     try:
