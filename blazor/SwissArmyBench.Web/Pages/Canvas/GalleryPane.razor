@@ -6,7 +6,7 @@
 @implements IDisposable
 
 <input type="search" class="cvs-gallery-search" placeholder="Search widgets" aria-label="Search widgets" data-no-variables @bind="_query" @bind:event="oninput" />
-<div class="cvs-cards">
+<div class="cvs-cards" @ref="_cards">
     @foreach (var group in Shown)
     {
         var first = group.First();

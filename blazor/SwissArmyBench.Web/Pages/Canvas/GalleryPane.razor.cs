@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api.Widgets;
 
@@ -16,7 +17,12 @@ public partial class GalleryPane
     private string _query = string.Empty;
     private string? _focused;
     private WidgetEntry? _big;
-    private (double X, double Y) _bigAt;
+    private (double Left, double Right, double Y) _bigAt;
+    private ElementReference _cards;
+    private IJSObjectReference? _module;
+
+    [Inject]
+    private IJSRuntime Js { get; set; } = default!;
     private CancellationTokenSource? _hover;
 
     [Parameter, EditorRequired]
@@ -40,7 +46,11 @@ public partial class GalleryPane
         .Ordered(Widgets.Where(w => WidgetHeadings.Matches(w, _query)))
         .GroupBy(WidgetHeadings.Of);
 
-    private string BigPlace => FormattableString.Invariant($"left: {Math.Max(Edge, _bigAt.X - BigWidth - BigGap)}px; top: max({Edge}px, min({_bigAt.Y}px, calc(100vh - 420px)));");
+    /// <summary>The large preview beside the pane, always inside the window (the owner, 2026-11-29): to the pane's
+    /// left where there is room, else to its right, held inside the window's edges either way.</summary>
+    private string BigPlace => _bigAt.Left - BigWidth - BigGap >= Edge
+        ? FormattableString.Invariant($"left: {_bigAt.Left - BigWidth - BigGap}px; top: max({Edge}px, min({_bigAt.Y}px, calc(100vh - 420px)));")
+        : FormattableString.Invariant($"left: max({Edge}px, min({_bigAt.Right + BigGap}px, calc(100vw - {BigWidth + Edge}px))); top: max({Edge}px, min({_bigAt.Y}px, calc(100vh - 420px)));");
 
     private async Task DragStartAsync(WidgetEntry widget)
     {
@@ -77,8 +87,10 @@ public partial class GalleryPane
         {
             return;
         }
-        // The card's left edge: the pointer's place less how far in it is (the card is the pane's width).
-        _bigAt = (e.ClientX - e.OffsetX, e.ClientY - e.OffsetY);
+        // The pane's edges on the screen (a card is its width), the pointer's height.
+        _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/canvas.js");
+        var box = await _module.InvokeAsync<PaneBox>("rect", _cards);
+        _bigAt = (box.Left, box.Left + box.Width, e.ClientY - Edge);
         _big = widget;
         StateHasChanged();
     }

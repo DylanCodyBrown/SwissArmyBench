@@ -128,6 +128,7 @@ public partial class CanvasPage
     {
         await _dock.LoadAsync();
         var kept = await RecallAsync<KeptView>($"canvas.view:{state.Path}");
+        _fitFirst = kept is null; // a canvas opened here for the first time opens at Fit (2026-11-29)
         if (kept is not null)
         {
             _view.Layout = kept.Layout is CanvasView.Phone ? CanvasView.Phone : CanvasView.Desktop;

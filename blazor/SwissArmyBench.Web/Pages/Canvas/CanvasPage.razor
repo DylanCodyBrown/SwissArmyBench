@@ -17,6 +17,10 @@ else
             @if (!_full)
             {
             <header class="cvs-top">
+                @if (_view.State is { } named)
+                {
+                    <span class="cvs-canvas-name" title="@named.Path"><Icon Name="page" /> @named.Name</span>
+                }
                 <PageTabs View="_view" OnSelect="SelectPage" OnSend="SendAsync" OnMenu="OpenMenu" />
                 <span class="cvs-grow"></span>
                 <span class="cvs-run" role="group" aria-label="Run the app">
