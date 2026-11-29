@@ -282,6 +282,8 @@ ANSWERS += [
             "columns": JSON,
             "settings": JSON,
             "missing": "string?",
+            "instead_grid": "string?",
+            "instead_label": "string?",
             "said": "string?",
             "cautions": "IReadOnlyList<string>",
             "gone": f"IReadOnlyList<{JSON}>",

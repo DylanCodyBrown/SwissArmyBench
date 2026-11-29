@@ -2,6 +2,7 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
 
 using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Components;
@@ -121,5 +122,27 @@ public sealed class SqlFilesTests : AppTestContext
             Assert.Equal(1, opened);
         });
         Assert.Empty(empty.FindAll(".new-query-choice")); // no connection cards
+    }
+
+    [Fact]
+    public void Run_file_while_it_runs_is_a_spinner_with_Running_and_Cancel()
+    {
+        // Finding 17 (the owner, 2026-11-29: "All three"): never a pale button that looks off.
+        Services.AddScoped<SwissArmyBench.Web.Api.Connections.ConnectionsClient>();
+        Services.AddScoped<SwissArmyBench.Web.State.ConnectionColours>();
+        var cancelled = 0;
+        var bar = Render<SqlFileBar>(p => p.Add(b => b.Text, "SELECT 1").Add(b => b.Running, true).Add(b => b.OnCancel, () => cancelled++));
+
+        var running = bar.Find(".wb-run-file");
+        Assert.Equal("true", running.GetAttribute("aria-busy"));
+        Assert.Contains("Running…", running.TextContent);
+        Assert.NotNull(running.QuerySelector(".busy-spinner"));
+        Assert.Empty(bar.FindAll(".wb-run-selection"));
+        bar.Find(".wb-run-cancel").Click();
+        Assert.Equal(1, cancelled);
+
+        bar.Render(p => p.Add(b => b.Running, false));
+        Assert.Equal("Run file", bar.Find("button.wb-run-file").TextContent.Trim());
+        Assert.Empty(bar.FindAll(".wb-run-cancel"));
     }
 }

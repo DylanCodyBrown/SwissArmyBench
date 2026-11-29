@@ -285,3 +285,21 @@ html[data-theme="dark"] :is(.wb-outputs, .wb-console-body), html[data-theme="hc-
 .wb-pq-change .chip { text-transform: capitalize; }
 .wb-pq-change.changed .chip, .wb-pq-change.added .chip { color: var(--accent); border-color: var(--accent); }
 .wb-pq-change .muted, .wb-pq-backup .muted { color: var(--muted); overflow-wrap: anywhere; }
+
+/* A run of several cells that stopped at an error: one line, and each skipped cell marked (2026-11-29). */
+.wb-run-stopped { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--warn-soft); color: var(--fg); }
+.wb-run-stopped .wb-run-stopped-words { flex: 1 1 auto; min-width: 0; }
+.wb-not-run { color: var(--warn); border-color: var(--warn); font-size: 11px; }
+/* The status bar's Problems list opens upward and stays inside the window; a long one scrolls (2026-11-29). */
+.context-menu[aria-label="Problems"] { max-height: calc(100vh - 16px); overflow-y: auto; }
+/* Run file while it runs: a spinner and Running… where the button was, never a pale button (2026-11-29). */
+.wb-running { display: inline-flex; align-items: center; gap: 6px; cursor: progress; }
+.wb-run-spinner { width: 12px; height: 12px; border-color: currentColor; border-top-color: transparent; }
+/* The status bar's one session chip, coloured by its state, and the panel switches grouped on the right (2026-11-29). */
+.wb-status .wb-session { white-space: nowrap; border-left: 3px solid var(--border-strong); }
+.wb-status .wb-session[data-state="ready"] { border-left-color: var(--ok); }
+.wb-status .wb-session[data-state="running"], .wb-status .wb-session[data-state="starting"] { border-left-color: var(--warn); }
+.wb-status .wb-session[data-state="needs"] { border-left-color: var(--error); }
+.wb-status .wb-status-env, .wb-status .wb-status-env button { white-space: nowrap; }
+.wb-status-panels { display: inline-flex; align-items: center; gap: 2px; flex-wrap: nowrap; }
+.wb-status-panels .btn { white-space: nowrap; }

@@ -16,7 +16,11 @@
     {
         <Busy IsBusy="_busyWords is not null" Words="@(_busyWords ?? string.Empty)">
             <div class="connection-form">
-                @if (_editing is null)
+                @if (_editing is { } editing)
+                {
+                    <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <a href="@BackHref">@editing</a> › <span>Edit</span></nav>
+                }
+                else
                 {
                     <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <a href="connections?add=1">Add connection</a> › <span>@ConnectionWords.Plain(form.Label)</span></nav>
                 }
@@ -65,7 +69,11 @@
                         {
                             <div class="connection-password">
                                 <label class="field password-box"><span>@ConnectionWords.Words(box.Label)</span>
-                                    <input type="@box.InputType" class="mono connection-secret" autocomplete="new-password" spellcheck="false" aria-label="@ConnectionWords.Words(box.Label)" placeholder="@PasswordPlaceholder(box)" value="@box.Text" @oninput="e => box.Text = e.Value?.ToString() ?? string.Empty" @onchange="() => SettleAsync(box)" @onblur="() => SettleAsync(box)" />
+                                    <input type="@box.InputType" class="mono connection-secret" data-secret="@box.Secret" autocomplete="new-password" spellcheck="false" aria-label="@ConnectionWords.Words(box.Label)" aria-required="true" aria-invalid="@(RequiredWords(box.Secret) is null ? "false" : "true")" placeholder="@PasswordPlaceholder(box)" value="@box.Text" @oninput="e => { box.Text = e.Value?.ToString() ?? string.Empty; Typing(box.Secret); }" @onchange="() => SettleAsync(box)" @onblur="() => SettleAsync(box)" />
+                                    @if (RequiredWords(box.Secret) is { } needed)
+                                    {
+                                        <span class="field-required" role="alert">@needed</span>
+                                    }
                                 </label>
                                 @if (box.Typed && form.KeyringNote is { } keyring)
                                 {
@@ -118,7 +126,6 @@
                     <textarea class="mono connection-code-text" rows="8" spellcheck="false" aria-label="The Python this connection runs" value="@_code" @onchange="CodeEditedAsync"></textarea>
                 </details>
                 <div class="form-row connection-form-foot">
-                    <BackLink To="@BackLabel" Href="@BackHref" />
                     <button type="button" class="btn" @onclick="TestAsync"><Icon Name="play" /> @(IsVault ? "Test" : "Test connection")</button>
                     <button type="button" class="btn primary" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
                 </div>
@@ -168,12 +175,16 @@
                             <span class="hint"> (@field.Key)</span>
                         }</span>
                         <span class="field-row">
-                            <input type="text" class="connection-field" data-field="@field.Name" inputmode="@(field.Type == "number" && !text.Contains("${") ? "numeric" : "text")" spellcheck="false" aria-label="@label" value="@(field.Placeholder ? string.Empty : text)" placeholder="@text" list="@list" @onchange="e => BoxChangedAsync(field, e.Value?.ToString() ?? string.Empty)" />
+                            <input type="text" class="connection-field" data-field="@field.Name" inputmode="@(field.Type == "number" && !text.Contains("${") ? "numeric" : "text")" spellcheck="false" aria-label="@label" aria-invalid="@(RequiredWords(field.Name) is null ? "false" : "true")" value="@(field.Placeholder ? string.Empty : text)" placeholder="@text" list="@list" @oninput="() => Typing(field.Name)" @onchange="e => BoxChangedAsync(field, e.Value?.ToString() ?? string.Empty)" />
                             @if (field.Picker is not null)
                             {
                                 <button type="button" class="btn" @onclick="() => BrowseAsync(field)"><Icon Name="folder" /> Browse…</button>
                             }
                         </span>
+                        @if (RequiredWords(field.Name) is { } needed)
+                        {
+                            <span class="field-required" role="alert">@needed</span>
+                        }
                         @if (list is not null)
                         {
                             <datalist id="@list">

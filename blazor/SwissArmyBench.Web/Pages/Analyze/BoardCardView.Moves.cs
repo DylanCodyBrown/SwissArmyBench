@@ -61,6 +61,30 @@ public partial class BoardCardView
 
     private bool Sized => Card.Size is { ValueKind: JsonValueKind.Object };
 
+    // A card past this tall shows its top and Show more (a long note or result table).
+    private const int LongPixels = 640;
+
+    private ElementReference _body;
+    private bool _tall;
+    private bool _more;
+
+    /// <summary>Words, tables, a diagram or a picture: the card grows to its content (a chart keeps its height).</summary>
+    private bool Grows => Card.Kind is "note" or "table" or "diagram" or "image";
+
+    /// <summary>Clipped at the long limit until Show more.</summary>
+    private bool Clipped => Grows && _tall && !_more;
+
+    /// <summary>The body's content grew past (or back under) the long limit (board.js tall).</summary>
+    [JSInvokable]
+    public Task Tall(bool tall) => InvokeAsync(() =>
+    {
+        if (_tall != tall)
+        {
+            _tall = tall;
+            StateHasChanged();
+        }
+    });
+
     private int Width => Math.Clamp(Size("w", DefaultWidth), MinWidth, BoardColumns);
 
     private int Height => Math.Clamp(Size("h", DefaultHeight), MinHeight, MaxHeight);
@@ -73,6 +97,10 @@ public partial class BoardCardView
             _board = await Js.InvokeAsync<IJSObjectReference>("import", "./js/board.js");
             await _board.InvokeVoidAsync("grip", _grip, _self, RowUnitPixels, GapPixels);
             await _board.InvokeVoidAsync("movable", _head, _self);
+            if (Grows)
+            {
+                await _board.InvokeVoidAsync("tall", _body, _self, LongPixels);
+            }
         }
     }
 

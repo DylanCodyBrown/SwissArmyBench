@@ -85,6 +85,10 @@ public partial class NotebookCellView
     [Parameter]
     public EventCallback<(CellModel Cell, RunErrorFrame Frame)> OnGoTo { get; set; }
 
+    /// <summary>The notebook's cell by its run's number, as it shows itself ("#2 load orders").</summary>
+    [Parameter]
+    public Func<int?, string?>? CellNamed { get; set; }
+
     /// <summary>The ghost text providers the mode declares.</summary>
     [Parameter]
     public IReadOnlyList<SwissArmyBench.Web.Api.App.InlineProvider> Inline { get; set; } = [];

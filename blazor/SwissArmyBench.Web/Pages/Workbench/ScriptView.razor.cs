@@ -268,9 +268,14 @@ public partial class ScriptView
     private Task GoToAsync(RunErrorFrame frame) =>
         frame.Where is "cell" or "file" && _editor is not null ? _editor.RevealLineAsync(frame.Line) : Task.CompletedTask;
 
-    /// <summary>An error panel's fix on the script's text: a text replaced, an import line added at the top.</summary>
+    /// <summary>An error panel's fix on the script's text: a text replaced, an import line added at the top, the
+    /// first line that uses a name shown (a script has no cell to run).</summary>
     private Task FixAsync(RunErrorFix fix)
     {
+        if (fix is { Kind: "goto", Name: { } name })
+        {
+            return FirstUse(Text, name) is { } line && _editor is not null ? _editor.RevealLineAsync(line) : Task.CompletedTask;
+        }
         var text = fix switch
         {
             { Kind: "replace", Target: { } target, Text: { } by } when Text.Contains(target, StringComparison.Ordinal) =>
@@ -279,6 +284,15 @@ public partial class ScriptView
             _ => null,
         };
         return text is null ? Task.CompletedTask : OnTextChanged.InvokeAsync(text);
+    }
+
+    /// <summary>The first line (from 1) where a name stands as a word, or null.</summary>
+    public static int? FirstUse(string text, string name)
+    {
+        var word = new System.Text.RegularExpressions.Regex($@"(?<![A-Za-z0-9_]){System.Text.RegularExpressions.Regex.Escape(name)}(?![A-Za-z0-9_])");
+        var lines = text.Split('\n');
+        var at = Array.FindIndex(lines, l => word.IsMatch(l));
+        return at < 0 ? null : at + 1;
     }
 
     private Task AnswerAsync(string line) => _runner?.AnswerAsync(_console, line) ?? Task.CompletedTask;

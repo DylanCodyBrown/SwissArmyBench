@@ -24,6 +24,7 @@ from typing import Any, Protocol
 from swissarmybench.domain import changes as change_rules
 from swissarmybench.domain import code_tree, new_files
 from swissarmybench.domain import script_ide as rules
+from swissarmybench.domain.refusals import use_name
 from swissarmybench.services.changes import raised
 from swissarmybench.services.workspace import Conflict, Refused, Workspace
 
@@ -449,7 +450,10 @@ class ScriptIde:
                 relative = full.rsplit("/", 1)[-1]
                 self._loose_folder(full.rsplit("/", 1)[0], make=not checking)
         except new_files.NameTaken as error:
-            raise Conflict(str(error)) from None
+            raise Conflict(str(error), fixes=self._free(kind, body, folder)) from None
+        except new_files.NewFileError as error:
+            error.fixes = self._free(kind, body, folder)  # still a 400, its one-click name beside it
+            raise
         made = {"path": full, "relative": relative, "type": kind.id, "kind": kind.kind, "page": kind.page}
         if checking:
             return made | {"made": False}  # the dialog's live check: where it would go, nothing written
@@ -460,6 +464,25 @@ class ScriptIde:
             self._changed(who, full, None, text)
         self.ws.audit.write(who, "script_new_file", relative, type=kind.id)
         return made | {"made": True}
+
+    def _free(
+        self, kind: new_files.FileType, body: dict[str, Any], folder: str | None
+    ) -> list[dict[str, Any]]:
+        """A free, valid name near the one asked, as the refusal's one-click fix (Use orders_2.sql)."""
+        try:
+            if folder:
+                inside = new_files.folder_of(kind, body.get("folder"))
+                root = str(folder).replace("\\", "/").rstrip("/") + (f"/{inside}" if inside else "")
+            elif isinstance(body.get("folder"), str) and body["folder"].strip():
+                root = body["folder"].strip().replace("\\", "/").rstrip("/")
+            else:
+                root = None
+        except new_files.NewFileError:
+            root = None
+        if root is None:
+            return []
+        free = new_files.free_name(kind, body.get("name"), lambda name: self._code.exists(f"{root}/{name}"))
+        return [use_name(free)] if free else []
 
     async def move(self, body: Any, who: str = "user") -> dict[str, Any]:
         """Rename (or move) a module or a package: {path, to, apply?}. `to` is the new name in the same folder

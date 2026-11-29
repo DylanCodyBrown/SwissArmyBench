@@ -5,7 +5,8 @@ A fix is something the Workbench can do with one click:
     replace   put `text` where `target` is on the failing line ("Use 'amount'")
     import    add `line` at the top of the cell or script ("Add import pandas as pd")
     install   install `package` into this document's Python (`%pip install`, which uses uv without pip)
-    define    run the cell that makes `name` (the page finds it among the cells)
+    define    run the cell that makes `name` (the page finds it among the cells; a notebook's only)
+    goto      go to the first line that uses `name` (a script's: it has no cells)
     cell      add a code cell holding `text` below the failing one (a script: copy it)
     table     give the document the read-only cell of `name`, a table open in Grids (a SQL cell named it)
 The research behind it: docs/ideas.md (the error panel, 2026-11-14). The explanations are our own,
@@ -460,16 +461,42 @@ def sql_position(message: str) -> dict[str, Any] | None:
     return found or None
 
 
+def _for_script(entry: dict[str, Any]) -> None:
+    """A script has no cells (finding 10, 2026-11-29: "Fixes by page"): a name it lacks is spelled
+    differently, defined later or never imported, so its fixes are a similar name, the import and its first
+    use, never a cell."""
+    fixes = entry.get("fixes") or []
+    named = next((f.get("name") for f in fixes if f.get("kind") == "define"), None)
+    if named is None:
+        return
+    entry["explanation"] = (
+        f"Python has no {_quote(str(named))} here. "
+        "Check its spelling, or define or import it above this line."
+    )
+    entry["fixes"] = [
+        {"kind": "goto", "title": f"Go to the first use of {_quote(str(named))}", "name": named}
+        if f.get("kind") == "define"
+        else f
+        for f in fixes
+    ]
+
+
 def explain_detail(
-    detail: dict[str, Any], python: str | None = None, open_tables: list[str] | None = None
+    detail: dict[str, Any],
+    python: str | None = None,
+    open_tables: list[str] | None = None,
+    script: bool = False,
 ) -> dict[str, Any]:
     """The kernel's error detail with each exception's words added; `where` names the place in your own
     code the error went through last ("cell [3], line 2" or "report.py, line 7"). A package missing from
     the kernel's Python (`python`) is said in the one missing-package shape too (domain/packages.py). A SQL
-    error naming a table that is open in Grids (`open_tables`, any case) offers that table's cell."""
+    error naming a table that is open in Grids (`open_tables`, any case) offers that table's cell. A script's
+    (`script`) fixes are a script's: never a cell's."""
     chain = [entry | explain(entry) for entry in detail.get("chain", []) if isinstance(entry, dict)]
     for entry in chain:
         _offer_open_table(entry, open_tables or [])
+        if script:
+            _for_script(entry)
     out = dict(detail) | {"chain": chain}
     last = chain[-1] if chain else None
     wanted = [f["package"] for e in chain for f in e.get("fixes", []) if f.get("kind") == "install"]

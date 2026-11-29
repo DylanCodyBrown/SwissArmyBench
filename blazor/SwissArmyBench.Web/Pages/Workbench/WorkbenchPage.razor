@@ -72,11 +72,11 @@
         }
     </div>
     <footer class="wb-status" aria-label="Python session">
-        <span class="wb-session" title="@(Session.Python ?? string.Empty)">
-            <Icon Name="python" /> Python session: <strong role="status">@Session.Words</strong>
-        </span>
-        <button type="button" class="btn small ghost" disabled="@(!Session.Busy)" @onclick="InterruptAsync">Interrupt</button>
-        <button type="button" class="btn small ghost" disabled="@(Session.Kernel is null)" @onclick="RestartAsync">Restart</button>
+        @* One session chip (the owner, 2026-11-29: "One session chip"): its state in words and colour, Start,
+           Interrupt, Restart and Make it now in its menu. *@
+        <button type="button" class="btn small wb-session" data-state="@SessionState" aria-haspopup="menu" title="@SessionTitle" @onclick="SessionMenuAsync">
+            <Icon Name="python" /> Python: <strong role="status">@Session.Words</strong> <span aria-hidden="true">▾</span>
+        </button>
         @if (Front is { IsCode: true } codeFront)
         {
             @PythonFragment(codeFront)
@@ -90,6 +90,7 @@
             <span class="muted wb-kind">@Front.KindLabel</span>
         }
         <span class="status-spacer"></span>
+        <span class="wb-status-panels" role="group" aria-label="Panels">
         @if (_inlineStatus is { } inline)
         {
             <button type="button" class="btn small ghost wb-inline-status" aria-pressed="@(inline.On ? "true" : "false")" data-on="@(inline.On ? "true" : "false")"
@@ -124,6 +125,7 @@
         <button type="button" class="btn small ghost" aria-pressed="@(_showExplorer ? "true" : "false")" title="Data Explorer (Ctrl+Shift+E)" @onclick="ToggleExplorerAsync">Data Explorer</button>
         <button type="button" class="btn small ghost" aria-pressed="@(_showFiles ? "true" : "false")" title="Files (Ctrl+B)" @onclick="ToggleFilesAsync">Files</button>
         <button type="button" class="btn small ghost" aria-pressed="@(_showBlades ? "true" : "false")" @onclick="ToggleBladesAsync">Blades</button>
+        </span>
     </footer>
     @if (_menu is { } menu)
     {
@@ -216,11 +218,6 @@
     private RenderFragment ProjectPythonFragment =>
         @<span class="wb-status-env">
             <button type="button" class="btn small ghost wb-env-project" title="@($"{_projectPython?.Words} Libraries: the Environment page.".Trim())" @onclick="OpenProjectLibrariesAsync">@ProjectPythonWords</button>
-            @if (_projectPython is { Status: "missing" or "failed" } python)
-            {
-                <button type="button" class="btn small line env-make-python" disabled="@_makingPython" title="Makes .venv in the project's folder with the libraries requirements.txt names"
-                        @onclick="MakeProjectPythonAsync">@(_makingPython ? "Starting…" : python.Status == "failed" ? "Try again" : "Make it now")</button>
-            }
             @foreach (var offer in (_projectPython?.Offers ?? []).Where(o => o.Libraries.Count > 0))
             {
                 var answered = offer;
@@ -313,7 +310,7 @@
             }
             else if (doc.IsQueryFile)
             {
-                @if (doc.IsPowerQuery) { <div class="wb-script-host"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="PowerQueryBuiltAsync" OnOpenTable="t => ShowTableAsync(t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="SqlBuiltAsync" OnOpenTable="r => ShowTableAsync(r.Grid)" /></div> }
+                @if (doc.IsPowerQuery) { <div class="wb-script-host"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => PowerQueryBuiltAsync(doc, r)" OnOpenTable="t => ShowTableAsync(t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => SqlBuiltAsync(doc, r)" OnOpenTable="r => ShowTableAsync(r.Grid)" /></div> }
             }
             else
             {
@@ -355,7 +352,7 @@
             }
             else if (doc.IsQueryFile)
             {
-                @if (doc.IsPowerQuery) { <PowerQueryFileBar Running="doc.PowerQueryView?.Running == true" OnRunFile="() => RunMainAsync(doc)" OnRunQuery="() => doc.PowerQueryView?.RunQueryAsync() ?? Task.CompletedTask" OnShowSql="() => doc.PowerQueryView?.ShowSqlAsync() ?? Task.CompletedTask" /> } else { <SqlFileBar Text="@doc.ScriptText" Connections="_sqlConnections" Running="doc.SqlView?.Running == true" OnText="t => ScriptChanged(doc, t)" OnRunFile="() => RunMainAsync(doc)" OnRunSelection="() => doc.SqlView?.RunSelectionAsync() ?? Task.CompletedTask" /> }
+                @if (doc.IsPowerQuery) { <PowerQueryFileBar Running="doc.PowerQueryView?.Running == true" OnCancel="() => doc.PowerQueryView?.Cancel()" OnRunFile="() => RunMainAsync(doc)" OnRunQuery="() => doc.PowerQueryView?.RunQueryAsync() ?? Task.CompletedTask" OnShowSql="() => doc.PowerQueryView?.ShowSqlAsync() ?? Task.CompletedTask" /> } else { <SqlFileBar Text="@doc.ScriptText" Connections="_sqlConnections" Running="doc.SqlView?.Running == true" OnCancel="() => doc.SqlView?.Cancel()" OnText="t => ScriptChanged(doc, t)" OnRunFile="() => RunMainAsync(doc)" OnRunSelection="() => doc.SqlView?.RunSelectionAsync() ?? Task.CompletedTask" /> }
             }
             else if (doc.IsNotebook)
             {

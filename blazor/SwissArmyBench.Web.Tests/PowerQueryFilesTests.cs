@@ -65,8 +65,11 @@ public sealed class PowerQueryFilesTests : AppTestContext
         bar.Find(".wb-pq-as-sql").Click();
         Assert.Equal(["file", "query", "sql"], asked);
 
+        // Running: a spinner with Running… where Run file was, Cancel beside it, the rest off (2026-11-29).
         var running = Render<PowerQueryFileBar>(p => p.Add(b => b.Running, true));
-        Assert.All(running.FindAll("button"), b => Assert.True(b.HasAttribute("disabled")));
+        Assert.Contains("Running…", running.Find(".wb-running").TextContent, StringComparison.Ordinal);
+        Assert.All(running.FindAll("button:not(.wb-run-cancel)"), b => Assert.True(b.HasAttribute("disabled")));
+        Assert.False(running.Find(".wb-run-cancel").HasAttribute("disabled"));
     }
 
     [Fact]

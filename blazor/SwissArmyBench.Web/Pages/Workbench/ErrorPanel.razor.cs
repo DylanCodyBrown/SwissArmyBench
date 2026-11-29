@@ -54,6 +54,20 @@ public partial class ErrorPanel
     [Parameter]
     public EventCallback<string> OnOpenGrid { get; set; }
 
+    /// <summary>A notebook's cell by its run's number, as the cell shows itself ("#2 load orders"); null: not one of
+    /// this notebook's (the finding 8 of 2026-11-29: an error names the cell's own number, never its run's).</summary>
+    [Parameter]
+    public Func<int?, string?>? CellNamed { get; set; }
+
+    /// <summary>In your code: the cell by its own number and name where the notebook knows it, else the server's words.</summary>
+    private string? Where => YourFrame is { Where: "cell" } frame && CellNamed?.Invoke(frame.Cell) is { } cell
+        ? $"cell {cell}, line {frame.Line}"
+        : Error?.Where;
+
+    private string LabelOf(RunErrorFrame f) => f.Where == "cell" && CellNamed?.Invoke(f.Cell) is { } cell
+        ? $"{(f.Function.Length > 0 && f.Function != "<module>" ? $"{f.Function}(), " : string.Empty)}cell {cell}, line {f.Line}"
+        : FrameLabel(f);
+
     private RunError? Error => Detail.ValueKind == JsonValueKind.Object ? Detail.Deserialize<RunError>(ApiClient.Json) : null;
 
     private RunErrorEntry? Entry => Error?.Chain.LastOrDefault();
@@ -93,6 +107,7 @@ public partial class ErrorPanel
     {
         "install" => "import",
         "define" => "play",
+        "goto" => "forward",
         "cell" or "table" => "plus",
         _ => "edit",
     };

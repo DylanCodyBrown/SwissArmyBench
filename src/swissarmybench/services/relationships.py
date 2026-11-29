@@ -1470,7 +1470,8 @@ class Finder:
             )
             known = any(r.same_join(c) for c in current)
             suggestions.append(s.to_json() | {"evidence": evidence, "known": known})
-        keys = {s.relationship.to_table: list(s.relationship.to_columns) for s in found} | {
+        # Each table's key as the joins on identifiers say it (a held join's date or name is never a key).
+        keys = {s.relationship.to_table: list(s.relationship.to_columns) for s in found if not s.held} | {
             t: list(k) for t, k in composite.items()
         }
         self.ws.audit.write(who, "find_relationships", None, tables=len(infos), found=len(suggestions))

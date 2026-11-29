@@ -84,7 +84,16 @@ const OFF = {
 monaco.json.jsonDefaults.setModeConfiguration({ ...OFF, tokens: true });
 monaco.html.htmlDefaults.setModeConfiguration({ ...OFF, links: false, documentHighlights: false, rename: false });
 
-const THEMES = { light: "vs", dark: "vs-dark", "hc-light": "hc-light", "hc-dark": "hc-black" };
+// The dark theme is Monaco's own with its strings lightened: on the Git-style diff's removed highlight
+// (tokens.css --diff-removed-text) vs-dark's #ce9178 was hard to read (tests/test_editor_theme.py).
+const DARK_STRING = "f0c8ae";
+monaco.editor.defineTheme("sab-dark", {
+  base: "vs-dark",
+  inherit: true,
+  rules: [{ token: "string", foreground: DARK_STRING }],
+  colors: {},
+});
+const THEMES = { light: "vs", dark: "sab-dark", "hc-light": "hc-light", "hc-dark": "hc-black" };
 const LANGUAGES = { dax: "msdax", toml: "ini", tsx: "typescript" };
 // Power Query (M): Monaco's own "powerquery" (monaco-editor's languages/definitions/powerquery); its problems are
 // the server's (powerQueryProblems), it has no completion provider.
@@ -314,6 +323,8 @@ async function powerQueryProblems(model) {
   }
 }
 
+const STYLE_SOURCE = "Style";
+
 async function lint(model, language) {
   const found = language === POWER_QUERY ? await powerQueryProblems(model) : await ask("lint", model, { language: language === "msdax" ? "dax" : language });
   if (!found || !Array.isArray(found.problems) || model.isDisposed()) return;
@@ -323,9 +334,11 @@ async function lint(model, language) {
     endLineNumber: p.end_line ?? p.line,
     endColumn: p.end_col ?? p.col + 1,
     message: p.message,
-    source: p.source,
+    // A style rule (how the code looks: import order, spacing) is a faint hint at its first line, Format its fix.
+    source: p.style ? STYLE_SOURCE : p.source,
     code: p.code,
     severity: SEVERITY[p.severity] ?? monaco.MarkerSeverity.Warning,
+    ...(p.style ? { endLineNumber: p.line, endColumn: Math.max((p.col ?? 1) + 1, model.getLineMaxColumn(Math.min(p.line, model.getLineCount()))) } : {}),
     tags: p.unnecessary ? [monaco.MarkerTag.Unnecessary] : [],
   }));
   monaco.editor.setModelMarkers(model, "sab-lint", markers);
@@ -779,6 +792,8 @@ export function create(host, dotnet, options) {
       .filter((m) => m.severity >= monaco.MarkerSeverity.Warning)
       .map((m) => ({ line: m.startLineNumber, col: m.startColumn, message: m.message })),
     ruffMissing: () => owners.get(model)?.ruffMissing === true,
+    /** The style hints drawn (faint: Format fixes them), for the Problems list's one line. */
+    styleHints: () => monaco.editor.getModelMarkers({ resource: model.uri, owner: "sab-lint" }).filter((m) => m.source === STYLE_SOURCE).length,
     /** Problems the page's own rule found (a code app's pages rule): {line, col, endLine, endCol, message, severity}. */
     setProblems: (list) =>
       monaco.editor.setModelMarkers(

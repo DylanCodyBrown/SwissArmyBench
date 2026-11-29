@@ -176,7 +176,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   parameter's value, a secret. In the open project `.sab/queries/<UTC time>-<id>.json`, one file a run,
   byte-stable (two computers on a team folder never write one file), the last 1,000 kept and each open table's last
   making run never dropped; with no project open, memory only. Left out of a release (the team's working record,
-  not part of a version: releases.py LEFT_OUT); the guard never watches `.sab/`. **How out of date**, in this
+  not part of a version: releases.py LEFT_OUT) and ignored by Git (`.sab/.gitignore`'s `queries/`; the owner,
+  2026-11-29: "Ignore it in Git"); the guard never watches `.sab/`. **How out of date**, in this
   order: "Ran 3 days ago" (always), "<script> changed since this ran" or "is gone", and "The source has newer data
   (orders.csv changed 2 hours after this ran)" or "Not known for this source: <why>", never a guess; the source is
   asked off the loop as the project opens and on Check now: a file's or folder's time, a Delta log, another open
@@ -217,9 +218,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   that works only here (an installed ODBC driver, Windows integrated sign-in, Entra "as you", the keyring, a path on
   this disk, a desktop app) is advised against, never the default, and carries the amber "Only works on your
   machine: <reason>. On a Function App or hosted Streamlit app use <alternative>." wherever it is chosen or shown
-  (the form, the starters, an export), and the agent sees the same. On a connection's card alone (the owner,
-  2026-11-27) it is a short amber badge, "Only works on your machine", with the whole sentence on hover and for
-  screen readers.
+  (the form, the starters, an export), and the agent sees the same. On a connection's card and on Add connection's
+  type tiles (the owner, 2026-11-27, then 2026-11-29: "Just use the words local connection") it is a short amber
+  badge, "Local connection", with the whole sentence on hover and for screen readers.
 - **The front end and the back end (the owner, 2026-11-17): "set a boundary on what is front end and what is back
   end ... a rule that we can never modify the front end of this app" / "including the edition right in this repo and
   a separated install command".** **Editions never modify the front end.** The front end (`blazor/`) is one, shared
@@ -461,7 +462,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `.sab/stats.json` (the calls' running figures: names, times, sizes) and `.sab/changes.jsonl` (the change log: names,
   types, fingerprints), both Git-ignored and never a value (Plans/stats.plan.md, Plans/changes.plan.md, 2026-11-22),
   `.sab/queries/` (the query history, the owner 2026-11-29: one small file a query run, its SQL as written, names,
-  times and counts, never a row or a value; the last 1,000; shared on a team folder, left out of a release),
+  times and counts, never a row or a value; the last 1,000; shared on a team folder, left out of a release and
+  ignored by Git),
   `.sab/collaboration/` (the Collaboration panel, the owner 2026-11-25: the team's notes, one small file per message,
   reaction or resolve, pasted pictures beside them (5 MB at most); only what people write, names, words and
   references, never a row or a value; shared in Git, never ignored) on the user's post, reply, edit, delete, react,

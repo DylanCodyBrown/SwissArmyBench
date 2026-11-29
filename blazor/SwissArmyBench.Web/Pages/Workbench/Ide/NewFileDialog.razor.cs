@@ -18,6 +18,7 @@ public partial class NewFileDialog : IDisposable
     private string _source = string.Empty;
     private string _makes = string.Empty;
     private string? _why;
+    private string? _free;
     private bool _making;
     private CancellationTokenSource? _later;
 
@@ -119,11 +120,12 @@ public partial class NewFileDialog : IDisposable
         try
         {
             var would = await Ide.CheckNewFileAsync(Request, cancel);
-            (_makes, _why) = ($"Makes {(HasProject ? would.Relative : would.Path)}", null);
+            (_makes, _why, _free) = ($"Makes {(HasProject ? would.Relative : would.Path)}", null, null);
         }
         catch (ApiException error)
         {
             _why = error.Message;
+            _free = (error.Refusal.Fixes ?? []).FirstOrDefault(f => f.Action == "use_name")?.Name;
         }
         catch (HttpRequestException)
         {
@@ -133,11 +135,28 @@ public partial class NewFileDialog : IDisposable
 
     private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Enter" ? CreateAsync() : Task.CompletedTask;
 
+    /// <summary>The server's free name taken in one click, and checked again.</summary>
+    private async Task UseAsync(string name)
+    {
+        Settle();
+        _name = name;
+        await CheckAsync(CancellationToken.None);
+    }
+
     private async Task CreateAsync()
     {
         if (_making)
         {
             return;
+        }
+        if (_why is not null)
+        {
+            Settle(); // a name typed since the last check: checked now, made only once it is good
+            await CheckAsync(CancellationToken.None);
+            if (_why is not null)
+            {
+                return;
+            }
         }
         _making = true;
         Settle();

@@ -88,8 +88,9 @@ def test_sql_picked_and_named_opens_a_sql_tab_with_its_connection_line(
     expect(dialog.locator(".new-file-check")).to_have_text(
         "scripts/orders_by_month.sql is there already: pick another name."
     )
-    dialog.get_by_role("button", name="Create").click()
-    expect(dialog).to_be_visible()
+    # Create waits for a good name, and a free one is offered in one click (the owner, 2026-11-29).
+    expect(dialog.get_by_role("button", name="Create")).to_be_disabled()
+    expect(dialog.locator(".new-file-free")).to_have_text("Use orders_by_month_2.sql")
     expect(dialog.locator(".new-file-check.error")).to_be_visible()
     dialog.get_by_role("button", name="Cancel").click()
     assert made.read_text(encoding="utf-8") == text

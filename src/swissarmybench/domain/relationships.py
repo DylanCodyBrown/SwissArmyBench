@@ -515,9 +515,13 @@ def _ident(name: str) -> str:
     return _MERMAID_SAFE.sub("_", name) or "_"
 
 
+MOST_DRAWN: int = 24  # columns a table's box shows in the ERD (its keys always)
+
+
 def mermaid_erd(model: Model, columns: dict[str, list[tuple[str, str]]], only: set[str] | None = None) -> str:
-    """The model as a Mermaid erDiagram: one box per table holding only its key columns, with
-    crow's-foot lines for the joins. FK marks a column that refers to another table (a join's many
+    """The model as a Mermaid erDiagram: one box per table holding its key columns first, then the rest
+    (MOST_DRAWN at most, "and 12 more" past it; the owner, 2026-11-29), with crow's-foot lines for the
+    joins. FK marks a column that refers to another table (a join's many
     side: many-to-one's from, one-to-many's to, one-to-one's from, both ends of many-to-many); PK
     marks the table's declared key and a column only referred to (a join's one side): customers.
     cust_key is PK, orders.cust_key FK; PK,FK only for a declared key that also refers elsewhere.
@@ -547,12 +551,18 @@ def mermaid_erd(model: Model, columns: dict[str, list[tuple[str, str]]], only: s
             *sorted(referred.get(table, set()) - set(model.keys.get(table, ()))),
             *sorted(own),
         ]
-        cols = [(name, types.get(name, "key")) for name in dict.fromkeys(order) if name in keys]
+        ordered = list(dict.fromkeys(order))
+        key_cols = [(name, types.get(name, "key")) for name in ordered if name in keys]
+        rest = [(name, types.get(name, "value")) for name in ordered if name not in keys]
+        room = max(0, MOST_DRAWN - len(key_cols))
+        cols, more = key_cols + rest[:room], len(rest[room:])
         lines.append(f"    {_ident(table)} {{")
         for name, type_name in cols:
             marks = ",".join(m for m, on in (("PK", name in pk), ("FK", name in own)) if on)
             word = _ident(type_name.split("(")[0].lower()) or "value"
             lines.append(f"        {word} {_ident(name)}{' ' + marks if marks else ''}")
+        if more:
+            lines.append(f"        and {more}_more")
         lines.append("    }")
     drawn = [r for r in model.relationships if r.from_table in tables and r.to_table in tables]
     # The tables that join to the most other tables go in the center. Mermaid ranks boxes along
@@ -1038,6 +1048,9 @@ class Suggestion:
     name: float
     orphans: int  # distinct values of the many side not found in the key
     reasons: tuple[str, ...]
+    # Why it is only offered (unticked), never added by itself: a join on a date, a number that is no
+    # identifier or free text (the owner, 2026-11-29, finding 23). "" for a join on identifiers.
+    held: str = ""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -1048,7 +1061,32 @@ class Suggestion:
             "name": self.name,
             "orphans": self.orphans,
             "reasons": list(self.reasons),
+            "held": self.held or None,
         }
+
+
+def names_an_identifier(column: str, to_table: str, family: str = "integer") -> bool:
+    """A column whose name says it identifies rows: an id, key, code, number or reference (customer_id,
+    sku_code, id), or a number that names the table it points at (customer -> customers; a text column of
+    that name is the thing's name: product). A shared name alone (name, city, joined) says nothing."""
+    lowered = column.lower()
+    tokens = set(re.split(r"[_\W]+", lowered))
+    if _SUFFIX.search(lowered) or "id" in tokens:
+        return True
+    return family == "integer" and _singular(to_table) in tokens
+
+
+def held_because(c: Candidate) -> str:
+    """Why a join is offered but never added by itself (finding 23): its column is a date, or a number or text
+    whose name is no identifier's. "" when every column is an identifier."""
+    family = c.types[0] if c.types[0] else ""
+    columns = ", ".join(c.from_columns)
+    if family in ("date", "timestamp"):
+        return f"{columns} is a date: dates repeat by chance, so check it before you use it."
+    if not all(names_an_identifier(col, c.to_table, family) for col in c.from_columns):
+        kind = "a number" if family == "integer" else "free text"
+        return f"{columns} is {kind}, not an identifier: check it before you use it."
+    return ""
 
 
 def judge(c: Candidate) -> Suggestion | None:
@@ -1085,8 +1123,11 @@ def judge(c: Candidate) -> Suggestion | None:
         "text on one side, a number on the other" if {c.types[0], c.types[1]} == {"text", "integer"} else ""
     )
     rel = Relationship(c.from_table, c.from_columns, c.to_table, c.to_columns, kind, note)
+    held = held_because(c)
+    if held:
+        reasons.append(held)
     return Suggestion(
-        rel, confidence, round(containment, 4), round(coverage, 4), name, orphans, tuple(reasons)
+        rel, confidence, round(containment, 4), round(coverage, 4), name, orphans, tuple(reasons), held
     )
 
 
@@ -1095,8 +1136,8 @@ def _implied(s: Suggestion, others: list[Suggestion]) -> bool:
     r = s.relationship
     for via in others:
         v = via.relationship
-        if via is s or v.from_table != r.from_table or v.to_table == r.to_table:
-            continue
+        if via is s or via.held or v.from_table != r.from_table or v.to_table == r.to_table:
+            continue  # only a path of identifiers implies a join (a date or a name joins by chance)
         ok = True
         for x, y in zip(r.from_columns, r.to_columns, strict=True):
             if x not in v.from_columns:
@@ -1108,6 +1149,7 @@ def _implied(s: Suggestion, others: list[Suggestion]) -> bool:
                 and o.relationship.from_columns == (x_b,)
                 and o.relationship.to_table == r.to_table
                 and o.relationship.to_columns == (y,)
+                and not o.held
                 for o in others
             ):
                 ok = False
@@ -1125,7 +1167,8 @@ def suggest(candidates: list[Candidate]) -> list[Suggestion]:
     position = {(c.from_table, c.from_columns, c.to_table, c.to_columns): c.from_position for c in candidates}
     seen: set[tuple[str, str]] = set()
     marked: list[Suggestion] = []
-    for s in sorted(kept, key=lambda s: position.get(_key(s.relationship), 0)):
+    # Identifier columns first: the active path between two tables is an identifier's, never a date's.
+    for s in sorted(kept, key=lambda s: (bool(s.held), position.get(_key(s.relationship), 0))):
         pair = (s.relationship.from_table, s.relationship.to_table)
         if pair in seen:
             r = s.relationship
@@ -1135,12 +1178,13 @@ def suggest(candidates: list[Candidate]) -> list[Suggestion]:
                     r.note or "a second path between these tables", active=False,
                 ),
                 s.confidence, s.containment, s.coverage, s.name, s.orphans,
-                (*s.reasons, "a second path between these tables: inactive, as only one can filter"),
+                (*s.reasons, "a second path between these tables: inactive, as only one can filter"), s.held,
             )  # fmt: skip
         seen.add(pair)
         marked.append(s)
     return sorted(
-        marked, key=lambda s: (-s.confidence, s.relationship.from_table, s.relationship.from_columns)
+        marked,
+        key=lambda s: (bool(s.held), -s.confidence, s.relationship.from_table, s.relationship.from_columns),
     )
 
 
@@ -1149,7 +1193,9 @@ def _without_mirrors(found: list[Suggestion]) -> list[Suggestion]:
     the more confident direction, else the first by table name."""
     kept: list[Suggestion] = []
     seen: set[tuple[str, tuple[str, ...], str, tuple[str, ...]]] = set()
-    for s in sorted(found, key=lambda s: (-s.confidence, s.relationship.from_table, s.relationship.to_table)):
+    for s in sorted(
+        found, key=lambda s: (bool(s.held), -s.confidence, s.relationship.from_table, s.relationship.to_table)
+    ):
         r = s.relationship
         if r.kind == "one-to-one" and (r.to_table, r.to_columns, r.from_table, r.from_columns) in seen:
             continue

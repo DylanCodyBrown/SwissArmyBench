@@ -651,6 +651,10 @@ class Intellisense:
                 continue
             if code == "F821":
                 continue  # the app's own check says the undefined names it is sure of
+            if rules.is_style(code):  # how it looks, not what it does: a faint hint Format fixes
+                message = f"{d['message']} ({rules.STYLE_WORDS})"
+                mine.append(d | {"severity": "hint", "unnecessary": False, "style": True, "message": message})
+                continue
             severity = (
                 "error"
                 if code.startswith(("E9", "F82")) or code == "E999"

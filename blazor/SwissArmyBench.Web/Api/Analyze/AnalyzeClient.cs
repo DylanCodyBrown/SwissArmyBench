@@ -22,8 +22,8 @@ public sealed class AnalyzeClient
         _api.GetAsync<AnalyzeToolbar>(front is null ? "/analyze" : $"/analyze?front={ApiClient.Part(front)}");
 
     /// <summary>The form as the server plans it for an analysis on a table, with the user's picks and options so far.</summary>
-    public Task<AnalyzePlan> PlanAsync(string analysis, string? table, JsonElement? columns, JsonElement? options) =>
-        _api.PostAsync<AnalyzePlan>("/analyze/plan", new { analysis, table, columns, options });
+    public Task<AnalyzePlan> PlanAsync(string analysis, string? table, JsonElement? columns, JsonElement? options, bool best = false) =>
+        _api.PostAsync<AnalyzePlan>("/analyze/plan", new { analysis, table, columns, options, best });
 
     /// <summary>Make it fit: the fixes' steps added to the table (undone in its steps strip), then the form again.</summary>
     public Task<AnalyzePlan> FixAsync(string analysis, string table, IReadOnlyList<string> fixes, JsonElement? columns) =>

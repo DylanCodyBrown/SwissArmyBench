@@ -94,7 +94,7 @@ def test_a_connection_cards_badge_says_the_whole_sentence_on_hover(
     page = open_page(browser, server, "connections")
     badge = page.locator(f".connection-card[data-name={name}] .local-only-badge")
     # In view: the short words only. On hover and for a screen reader: the whole sentence.
-    expect(badge.locator("[aria-hidden=true]").last).to_have_text("Only works on your machine")
+    expect(badge.locator("[aria-hidden=true]").last).to_have_text("Local connection")
     expect(badge).to_have_attribute("title", whole)
     expect(badge.locator(".sr-only")).to_have_text(whole.replace("\n", " "))
     assert badge.evaluate("e => e.getBoundingClientRect().height") < 30  # one short line, never a paragraph

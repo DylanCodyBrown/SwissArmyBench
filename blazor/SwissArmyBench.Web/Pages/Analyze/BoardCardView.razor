@@ -5,7 +5,7 @@
    another place. Logic in BoardCardView.razor.cs and BoardCardView.Moves.cs. *@
 @implements IAsyncDisposable
 
-<article class="board-card @(Fresh ? "fresh" : string.Empty) @(Card.Pinned ? "pinned" : string.Empty) @(Card.NewPage ? "new-page" : string.Empty) @(Sized ? "sized" : string.Empty)"
+<article class="board-card @(Grows ? "grows" : string.Empty) @(Fresh ? "fresh" : string.Empty) @(Card.Pinned ? "pinned" : string.Empty) @(Card.NewPage ? "new-page" : string.Empty) @(Sized ? "sized" : string.Empty)"
          style="@Span" aria-label="@Name" data-kind="@Card.Kind" data-card="@Card.Id">
     <header class="board-card-head" @ref="_head">
         <h3>@Name</h3>
@@ -23,7 +23,7 @@
         <button type="button" class="btn ghost icon small" aria-label="More card actions" title="More card actions" aria-haspopup="menu" @onclick="ShowMenu"><Icon Name="more" /></button>
         <button type="button" class="btn ghost icon small" aria-label="Remove" title="Remove" @onclick="() => OnRemove.InvokeAsync(Card)"><Icon Name="trash" /></button>
     </header>
-    <div class="board-card-body">
+    <div class="board-card-body @(Clipped ? "clipped" : string.Empty)" @ref="_body">
         @switch (Card.Kind)
         {
             case "note":
@@ -49,6 +49,10 @@
                 break;
         }
     </div>
+    @if (Grows && _tall)
+    {
+        <button type="button" class="btn small ghost board-card-more" aria-expanded="@(_more ? "true" : "false")" @onclick="() => _more = !_more">@(_more ? "Show less" : "Show more")</button>
+    }
     @if (Run is { } run)
     {
         <footer class="board-card-actions">

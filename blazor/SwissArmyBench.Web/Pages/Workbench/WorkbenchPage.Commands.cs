@@ -93,6 +93,8 @@ public partial class WorkbenchPage
             new("run.cell", "Run", "Run the selected cell", () => notebook!.RunSelectedAsync(), "Ctrl+Enter", cell),
             new("run.above", "Run", "Run the cells above", () => notebook!.RunAboveAsync(), WhyNot: cell),
             new("run.below", "Run", "Run this cell and the ones below", () => notebook!.RunBelowAsync(), WhyNot: cell),
+            new("run.rest", "Run", "Run the rest: the cells a stopped run did not run", () => notebook!.RunTheRestAsync(),
+                WhyNot: notebook is null ? NoNotebook : notebook.Stopped is null ? "Nothing stopped: no cell is waiting to run" : null),
             new("run.upTo", "Run", "Run up to here: every cell from the top to the selected one", () => notebook!.RunUpToHereAsync(), WhyNot: cell),
             new("run.interrupt", "Run", "Interrupt", InterruptAsync, WhyNot: Session.Busy ? null : "Nothing is running"),
             new("run.restart", "Run", "Restart the kernel", RestartAsync, WhyNot: Session.Kernel is null ? "The Python session has not started" : null),

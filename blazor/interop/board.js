@@ -110,3 +110,18 @@ export function reveal(board, id) {
   card?.scrollIntoView({ block: "start", behavior: "auto" });
   return Boolean(card);
 }
+
+/** A card's body watched: C# told (Tall) when its content grows past `limit` pixels or back under it. */
+export function tall(body, dotnet, limit) {
+  let last = null;
+  const check = () => {
+    const now = body.scrollHeight > limit + 4;
+    if (now === last) return;
+    last = now;
+    dotnet.invokeMethodAsync("Tall", now).catch(() => {});
+  };
+  const watcher = new ResizeObserver(check);
+  watcher.observe(body);
+  for (const child of body.children) watcher.observe(child);
+  check();
+}

@@ -2367,3 +2367,5 @@ body.cvs-full .page-frame { inset: 0; }
 }
 /* Both at once: the error under the notice, never over it. */
 .cvs-is-full > .cvs-notice ~ .error-note { top: 56px; }
+/* The canvas's name before its page tabs (2026-11-29). */
+.cvs-canvas-name { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; font-weight: 600; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }

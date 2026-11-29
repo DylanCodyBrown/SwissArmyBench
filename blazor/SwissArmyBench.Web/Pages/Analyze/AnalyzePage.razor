@@ -53,12 +53,12 @@
             }
             else if (_analysis is { } analysis && _toolbar is { } toolbar)
             {
-                <AnalyzeForm @ref="_form" Analysis="@analysis" Table="@(TableParameter ?? toolbar.Current ?? toolbar.Tables.FirstOrDefault()?.Grid)" Again="_again" Tables="toolbar.Tables" OnRan="RanAsync" />
+                <AnalyzeForm @ref="_form" Analysis="@analysis" Table="@(TableParameter ?? toolbar.Current ?? toolbar.Tables.FirstOrDefault()?.Grid)" Best="@(TableParameter is null)" Again="_again" Tables="toolbar.Tables" OnRan="RanAsync" />
             }
             else if (_toolbar is { Tables.Count: 0 })
             {
                 <div class="empty-state">
-                    <p>No table is open: open one in Tables, or try an analysis on its made-up sample.</p>
+                    <p>No table is open: open one in Tables, then pick an analysis above.</p>
                     <a class="btn" href="tables">Open Tables</a>
                 </div>
             }

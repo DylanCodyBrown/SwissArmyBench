@@ -39,7 +39,11 @@
                                         <span class="badge">inactive</span>
                                     }
                                 </div>
-                                <div class="confidence @(sure >= SureAt ? "sure" : "unsure")" title="@($"Confidence {sure}%")"><span style="@($"--share: {sure}%")"></span></div>
+                                @if (s.Held is { } held)
+                                {
+                                    <div class="hint rel-held"><Icon Name="warning" /> Not added by itself: @held</div>
+                                }
+                                <div class="confidence @(sure >= SureAt && s.Held is null ? "sure" : "unsure")" title="@($"Confidence {sure}%")"><span style="@($"--share: {sure}%")"></span></div>
                                 <details><summary>@(s.Evidence ?? "Why")</summary><ul class="hint">@foreach (var reason in s.Reasons)
                                         {
                                             <li>@reason</li>

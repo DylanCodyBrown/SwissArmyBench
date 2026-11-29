@@ -705,6 +705,46 @@ def _reason(p: Plan, by_name: dict[str, Facts]) -> tuple[int, str]:
     return 10, c.get
 
 
+def _fitted(
+    analysis_id: str, table: str, rows: int, facts: list[Facts], tables: list[dict[str, Any]] | None
+) -> tuple[Plan, list[Fix]]:
+    """The analysis planned on the table as it is, else after its own fixes (the fixes it took; none when it
+    fits now or not even after them)."""
+    p = plan(analysis_id, table, rows, facts, tables=tables)
+    if p.ready:
+        return p, []
+    applied = needed_fixes(p)
+    if applied:
+        given = {f.slot: f.fills for f in applied}
+        p2 = plan(analysis_id, table, rows, with_fixes(facts, applied), given=given, tables=tables)
+        if p2.ready:
+            return p2, applied
+    return p, []
+
+
+FIT_ORDER: dict[str, int] = {"now": 2, "fixes": 1, "no": 0}
+
+
+def fit_status(
+    analysis_id: str, table: str, rows: int, facts: list[Facts], tables: list[dict[str, Any]] | None = None
+) -> str:
+    """How the table fits the analysis: "now", "fixes" (after its own fixes) or "no" (a form's best table)."""
+    p, applied = _fitted(analysis_id, table, rows, facts, tables)
+    return "no" if not p.ready else ("fixes" if applied else "now")
+
+
+def best_table(fits: list[tuple[str, str]], current: str) -> str:
+    """Of (grid, status) in the tables' order, the one a form starts on: the current one unless another fits
+    better (the first of the best)."""
+    if not fits:
+        return current
+    here = next((FIT_ORDER[s] for g, s in fits if g == current), -1)
+    top = max(FIT_ORDER[s] for _, s in fits)
+    if here >= top:
+        return current
+    return next(g for g, s in fits if FIT_ORDER[s] == top)
+
+
 def rank(
     table: str,
     rows: int,
@@ -718,17 +758,7 @@ def rank(
     for c in C.CONTRACTS:
         if c.id in ("profile", "check"):
             continue
-        p = plan(c.id, table, rows, facts, tables=tables)
-        applied: list[Fix] = []
-        if not p.ready:
-            applied = needed_fixes(p)
-            if applied:
-                given = {f.slot: f.fills for f in applied}
-                p2 = plan(c.id, table, rows, with_fixes(facts, applied), given=given, tables=tables)
-                if p2.ready:
-                    p = p2
-                else:
-                    applied = []
+        p, applied = _fitted(c.id, table, rows, facts, tables)
         entry: dict[str, Any] = {
             "analysis": c.id,
             "label": c.label,

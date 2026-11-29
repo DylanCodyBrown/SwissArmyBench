@@ -163,6 +163,32 @@ def test_a_taken_name_is_refused_in_one_sentence() -> None:
     assert str(refused.value) == "scripts/orders.sql is there already: pick another name."
 
 
+def test_a_free_name_is_offered_for_a_taken_or_bad_one() -> None:
+    # Finding 15 (the owner, 2026-11-29: "Disable and suggest"): a free name in one click from the check.
+    there = {"clean_orders.py", "clean_orders_2.py", "notes.md"}
+    assert rules.free_name(of("python"), "clean_orders", there.__contains__) == "clean_orders_3.py"
+    assert rules.free_name(of("python"), "clean orders!", there.__contains__) == "clean_orders_3.py"
+    assert rules.free_name(of("python"), "2024 report", there.__contains__) == "_2024_report.py"
+    assert rules.free_name(of("markdown"), "notes", there.__contains__) == "notes_2.md"
+    assert rules.free_name(of("sql"), "?", there.__contains__) is None
+    assert rules.free_name(of("sql"), "", there.__contains__) is None
+
+
+def test_the_check_refuses_with_a_one_click_free_name(tmp_path: Path) -> None:
+    with make_client(tmp_path) as client:
+        project(client, tmp_path)
+        ok(client.post("/scripts/files/new", json={"type": "python", "name": "clean_orders"}, headers=AUTH))
+        check = {"type": "python", "name": "clean_orders", "check": True}
+        taken = client.post("/scripts/files/new", json=check, headers=AUTH)
+        assert taken.status_code == 409
+        assert taken.json()["fixes"] == [
+            {"label": "Use clean_orders_2.py", "action": "use_name", "name": "clean_orders_2.py"}
+        ]
+        bad = client.post("/scripts/files/new", json=check | {"name": "clean orders!"}, headers=AUTH)
+        assert bad.status_code == 400 and "not a module's name" in bad.json()["error"]
+        assert bad.json()["fixes"][0]["name"] == "clean_orders_2.py"
+
+
 # ===== the route and the command =====
 
 

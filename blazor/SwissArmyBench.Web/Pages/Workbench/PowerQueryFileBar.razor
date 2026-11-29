@@ -1,7 +1,15 @@
 @* A Power Query file's controls in its group's bar: Run file (F5: every query that is a table, each an open table of
    its name), Run query (Ctrl+Enter: the one under the cursor) and Show as SQL (the DuckDB SQL composed for it). *@
 
-<button type="button" class="btn small primary wb-run-file" title="Run file (F5): every query that is a table" disabled="@Running" @onclick="OnRunFile"><Icon Name="play" /> <span class="btn-label">Run file</span></button>
+@if (Running)
+{
+    <span class="btn small primary wb-run-file wb-running" role="status" aria-busy="true"><span class="busy-spinner wb-run-spinner" aria-hidden="true"></span> <span class="btn-label">Running…</span></span>
+    <button type="button" class="btn small wb-run-cancel" title="Stop the run" @onclick="OnCancel"><Icon Name="stop" /> <span class="btn-label">Cancel</span></button>
+}
+else
+{
+    <button type="button" class="btn small primary wb-run-file" title="Run file (F5): every query that is a table" @onclick="OnRunFile"><Icon Name="play" /> <span class="btn-label">Run file</span></button>
+}
 <button type="button" class="btn small ghost wb-run-selection" title="Run the query under the cursor (Ctrl+Enter)" disabled="@Running" @onclick="OnRunQuery"><Icon Name="play" /> <span class="btn-label">Query</span></button>
 <button type="button" class="btn small ghost wb-pq-as-sql" title="The DuckDB SQL composed for the query under the cursor" disabled="@Running" @onclick="OnShowSql"><Icon Name="sql" /> <span class="btn-label">Show as SQL</span></button>
 
@@ -17,4 +25,7 @@
 
     [Parameter]
     public EventCallback OnShowSql { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
 }

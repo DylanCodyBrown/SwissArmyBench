@@ -8,7 +8,7 @@
     }
     @if (ErrorDetail is { } detail)
     {
-        <ErrorPanel Detail="detail" Traceback="@Traceback" Document="@Document" OnFix="OnFix" OnGoTo="OnGoTo" OnOpenGrid="OpenGridAsync" />
+        <ErrorPanel Detail="detail" Traceback="@Traceback" Document="@Document" OnFix="OnFix" OnGoTo="OnGoTo" OnOpenGrid="OpenGridAsync" CellNamed="CellNamed" />
     }
     @if (Asking is { } asking)
     {
@@ -88,6 +88,10 @@
 
     [Parameter]
     public EventCallback<string> OnOpenGrid { get; set; }
+
+    /// <summary>A notebook's cell by its run's number, as it shows itself (the error panel's In your code).</summary>
+    [Parameter]
+    public Func<int?, string?>? CellNamed { get; set; }
 
     /// <summary>A routed kernel's table result opened on the Tables page by its id.</summary>
     [Parameter]

@@ -642,6 +642,19 @@ class ConnectionTables:
         self._datasets.ws.audit.write(who, "open_connection_table", name)
         return result
 
+    def failed(self, text: str, connection: str, who: str, error: str, dax: bool = False) -> None:
+        self._datasets.ws.history.record(
+            text,
+            "dax" if dax else "sql",
+            connection or None,
+            who,
+            None,
+            {"kind": "read"},
+            0,
+            None,
+            error or "It did not open.",
+        )
+
     async def load_file(
         self,
         name: str,

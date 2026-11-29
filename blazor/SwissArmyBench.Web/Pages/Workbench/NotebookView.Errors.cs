@@ -25,7 +25,7 @@ public partial class NotebookView
                 var first = _kept.Cells.FirstOrDefault(c => c.Kind == "code" && !c.IsAppCell) ?? running;
                 first.Source = $"{line}\n{first.Source}";
                 (_selected, _focusNext) = (first, first);
-                await Notes.SayAsync($"Added to cell {_kept.Cells.IndexOf(first) + 1}");
+                await Notes.SayAsync($"Added to cell #{first.Number}");
                 break;
             case "cell" when fix.Text is { } code:
                 var made = new CellModel { Kind = "code", Source = code, Number = _kept.NextCell++ };
@@ -62,9 +62,16 @@ public partial class NotebookView
         await RunAsync(maker);
         if (!maker.Outputs.Any(o => OutputReader.Type(o) == "error"))
         {
-            await Notes.SayAsync($"Ran cell {_kept.Cells.IndexOf(maker) + 1}");
+            await Notes.SayAsync($"Ran cell #{maker.Number}");
         }
     }
+
+    /// <summary>A cell by its run's number as it shows itself: its own number, and its name when it has one.</summary>
+    private string? CellNamed(int? run) =>
+        run is null ? null
+        : _kept.Cells.FirstOrDefault(c => c.ExecutionCount == run) is { } cell
+            ? cell.Name is { Length: > 0 } name ? $"#{cell.Number} {name}" : $"#{cell.Number}"
+            : null;
 
     private static string ReplaceFirst(string text, string target, string by)
     {

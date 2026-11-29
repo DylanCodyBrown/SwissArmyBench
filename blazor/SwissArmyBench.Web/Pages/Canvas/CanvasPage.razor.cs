@@ -128,6 +128,7 @@ public partial class CanvasPage
     {
         await _dock.LoadAsync();
         var kept = await RecallAsync<KeptView>($"canvas.view:{state.Path}");
+        _fitFirst = kept is null; // a canvas opened here for the first time opens at Fit (2026-11-29)
         if (kept is not null)
         {
             _view.Layout = kept.Layout is CanvasView.Phone ? CanvasView.Phone : CanvasView.Desktop;
@@ -286,9 +287,25 @@ public partial class CanvasPage
 
     private Task InsertSelectedAsync(string widget) => InsertAsync(new InsertRequest(widget, _view.SelectedContainer(), null, null));
 
+    /// <summary>The Widgets window, opened and brought forward in one helper (shell.js sab.openWindow): a Window object
+    /// cannot cross into C# (reading one as a value took the page down), and a blocked or failed open is said, never a
+    /// crash.</summary>
     private async Task OpenWidgetsAsync(string? widget)
     {
         var address = widget is null ? "widgets" : $"widgets?name={Uri.EscapeDataString(widget)}";
-        await Js.InvokeAsync<bool>("open", Nav.ToAbsoluteUri(address).ToString(), "sab-widgets");
+        bool opened;
+        try
+        {
+            opened = await Js.InvokeAsync<bool>("sab.openWindow", Nav.ToAbsoluteUri(address).ToString(), "sab-widgets", string.Empty);
+        }
+        catch (JSException)
+        {
+            opened = false;
+        }
+        if (!opened)
+        {
+            _error = new InvalidOperationException("The browser blocked the Widgets window: allow pop-ups for this address.");
+            StateHasChanged();
+        }
     }
 }

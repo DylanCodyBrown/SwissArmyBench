@@ -95,7 +95,7 @@ flowchart TB
     server -->|10| root
     server -->|94| services
     server -->|2| settings
-    services -->|399| domain
+    services -->|400| domain
     services -->|3| settings
     settings -->|1| domain
 ```

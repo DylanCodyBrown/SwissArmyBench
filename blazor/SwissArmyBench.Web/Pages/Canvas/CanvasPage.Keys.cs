@@ -154,12 +154,27 @@ public partial class CanvasPage
         return RememberViewAsync();
     }
 
-    private async Task FitAsync()
+    private bool _fitFirst;
+
+    private Task FitAsync() => FitAsync(false);
+
+    /// <summary>Fit: the page's whole width in view. On first opening never past 100% (a narrow page is not blown up).</summary>
+    private async Task FitAsync(bool atMostActual)
     {
         if (_board is not null && _module is not null)
         {
             var width = await _module.InvokeAsync<double>("width", _board.Viewport);
-            await SetZoomAsync((width - FitMargin) / _view.PreviewWidth[_view.Layout]);
+            var fitted = (width - FitMargin) / _view.PreviewWidth[_view.Layout];
+            await SetZoomAsync(atMostActual ? Math.Min(1, fitted) : fitted);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_fitFirst && _board is not null && _module is not null && _view.State is not null)
+        {
+            _fitFirst = false;
+            await FitAsync(true);
         }
     }
 

@@ -260,6 +260,9 @@ public partial class CodeEditor
     /// <summary>The problems the lint draws now (the status bar's Problems list).</summary>
     public async Task<IReadOnlyList<EditorProblem>> ProblemsAsync() => _editor is null ? [] : await _editor.InvokeAsync<List<EditorProblem>>("problems");
 
+    /// <summary>How many style hints the lint drew (faint: Format fixes them).</summary>
+    public async Task<int> StyleHintsAsync() => _editor is null ? 0 : await _editor.InvokeAsync<int>("styleHints");
+
     /// <summary>Ruff is not in the document's Python: the Problems list offers to install it.</summary>
     public async Task<bool> RuffMissingAsync() => _editor is not null && await _editor.InvokeAsync<bool>("ruffMissing");
 

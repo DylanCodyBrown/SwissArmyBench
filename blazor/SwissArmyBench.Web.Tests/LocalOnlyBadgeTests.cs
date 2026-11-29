@@ -7,7 +7,7 @@ using Xunit;
 
 namespace SwissArmyBench.Web.Tests;
 
-/// <summary>A connection card's short amber badge (the owner, 2026-11-27): "Only works on your machine" in view, the
+/// <summary>A connection card's short amber badge (the owner, 2026-11-27): "Local connection" in view, the
 /// whole sentence on hover and for screen readers. Made-up notes.</summary>
 public sealed class LocalOnlyBadgeTests : AppTestContext
 {
@@ -22,7 +22,7 @@ public sealed class LocalOnlyBadgeTests : AppTestContext
         var badge = Render<LocalOnlyBadge>(p => p.Add(b => b.Notes, [Note("path", Disk)]));
 
         var chip = badge.Find(".local-only-badge");
-        Assert.Equal("Only works on your machine", chip.QuerySelector("[aria-hidden=true]:not(svg)")!.TextContent);
+        Assert.Equal("Local connection", chip.QuerySelector("[aria-hidden=true]:not(svg)")!.TextContent);
         Assert.Equal(Disk, chip.GetAttribute("title"));
         Assert.NotNull(chip.QuerySelector("svg[data-icon=warning]"));
     }

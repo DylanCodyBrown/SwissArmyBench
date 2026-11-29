@@ -60,6 +60,7 @@ from swissarmybench.services.workspace import Conflict, NotFound, TimedOut, Work
 
 RUNS_KEPT = 60  # results kept in memory for their cards' actions (Show the math, Open as grid, Copy code)
 FACTS_KEPT = 64  # tables' column facts kept by view (the same view asked twice is counted once)
+FITS_LOOKED = 12  # open tables a fresh form looks through for the one that fits best
 
 
 class DoesNotFit(Conflict):
@@ -393,6 +394,12 @@ class Analyze:
             )
         c = self._contract(body.get("analysis"))
         grid, info = await self._open(body, who)
+        fits: list[tuple[str, str]] | None = None
+        if body.get("best") is True and body.get("columns") is None:  # a fresh form: the table that fits best
+            fits = await self._fits(c.id, who)
+            best = Z.best_table(fits, grid.id)
+            if best != grid.id:
+                grid, info = self._find(best)
         rows, facts = await self.facts(grid, info, who)
         columns, options, remembered = self._given(body, info.name, c.id)
         plan = Z.plan(c, info.name, rows, facts, columns, options, self._others(grid))
@@ -400,7 +407,24 @@ class Analyze:
             plan = Z.plan(c, info.name, rows, facts, None, None, self._others(grid))
             remembered = False
         await self._counted(grid, info, who, plan)
-        return self._planned(plan, grid, info, remembered)
+        instead: Grid | None = None
+        if not plan.ready:  # a misfit says why (its missing sentence) and offers a table that fits now
+            fits = fits if fits is not None else await self._fits(c.id, who)
+            found = next((g for g, s in fits if s == "now" and g != grid.id), None)
+            instead = self.ws.grids.get(found) if found else None
+        return self._planned(plan, grid, info, remembered) | {
+            "instead_grid": instead.id if instead else None,
+            "instead_label": instead.dataset if instead else None,
+        }
+
+    async def _fits(self, analysis: str, who: str) -> list[tuple[str, str]]:
+        """Each open table (the first FITS_LOOKED of them, in their order) with how it fits the analysis."""
+        out: list[tuple[str, str]] = []
+        for grid in self.tables()["tables"][:FITS_LOOKED]:
+            found, info = self._find(grid["grid"])
+            rows, facts = await self.facts(found, info, who)
+            out.append((found.id, Z.fit_status(analysis, info.name, rows, facts, self._others(found))))
+        return out
 
     def _planned(
         self, plan: Z.Plan, grid: Grid, info: DatasetInfo, remembered: bool = False

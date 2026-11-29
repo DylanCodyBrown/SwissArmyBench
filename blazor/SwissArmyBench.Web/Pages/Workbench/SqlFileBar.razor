@@ -19,8 +19,17 @@
         <option value="@named" selected="true">@named (not here)</option>
     }
 </select>
-<button type="button" class="btn small primary wb-run-file" title="Run file (F5)" disabled="@Running" @onclick="OnRunFile"><Icon Name="play" /> <span class="btn-label">Run file</span></button>
-<button type="button" class="btn small ghost wb-run-selection" title="Run selection (Ctrl+Enter)" disabled="@Running" @onclick="OnRunSelection"><Icon Name="play" /> <span class="btn-label">Selection</span></button>
+@if (Running)
+{
+    @* Running: a spinner and its words where Run file was, and Cancel beside them (the owner, 2026-11-29). *@
+    <span class="btn small primary wb-run-file wb-running" role="status" aria-busy="true"><span class="busy-spinner wb-run-spinner" aria-hidden="true"></span> <span class="btn-label">Running…</span></span>
+    <button type="button" class="btn small wb-run-cancel" title="Stop the run" @onclick="OnCancel"><Icon Name="stop" /> <span class="btn-label">Cancel</span></button>
+}
+else
+{
+    <button type="button" class="btn small primary wb-run-file" title="Run file (F5)" @onclick="OnRunFile"><Icon Name="play" /> <span class="btn-label">Run file</span></button>
+    <button type="button" class="btn small ghost wb-run-selection" title="Run selection (Ctrl+Enter)" @onclick="OnRunSelection"><Icon Name="play" /> <span class="btn-label">Selection</span></button>
+}
 
 @code {
     /// <summary>The file's text: its header names where it runs.</summary>
@@ -43,6 +52,10 @@
 
     [Parameter]
     public EventCallback OnRunSelection { get; set; }
+
+    /// <summary>Cancel: the run in progress stopped.</summary>
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
 
     private string? Connection => SqlHeader.Of(Text);
 

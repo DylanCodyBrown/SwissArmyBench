@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Workbench;
+using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
@@ -13,6 +14,9 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 // (this app's, one found, New environment…, Another Python…), its kernel stopped when it changes.
 public partial class WorkbenchPage
 {
+    private const int SessionMenuLine = 30;
+    private const int SessionMenuEdge = 8;
+
     private const string NewEnvironmentChoice = "__new";
     private const string AnotherPythonChoice = "__other";
 
@@ -126,6 +130,40 @@ public partial class WorkbenchPage
 
     private Task AnswerOfferAsync(PythonOffer offer, bool add) =>
         GuardAsync(async () => _projectPython = await PythonsApi.AnswerOfferAsync(offer.Document, add));
+
+    /// <summary>The session chip's state, for its colour: ready, running, starting, not started (the project's Python
+    /// missing or failed: needs).</summary>
+    private string SessionState => Session.Starting ? "starting"
+        : Session.Busy ? "running"
+        : Session.Kernel is not null ? "ready"
+        : _projectPython is { Status: "missing" or "failed" } && Front is { } doc && InProject(doc) ? "needs"
+        : "off";
+
+    private string SessionTitle => Session.Python is { Length: > 0 } python ? $"The Python session: {Session.Words} ({python})" : $"The Python session: {Session.Words}";
+
+    /// <summary>The session chip's menu: Start, Interrupt, Restart, and the project's Make it now (or Try again).</summary>
+    private void SessionMenuAsync(MouseEventArgs at)
+    {
+        List<MenuEntry> entries =
+        [
+            new("Start", "play", StartSessionAsync, Session.Kernel is not null ? "It is running" : Front is null ? "Open a document first" : null),
+            new("Interrupt", "stop", InterruptAsync, Session.Busy ? null : "Nothing is running"),
+            new("Restart", "reset", RestartAsync, Session.Kernel is null ? "The Python session has not started" : null),
+        ];
+        if (_projectPython is { Status: "missing" or "failed" } python && Front is { } doc && InProject(doc))
+        {
+            entries.Add(MenuEntry.Separator);
+            entries.Add(new(python.Status == "failed" ? "Try again: make the project's Python" : "Make it now: the project's Python", "plus",
+                MakeProjectPythonAsync, _makingPython ? "It is being made" : null));
+        }
+        _menu = new ShownMenu("Python session", entries, at.ClientX, Math.Max(SessionMenuEdge, at.ClientY - SessionMenuEdge - ((entries.Count + 2) * SessionMenuLine)));
+    }
+
+    /// <summary>Start: the session the document in front runs in.</summary>
+    private Task StartSessionAsync() => GuardAsync(async () =>
+    {
+        await Session.KernelForAsync(Front?.Path);
+    });
 
     private RenderFragment PythonFragment(OpenDocument doc) => InProject(doc) ? ProjectPythonFragment : LoosePythonFragment(doc);
 

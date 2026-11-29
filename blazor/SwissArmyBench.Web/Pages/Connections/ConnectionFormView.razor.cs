@@ -88,8 +88,6 @@ public partial class ConnectionFormView
 
     private string BackHref => _editing is { } editing ? $"connections?name={Uri.EscapeDataString(editing)}" : "connections?add=1";
 
-    private string BackLabel => _editing ?? "Add connection";
-
     protected override Task OnParametersSetAsync() => LoadAsync();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -320,6 +318,10 @@ public partial class ConnectionFormView
 
     private async Task TestAsync()
     {
+        if (!await FilledAsync())
+        {
+            return;
+        }
         var who = _name.Trim().Length > 0 ? _name.Trim() : ConnectionWords.Plain(_form?.Label ?? string.Empty);
         _busyWords = IsVault ? $"Reading {who}…" : $"Connecting to {who}…";
         (_tested, _testRows, _rowsError, _error) = (null, null, null, null);
@@ -375,7 +377,7 @@ public partial class ConnectionFormView
 
     private void Failed(ApiException error, EventCallback again = default)
     {
-        _error = error;
+        _error = Plainly(error);
         _again = again;
     }
 }

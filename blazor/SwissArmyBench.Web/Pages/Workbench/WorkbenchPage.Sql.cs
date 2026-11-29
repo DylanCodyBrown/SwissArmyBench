@@ -45,19 +45,24 @@ public partial class WorkbenchPage
         }
     }
 
-    /// <summary>A run built its table: said, and the Tables page brought forward on it.</summary>
-    private async Task SqlBuiltAsync(SqlRun built)
+    /// <summary>A run built its table: said in the file's Output (with Open in Tables), and the Tables page brought
+    /// forward on it only while that file is still in front (the owner, 2026-11-29): a run that ends after the user
+    /// moved on never takes them away.</summary>
+    private async Task SqlBuiltAsync(OpenDocument doc, SqlRun built)
     {
-        await Notes.SayAsync($"Built {built.Table}: {SqlFileView.Rows(built.Rows)}{(built.Connection is { } on ? $" from {on}" : string.Empty)}.");
-        await ShowTableAsync(built.Grid);
+        if (Front == doc)
+        {
+            await ShowTableAsync(built.Grid);
+        }
     }
 
-    /// <summary>A Power Query file's run built its tables: said, and the Tables page brought forward on the last.</summary>
-    private async Task PowerQueryBuiltAsync(PowerQueryRun built)
+    /// <summary>A Power Query file's run built its tables: the same, on the last one.</summary>
+    private async Task PowerQueryBuiltAsync(OpenDocument doc, PowerQueryRun built)
     {
-        var names = string.Join(", ", built.Tables.Select(t => t.Table));
-        await Notes.SayAsync($"Built {PowerQueryFileView.Tables(built.Tables.Count)}: {names}.");
-        await ShowTableAsync(built.Grid);
+        if (Front == doc)
+        {
+            await ShowTableAsync(built.Grid);
+        }
     }
 
     /// <summary>Export to run anywhere: the file saved first, then written with duckpq.py and run.py beside it (the

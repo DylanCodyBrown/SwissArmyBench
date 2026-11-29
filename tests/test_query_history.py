@@ -101,6 +101,26 @@ def test_the_agents_query_and_a_connections_read_are_recorded(tmp_path: Path) ->
         assert not list(tmp_path.rglob(".sab/queries"))
 
 
+def test_a_connections_table_that_does_not_open_is_recorded_with_its_error(tmp_path: Path) -> None:
+    database = tmp_path / "shop.sqlite"
+    with sqlite3.connect(database) as made:
+        made.execute("CREATE TABLE customers (customer_id INTEGER, city TEXT)")
+    with make_client(tmp_path) as client:
+        ok(client.post("/connections", json=shop(database), headers=AUTH))
+        failed = client.post("/connections/Shop/open", json={"table": "no_such_table"}, headers=AUTH)
+        assert failed.status_code >= 400
+        [bad] = history(client, filter="failed")
+        assert bad["source"]["kind"] == "read" and bad["connection"] == "Shop"
+        assert bad["text"] == "[Shop].no_such_table" and bad["table"] is None and bad["error"]
+
+
+def test_the_query_history_is_ignored_by_git(tmp_path: Path) -> None:
+    with make_client(tmp_path) as client:
+        folder, _ = project_with_a_sql_table(client, tmp_path)
+        ignored = (folder / ".sab" / ".gitignore").read_text(encoding="utf-8").splitlines()
+        assert "queries/" in ignored and list((folder / ".sab" / "queries").glob("*.json"))
+
+
 def test_a_power_query_run_is_recorded_as_m(tmp_path: Path) -> None:
     with make_client(tmp_path) as client:
         ok(client.post("/datasets/orders/load", json={"path": str(made_up(tmp_path))}, headers=AUTH))

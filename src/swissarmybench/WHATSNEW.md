@@ -20,6 +20,13 @@
 - Open as script, Diff, Copy query, Run again
 - Diff side by side, Git style, with highlights
 - The Queries window has a History tab to search
+- Run all says where it stopped; Run the rest
+- Cells a stopped run skipped are marked Not run
+- New file offers a free name in one click
+- Run file shows Running… with Cancel
+- One Python session chip with its menu
+- Analyze starts on the table that fits
+- Test connection marks the empty boxes first
 
 ### Bug fixes
 - Fixed: View steps no longer crashes the Tables page
@@ -27,6 +34,19 @@
 - Fixed: Session names a file in a long folder whole
 - Fixed: Close project moved off the Tables page
 - Fixed: Collaboration panel sits under dialogs
+- Fixed: an error names the cell's number, not its run
+- Fixed: a script's error offered a notebook's fix
+- Fixed: style lint looked like errors; now faint
+- Fixed: the Problems list ran off the window
+- Fixed: Run file jumped to Tables after you moved on
+- Fixed: the ERD joined on dates and names by itself
+- Fixed: the ERD showed only key columns
+- Fixed: the Canvas opened clipped at 100%
+- Fixed: Analyze cards were cramped when narrow
+- Fixed: Add connection repeated a long warning
+- Fixed: a failed table open was not in the history
+- Fixed: the query history was not ignored by Git
+- Fixed: dark editor strings were hard to read in a diff
 
 ## 0.0.43 · 2026-11-29 04:28 UTC
 

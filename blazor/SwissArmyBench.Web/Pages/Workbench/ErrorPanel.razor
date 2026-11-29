@@ -15,7 +15,7 @@
         {
             <div class="wb-err-hint">@entry.Hint</div>
         }
-        @if (Error?.Where is { Length: > 0 } where)
+        @if (Where is { Length: > 0 } where)
         {
             <button type="button" class="link wb-err-where" @onclick="() => GoToAsync(YourFrame)">In your code: @where</button>
         }
@@ -82,7 +82,7 @@
                             else
                             {
                                 var f = run.Frames[0];
-                                <button type="button" class="link wb-err-frame @(f == YourFrame ? "current" : string.Empty)" @onclick="() => GoToAsync(f)">@FrameLabel(f)</button>
+                                <button type="button" class="link wb-err-frame @(f == YourFrame ? "current" : string.Empty)" @onclick="() => GoToAsync(f)">@LabelOf(f)</button>
                                 @if (f.Code.Length > 0)
                                 {
                                     <div class="mono wb-err-code">@f.Code.Trim()</div>

@@ -59,4 +59,8 @@ public sealed record AnalyzePlan
     public bool Remembered { get; init; }
 
     public string OneRowPer { get; init; } = string.Empty;
+
+    public string? InsteadGrid { get; init; }
+
+    public string? InsteadLabel { get; init; }
 }

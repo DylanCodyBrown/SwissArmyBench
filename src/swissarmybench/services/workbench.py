@@ -666,6 +666,9 @@ class Workbench:
             body.get("cell") if isinstance(body.get("cell"), int) else None
         )  # its number (the query history)
 
+        # A script's run (Run file, or a script's lines): its error's fixes are a script's, never a cell's.
+        script = kind == "file" or (document or "").lower().endswith(".py")
+
         async def run() -> AsyncIterator[dict[str, Any]]:
             runs = self._runs.setdefault(kernel_id, [])
             runs.append(("agent" if actor == "agent" else "user", document))
@@ -685,7 +688,7 @@ class Workbench:
                 if "error_detail" in item:
                     item = {
                         "error_detail": errors.explain_detail(
-                            item["error_detail"], kernel.python, self.open_tables()
+                            item["error_detail"], kernel.python, self.open_tables(), script=script
                         )
                     }
                 elif item.get("output_type") == "stream" and item.get("name") == "stderr":
