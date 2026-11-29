@@ -68,7 +68,8 @@ jobs:
           dotnet format blazor/SwissArmyBench.Web/SwissArmyBench.Web.csproj --verify-no-changes
           (cd blazor && dotnet test --project SwissArmyBench.Web.Tests)
       - name: Tests (the browser tests need Edge and run on a desktop before tagging)
-        run: uv run --no-sync pytest -q --ignore=tests/e2e
+        timeout-minutes: 45
+        run: uv run --no-sync pytest -q --ignore=tests/e2e -o faulthandler_timeout=600 --durations=20
       - name: Build
         run: uv run --no-sync python build.py --skip-npm-install
       - uses: actions/upload-artifact@v4
