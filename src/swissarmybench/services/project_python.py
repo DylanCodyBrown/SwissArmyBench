@@ -443,17 +443,20 @@ class ProjectInstalls:
 
     async def _installed(self, folder: str, python: str, lacking: list[needs_rules.Need], who: str) -> None:
         specs = [n.package for n in lacking]
+        # This install's own rows, held for its whole run: a pass that starts meanwhile (a save) replaces the
+        # state's list, and the two no longer line up (the beta log's "zip() argument 2 is longer").
+        packages = self._state.packages
         lines: list[str] = []
 
         async def heard(line: str) -> None:
             lines.append(line)
             progress = needs_rules.read_progress(lines, specs)
-            before = [p["status"] for p in self._state.packages]
-            for package, need in zip(self._state.packages, lacking, strict=True):
+            before = [p["status"] for p in packages]
+            for package, need in zip(packages, lacking, strict=True):
                 package["status"] = progress.statuses.get(need.key, package["status"])
             self._state.current, self._state.share = progress.current, progress.share
             if folder == self._folder:
-                await self._say(force=before != [p["status"] for p in self._state.packages])
+                await self._say(force=before != [p["status"] for p in packages])
 
         try:
             code, out = await self._install(python, specs, heard=heard)
@@ -462,7 +465,7 @@ class ProjectInstalls:
         have = await asyncio.to_thread(self.files.installed, python)
         versions = {needs_rules.key(n): v for n, v in have.items()}
         done = {n.key for n in lacking if needs_rules.satisfied(n.spec, versions.get(n.key))}
-        for package, need in zip(self._state.packages, lacking, strict=True):
+        for package, need in zip(packages, lacking, strict=True):
             package["status"] = "installed" if need.key in done else "failed"
         written = needs_rules.to_write(lacking, done)
         if written:

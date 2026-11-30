@@ -46,6 +46,8 @@
 - Fixed: Analyze cards were cramped when narrow
 - Fixed: Add connection repeated a long warning
 - Fixed: a failed table open was not in the history
+- Fixed: Power Apps tools would not install on Windows
+- Fixed: a save during an install could stop the install
 - Fixed: the query history was not ignored by Git
 - Fixed: dark editor strings were hard to read in a diff
 

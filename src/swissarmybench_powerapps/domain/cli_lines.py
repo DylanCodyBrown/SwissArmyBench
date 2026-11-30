@@ -54,10 +54,14 @@ def value(name: str, raw: Any, *, required: bool = True, guid: bool = False) -> 
     return text
 
 
+# The short options the app's own command lines use (pac's -p and -n, winget's -e): never a value.
+SHORT_OPTIONS = ("-p", "-n", "-e")
+
+
 def check_argv(argv: list[str]) -> list[str]:
     """A whole command line, checked once more just before it runs (every part, the program's too)."""
     for part in argv[1:]:
-        if part.startswith("--") or part in ("-p", "-n"):
+        if part.startswith("--") or part in SHORT_OPTIONS:
             continue
         value("A value", part)
     return argv

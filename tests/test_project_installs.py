@@ -220,3 +220,46 @@ def test_the_agents_tool() -> None:
     assert "Allow" in tool.summary
     with pytest.raises(commands.CommandError, match="action is one of"):
         tool.run({"action": "refresh"})
+
+
+def test_a_pass_that_starts_during_an_install_does_not_break_it() -> None:
+    """The beta log (0.0.38): "zip() argument 2 is longer than argument 1" as a save started another pass
+    while an install ran: the install keeps its own rows to the end, whatever the state's list becomes."""
+    import asyncio
+    from types import SimpleNamespace
+
+    from swissarmybench.domain import project_needs as needs_rules
+    from swissarmybench.services.project_python import ProjectInstalls
+
+    lacking = [needs_rules.Need("pandas", ["data.ipynb"]), needs_rules.Need("tabulate", ["load.py"])]
+    state = needs_rules.State(project="Made-up")
+    state.packages = needs_rules.listed(lacking)
+    mine = state.packages
+    said: list[str] = []
+
+    async def install(python: str, specs: list[str], heard: Any) -> tuple[int, str]:
+        state.packages = needs_rules.listed(lacking[:1])  # another pass replaced the list meanwhile
+        await heard("Installed pandas-2.0.0")
+        return 0, ""
+
+    async def say(force: bool = False) -> None:
+        said.append(state.state)
+
+    fake = SimpleNamespace(
+        _install=install,
+        _state=state,
+        _folder="/made/up",
+        _say=say,
+        _changed=None,
+        _sources=SimpleNamespace(touched=None),
+        _python=SimpleNamespace(session_kernel=lambda: None),
+        ws=SimpleNamespace(audit=SimpleNamespace(write=lambda *a, **k: None)),
+        files=SimpleNamespace(
+            installed=lambda python: {"pandas": "2.0.0", "tabulate": "0.9.0"},
+            read_requirements=lambda folder: "",
+            write_requirements=lambda folder, text: False,
+        ),
+    )
+    asyncio.run(ProjectInstalls._installed(fake, "/made/up", "python", lacking, "user"))  # type: ignore[arg-type]
+    assert [p["status"] for p in mine] == ["installed", "installed"]
+    assert state.state == "done"

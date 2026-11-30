@@ -331,6 +331,17 @@ def test_tools_their_versions_and_each_systems_install() -> None:
     assert tools.system_of("win32") == "windows" and tools.system_of("darwin") == "macos"
 
 
+def test_every_install_command_passes_the_check_that_runs_it() -> None:
+    """Install on Windows was refused ("A value cannot start with a dash") because winget's -e was read as a
+    value: every tool's install command on every system now passes the check that runs just before it."""
+    for tool, spec in tools.TOOLS.items():
+        for system in spec.installs:
+            argv = tools.install_argv(tool, system)
+            if argv is not None:
+                assert cli_lines.check_argv(argv) == argv, (tool, system)
+    assert cli_lines.check_argv(["winget", "install", "--id", "DenoLand.Deno", "-e"])
+
+
 # ===== the extension's switch and its mode =====
 
 
