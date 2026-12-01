@@ -1,5 +1,13 @@
 # What's new in Swiss Army Bench
 
+## 0.0.45 · 2026-12-01 16:23 UTC
+
+### New features
+- A missing key reads as a sentence, never the bare key
+
+### Bug fixes
+- Fixed: "Error 'azure'" on a connection with a key vault
+
 ## 0.0.44 · 2026-12-01 07:13 UTC
 
 ### New features
@@ -49,7 +57,6 @@
 - A failed catalog says why and offers Retry
 
 ### Bug fixes
-- Fixed: "Error 'azure'" on a connection with a key vault
 - Fixed: View steps no longer crashes the Tables page
 - Fixed: no guard error logged with no project open
 - Fixed: Session names a file in a long folder whole
