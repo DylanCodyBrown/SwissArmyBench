@@ -3,8 +3,9 @@
 # Every push still runs the checks, the build and the installer tests.
 #
 # 1. build:   the checks, then python build.py (the front end, the one wheel, the installers), on Linux.
-# 2. install: the installer itself, on Linux, Windows and macOS, from the built wheel, then the smoke test
-#             (start the installed server, push the made-up store from a client-only environment).
+# 2. install: the installer itself, on Linux and Windows, from the built wheel, then the smoke test (start the
+#             installed server, push the made-up store from a client-only environment). macOS is not tested here
+#             (the owner, 2026-12-01: "lets just take out the mac os"; GitHub's Mac machines kept a release waiting).
 # 3. release: only when both pass, a GitHub release with the wheel and the two installers.
 # 4. pypi:    the same wheel to PyPI, by trusted publishing (no token: PyPI trusts this workflow file,
 #             release.yml, in the `pypi` environment of DylanCodyBrown/SwissArmyBench).
@@ -98,7 +99,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
