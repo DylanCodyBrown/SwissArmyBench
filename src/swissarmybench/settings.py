@@ -228,6 +228,8 @@ class Settings:
     # The beta log (domain/beta_log.py): a request slower than this to answer is logged; the log keeps
     # about this many days and bytes (the oldest part goes first).
     beta_slow_seconds: float = 2.0
+    # The event loop held this long (a route or a background job doing slow work on it): a `lag` line.
+    loop_lag_seconds: float = 0.25
     beta_log_days: int = 7
     beta_log_bytes: int = 20 * MIB
     # A project folder (adapters/sab_files.py): the most files listed as its own, and the largest of its

@@ -138,6 +138,10 @@ def contracts_now() -> str:
         return json.dumps(analysis_contracts.every())
 
 
+# The MCP server's own beta log lines (mcp/calls_log.py): made when it runs, never when it is only imported.
+_calls: Any = None
+
+
 class GridServerError(ToolError):
     """A command was refused or failed. A ToolError, so the MCP library passes the plain-language
     reason ("The user declined (or did not answer): nothing was exported.") to the agent; any other exception
@@ -188,10 +192,12 @@ def _make_tool(cmd: Command) -> Any:
     names = {_parameter(a.name): a.name for a in cmd.args}
 
     def run(**kwargs: Any) -> Any:
+        given = {names.get(k, k): v for k, v in kwargs.items() if v is not None}
         try:
-            result = execute_result(
-                cmd.name, {names.get(k, k): v for k, v in kwargs.items() if v is not None}
-            )
+            if _calls is not None:
+                result = _calls.call(cmd.name, list(given), lambda: execute_result(cmd.name, given))
+            else:
+                result = execute_result(cmd.name, given)
         except CommandError as error:
             raise GridServerError(str(error)) from error
         except Exception as error:  # a reply the command did not expect: say what, not just "Error"
@@ -275,6 +281,11 @@ if _manager is not None and callable(getattr(_manager, "list_tools", None)):
 
 
 def main() -> None:
+    global _calls
+    from swissarmybench.mcp import calls_log
+
+    _calls = calls_log.make()
+    _calls.start()
     server.run("stdio")
 
 

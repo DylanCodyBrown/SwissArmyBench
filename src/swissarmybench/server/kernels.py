@@ -441,6 +441,7 @@ class Kernel:
         self._interrupts += 1
         self._input.put_nowait("")  # a run waiting at input() goes on (and is interrupted)
         await self.manager.interrupt_kernel()
+        self._report("interrupt", None, time.monotonic() - self._started, "")
 
     async def alive(self) -> bool:
         alive = bool(await self.manager.is_alive())

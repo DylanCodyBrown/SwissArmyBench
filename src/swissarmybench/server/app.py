@@ -81,6 +81,7 @@ All DuckDB work runs on the priority worker pool (adapters/database.py), never o
 from __future__ import annotations
 
 import asyncio
+import re
 import secrets
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
@@ -174,9 +175,10 @@ from swissarmybench.server import (
     routes_variables,
     routes_workbench,
 )
-from swissarmybench.server.beta_requests import BetaRequests
+from swissarmybench.server.beta_requests import BetaRequests, Traffic
 from swissarmybench.server.frontend_pages import OldAddresses
 from swissarmybench.server.http import guarded
+from swissarmybench.server.loop_watch import LoopWatch
 from swissarmybench.server.routes_connection_slots import CallerAtTheDoor
 from swissarmybench.server.security import (
     WEBSOCKET_SUBPROTOCOL,
@@ -197,6 +199,12 @@ async def _no_such_address(request: Request, error: Exception) -> Response:
     return JSONResponse({"error": words, "where": request.url.path}, status_code=status)
 
 
+# A published file named with its content's hash (_framework/Name.abc123def4.wasm,
+# blazor.webassembly.<hash>.js).
+FINGERPRINTED = re.compile(r"/_framework/[^/]+\.[a-z0-9]{10}\.(wasm|js|dat|pdb|json)$")
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
 def versioned_etag(etag: str, version: str) -> str:
     """The file's ETag with the app's version in it: another version's saved copy never answers a 304, even
     when its file's time and size happen to be the same (an update's install sets both)."""
@@ -215,7 +223,13 @@ class CheckedStaticFiles(StaticFiles):
         # Only the ETag says whether a saved copy is good: an update's files may keep their old times.
         if "last-modified" in answer.headers:
             del answer.headers["last-modified"]
-        answer.headers["Cache-Control"] = "no-cache"
+        # A fingerprinted file (its content's hash in its name: the .NET runtime and the app's assemblies)
+        # never
+        # changes under its name, so a window keeps it without asking again (2026-12-01: the second start
+        # asked
+        # for some 50 files again, each a round trip while the server was busiest).
+        fingerprinted = FINGERPRINTED.search(str(full_path).replace("\\", "/")) is not None
+        answer.headers["Cache-Control"] = IMMUTABLE if fingerprinted else "no-cache"
         if self.is_not_modified(answer.headers, Headers(scope=scope)):
             return NotModifiedResponse(answer.headers)
         return answer
@@ -241,6 +255,25 @@ class BlazorFiles(CheckedStaticFiles):
             if getattr(error, "status_code", None) != 404 or "." in last:
                 raise
             return await super().get_response("index.html", scope)
+
+
+def _notices_heard(beta: Any) -> Callable[[dict[str, Any]], None]:
+    """The live notices that tell the user something failed (an `error`, a `failed` state or type), each one
+    a `notice` line in the beta log (its type and its words, redacted); and the pop-outs changing."""
+
+    def heard(message: dict[str, Any]) -> None:
+        kind = str(message.get("type", ""))
+        if kind == "pop_outs":  # a page, table or document popped out or back: how many are out now
+            popped = message.get("popped")
+            beta.window("reattach" if message.get("reattached") else "pop_outs", f"{len(popped or [])}_out")
+            return
+        error = message.get("error")
+        failed = message.get("state") == "failed" or message.get("status") == "failed" or "fail" in kind
+        if (isinstance(error, str) and error) or failed or kind.endswith("_error"):
+            words = error if isinstance(error, str) else message.get("words") or message.get("message") or ""
+            beta.notice(kind, words if isinstance(words, str) else "")
+
+    return heard
 
 
 def blazor_routes(root: Any) -> list[BaseRoute]:
@@ -277,6 +310,17 @@ def create_app(
     )
     for extension in ctx.switched_on:
         session_log_rules.RULES.update(manifest(extension).SESSION_RULES or {})
+    # Every request counted, the ones in flight named; the event loop's lag watched (each held past the mark
+    # is
+    # a `lag` line with what ran and which requests waited).
+    traffic = Traffic(ctx.beta)
+    loop_watch = LoopWatch(ctx.beta.lag, settings.loop_lag_seconds, traffic.in_flight)
+    ctx.beta.loop_state = loop_watch.state
+    # An Allow the agent waited on, and a notice that told the user something failed: each a line.
+    ctx.agent.approvals.waited = lambda action, seconds, answer: ctx.beta.approval(
+        action, "agent", seconds, answer
+    )
+    ctx.live.listeners.append(_notices_heard(ctx.beta))
 
     async def session(request: Request) -> Response:
         # The guard let the request in (the token, or a good cookie). POST: the cookie for this start.
@@ -311,6 +355,13 @@ def create_app(
         # kept from its reports (services/screen.py) and dropped as it closes.
         window = not any(websocket.query_params.get(k) == "1" for k in ("agent", "opener"))
         pop_outs = ctx.navigation.pop_outs
+        kind = (
+            websocket.query_params.get("page")
+            or websocket.query_params.get("window")
+            or ("agent" if websocket.query_params.get("agent") == "1" else "page")
+        )
+        opened, closed_code = asyncio.get_running_loop().time(), None
+        ctx.beta.socket("open", kind)
         if window:
             ctx.screen.opened(websocket)
             await pop_outs.opened(websocket, websocket.send_json)
@@ -323,13 +374,16 @@ def create_app(
                 if said == '{"type":"focus"}':
                     ctx.live.focus(websocket)
                     pop_outs.focused(websocket)
-                elif (kind := navigation_rules.window_kind(said)) is not None:
-                    ctx.live.place(websocket, kind)
+                    ctx.beta.window("focus", kind)
+                elif (placed := navigation_rules.window_kind(said)) is not None:
+                    ctx.live.place(websocket, placed)
+                    kind = placed
                 elif window and not await pop_outs.heard(websocket, said):
                     ctx.screen.heard(websocket, said)
-        except WebSocketDisconnect:
-            pass
+        except WebSocketDisconnect as gone:
+            closed_code = gone.code
         finally:
+            ctx.beta.socket("close", kind, asyncio.get_running_loop().time() - opened, closed_code)
             ctx.screen.closed(websocket)
             ctx.live.discard(websocket)
             await pop_outs.closed(websocket)
@@ -363,9 +417,12 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: Starlette) -> AsyncIterator[None]:
+        loop_watch.start()
         pruner = asyncio.create_task(drop_silent_sessions())
-        # The update check: at start, then every 30 minutes (nothing with the switch off or no feeds).
-        checker = asyncio.create_task(ctx.updates.run_forever())
+        # The update check: once the first window has had its start (15 s), then every 30 minutes (nothing
+        # with
+        # the switch off or no feeds).
+        checker = asyncio.create_task(ctx.updates.run_forever(ctx.settings.catalogs_start_wait_seconds))
         ctx.beta.started()  # the beta log: the version, OS and Python, and the crashes from here on
         ctx.variables.apply()  # the Variables page's values, in this server's environment
         # Every connection's catalog, in the background, once the first window is open (not racing it).
@@ -376,6 +433,8 @@ def create_app(
         vault_names = asyncio.create_task(
             ctx.vault_names_at_start.at_start_later(ctx.settings.catalogs_start_wait_seconds)
         )
+        # Claude looked for once the first window has settled (the button then answers at once).
+        claude = asyncio.create_task(ctx.claude.warm(ctx.settings.catalogs_start_wait_seconds + 5))
         autosave = asyncio.create_task(ctx.sab_projects.run_autosave())  # the open project's switch
         context_md = asyncio.create_task(ctx.context_md.run_forever())  # Launch Claude's folder's context.md
         shared = asyncio.create_task(ctx.shared_catalog.run_forever())  # what a pull brought
@@ -393,6 +452,7 @@ def create_app(
         if life is not None:
             life.cancel()
         shared.cancel()
+        claude.cancel()
         catalogs.cancel()
         vault_names.cancel()
         watch.cancel()
@@ -417,6 +477,8 @@ def create_app(
                 await stop(ctx.seams)
         ctx.variables.release()  # the environment as it was
         workers.close()
+        loop_watch.stop()
+        traffic.flush()
         ctx.beta.stopped()
 
     def connection_names() -> list[str]:
@@ -535,7 +597,7 @@ def create_app(
             ),
             # An old page's address (/workspace, /g/<grid>, /notebooks...) answers with its Blazor page.
             Middleware(OldAddresses),
-            Middleware(BetaRequests, beta=ctx.beta, slow_seconds=settings.beta_slow_seconds),
+            Middleware(BetaRequests, beta=ctx.beta, slow_seconds=settings.beta_slow_seconds, traffic=traffic),
             Middleware(CallerAtTheDoor),  # who each request's connection calls are for (their slots)
         ],
         lifespan=lifespan,
@@ -543,6 +605,7 @@ def create_app(
         exception_handlers={404: _no_such_address, 405: _no_such_address},
     )
     app.state.ctx = ctx
+    app.state.loop_watch = loop_watch  # the tests' guard reads it (tests/test_loop_lag.py)
     _mount_folder_extensions(app, ctx)
     return app
 

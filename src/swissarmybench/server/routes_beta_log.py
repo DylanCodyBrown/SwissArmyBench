@@ -8,6 +8,9 @@ DELETE /beta/log           clear the log: every file and picture                
 POST   /beta/export        {"path": "...zip"}: one zip (the agent's: no pictures)         app_beta_log_export
 POST   /beta/notes         a note, from the page's "Leave a note…" (the user's own words)
 POST   /beta/page-errors   a page's error, from the page itself
+POST   /beta/page-events   a page's own events (errors, .NET's, the error bar, reloads, navigation, its
+socket,
+                           click timings), queued in its storage and sent after a reload too
 """
 
 from __future__ import annotations
@@ -36,6 +39,9 @@ def routes(beta: BetaLog) -> list[BaseRoute]:
     async def page_error(request: Request) -> Response:
         return json_response(beta.page_error(await read_json(request)))
 
+    async def page_events(request: Request) -> Response:
+        return json_response(beta.page_events(await read_json(request)))
+
     async def clear(request: Request) -> Response:
         return json_response(await beta.clear(actor(request)))
 
@@ -47,5 +53,6 @@ def routes(beta: BetaLog) -> list[BaseRoute]:
         Route("/beta/notes", notes),
         Route("/beta/notes", with_body(beta.note), methods=["POST"]),
         Route("/beta/page-errors", page_error, methods=["POST"]),
+        Route("/beta/page-events", page_events, methods=["POST"]),
         Route("/beta/export", with_body(beta.export), methods=["POST"]),
     ]

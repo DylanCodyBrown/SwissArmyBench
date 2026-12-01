@@ -39,22 +39,21 @@ class BetaFilesPort(Protocol):
     def zip_to(self, path: str, notes: list[dict[str, Any]], pictures: bool) -> dict[str, Any]: ...
 
 
+class CrashPort(Protocol):
+    def left_behind(self) -> list[tuple[dict[str, Any], str]]: ...
+    def arm(self, facts: dict[str, Any]) -> None: ...
+    def disarm(self) -> None: ...
+
+
 class SwitchPort(Protocol):
     def read(self) -> bool | None: ...
     def write(self, on: bool) -> None: ...
 
 
-Listener = Callable[[str, BaseException | None], None]
+Listener = Callable[[str, BaseException | None, str], None]
 
 
-def parse_switch(value: str) -> bool | None:
-    """SWISSARMYBENCH_BETA as set: 1/true/on/yes, 0/false/off/no; anything else (or unset) is None."""
-    word = value.strip().casefold()
-    if word in ("1", "true", "on", "yes"):
-        return True
-    if word in ("0", "false", "off", "no"):
-        return False
-    return None
+parse_switch = rules.parse_switch
 
 
 class BetaLog:
@@ -71,8 +70,12 @@ class BetaLog:
         secrets: Callable[[], Iterable[str]] = lambda: (),
         listen: Callable[[Listener], Callable[[], None]] | None = None,
         now: Callable[[], float],
+        crashes: CrashPort | None = None,
     ) -> None:
         self.ws = ws
+        self._crashes = crashes
+        # The event loop's watch (server/loop_watch.py): its worst lag and last episodes, set by the server.
+        self.loop_state: Callable[[], dict[str, Any]] = dict
         self._files = files
         self._switch = switch
         self._forced = parse_switch(variable)
@@ -105,6 +108,7 @@ class BetaLog:
         held = await asyncio.to_thread(self._files.size)
         return {
             "on": self.on,
+            "loop": self.loop_state(),
             "set_by": self._set_by(),
             "variable": VARIABLE,
             "default": rules.BETA_MODE_DEFAULT,
@@ -133,24 +137,84 @@ class BetaLog:
     # ===== the server's life =====
 
     def started(self) -> None:
-        """The server started: its version, OS and Python; and the crashes its loggers see."""
+        """The server started: its version, OS and Python; the run before it, when that one ended badly (a
+        crash: Python's own fatal error or no clean stop); and the crashes its loggers see from here on."""
         self._write({"kind": "start", **self._facts}, force=True)
+        if self._crashes is not None:
+            for mark, fault in self._crashes.left_behind():
+                found = rules.last_run(mark, fault, self._now(), self._learned(), self._home)
+                if found is not None:
+                    self._write(found, force=True)
+            if self.on:
+                self._crashes.arm(dict(self._facts))
         if self._listen is not None and self._stop_listening is None:
             self._stop_listening = self._listen(self._logged)
 
     def stopped(self) -> None:
         self._write({"kind": "stop"}, force=True)
+        if self._crashes is not None:
+            self._crashes.disarm()
         if self._stop_listening is not None:
             self._stop_listening()
             self._stop_listening = None
         self._files.flush(2.0)
 
-    def _logged(self, message: str, error: BaseException | None) -> None:
-        """An error a watched logger saw (a request's exception that escaped, a task nobody awaited)."""
+    def _logged(self, message: str, error: BaseException | None, where: str = "logger") -> None:
+        """An error a watched logger saw (a request's exception that escaped, a task nobody awaited, a
+        background job that failed)."""
         if error is not None:
-            self.server_error(error, route=None, method=None, where="logger")
+            self.server_error(error, route=None, method=None, where=where)
         else:
-            self._write({"kind": "error", "where": "logger", "message": self._redact(message)})
+            self._write({"kind": "error", "where": where, "message": self._redact(message)})
+
+    # ===== the app's own life (2026-12-01) =====
+
+    def lag(self, milliseconds: float, entries: list[tuple[str, int | None, str]], during: list[str]) -> None:
+        """The event loop held (server/loop_watch.py): how long, what ran, which requests waited."""
+        if self.on:
+            self._write(rules.lag(milliseconds, entries, during))
+
+    def requests(self, seconds: float, counted: dict[str, list[float]]) -> None:
+        """Every request of a span, one line (server/beta_requests.py)."""
+        if self.on and counted:
+            self._write(rules.requests_summary(seconds, counted), force=True)
+
+    def socket(self, event: str, window: str, seconds: float | None = None, code: int | None = None) -> None:
+        if self.on:
+            self._write(rules.socket_event(event, window, seconds, code))
+
+    def window(self, event: str, window: str, key: str = "") -> None:
+        """A window came to the front, popped out or came back."""
+        if self.on:
+            entry: dict[str, Any] = {
+                "kind": "window",
+                "event": rules.slug(event, 20),
+                "window": rules.slug(window),
+            }
+            if key:
+                entry["key"] = rules.slug(key.split(":", 1)[0], 20)  # page, table or doc: never its name
+            self._write(entry)
+
+    def approval(self, action: str, who: str, seconds: float, answer: str) -> None:
+        if self.on:
+            self._write(rules.approval(action, who, seconds, answer))
+
+    def notice(self, kind: str, words: Any) -> None:
+        """A notice that told the user something failed."""
+        if self.on:
+            self._write(rules.notice(kind, words, self._learned(), self._home))
+
+    def page_events(self, body: Any) -> dict[str, Any]:
+        """A page's own events (its errors, .NET's, the error bar, reloads, navigation, its socket, timings),
+        queued in its storage and sent together, after a reload too."""
+        if not self.on:
+            return {"kept": 0}
+        events = rules.page_events(body, self._learned(), self._home)
+        for entry in events:
+            if "message" in entry:
+                entry["message"] = rules.redact(entry["message"], self._aliases, self._home, self._secrets())
+            self._write(entry)
+        return {"kept": len(events)}
 
     # ===== writing =====
 

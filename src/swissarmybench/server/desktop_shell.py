@@ -70,12 +70,59 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from swissarmybench.adapters.beta_log import ProcessLog
 from swissarmybench.adapters.desktop import JsonState, Listener, RecordFile, fresh_cache, new_key
 from swissarmybench.domain import desktop as rules
 from swissarmybench.server.lifecycle import home_path, post_json, process_alive, read_info, running_server
 from swissarmybench.server.updater import detached
 
 APP_NAME = "Swiss Army Bench"
+# The desktop app's own beta log lines (logs/desktop-*.jsonl: its windows, its page processes, its crashes),
+# made when the app runs; it outlives its server's crashes, so it says them itself.
+LOG: ProcessLog | None = None
+
+
+def said(entry: dict[str, Any]) -> None:
+    if LOG is not None:
+        LOG.event({"kind": "desktop", **entry})
+
+
+def memory_mb(pid: int) -> float | None:
+    """A page process's memory (its resident set) in MB, where the system says it; None where it does not."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            class Counters(ctypes.Structure):
+                _fields_ = [
+                    ("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                    ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                    ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                    ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                    ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t),
+                ]  # fmt: skip
+
+            handle = ctypes.windll.kernel32.OpenProcess(0x1000 | 0x0010, False, pid)
+            if not handle:
+                return None
+            try:
+                counters = Counters()
+                counters.cb = ctypes.sizeof(Counters)
+                if not ctypes.windll.psapi.GetProcessMemoryInfo(handle, ctypes.byref(counters), counters.cb):
+                    return None
+                return round(counters.WorkingSetSize / 1048576, 1)
+            finally:
+                ctypes.windll.kernel32.CloseHandle(handle)
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return round(int(line.split()[1]) / 1024, 1)
+    except (OSError, ValueError, AttributeError):
+        return None
+    return None
+
+
 # The pages' console line the shell's script writes: a focus() (raise this window), the window's name, or a
 # close (the page's Ctrl+W with no tab left: the window).
 MARK = "\u2063sab-shell "
@@ -294,6 +341,8 @@ class AppWindow(QMainWindow):  # type: ignore[misc,unused-ignore]  # Any to mypy
         self.placed = False
         self.agreed = False  # the page agreed to close (or was never asked: nothing of it shown)
         self.raised = 0  # how often it was brought forward (a page's focus(), a page opened again)
+        self.made_at = time.perf_counter()  # the beta log: how long until the window was made, then loaded
+        self.made_ms: float | None = None
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowIcon(shell.icon)
         self.setWindowTitle(APP_NAME)
@@ -354,6 +403,7 @@ class AppWindow(QMainWindow):  # type: ignore[misc,unused-ignore]  # Any to mypy
             ("Ctrl+Shift+B", lambda: shell.open_in_browser(self)),
         ):
             QShortcut(QKeySequence(keys), self, action)
+        self.made_ms = (time.perf_counter() - self.made_at) * 1000
 
     # ----- loading the app's page, again when it did not load -----
 
@@ -386,6 +436,15 @@ class AppWindow(QMainWindow):  # type: ignore[misc,unused-ignore]  # Any to mypy
     def _decide(self, ok: bool | None, address: str) -> None:
         verdict = rules.after_load(ok, self.load_tries, rules.is_ours(address, self.shell.port))
         self.load_results.append("loaded" if ok else ("failed" if ok is False else "timed out"))
+        said(
+            {
+                "event": "load",
+                "outcome": self.load_results[-1],
+                "tries": self.load_tries,
+                "made_ms": round(self.made_ms or 0),
+                "loaded_ms": round((time.perf_counter() - self.made_at) * 1000),
+            }
+        )
         if verdict == rules.RETRY:
             self._load(self.shell.fresh_address(address))
             return
@@ -398,6 +457,10 @@ class AppWindow(QMainWindow):  # type: ignore[misc,unused-ignore]  # Any to mypy
         """The page's process ended (a crash, killed, out of memory): its page loaded again (not while the
         app closes)."""
         normal = QWebEnginePage.RenderProcessTerminationStatus.NormalTerminationStatus
+        if status != normal:  # crashed, killed or abnormal (out of memory reads as one of them)
+            said(
+                {"event": "page_process_ended", "status": getattr(status, "name", str(status)), "code": code}
+            )
         if self.shell.closing or status == normal:
             return
         address = self.page.url().toString()
@@ -491,6 +554,8 @@ class AppWindow(QMainWindow):  # type: ignore[misc,unused-ignore]  # Any to mypy
             self.page.triggerAction(QWebEnginePage.WebAction.RequestClose)
             return
         self.remember()
+        if LOG is not None:
+            said({"event": "window_closed", "memory_mb": memory_mb(int(self.page.renderProcessPid() or 0))})
         if self.devtools is not None:
             self.devtools.close()
         self.shell.closed(self)
@@ -1058,6 +1123,7 @@ def run(lock: Any, page: str | None, info_file: Path) -> int:
     found = QApplication.instance()
     app = found if isinstance(found, QApplication) else App(sys.argv[:1])
     record = RecordFile(info_file.with_name(rules.RECORD))
+    _start_log()
     shell = Shell(app, info_file)
     if isinstance(app, App):
         app.file_opened = shell.open_file  # macOS: Open with, a file dropped on the Dock icon
@@ -1073,3 +1139,36 @@ def run(lock: Any, page: str | None, info_file: Path) -> int:
         listener.close()
         record.remove(os.getpid())
         lock.release()
+        if LOG is not None:
+            LOG.stopped()
+
+
+def _start_log() -> None:
+    """The desktop app's own beta log lines, and its uncaught exceptions (a slot's that Qt hands Python)."""
+    global LOG
+    import platform
+
+    from swissarmybench import __version__
+    from swissarmybench.settings import _state_dir
+
+    facts = {"version": __version__, "os": f"{platform.system()} {platform.release()}", "qt": qt_version()}
+    LOG = ProcessLog(_state_dir(), "desktop", facts, process_alive)
+    LOG.started()
+    before = sys.excepthook
+
+    def uncaught(kind: type[BaseException], error: BaseException, tb: Any) -> None:
+        if LOG is not None:
+            LOG.error(error.with_traceback(tb), "desktop")
+            LOG.files.flush(2.0)
+        before(kind, error, tb)
+
+    sys.excepthook = uncaught
+
+
+def qt_version() -> str:
+    try:
+        from PySide6 import __version__ as version
+
+        return str(version)
+    except ImportError:
+        return ""

@@ -92,6 +92,8 @@ class Approvals:
     def __init__(self, live: Notifier) -> None:
         self._live = live
         self._pending: dict[str, Approval] = {}
+        # Each wait heard when it ends (the beta log: what for, how long, the answer); set by the server.
+        self.waited: Callable[[str, float, str], None] = lambda action, seconds, answer: None
 
     async def allowed(
         self,
@@ -115,11 +117,15 @@ class Approvals:
         approval = Approval(secrets.token_hex(4), dataset, action, detail, loop.create_future())
         self._pending[approval.id] = approval
         await self._live.broadcast({"type": "approval_requested", **approval.to_json()})
+        began, answer = loop.time(), "no answer"
         try:
-            return await asyncio.wait_for(approval.future, APPROVAL_TIMEOUT_SECONDS)
+            allowed = await asyncio.wait_for(approval.future, APPROVAL_TIMEOUT_SECONDS)
+            answer = "allowed" if allowed else "declined"
+            return allowed
         except TimeoutError:
             return False
         finally:
+            self.waited(action, loop.time() - began, answer)
             self._pending.pop(approval.id, None)
             await self._live.broadcast({"type": "approval_resolved", "id": approval.id})
 

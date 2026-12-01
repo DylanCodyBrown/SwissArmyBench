@@ -1,5 +1,6 @@
 """The beta log at the HTTP door (services/beta_log.py): how long each request took to answer, and the
-errors routes answer with.
+errors routes answer with; every request counted into one line each SUMMARY_SECONDS (route pattern, method,
+status: count, total and worst milliseconds); the requests in flight (the loop watch names them).
 
 A pure ASGI middleware: it times each request to its first byte (a streamed answer counts until it
 starts) and, past the slow mark, logs the route's PATTERN (`/grids/{grid_id}/rows`), never the URL, which
@@ -25,8 +26,12 @@ WAITS: frozenset[str] = frozenset(
         "/workbench/kernels",
         "/workbench/environments",
         "/agent/export-approval/{grid_id}",
+        "/processes/{process}/requests",  # a Python session's listener: held until there is work (25 s)
     }
 )
+
+# Every request is counted into one `requests` line this often (a busy day: about 300 lines).
+SUMMARY_SECONDS = 300.0
 
 _current: ContextVar[tuple[BetaLog, Scope] | None] = ContextVar("beta_request", default=None)
 
@@ -50,11 +55,43 @@ def report(error: BaseException, status: int) -> None:
         beta.refused(error, route, method, status)
 
 
+class Traffic:
+    """The requests in flight now and the ones counted since the last summary line (one per server)."""
+
+    def __init__(self, beta: BetaLog) -> None:
+        self.beta = beta
+        self.flight: dict[int, Scope] = {}
+        self._counted: dict[str, list[float]] = {}
+        self._since = time.monotonic()
+
+    def in_flight(self) -> list[str]:
+        """The routes of the requests being answered now (the loop watch's `during`)."""
+        return [route_of(scope) or "?" for scope in list(self.flight.values())]
+
+    def count(self, route: str, method: str, status: int, milliseconds: float) -> None:
+        key = f"{method} {route} {status}"
+        counted = self._counted.setdefault(key, [0, 0.0, 0.0])
+        counted[0] += 1
+        counted[1] += milliseconds
+        counted[2] = max(counted[2], milliseconds)
+        if time.monotonic() - self._since >= SUMMARY_SECONDS:
+            self.flush()
+
+    def flush(self) -> None:
+        """The requests counted since the last line, as one line (and at the server's stop)."""
+        counted, self._counted = self._counted, {}
+        seconds, self._since = time.monotonic() - self._since, time.monotonic()
+        self.beta.requests(seconds, counted)
+
+
 class BetaRequests:
-    def __init__(self, app: ASGIApp, beta: BetaLog, slow_seconds: float) -> None:
+    def __init__(
+        self, app: ASGIApp, beta: BetaLog, slow_seconds: float, traffic: Traffic | None = None
+    ) -> None:
         self.app = app
         self.beta = beta
         self.slow_seconds = slow_seconds
+        self.traffic = traffic or Traffic(beta)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not self.beta.on:
@@ -69,6 +106,7 @@ class BetaRequests:
             await send(message)
 
         token = _current.set((self.beta, scope))
+        self.traffic.flight[id(scope)] = scope
         try:
             await self.app(scope, receive, sending)
         except Exception as error:
@@ -76,9 +114,11 @@ class BetaRequests:
             raise
         finally:
             _current.reset(token)
+            self.traffic.flight.pop(id(scope), None)
             seconds = answered.get("at", time.perf_counter()) - started
             route = route_of(scope)
+            method = str(scope.get("method", ""))
+            if route is not None:
+                self.traffic.count(route, method, answered.get("status", 500), seconds * 1000)
             if seconds >= self.slow_seconds and route is not None and route not in WAITS:
-                self.beta.slow(
-                    route, str(scope.get("method", "")), answered.get("status", 500), seconds * 1000
-                )
+                self.beta.slow(route, method, answered.get("status", 500), seconds * 1000)

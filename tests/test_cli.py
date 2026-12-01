@@ -204,6 +204,7 @@ NOT_COMMANDS = {
     "/streamlit/launch/{}/{}": "the same: the launched app's own files and socket",
     "/agent/context": "current_table",
     "/beta/page-errors": "a page's own error report (page plumbing): app_beta_log reads them",
+    "/beta/page-events": "a page's own events (page plumbing): app_beta_log reads them",
     "/blades/{}/python": "its answer holds the saved password values for sab.blade: never the agent's",
     "/blades/{}/show": "Show its file opens the user's own file manager at a blade's file: the user's click "
     "only (403 for the agent), as the Project Explorer's Show in folder",

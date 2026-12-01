@@ -37,7 +37,7 @@ from swissarmybench.adapters.api_export import ExportFolder
 from swissarmybench.adapters.apis import ApiFiles, ApiLibrary, SpecSource
 from swissarmybench.adapters.app_registrations import MicrosoftProbe, RegistrationFiles
 from swissarmybench.adapters.atomic_files import freeze as freeze_folder
-from swissarmybench.adapters.beta_log import BetaFiles, BetaSwitch
+from swissarmybench.adapters.beta_log import BetaFiles, BetaSwitch, CrashWatch
 from swissarmybench.adapters.beta_log import listen as listen_for_crashes
 from swissarmybench.adapters.blades import BladeStore
 from swissarmybench.adapters.call_stats import StatsFiles
@@ -117,6 +117,7 @@ from swissarmybench.server.claude_finder import Starter as ClaudeStarter
 from swissarmybench.server.desktop import SystemShell, qt_version
 from swissarmybench.server.environments import ProjectLibraries, install, make_venv
 from swissarmybench.server.kernels import Launcher
+from swissarmybench.server.lifecycle import process_alive as lifecycle_process_alive
 from swissarmybench.server.script_check import lint as script_lint
 from swissarmybench.server.text_process import run_text
 from swissarmybench.server.tunnels import DevTunnelProgram
@@ -394,8 +395,7 @@ def _beta_log(
     token: str,
     state_file: Callable[[str], Path | None],
 ) -> BetaLog:
-    """The beta log: errors, slow requests, processes, page errors and notes, redacted (written only where
-    the audit log is; beta mode on or off is beta.json, SWISSARMYBENCH_BETA wins)."""
+    """The beta log (services/beta_log.py), redacted; written only where the audit log is."""
     return BetaLog(
         ws,
         BetaFiles(state_file("logs"), settings.beta_log_bytes, settings.beta_log_days),
@@ -415,6 +415,7 @@ def _beta_log(
         secrets=lambda: (token, *(v for v in os.environ.values() if len(v) >= 8)),
         listen=listen_for_crashes,
         now=time.time,
+        crashes=CrashWatch(state_file("logs"), "server", lifecycle_process_alive),  # a crash before this run
     )
 
 

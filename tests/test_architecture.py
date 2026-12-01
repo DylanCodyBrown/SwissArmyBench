@@ -202,6 +202,8 @@ def test_only_the_composition_root_and_the_server_build_adapters() -> None:
         # The desktop app's own process (2026-11-18): its channel and desktop.json, as __main__ its file.
         "server/desktop.py",
         "server/desktop_shell.py",
+        # 2026-12-01: the MCP server's own beta log lines, in a file of its own beside the app's.
+        "mcp/calls_log.py",
         "server/blade_runner.py",
         # A local sandbox API's own process (2026-11-21, Plans/adapter.plan.md): adapter, its one door.
         "server/api_host.py",

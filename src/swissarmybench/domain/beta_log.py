@@ -31,9 +31,27 @@ BETA_MODE_DEFAULT: bool = True
 
 HIDDEN = "\u2039\u2026\u203a"  # a small "hidden" mark: single angle quotes around an ellipsis
 # The kinds of event, in the order the guide lists them.
-KINDS: tuple[str, ...] = ("start", "stop", "error", "refused", "slow", "process", "page", "note", "dropped")
-PROCESS_KINDS: tuple[str, ...] = ("kernel", "streamlit", "blade", "catalog", "server")
-PROCESS_EVENTS: tuple[str, ...] = ("start", "end", "crash", "failed", "restart", "timeout", "cancelled")
+KINDS: tuple[str, ...] = (
+    "start", "stop", "error", "refused", "slow", "process", "page", "note", "dropped",
+    # 2026-12-01 (the owner: "several crashes and reloads that were not captured"; "more comprehensive
+    # logging and even from the MCP server"): the run before that ended badly, the loop held, every request
+    # in a summary, the live sockets, the windows, the agent's approvals, a failure the user was told of, the
+    # desktop app's own lines and the MCP server's (their own files beside these: desktop-*, mcp-*).
+    "crash", "lag", "requests", "socket", "window", "approval", "notice", "desktop", "mcp", "file",
+)  # fmt: skip
+PROCESS_KINDS: tuple[str, ...] = (
+    "kernel", "streamlit", "blade", "catalog", "server", "install", "api", "dialog", "tool", "language",
+)  # fmt: skip
+PROCESS_EVENTS: tuple[str, ...] = (
+    "start",
+    "end",
+    "crash",
+    "failed",
+    "restart",
+    "timeout",
+    "cancelled",
+    "interrupt",
+)
 
 MAX_MESSAGE_CHARS = 600
 MAX_FRAMES = 40
@@ -360,6 +378,239 @@ def process(
         entry["seconds"] = round(float(seconds), 3)
     if reason:
         entry["reason"] = redact(reason, aliases, home)
+    return entry
+
+
+# ===== the app's own life (2026-12-01) =====
+
+# What a page sends of its own (POST /beta/page-events): each `what` and the fields it may carry. Anything
+# else
+# a page sends is dropped here: the page's words are never trusted to be redacted.
+PAGE_WHATS: dict[str, tuple[str, ...]] = {
+    "error": ("message", "stack"),
+    "rejection": ("message", "stack"),
+    "dotnet": ("message", "stack", "category"),
+    "error-ui": ("message",),
+    "reload": ("asked",),
+    "navigation": ("from", "to", "ms"),
+    "socket": ("event", "seconds", "code", "tries"),
+    "timing": ("action", "first_ms", "settled_ms"),
+    "window": ("event",),
+    "boot": ("ms", "wasm_ms"),
+}
+MAX_PAGE_EVENTS = 100
+_PAGE_EVENT_WORDS = re.compile(r"[^\w .:/\-#>]")
+_FAULT_FRAME = re.compile(r'^\s*File "(?P<file>[^"]+)", line (?P<line>\d+) in (?P<fn>\S+)')
+
+
+def page_events(body: Any, aliases: Aliases | None, home: str = "") -> list[dict[str, Any]]:
+    """A page's events as it sends them ({"events": [{what, page, window, at, ...}]}, queued in its storage
+    and sent after a reload too): each kept only in its own shape, its words redacted, its numbers numbers."""
+    if not isinstance(body, dict) or not isinstance(body.get("events"), list):
+        raise BetaError('Send {"events": [{"what": "error", "page": "tables", ...}]}.')
+    shown: list[dict[str, Any]] = []
+    for raw in body["events"][:MAX_PAGE_EVENTS]:
+        if not isinstance(raw, dict) or raw.get("what") not in PAGE_WHATS:
+            continue
+        what = str(raw["what"])
+        entry: dict[str, Any] = {"kind": "page", "what": what, "page": slug(raw.get("page"))}
+        if slug(raw.get("window")):
+            entry["window"] = slug(raw.get("window"))
+        if isinstance(raw.get("at"), str) and re.fullmatch(r"\d{4}-\d\d-\d\dT[\d:.]+Z?", raw["at"]):
+            entry["at"] = raw["at"]  # when the page saw it (an event sent after a reload is older)
+        for key in PAGE_WHATS[what]:
+            value = raw.get(key)
+            if value is None:
+                continue
+            if key == "stack":
+                entry["frames"] = page_frames(value)
+            elif key == "message":
+                entry["message"] = redact(str(value), aliases, home)
+            elif key in ("ms", "wasm_ms", "first_ms", "settled_ms", "seconds", "code", "tries"):
+                if isinstance(value, int | float) and not isinstance(value, bool):
+                    entry[key] = round(float(value), 1) if key == "seconds" else int(value)
+            elif key == "asked":
+                entry[key] = value is True
+            elif key in ("from", "to"):
+                entry[key] = slug(value)
+            else:  # event, category, action: the page's own words for what happened, never the user's
+                entry[key] = label(_PAGE_EVENT_WORDS.sub("", str(value)), aliases, 80)
+        shown.append(entry)
+    return shown
+
+
+def lag(
+    milliseconds: float, entries: Iterable[tuple[str, int | None, str]], during: Iterable[str]
+) -> dict[str, Any]:
+    """The event loop held past the mark: how long, what it was running (frames, innermost last) and which
+    requests were waiting on it (their routes' patterns)."""
+    return {
+        "kind": "lag",
+        "ms": round(milliseconds),
+        "frames": frames(entries)[-15:],
+        "during": [slug(r, 80) if not r.startswith("/") else r[:80] for r in during][:10],
+    }
+
+
+def fault_frames(text: str) -> list[str]:
+    """Python's faulthandler output (`File "...", line 12 in name`) as the log's frames, innermost last (the
+    first thread it lists is the one that crashed)."""
+    first: list[str] = []
+    for line in text.splitlines():
+        if line.startswith(("Thread ", "Current thread ")) and first:
+            break
+        found = _FAULT_FRAME.match(line)
+        if found:
+            first.append(frame(found.group("file"), int(found.group("line")), found.group("fn")))
+    return list(reversed(first))[-MAX_FRAMES:]
+
+
+def last_run(
+    running: dict[str, Any] | None, fault: str, now: float, aliases: Aliases | None = None, home: str = ""
+) -> dict[str, Any] | None:
+    """The run before this one, read at start: None when it stopped cleanly. Else a crash event: Python's
+    own fatal error (`fatal`, its first line and frames) or an end with no clean stop (`unclean`: killed, the
+    power, a crash below Python), its version and how long it ran."""
+    if not running and not fault.strip():
+        return None
+    running = running or {}
+    entry: dict[str, Any] = {"kind": "crash", "what": "fatal" if fault.strip() else "unclean"}
+    if isinstance(running.get("version"), str):
+        entry["version"] = running["version"][:40]
+    for key in ("process",):
+        if isinstance(running.get(key), str):
+            entry[key] = slug(running[key])
+    started = running.get("started")
+    if isinstance(started, int | float):
+        entry["ran_seconds"] = round(max(0.0, now - float(started)), 1)
+    if fault.strip():
+        head = next((line for line in fault.splitlines() if line.strip()), "")
+        entry["error"] = redact(head, aliases, home)
+        entry["frames"] = fault_frames(fault)
+    return entry
+
+
+def requests_summary(seconds: float, counted: Mapping[str, list[float]]) -> dict[str, Any]:
+    """Every request of a span in one line: "GET /grids/{grid_id}/rows 200" -> [count, total ms, worst ms]."""
+    return {
+        "kind": "requests",
+        "seconds": round(seconds),
+        "count": int(sum(v[0] for v in counted.values())),
+        "routes": {k: [int(v[0]), round(v[1]), round(v[2])] for k, v in sorted(counted.items())},
+    }
+
+
+def socket_event(
+    event: str, window: str, seconds: float | None = None, code: int | None = None
+) -> dict[str, Any]:
+    """A live socket of a window: open, close (how long it lived, its close code)."""
+    entry: dict[str, Any] = {"kind": "socket", "event": slug(event, 20), "window": slug(window) or "page"}
+    if seconds is not None:
+        entry["seconds"] = round(seconds, 1)
+    if code is not None:
+        entry["code"] = int(code)
+    return entry
+
+
+def approval(action: str, who: str, seconds: float, answer: str) -> dict[str, Any]:
+    """An Allow the agent waited on: what for (the action's word), how long, and the answer."""
+    return {
+        "kind": "approval",
+        "action": slug(action, 60),
+        "who": slug(who, 20),
+        "seconds": round(seconds, 1),
+        "answer": slug(answer, 20),
+    }
+
+
+def notice(kind: str, words: Any, aliases: Aliases | None = None, home: str = "") -> dict[str, Any]:
+    """A notice that told the user something failed: its type, its words redacted."""
+    return {"kind": "notice", "type": slug(kind, 60), "message": redact(str(words), aliases, home)}
+
+
+def parse_switch(value: str) -> bool | None:
+    """SWISSARMYBENCH_BETA as set: 1/true/on/yes, 0/false/off/no; anything else (or unset) is None."""
+    word = value.strip().casefold()
+    if word in ("1", "true", "on", "yes"):
+        return True
+    if word in ("0", "false", "off", "no"):
+        return False
+    return None
+
+
+def is_on(variable: str, saved: bool | None) -> bool:
+    """Beta mode: the environment variable wins, then what the user saved, then the default."""
+    forced = parse_switch(variable)
+    if forced is not None:
+        return forced
+    return BETA_MODE_DEFAULT if saved is None else saved
+
+
+def error_event(
+    error: BaseException, where: str, aliases: Aliases | None = None, home: str = ""
+) -> dict[str, Any]:
+    """An exception nobody expected, outside a request (the desktop app's, the MCP server's)."""
+    import traceback
+
+    return {
+        "kind": "error",
+        "where": slug(where, 20),
+        "type": type(error).__name__,
+        "message": redact(str(error), aliases, home),
+        "frames": frames((f.filename, f.lineno, f.name) for f in traceback.extract_tb(error.__traceback__)),
+    }
+
+
+# ===== the MCP server's own lines (its own file: logs/mcp-*.jsonl) =====
+
+SLOW_CALL_MS = 2000
+_STATUS = re.compile(r"^(\d{3}): ")
+
+
+def call_outcome(words: str) -> tuple[str, str]:
+    """A failed tool call's outcome from the client's one sentence: unreachable (no app, or the connection
+    refused), timeout, refused (a 4xx, its status the type; 401 and 403 the token or the user's), error
+    (a 5xx, or the command's own refusal before the app was asked: `bad call`)."""
+    if "isn't running" in words or "closed the event connection" in words:
+        return "unreachable", "not running"
+    if "did not answer within" in words:
+        return "timeout", "timeout"
+    found = _STATUS.match(words)
+    if found:
+        status = int(found.group(1))
+        return ("refused" if status < 500 else "error"), f"status {status}"
+    return "refused", "bad call"
+
+
+def tool_call(
+    tool: str,
+    milliseconds: float,
+    outcome: str,
+    args: Iterable[str],
+    kind: str = "",
+    words: str = "",
+    home: str = "",
+) -> dict[str, Any]:
+    """One tool call of the agent's: its name, how long, its outcome, its arguments' NAMES only; a refusal's
+    or an error's type and its first sentence, redacted."""
+    entry: dict[str, Any] = {
+        "kind": "mcp",
+        "event": "call",
+        "tool": slug(tool, 60),
+        "ms": round(milliseconds),
+        "outcome": slug(outcome, 20),
+        "args": sorted(slug(a, 40) for a in args)[:20],
+    }
+    if milliseconds >= SLOW_CALL_MS:
+        entry["slow"] = True
+    if kind:
+        entry["type"] = kind[:40]
+    # The app's own refusal is in the server's log already, its names as aliases (this process knows none):
+    # here
+    # only its status. The client's own sentences (not running, a timeout, a call it refused) are kept.
+    if words and not kind.startswith("status"):
+        first = _STATUS.sub("", words).split(". ")[0]
+        entry["message"] = redact(first, None, home)
     return entry
 
 
