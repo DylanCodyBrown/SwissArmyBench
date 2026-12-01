@@ -35,9 +35,15 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: blazor/global.json
-      # A Release build of the front end is compiled ahead of time to WebAssembly: it needs this workload.
+      # A Release build of the front end is compiled ahead of time to WebAssembly: it needs this workload. It is
+      # installed from blazor/, so blazor/global.json picks the SDK the build uses (from the root, the runner's
+      # newest SDK took it and the build's own SDK had none).
       - name: The WebAssembly build tools (ahead-of-time compilation)
-        run: dotnet workload install wasm-tools
+        working-directory: blazor
+        run: |
+          dotnet --version
+          dotnet workload install wasm-tools
+          dotnet workload list
       - name: The version, and whether it is released yet
         id: version
         env:
