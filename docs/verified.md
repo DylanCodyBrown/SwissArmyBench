@@ -7213,3 +7213,19 @@ the registry) happening 20 s after start and not on the click; Power Apps' tools
 the background; the desktop app's lines (`logs/desktop-*`: page process ended, memory by GetProcessMemoryInfo);
 faulthandler's file on a real crash; a `lag` line naming any route still holding the loop there; `--compile-bytecode`
 making the first start after an update as fast as the next.
+
+### The page's own thread (2026-12-01, the owner: "It's not responsive, no hover to click")
+
+Chromium's trace with V8's CPU sampler, headless, this machine, the Release build, Larkfield Goods small: the
+main thread's work by who ran it (shares; tracing slows everything two to three times). The start: .NET (its
+WebAssembly interpreter, Blazor, our C#) 73%, the browser's style, layout and paint 23%, JavaScript 3%; 49 .NET
+files, 13.9 MB uncompressed, loaded by 0.7 to 1.1 s. Opening a project: .NET 73%; switching to Tables: .NET 63%,
+AG Grid 14%; a big table: layout and paint 49%, .NET 32%; Scripts with a file open: Monaco 38%, .NET 36%; Home:
+layout and paint 78%. Long tasks per page untraced: the start 14 (2.3 s, the worst 0.68 s), Widgets 6 (1.0 s, the
+worst 0.48 s), Tables 3 (0.39 s), Scripts 3 (0.33 s), the rest under 0.2 s. The full answer, with what fixes inside
+Blazor can recover and what only another front end removes, is the scratchpad's sweep/speed/blazor-verdict.md.
+Ahead-of-time compilation was not tried: it needs the `wasm-tools` workload, a download, the owner's call.
+
+The lock (tests/e2e/blazor/test_app_lock.py, light and dark): the progress bar within 300 ms of a project's open
+from the page, the lock's words after it, the page answering a hover within 100 ms meanwhile, a click on the rail
+beneath going nowhere, and the lock lifting by itself.
