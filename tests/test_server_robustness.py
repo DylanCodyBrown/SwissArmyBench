@@ -170,3 +170,30 @@ def test_a_job_that_raises_stop_iteration_still_answers() -> None:
 
     asyncio.run(run())
     workers.close()
+
+
+def test_a_quick_row_read_is_never_held_by_long_queries_filling_the_pool() -> None:
+    """The pool's lane (2026-12-01): every general thread busy with a long query, a grid's rows still read."""
+    import asyncio
+    import threading
+    import time
+
+    from swissarmybench.adapters.database import PriorityWorkers
+
+    workers = PriorityWorkers(2)
+    release = threading.Event()
+
+    async def run() -> float:
+        long = [asyncio.ensure_future(workers.run(5, release.wait, 5)) for _ in range(2)]
+        await asyncio.sleep(0.05)
+        began = time.perf_counter()
+        assert await workers.run(0, lambda: "rows") == "rows"
+        took = time.perf_counter() - began
+        release.set()
+        await asyncio.gather(*long)
+        return took
+
+    try:
+        assert asyncio.run(run()) < 0.5
+    finally:
+        workers.close()

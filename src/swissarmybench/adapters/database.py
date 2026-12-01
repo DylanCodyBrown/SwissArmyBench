@@ -166,33 +166,56 @@ _Job = tuple[int, int, Callable[[], Any], asyncio.AbstractEventLoop, "asyncio.Fu
 
 
 class PriorityWorkers:
-    """N threads pulling jobs from one priority queue."""
+    """N threads pulling jobs from one priority queue, and a lane of its own for the quick ones.
 
-    def __init__(self, threads: int) -> None:
+    The lane (2026-12-01: "the grid can just say loading"): `lane` more threads take only jobs at priority
+    `lane_priority` or better (a grid's window of rows, its count), so long queries filling every general
+    thread never hold a quick row read. A lane job goes into both queues; the first thread to take it runs
+    it, the other passes it by."""
+
+    def __init__(self, threads: int, lane: int = 1, lane_priority: int = 0) -> None:
         self._queue: queue.PriorityQueue[_Job | tuple[int, int, None, None, None]] = queue.PriorityQueue()
+        self._lane: queue.PriorityQueue[_Job | tuple[int, int, None, None, None]] = queue.PriorityQueue()
+        self._lane_priority = lane_priority
         # Tiebreak so equal priorities run in arrival order and jobs never compare callables.
         self._sequence = itertools.count()
         self._threads = [
-            threading.Thread(target=self._loop, name=f"duckdb-worker-{i}", daemon=True)
+            threading.Thread(target=self._loop, args=(self._queue,), name=f"duckdb-worker-{i}", daemon=True)
             for i in range(threads)
         ]
-        for thread in self._threads:
+        self._lane_threads = [
+            threading.Thread(target=self._loop, args=(self._lane,), name=f"duckdb-lane-{i}", daemon=True)
+            for i in range(lane)
+        ]
+        for thread in [*self._threads, *self._lane_threads]:
             thread.start()
 
     async def run(self, priority: int, fn: Callable[..., T], *args: Any) -> T:
         loop = asyncio.get_running_loop()
         future: asyncio.Future[T] = loop.create_future()
-        self._queue.put((priority, next(self._sequence), lambda: fn(*args), loop, future))
+        claimed = threading.Lock()
+
+        def once() -> Any:
+            if not claimed.acquire(blocking=False):
+                return _TAKEN  # the other queue's thread runs it
+            return fn(*args)
+
+        job = (priority, next(self._sequence), once, loop, future)
+        self._queue.put(job)
+        if priority <= self._lane_priority and self._lane_threads:
+            self._lane.put(job)
         return await future
 
     def close(self) -> None:
-        for _ in self._threads:
-            # Sentinels sort after every real job, so queued work still finishes.
-            self._queue.put((1_000_000, next(self._sequence), None, None, None))
+        for queue_, threads in ((self._queue, self._threads), (self._lane, self._lane_threads)):
+            for _ in threads:
+                # Sentinels sort after every real job, so queued work still finishes.
+                queue_.put((1_000_000, next(self._sequence), None, None, None))
 
-    def _loop(self) -> None:
+    @staticmethod
+    def _loop(jobs: queue.PriorityQueue[Any]) -> None:
         while True:
-            _, _, job, loop, future = self._queue.get()
+            _, _, job, loop, future = jobs.get()
             if job is None or loop is None or future is None:
                 return
             try:
@@ -200,7 +223,11 @@ class PriorityWorkers:
             except BaseException as error:  # handed back to the awaiting coroutine
                 loop.call_soon_threadsafe(_set_exception, future, error)
             else:
-                loop.call_soon_threadsafe(_set_result, future, result)
+                if result is not _TAKEN:
+                    loop.call_soon_threadsafe(_set_result, future, result)
+
+
+_TAKEN = object()  # a lane job already run by the other queue's thread
 
 
 def _set_result(future: asyncio.Future[Any], result: Any) -> None:
