@@ -7229,3 +7229,25 @@ Ahead-of-time compilation was not tried: it needs the `wasm-tools` workload, a d
 The lock (tests/e2e/blazor/test_app_lock.py, light and dark): the progress bar within 300 ms of a project's open
 from the page, the lock's words after it, the page answering a hover within 100 ms meanwhile, a click on the rail
 beneath going nowhere, and the lock lifting by itself.
+
+### Ahead-of-time compilation, tried and not kept (2026-12-01; the owner: "Yea do it")
+
+The `wasm-tools` workload installed here (1.1 GB in ~/.dotnet). `RunAOTCompilation` in a Release publish, measured
+as above, two runs each (interpreted / AOT; long tasks' total ms, untraced):
+
+| Measure | Interpreted | AOT |
+|---|---|---|
+| A clean Release publish | 123 s | 464 s |
+| `_framework/` (the window loads it all at start) | 12.4 MB | 46.7 MB |
+| Start to the first usable page (Chromium, untraced, 6 loads) | 2.2 to 3.0 s | 2.4 to 3.1 s |
+| Long tasks at start | 1,769 / 2,162 ms | 1,831 / 2,206 ms |
+| Tables | 476 / 448 ms | 343 / 382 ms |
+| Scripts | 335 / 456 ms | 225 / 415 ms |
+| Widgets | 999 / 1,046 ms | 865 / 924 ms |
+| A project opened with Tables in front | 311 / 358 ms | 51 / 53 ms |
+| .NET's share of the main thread: start, opening a project, Tables, a big table | 73%, 63%, 64%, 32% | 57%, 62%, 54%, 18% |
+
+Not kept: the start is not faster (the runtime's own boot and the first render dominate, and AOT adds 34 MB to load),
+and page changes improve by 12 to 22% only, while every build takes almost four times as long and the wheel grows by
+34 MB. Only opening a project with Tables in front is clearly better (its many small notices); the redraw fixes aim
+at the same. The csproj is as before; the workload stays installed on this machine for a later try.
