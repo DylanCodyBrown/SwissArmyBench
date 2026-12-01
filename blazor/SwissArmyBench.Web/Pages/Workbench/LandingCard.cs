@@ -7,7 +7,14 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 /// is the server's word (GET /workbench/home's `delete`): Delete to the trash, Remove from the library, or only Remove
 /// from Recent; a project card the Files pane would not delete has no button.
 /// </summary>
-public sealed record LandingCard(string Name, string Path, string Where, string? Delete, string? LibraryName, string? LibraryKind, bool IsRecent)
+public sealed record LandingCard(
+    string Name,
+    string Path,
+    string Where,
+    string? Delete,
+    string? LibraryName,
+    string? LibraryKind,
+    bool IsRecent)
 {
     /// <summary>The server's word for a file of the user's own: it goes to the system's trash.</summary>
     public const string Trash = "trash";
