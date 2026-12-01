@@ -81,6 +81,7 @@ All DuckDB work runs on the priority worker pool (adapters/database.py), never o
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import re
 import secrets
 from collections.abc import AsyncIterator, Callable
@@ -255,6 +256,13 @@ class BlazorFiles(CheckedStaticFiles):
             if getattr(error, "status_code", None) != 404 or "." in last:
                 raise
             return await super().get_response("index.html", scope)
+
+
+async def _warm_up(ctx: Any, after: float) -> None:
+    await asyncio.sleep(after)
+    for work in (ctx.connections.types, ctx.blades.keyring_ready):
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(work)
 
 
 def _notices_heard(beta: Any) -> Callable[[dict[str, Any]], None]:
@@ -435,6 +443,9 @@ def create_app(
         )
         # Claude looked for once the first window has settled (the button then answers at once).
         claude = asyncio.create_task(ctx.claude.warm(ctx.settings.catalogs_start_wait_seconds + 5))
+        # What the first clicks would wait on, read while the app is idle: the Add connection forms and the
+        # keyring's plugins (over a second each on the first use; GIL-bound, so a thread alone does not help).
+        warm = asyncio.create_task(_warm_up(ctx, ctx.settings.catalogs_start_wait_seconds + 10))
         autosave = asyncio.create_task(ctx.sab_projects.run_autosave())  # the open project's switch
         context_md = asyncio.create_task(ctx.context_md.run_forever())  # Launch Claude's folder's context.md
         shared = asyncio.create_task(ctx.shared_catalog.run_forever())  # what a pull brought
@@ -453,6 +464,7 @@ def create_app(
             life.cancel()
         shared.cancel()
         claude.cancel()
+        warm.cancel()
         catalogs.cancel()
         vault_names.cancel()
         watch.cancel()

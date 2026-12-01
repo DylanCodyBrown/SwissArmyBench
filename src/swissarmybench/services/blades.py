@@ -310,6 +310,13 @@ class BladeService:
             "settings": self.settings_of(code, template, name),
         }
 
+    def keyring_ready(self) -> None:
+        """The keyring loaded and each saved blade's passwords' status read once, while the app is idle after
+        its start (its first use loads the keyring's plugins: over a second, then each look is kept)."""
+        for blade in self._blades.all():
+            if blade.secrets:
+                self._blades.secret_status(blade)
+
     def listing(self) -> dict[str, Any]:
         everything = self._blades.all()
         pinned = self._blades.pinned()

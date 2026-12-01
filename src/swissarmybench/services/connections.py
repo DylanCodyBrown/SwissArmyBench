@@ -8,6 +8,7 @@ the Add connection form: each database and file starter as fields, passwords and
 from __future__ import annotations
 
 import base64
+import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -40,6 +41,10 @@ def _form(template: dict[str, Any], inspected: dict[str, Any]) -> dict[str, Any]
     return form | {"secrets_legend": usage_rules.secrets_legend(form.get("dialect"))}
 
 
+# The Add connection forms are kept this long (types); the app reads them once soon after its start.
+TYPES_SECONDS = 120.0
+
+
 class ConnectionService:
     def __init__(
         self,
@@ -57,6 +62,7 @@ class ConnectionService:
     ) -> None:
         self._blades = blades
         self._templates = templates
+        self._types: tuple[float, dict[str, Any]] | None = None  # the forms as last read (types)
         # A saved connection's catalog loads itself; each one's loading state (services/catalog_loading.py).
         self._on_saved = on_saved
         self._catalog_state = catalog_state
@@ -137,7 +143,17 @@ class ConnectionService:
         return self._blades.needs_passwords(name)
 
     def types(self) -> dict[str, Any]:
-        """The starters a connection is made from (databases, files, key vaults), each as its form."""
+        """The starters a connection is made from (databases, files, key vaults), each as its form. Kept
+        TYPES_SECONDS (2026-12-01: each answer read 42 starters' code with ast, a second and more of the
+        server's time on Windows; the starters do not change, only whether their packages are installed)."""
+        kept = self._types
+        if kept is not None and time.monotonic() - kept[0] < TYPES_SECONDS:
+            return kept[1]
+        answer = self._types_now()
+        self._types = (time.monotonic(), answer)
+        return answer
+
+    def _types_now(self) -> dict[str, Any]:
         out = []
         writers = self._write_starters()
         for t in self._templates:

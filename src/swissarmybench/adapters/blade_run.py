@@ -19,8 +19,10 @@ The catalog command is SQL or Python:
 from __future__ import annotations
 
 import ast
+import importlib.machinery
 import importlib.util
 import os
+import sys
 from collections.abc import Callable
 from typing import Any
 
@@ -393,9 +395,21 @@ def close_quietly(value: Any) -> None:
 
 
 def installed(dotted: str) -> bool:
-    """Whether this Python can import the module."""
+    """Whether this Python can import the module, found without importing anything (2026-12-01: find_spec of a
+    dotted name imports its parents: the Add connection form imported cryptography and more, holding the
+    server for over a second). Each part is looked for in the folders of the one before it."""
+    if dotted in sys.modules:
+        return True
+    parts = dotted.split(".")
     try:
-        return importlib.util.find_spec(dotted) is not None
+        spec = importlib.util.find_spec(parts[0])  # a top-level name: found, not imported
+        for depth in range(1, len(parts)):
+            if spec is None or not spec.submodule_search_locations:
+                return False
+            spec = importlib.machinery.PathFinder.find_spec(
+                ".".join(parts[: depth + 1]), list(spec.submodule_search_locations)
+            )
+        return spec is not None
     except (ImportError, ValueError):
         return False
 
