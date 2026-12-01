@@ -142,7 +142,7 @@ def test_a_reopened_table_shows_its_maker_its_time_and_what_changed(tmp_path: Pa
         script.write_text("SELECT * FROM orders WHERE region = 'South'\n", encoding="utf-8")
         later = time.time() + 7200
         os.utime(folder / "orders.csv", (later, later))  # the source touched two hours after
-        ok(client.post("/project/open", json={"path": str(folder)}, headers=AUTH))
+        ok(client.post("/project/open", json={"path": str(folder), "wait": True}, headers=AUTH))
         said = ok(client.post("/queries/table/north/check", headers=AUTH))
         assert said["maker"] == "Made by north.sql, line 2 · read again as the project opened"
         words = [line["words"] for line in said["lines"]]

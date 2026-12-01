@@ -4,6 +4,16 @@
 @inject NavigationManager Nav
 @inject FileChooser Files
 
+@if (Problem.Fix.Kind == LoadingKind)
+{
+    @* Read again in the background as the project opened (2026-12-01): its tab arrives by itself. *@
+    <div class="project-fix loading" role="status" aria-busy="true" data-table="@Problem.Table">
+        <span class="busy-spinner" aria-hidden="true"></span>
+        <strong>@Problem.Table</strong>
+        <span class="project-fix-message">@Problem.Message</span>
+    </div>
+    return;
+}
 <div class="project-fix" role="status" data-table="@Problem.Table">
     <Icon Name="exclude" />
     <strong>@Problem.Table</strong>
@@ -29,6 +39,9 @@
 }
 
 @code {
+    /// <summary>A table being read again as the project opened: no button, its tab arrives by itself.</summary>
+    public const string LoadingKind = "loading";
+
     private Exception? _error;
     private string? _moving;
 

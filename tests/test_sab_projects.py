@@ -200,7 +200,9 @@ def test_a_project_folder_is_made_saved_closed_and_opened_with_everything_back(t
         assert ok(client.get("/cards", headers=AUTH))["cards"] == []
 
         # Open: the tables read again (the steps applied), Visualizations, the model.
-        opened = ok(client.post("/project/open", json={"path": str(target)}, headers=AUTH))["project"]
+        opened = ok(client.post("/project/open", json={"path": str(target), "wait": True}, headers=AUTH))[
+            "project"
+        ]
         assert opened["dirty"] is False and opened["folder"] == str(target)
         names = {d["name"]: d for d in ok(client.get("/datasets", headers=AUTH))["datasets"]}
         assert set(names) == {"orders", "customers", "kept_paste"}
@@ -330,7 +332,9 @@ def test_a_missing_connection_or_file_gives_the_table_its_fix(tmp_path: Path) ->
     made["csv"].rename(moved)
     shutil.copytree(tmp_path / "first" / "state" / "library", tmp_path / "second" / "state" / "library")
     with memory_keyring(), make_client(tmp_path / "second") as client:
-        opened = ok(client.post("/project/open", json={"path": str(target)}, headers=AUTH))["project"]
+        opened = ok(client.post("/project/open", json={"path": str(target), "wait": True}, headers=AUTH))[
+            "project"
+        ]
         problems = {p["table"]: p for p in opened["problems"]}
         assert problems["customers"]["state"] == "needs_password"
         assert problems["customers"]["fix"] == {
@@ -354,7 +358,9 @@ def test_a_project_without_its_connection_offers_to_add_it(tmp_path: Path) -> No
         build_project(client, tmp_path)
         ok(client.post("/project/save", json={"path": str(target)}, headers=AUTH))
     with make_client(tmp_path / "second") as client:
-        opened = ok(client.post("/project/open", json={"path": str(target)}, headers=AUTH))["project"]
+        opened = ok(client.post("/project/open", json={"path": str(target), "wait": True}, headers=AUTH))[
+            "project"
+        ]
         problems = {p["table"]: p for p in opened["problems"]}
         assert problems["customers"]["fix"] == {
             "kind": "add_connection",

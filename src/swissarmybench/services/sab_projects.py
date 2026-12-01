@@ -46,6 +46,7 @@ from swissarmybench.domain.relationships import Model, RelationshipSetError, rea
 from swissarmybench.domain.sab_files import GridEntry, Manifest, Source, TableEntry
 from swissarmybench.domain.steps import ViewSettings, steps_from_json
 from swissarmybench.domain.table_cells import Origin
+from swissarmybench.services import background
 from swissarmybench.services.charts import Cards
 from swissarmybench.services.connections import ConnectionService
 from swissarmybench.services.datasets import DatasetService
@@ -190,8 +191,12 @@ class SabProjects:
         autosave_seconds: float = 2.0,
         projects_folder: Callable[[], str] | None = None,
         freeze: Callable[[str, str | None], None] = lambda folder, words: None,
+        read_later: bool = True,
     ) -> None:
         self.ws = ws
+        # A connection's and a query's tables read again after the open answers (domain/sab_files.py
+        # read_later).
+        self._read_later = read_later
         # A read-only copy's folder frozen while it is open (every write refused in its one sentence), thawed
         # when it closes (adapters/atomic_files.py FROZEN): (folder, words), words None to thaw.
         self._freeze = freeze
@@ -489,7 +494,9 @@ class SabProjects:
     # ===== open =====
 
     async def open(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """Open a project: {"path": its folder, "make"?, "discard"?, "ask"?}. With unsaved work open it
+        """Open a project: {"path": its folder, "make"?, "discard"?, "ask"?, "wait"?: its connections' and
+        queries'
+        tables read before the answer (else after it, each tab saying so)}. With unsaved work open it
         asks first: Conflict, or (ask: another program asked) the page asks the user. {"cancel": true}:
         that question goes. A folder that is not a project is answered `not_a_project` (make: true
         makes it one around what is there)."""
@@ -522,7 +529,11 @@ class SabProjects:
             made: list[str] = []
             if not rules.is_project(names):
                 made = await asyncio.to_thread(self._make_around, full)
-            await self._open_folder(full, who, keep_work=adopt)
+            # Its connections' and queries' tables are read after the answer, unless asked to wait (the
+            # agent's
+            # open waits: its next command reads them).
+            wait = body.get("wait") is True or who == "agent"
+            await self._open_folder(full, who, keep_work=adopt, wait=wait)
             self.ws.audit.write(who, "open_project_folder", full, made=len(made))
         await self._changed()
         return self.state() | {"page": self.ws.live.page_open(), "made": made}
@@ -539,7 +550,7 @@ class SabProjects:
         self._archive.write_state(folder, rules.MANIFEST_PATH, rules.write_manifest(manifest).encode("utf-8"))
         return [*made, rules.MANIFEST_PATH]
 
-    async def _open_folder(self, folder: str, who: str, keep_work: bool = False) -> None:
+    async def _open_folder(self, folder: str, who: str, keep_work: bool = False, wait: bool = False) -> None:
         """The project in `folder` as the open one: its tables read again, Visualizations, the model.
         `keep_work`: the open tables, Visualizations and model (no project open) become its own."""
         raw = await asyncio.to_thread(self._archive.read_state, folder, rules.MANIFEST_PATH)
@@ -584,9 +595,16 @@ class SabProjects:
         await self._library_from(folder, self.current.name)
         await self._rescope()
         ordered = sorted(manifest.tables, key=lambda t: t.source.kind == "query")  # queries read the others
+        later = [t for t in ordered if rules.read_later(t.source)] if self._read_later and not wait else []
         for table in ordered:
+            if table in later:  # its tab says "Reading again…" until it is back (or says why not)
+                self.current.waiting[table.name] = table
+                self.current.problems[table.name] = rules.fix_for(table.name, table.source, "loading")
+                continue
             with from_source({"kind": "reopen"}):  # the query history: a query table read again, said so
                 await self._load(table, who)
+        if later:
+            background.keep(self._read_again(later, who, self._serial), "the project's tables read again")
         cards_text = await self._state_text(folder, manifest.visualizations)
         if cards_text is not None:
             try:
@@ -606,6 +624,18 @@ class SabProjects:
         self._remember(folder)
         # Taken in, the open work is not saved here yet (Save or Autosave writes it).
         self.current.saved_key = None if keep_work and self._has_work() else self._key()
+
+    async def _read_again(self, tables: list[TableEntry], who: str, serial: int) -> None:
+        """The open project's tables from connections and queries, read again one after another once the open
+        has answered (each its notice as it arrives; one that does not come back says why, with its fix)."""
+        for table in tables:
+            async with self._busy:
+                current = self.current
+                if current is None or current.serial != serial or table.name not in current.waiting:
+                    continue  # another project opened, or the user fixed or removed it meanwhile
+                with from_source({"kind": "reopen"}):
+                    await self._load(table, who)
+            await self._changed()
 
     async def _state_text(self, folder: str, relative: str | None) -> str | None:
         if not relative:

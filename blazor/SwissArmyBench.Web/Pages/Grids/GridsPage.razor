@@ -13,6 +13,13 @@
               OnActivate="ActivateAsync" OnClose="CloseGridAsync" OnMenu="TabMenu" OnSplit="SplitWithAsync" OnOrder="SetOrderAsync"
               OnDragging="d => _dragging = d" OnRename="RenameAsync">
         <Extra>
+            @foreach (var reading in _reading)
+            {
+                <span class="grid-tab tab-item reading-tab" role="tab" aria-disabled="true" aria-busy="true" title="@($"{reading}: being read again")">
+                    <span class="busy-spinner" aria-hidden="true"></span>
+                    <span class="tab-label">@reading</span>
+                </span>
+            }
             @if (PopOuts.Own is null && _active is { } front && PoppedOut(front) is null)
             {
                 <button type="button" class="btn ghost icon tab-new tab-pop-out" aria-label="Pop out this table" title="Pop out: this table in its own window" @onclick="() => PopOutAsync(front)"><Icon Name="popout" /></button>

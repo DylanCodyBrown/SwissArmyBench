@@ -707,7 +707,7 @@ def test_a_project_reads_a_power_querys_table_again_by_running_its_query(
     assert ok(client.get("/datasets", headers=AUTH))["datasets"] == []
     # The file changed while the project was closed: opening it runs the query as it is now.
     (folder / "people.csv").write_text("name,region\nann,North\ncy,North\nbob,South\n", encoding="utf-8")
-    ok(client.post("/project/open", json={"path": str(folder)}, headers=AUTH))
+    ok(client.post("/project/open", json={"path": str(folder), "wait": True}, headers=AUTH))
     back = {d["name"]: d for d in ok(client.get("/datasets", headers=AUTH))["datasets"]}
     assert set(back) == {"People", "North"} and back["North"]["rows"] == 2
     ok(client.post("/project/close", json={"discard": True}, headers=AUTH))

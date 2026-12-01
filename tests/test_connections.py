@@ -865,7 +865,7 @@ def test_a_file_connections_file_in_a_project_is_read_again_through_its_connecti
     assert str(first) not in json.dumps(saved)  # no path of this disk
     assert client.post("/project/close", json={"discard": True}, headers=AUTH).status_code == 200
     monkeypatch.setenv("SHOP_EXPORTS", str(moved))
-    again = client.post("/project/open", json={"path": str(project)}, headers=AUTH)
+    again = client.post("/project/open", json={"path": str(project), "wait": True}, headers=AUTH)
     assert again.status_code == 200, again.text
     assert not again.json()["project"]["problems"]
     listed = {d["name"]: d for d in client.get("/datasets", headers=AUTH).json()["datasets"]}

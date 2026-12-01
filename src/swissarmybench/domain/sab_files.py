@@ -533,9 +533,22 @@ def _fix(table: str, state: str, message: str, kind: str, label: str, **more: An
     return {"table": table, "state": state, "message": message, "fix": {"kind": kind, "label": label, **more}}
 
 
+def read_later(source: Source) -> bool:
+    """A table read again after the project has opened (its tab says so meanwhile): one from a connection (a
+    child process, seconds each: 14 to 19 s an open on the owner's computer, 2026-11-30) or a query (it may
+    read those). A file's and kept rows are read before the open answers: the local engine, at once."""
+    return source.kind in ("connection", "query")
+
+
 def fix_for(table: str, source: Source, problem: str) -> dict[str, Any]:
     """What the page shows for a table that is not back, and the one click that fixes it (never a dead
-    end). `problem`: no_connection, no_file, not_run, no_rows, or what went wrong in words."""
+    end). `problem`: loading, no_connection, no_file, not_run, no_rows, or what went wrong in words."""
+    if (
+        problem == "loading"
+    ):  # read again in the background as the project opened (2026-12-01): no click needed
+        return _fix(
+            table, problem, f"Reading again from {source.label() or 'its source'}…", "loading", "Reading…"
+        )
     if problem == "no_connection":
         name = source.connection or ""
         message = f"No connection {name} on this computer"
