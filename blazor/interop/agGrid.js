@@ -178,6 +178,9 @@ function columnDefs(columns, own) {
   ];
 }
 
+// How long a window of rows may take before the grid says Loading… with Cancel.
+const LOADING_MS = 300;
+
 /** The grid in `host` for the server's grid `gridId`; returns its handle. */
 export function mount(host, listener, gridId, firstColumns, clientId) {
   let columns = firstColumns;
@@ -262,6 +265,44 @@ export function mount(host, listener, gridId, firstColumns, clientId) {
     params.successCallback(body.rows, body.row_count);
     listener.invokeMethodAsync("Counted", body.row_count);
   };
+  // A window of rows the server takes long over (a heavy step, a big sort): the grid says Loading… with Cancel after
+  // LOADING_MS, and the rest of the page stays live (the rows come from the server's own threads, a block at a time).
+  let loadingSince = 0;
+  let loadingCount = 0;
+  let loadingTimer = 0;
+  let cancelled = false;
+  const loadingBox = document.createElement("div");
+  loadingBox.className = "grid-loading";
+  loadingBox.setAttribute("role", "status");
+  loadingBox.innerHTML = '<span class="busy-spinner" aria-hidden="true"></span><span>Loading…</span>';
+  const cancelButton = document.createElement("button");
+  cancelButton.type = "button";
+  cancelButton.className = "btn small grid-loading-cancel";
+  cancelButton.textContent = "Cancel";
+  cancelButton.addEventListener("click", () => {
+    cancelled = true;
+    json(`${base}/cancel`, { method: "POST", body: "{}" }).catch(() => {});
+  });
+  loadingBox.append(cancelButton);
+  const loading = (on) => {
+    loadingCount = Math.max(0, loadingCount + (on ? 1 : -1));
+    if (loadingCount > 0 && !loadingTimer && !loadingSince) {
+      loadingTimer = setTimeout(() => {
+        loadingTimer = 0;
+        if (loadingCount > 0) {
+          loadingSince = performance.now();
+          host.append(loadingBox);
+        }
+      }, LOADING_MS);
+    }
+    if (loadingCount === 0) {
+      clearTimeout(loadingTimer);
+      loadingTimer = 0;
+      loadingSince = 0;
+      cancelled = false;
+      loadingBox.remove();
+    }
+  };
   const datasource = {
     getRows(params) {
       if (compare) {
@@ -272,6 +313,7 @@ export function mount(host, listener, gridId, firstColumns, clientId) {
         return;
       }
       const sort = JSON.stringify(params.sortModel.filter((s) => s.colId !== ROW_NUMBER).map((s) => [s.colId, s.sort]));
+      loading(true);
       (async () => {
         if (sort !== sentSort) {
           gen += 1;
@@ -289,10 +331,13 @@ export function mount(host, listener, gridId, firstColumns, clientId) {
         total = body.row_count;
         params.successCallback(body.rows, body.row_count);
         listener.invokeMethodAsync("Counted", body.row_count);
-      })().catch((error) => {
-        params.failCallback();
-        listener.invokeMethodAsync("Failed", String(error.message ?? error));
-      });
+      })()
+        .catch((error) => {
+          params.failCallback();
+          const words = cancelled ? "Cancelled: the rows were not read." : null;
+          listener.invokeMethodAsync("Failed", words ?? String(error.message ?? error));
+        })
+        .finally(() => loading(false));
     },
   };
   const api = createGrid(host, {

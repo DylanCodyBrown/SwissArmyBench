@@ -235,6 +235,11 @@ class Settings:
     lock_least_seconds: float = field(
         default_factory=lambda: float(os.environ.get("SWISSARMYBENCH_LOCK_LEAST") or 0)
     )
+    # Tests only (SWISSARMYBENCH_SLOW_ROWS): a table's rows take at least this long to read, on DuckDB (so
+    # Cancel interrupts it), so a browser test sees the table's Loading.
+    slow_rows_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("SWISSARMYBENCH_SLOW_ROWS") or 0)
+    )
     beta_log_days: int = 7
     beta_log_bytes: int = 20 * MIB
     # A project folder (adapters/sab_files.py): the most files listed as its own, and the largest of its
