@@ -397,6 +397,7 @@ PAGE_WHATS: dict[str, tuple[str, ...]] = {
     "timing": ("action", "first_ms", "settled_ms"),
     "window": ("event",),
     "boot": ("ms", "wasm_ms"),
+    "longtask": ("ms", "action"),
 }
 MAX_PAGE_EVENTS = 100
 _PAGE_EVENT_WORDS = re.compile(r"[^\w .:/\-#>]")

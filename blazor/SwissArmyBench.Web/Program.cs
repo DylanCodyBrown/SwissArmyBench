@@ -108,6 +108,7 @@ public static class Program
     {
         services.AddScoped<ThemeState>();
         services.AddScoped<LiveUpdates>();
+        services.AddScoped<AppLock>();
         services.AddScoped<ProjectState>();
         services.AddScoped<RailState>();
         services.AddScoped<Notes>();

@@ -16,9 +16,9 @@
         @* A popped-out window (State/PopOuts.cs) draws its page alone: no rail. *@
         @if (PopOuts.Own is null)
         {
-            <Rail />
+            <div class="rail-host" inert="@AppLock.Showing"><Rail /></div>
         }
-        <div class="page-frame">
+        <div class="page-frame" inert="@AppLock.Showing">
             <ProjectSetupBar />
             <GuardBar />
             <main class="page-main">
@@ -49,5 +49,6 @@
         <ActionNotices />
         <DesktopKeys />
         <CommandPalette />
+        <AppLockOverlay />
         break;
 }

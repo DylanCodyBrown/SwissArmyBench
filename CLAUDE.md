@@ -37,6 +37,19 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   are read again (each tab says "Reading again…" until it arrives; the agent's open and `wait: true` wait). The
   installers and Update to X compile the app's Python files (`--compile-bytecode`). The published .NET files,
   named by their content, are kept by the window for good (`immutable`); the rest are checked each time.
+- **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
+  is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
+  never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
+  `ws.locks.held(words, who, cancel)` (services/app_lock.py) while it runs: opening, making, closing and copying a
+  project, the project's Python install, a library's install or update, Update to X, a rebase, a team folder's join
+  or start. Every window (a popped-out one too) hears the `app_lock` notice (start, progress, end: id, words, step,
+  percent, cancellable, who) and State/AppLock with Layout/AppLockOverlay draws it once, 300 ms after it begins:
+  dimmed, the rail and the page inert, focus held, its words, step or share, the seconds, Cancel where it can stop.
+  Locks nest; a failure ends its lock with its one sentence; the socket coming back asks GET /app/locks again. The
+  agent's own long calls lock the user's windows ("The agent: …"); `app_screen` and `app_lifecycle` say the locks,
+  `app_lifecycle cancel` stops one. Background work (catalog loads, checks, previews) shows only the thin progress
+  bar at the top of the page (pageLog.js: any call past 300 ms). tests/test_app_lock_rule.py holds the rule; the
+  page's own thread held past 100 ms is a `longtask` line in the beta log.
 
 - **Renamed (the owner, 2026-11-15):** SwissArmyGrid is now Swiss Army Bench: `swissarmybench`, alias `sab`.
   Write only the new names; the old ones are no longer read (removed 2026-11-21, the simplicity pass; README

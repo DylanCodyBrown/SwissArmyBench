@@ -10311,3 +10311,8 @@ comprehensive logging and even from the MCP server". Decisions made (confirm or 
 - **Every click answers:** a button the page has not changed for within 120 ms of its click gets a small spinner
   and the busy pointer until the page changes (pageLog.js, for every page at once), and Launch Claude says
   "Starting Claude…" while it starts.
+- **Rust rewrite: on hold** (the owner, 2026-12-01: fix the freezing first).
+- **One lock of the whole app** (the owner, 2026-12-01): services/app_lock.py announces, State/AppLock and
+  Layout/AppLockOverlay draw it once. Decided here: it shows 300 ms after a lock begins; the update's lock is held
+  until the app stops; the project's Python install locks with Cancel (it stops the install); a rebase's dry run
+  never locks. Say if any other operation should lock, or one of these should not.

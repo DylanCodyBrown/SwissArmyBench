@@ -1,0 +1,96 @@
+@* The ONE lock of the whole app (State/AppLock.cs), drawn once by the shell over every page, the rail and the status
+   bar: dimmed, the page beneath inert (MainLayout), what is happening in words, its step or share, how long it has
+   run, Cancel where the operation can stop. Shown 300 ms after a lock begins, never for quick work. No page draws
+   a blocking overlay of its own (tests/test_app_lock_rule.py). *@
+@implements IDisposable
+@inject AppLock Lock
+
+@if (Lock.Showing)
+{
+    <div class="app-lock" role="alertdialog" aria-modal="true" aria-busy="true" aria-labelledby="app-lock-words" tabindex="-1" @ref="_box" @onkeydown="Keys" @onkeydown:preventDefault="_trap">
+        <div class="app-lock-card">
+            @foreach (var held in Lock.Held)
+            {
+                <div class="app-lock-item" data-lock="@held.Info.Id">
+                    <span class="busy-spinner" aria-hidden="true"></span>
+                    <div class="app-lock-text">
+                        <strong id="app-lock-words">@held.Info.Words</strong>
+                        @if (held.Info.Step is { Length: > 0 } step)
+                        {
+                            <span class="app-lock-step">@step</span>
+                        }
+                        @if (held.Info.Percent is { } percent)
+                        {
+                            <progress class="app-lock-bar" max="100" value="@percent" aria-label="@($"{percent}%")"></progress>
+                        }
+                        <span class="app-lock-time">@Elapsed(held)</span>
+                    </div>
+                    @if (held.Info.Cancellable)
+                    {
+                        <button type="button" class="btn small app-lock-cancel" @onclick="() => Lock.CancelAsync(held.Info.Id)">Cancel</button>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private const int TickMilliseconds = 250;
+    private const int ShowTimeAfterSeconds = 2;
+
+    private System.Threading.Timer? _timer;
+    private ElementReference _box;
+    private bool _focused;
+    private bool _trap;
+
+    protected override void OnInitialized()
+    {
+        Lock.Changed += Redraw;
+        _timer = new System.Threading.Timer(_ => Redraw(), null, TickMilliseconds, TickMilliseconds);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The focus is held in the lock while it shows: no key reaches the page beneath (it is inert too).
+        if (Lock.Showing && !_focused)
+        {
+            _focused = true;
+            try
+            {
+                await _box.FocusAsync();
+            }
+            catch (InvalidOperationException)
+            {
+                // drawn away meanwhile
+            }
+        }
+        else if (!Lock.Showing)
+        {
+            _focused = false;
+        }
+    }
+
+    /// <summary>Tab stays on the lock's own Cancel; every other key is the lock's.</summary>
+    private void Keys(KeyboardEventArgs e) => _trap = e.Key is not ("Tab" or "Enter" or " ");
+
+    private string Elapsed(HeldLock held)
+    {
+        var seconds = (int)(Lock.Now() - held.Since).TotalSeconds;
+        return seconds >= ShowTimeAfterSeconds ? $"{seconds} s" : string.Empty;
+    }
+
+    private void Redraw()
+    {
+        if (Lock.IsLocked || _focused)
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        Lock.Changed -= Redraw;
+        _timer?.Dispose();
+    }
+}

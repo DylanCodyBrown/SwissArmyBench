@@ -13,6 +13,11 @@
 //                      element's kind and classes only, never its words
 //   socket             the live connection dropped (how long it lived, its close code) and back (after tries)
 //   window, boot       the window opened (how long the app took to draw) and closed
+//   longtask           the page's own thread held past 100 ms (nothing answers then: no hover, no click), with
+//                      the last thing clicked before it
+//
+// And the thin progress bar at the top of every page: shown while any call to the server has run past 300 ms
+// (background work never locks the app: State/AppLock does that, for what the user must wait for).
 //
 // Events wait in this browser's storage and go every few seconds once the page's session is open, so what
 // happened just before a reload or a crash goes with the next start. Nothing here holds a value or a name.
@@ -21,6 +26,8 @@
   const MOST = 200;
   const SETTLE_MS = 150;
   const GIVE_UP_MS = 15000;
+  const LONG_TASK_MS = 100;
+  const PROGRESS_MS = 300;
   let ready = false;
   let sending = false;
 
@@ -235,6 +242,52 @@
     watchErrorBar();
     boot();
   }
+
+  // ----- the page's own thread held: a long task -----
+  let lastAction = "";
+  document.addEventListener("pointerdown", (e) => {
+    lastAction = actionOf(e.target) || lastAction;
+  }, true);
+  try {
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (entry.duration >= LONG_TASK_MS) push({ what: "longtask", ms: Math.round(entry.duration), action: lastAction });
+      }
+    }).observe({ type: "longtask", buffered: true });
+  } catch {
+    /* a browser with no long task timing */
+  }
+
+  // ----- the thin progress bar: a call to the server running past PROGRESS_MS -----
+  const running = new Map();
+  let callId = 0;
+  const bar = () => {
+    let el = document.getElementById("sab-progress");
+    if (!el && document.body) {
+      el = document.createElement("div");
+      el.id = "sab-progress";
+      el.setAttribute("aria-hidden", "true");
+      document.body.append(el);
+    }
+    return el;
+  };
+  const showBar = () => {
+    const now = performance.now();
+    const on = [...running.values()].some((began) => now - began >= PROGRESS_MS);
+    bar()?.classList.toggle("on", on);
+  };
+  setInterval(showBar, 100);
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = (input, init) => {
+    const url = typeof input === "string" ? input : input?.url || "";
+    if (url.includes("/beta/page-events")) return nativeFetch(input, init);
+    const id = ++callId;
+    running.set(id, performance.now());
+    return nativeFetch(input, init).finally(() => {
+      running.delete(id);
+      showBar();
+    });
+  };
 
   setInterval(() => flush(), 5000);
 

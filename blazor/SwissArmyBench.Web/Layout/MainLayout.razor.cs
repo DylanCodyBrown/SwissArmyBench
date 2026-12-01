@@ -15,6 +15,9 @@ public partial class MainLayout : IDisposable
     private const string LightAccent = "#c8102e";
     private const string DarkAccent = "#ff6b73";
 
+    // The redraw after a lock's wait, a little late so its time has passed for certain.
+    private const int LockRedrawSlackMs = 20;
+
     private string _state = Opening;
 
     [Inject]
@@ -50,6 +53,9 @@ public partial class MainLayout : IDisposable
     [Inject]
     private PopOuts PopOuts { get; set; } = default!;
 
+    [Inject]
+    private AppLock AppLock { get; set; } = default!;
+
     private string AccentColour => Theme.IsDark ? DarkAccent : LightAccent;
 
     protected override async Task OnInitializedAsync()
@@ -63,6 +69,8 @@ public partial class MainLayout : IDisposable
         await Theme.StartAsync();
         await Live.StartAsync();
         await PopOuts.StartAsync();
+        AppLock.Changed += LockChanged;
+        await AppLock.StartAsync();
         _state = Ready;
         await OpenStartGridAsync();
         await Task.WhenAll(RailState.StartAsync(), Project.RefreshAsync(), Beta.StartAsync(), Tour.StartAsync(), Setup.LoadAsync(), News.StartAsync());
@@ -78,9 +86,26 @@ public partial class MainLayout : IDisposable
         }
     }
 
+    /// <summary>The page beneath goes inert once the lock shows (300 ms after it began) and comes back as it ends.</summary>
+    private void LockChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+        if (AppLock.IsLocked)
+        {
+            _ = RedrawAfterAsync(AppLock.ShowAfter + TimeSpan.FromMilliseconds(LockRedrawSlackMs));
+        }
+    }
+
+    private async Task RedrawAfterAsync(TimeSpan wait)
+    {
+        await Task.Delay(wait);
+        await InvokeAsync(StateHasChanged);
+    }
+
     public void Dispose()
     {
         Theme.Changed -= StateHasChanged;
+        AppLock.Changed -= LockChanged;
         GC.SuppressFinalize(this);
     }
 }
