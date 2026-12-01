@@ -466,8 +466,13 @@ class ConnectionTables:
 
         groups = await asyncio.to_thread(grouped)  # every table's name for SQL: 8,000 of them hold the loop
         read = pieces.get("read") or {}
+        # A schema at a time: a schema not read from its source this session comes with its count only (its
+        # known names stay in the catalog for search and SQL): the page draws and parses only what is opened.
+        lazy = bool(pieces.get("by_schema")) and len(groups) > 1
         out = [
-            {"database": d, "schema": s, "tables": tables, "count": len(tables), "loaded": True}
+            {"database": d, "schema": s, "tables": [], "count": len(tables), "loaded": False}
+            if lazy and s not in read
+            else {"database": d, "schema": s, "tables": tables, "count": len(tables), "loaded": True}
             | ({"fresh": read[s]} if s in read else {})
             for (d, s), tables in groups.items()
         ]

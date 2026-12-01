@@ -38,6 +38,11 @@
 - One lock dims the app while it works, with Cancel
 - A thin bar at the top shows work in progress
 - The log records the page freezing, with the click
+- Catalogs load one schema at a time, when you open it
+- A project opens without reading any catalog
+- Known names come first from the library's catalog
+- One warm worker per connection, signed in once
+- A failed catalog says why and offers Retry
 
 ### Bug fixes
 - Fixed: View steps no longer crashes the Tables page
@@ -65,6 +70,8 @@
 - Fixed: a save during an install could stop the install
 - Fixed: the query history was not ignored by Git
 - Fixed: dark editor strings were hard to read in a diff
+- Fixed: catalog loads no longer slow a project's open
+- Fixed: a failed catalog is not retried on every open
 
 ## 0.0.43 · 2026-11-29 04:28 UTC
 

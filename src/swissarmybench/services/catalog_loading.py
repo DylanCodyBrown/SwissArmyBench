@@ -117,8 +117,12 @@ class CatalogLoading:
         info = self._catalogs.info(name)
         now = self._clock()
         known = info.known if info is not None else ""
+        try:
+            by_schema = found.by_schema or self._by_schema(self._blades.get(name))
+        except KeyError:
+            by_schema = found.by_schema
         return {
-            "by_schema": found.by_schema,
+            "by_schema": by_schema,
             "known": known or ("source" if info is not None else "none"),
             "read": {s: rules.fresh_words(t, now) for s, t in sorted(found.read.items())},
         } | ({"state": self.state(name)} if self.state(name) else {})

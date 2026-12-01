@@ -7229,3 +7229,60 @@ Ahead-of-time compilation was not tried: it needs the `wasm-tools` workload, a d
 The lock (tests/e2e/blazor/test_app_lock.py, light and dark): the progress bar within 300 ms of a project's open
 from the page, the lock's words after it, the page answering a hover within 100 ms meanwhile, a click on the rail
 beneath going nowhere, and the lock lifting by itself.
+
+## Catalogs that never slow a project's open (2026-12-01, branch catalog-lazy)
+
+The owner: "I have a hunch our catalog builder is what's killing the projects when I open. It could probably use a
+bit of dynamic SQL magic to speed it up and load one schema at a time."
+
+**The owner's beta log (Windows 11, 0.0.33 to 0.0.43).** 115 catalog loads started: 35 finished (median 21 s, the
+90th percentile 105 s, the slowest 137 s; 24 minutes in all), 68 failed, 9 timed out, 3 were cancelled by the app
+stopping. The 68 failures are all "the blade's code raised an error" with exit code 0 and took 0.5 to 1 s at a
+start (2.5 to 14 s during an open, the machine busy): the connection's own code failed before reaching its server,
+which is a missing value (a variable or password not set), a driver not installed, or code that raises at once; a
+sign-in refused would have taken a round trip. The log's redaction kept no words, so which of these it was cannot be
+read back; from 0.0.37 on the same connections load. Between 18:58 on 11-23 and 22:38 on 11-24 every start and every
+open tried them again (two or three a time, about 20 opens). The 9 timeouts are one connection at most starts that
+never answered in 600 s (a sign-in waiting for a person that the interactive-sign-in words do not catch, or a server
+not answering), each holding a child process and a connection slot for ten minutes. The opens took as long as the
+loads around them (14:38 two loads start, the next opens take 5.7, 9.5 and 19.2 s): see the loop holds below. The
+beta log now names a failure's kind (sign_in, missing_value, driver, timeout, other), never its words.
+
+**What held the opens (found on this machine).** Not the child processes: the shared catalog's work on the event
+loop. After each load, writing catalog/<connection>.json (parse 0.9 s, render 1.3 s, the listing's rows) held the
+loop 5 to 8 s for a catalog of 160,000 columns; as a project opened, its used_by for every connection held it 2.8 s.
+Every window waited meanwhile, the open's own request among them. Both now run in a thread, the file parsed only when
+it changed on disk and written only when its catalog changed, a schema's listings written together.
+
+**The test bed.** The test bed's PostgreSQL 16 (tools/testbed) with a made-up database of 40 schemas x 200 tables x
+20 columns (160,000 columns); three connections to it (Wide1 to Wide3, psycopg); a project of the made-up sample store
+and one table read from each connection. "Before" is c2493d8 (its own front end published), "after" this branch.
+This container has 4 cores; another builder ran at the same time (load average about 7), so the times carry noise.
+
+| Measure | Before | After |
+|---|---|---|
+| A project's open, its 3 connection tables read before the answer (`wait`) | 12.2 to 12.9 s | 3.8 to 6.3 s (the 3 tables read cold; no catalog) |
+| A project's open, the answer before its tables (the page's open) | 10.2 s | 0.17 to 0.76 s |
+| Catalog child processes at an open | 3, each the whole catalog (24 to 38 s of process time) | none; a project's own schema read 5 s after, through a warm worker |
+| The first schema's tables in the tree (GET tree, then the schema) | 17.0 to 20.6 s (the whole catalog awaited) | 0.43 s from the library's names; 2.4 s read from the source (a worker's start and sign-in included) |
+| The same in the page (the Connections page opened after the open, area_7 clicked) | 66.9 s | 12.7 s (the page's reload and .NET start included) |
+| Completion's first answer (search a table name), the library knowing the names | 0.09 to 0.14 s, after the 12 s open | 0.66 to 1.8 s (the names put in on the first ask) |
+| The same with an empty library (nothing known) | not measured (the whole load) | 7.1 to 8.1 s: the project's own schema read after the open; any other schema on first naming |
+| The loop's worst hold over the run | 7.7 to 8.7 s; 17.4 s with the page open | 0.44 to 1.0 s (what is left is not a catalog's: the starters' files read during the open, 1.0 s; the query history's files, 0.7 s) |
+| The page's long tasks while it ran (pageLog's longtask, distinct) | 71, 22.9 s in all, the worst 8.2 s | 17, 5.4 s in all, the worst 0.81 s (the app's start and the Connections page's own) |
+
+**One schema at a time (adapter 1.11.0).** On the made-up database: its schemas 0.05 s, one schema's listing and keys
+0.34 s, the whole listing 1.75 s (one information_schema query: 4.0 s at the server for all, 0.18 s for one schema).
+The warm worker (one child process, mode "serve"): started and signed in 0.38 s, its schemas 0.21 s, each schema
+0.37 to 0.43 s; the whole listing 2.45 s warm against 4.14 s in a process of its own; one schema in a new process
+1.0 s. Held by tests/test_catalog_by_schema.py (every by_schema dialect binds the schema in its driver's marks and
+never writes it into the text; SQL Server's two halves; Oracle's schemas; SQLite and DuckDB grouped; each schema
+equal to the whole listing's part on the test bed's PostgreSQL) and tests/test_catalog_loading.py (the real worker on
+the test bed; the flow through the app with a stood-in source).
+
+**What only Windows can confirm.** A process start there costs about 0.5 to 1 s before any code runs (the owner's
+failing loads took that long to fail), against 0.3 s here: the warm worker pays it once per connection instead of
+once per load, and an open now pays it never. The keyring read for a worker's start is off the loop. Whether the 600 s
+connection is a sign-in that waits for a person shows in the next log's failure kind (timeout) and, once asked, in
+the tree's sentence.
+

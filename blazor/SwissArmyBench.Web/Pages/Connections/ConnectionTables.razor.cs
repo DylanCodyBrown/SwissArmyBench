@@ -14,6 +14,7 @@ public partial class ConnectionTables
 
     private readonly Dictionary<TreeTable, (TablePreview? Rows, Exception? Error)> _previews = [];
     private readonly HashSet<string> _reading = [];
+    private readonly HashSet<TreeGroup> _opened = [];
     private ConnectionTree? _tree;
     private string? _failed;
     private Exception? _error;
@@ -77,6 +78,10 @@ public partial class ConnectionTables
     /// "load one schema at a time").</summary>
     private async Task OpenedAsync(TreeGroup group)
     {
+        if (!_opened.Add(group))
+        {
+            _opened.Remove(group); // closed again: its rows leave the page
+        }
         if (group.Loaded || group.Schema is not { } schema || _tree is null || !_reading.Add(schema))
         {
             return;
@@ -85,6 +90,7 @@ public partial class ConnectionTables
         {
             var read = await Connections.TreeSchemaAsync(Name, schema);
             _tree = _tree with { Groups = _tree.Groups.Select(g => g.Schema == schema ? read : g).ToList() };
+            _opened.Add(read);
         }
         catch (ApiException error)
         {
@@ -99,6 +105,10 @@ public partial class ConnectionTables
         await Connections.LoadCatalogAsync(Name);
         await OnParametersSetAsync();
     });
+
+    /// <summary>A group's rows are drawn only while it is open (8,000 tables in closed groups held the page's thread).</summary>
+    private bool IsOpen(TreeGroup group, int groups) =>
+        group.Loaded && (Single || _search.Length > 0 || groups == 1 || _opened.Contains(group));
 
     private string TitleOf(TreeGroup group) =>
         group.Schema is { Length: > 0 } schema ? schema : group.Database is { Length: > 0 } database ? database : _tree?.Connection ?? Name;
