@@ -134,6 +134,8 @@ class ConnectionFacts:
     tables: tuple[CatalogTable, ...] = ()  # the first ones
     table_count: int = 0
     shared: frozenset[str] = frozenset()  # table names several datasets share (casefolded)
+    unread: tuple[str, ...] = ()  # schemas listed but not read from the source yet (a schema at a time)
+    known: str = ""  # "shared": its names are the library's shared catalog's, not read from the source yet
     used_in: tuple[str, ...] = ()  # the project's documents and the open grids that use it
     writes: bool | None = (
         None  # its Write starters write to it, or it is read-only (domain/write_capability.py)
@@ -330,6 +332,16 @@ def _connection(c: ConnectionFacts, trims: set[str]) -> list[str]:
                 else ""
             )
             lines.append(f"  - {word}: {shown}{extra}")
+        if c.known == "shared":
+            lines.append("  - names known from the library's shared catalog; the source not read yet")
+        if c.unread:
+            shown = ", ".join(code(x) for x in c.unread[:MAX_CATALOG_TABLES])
+            more = (
+                f", and {len(c.unread) - MAX_CATALOG_TABLES:,} more"
+                if len(c.unread) > MAX_CATALOG_TABLES
+                else ""
+            )
+            lines.append(f"  - not read yet: {shown}{more} (`connections_load_catalog` with its schema)")
         if "catalogs" in trims:
             lines.append(f"  - {_plural(c.table_count, 'table')} (`catalog_search`)")
         else:

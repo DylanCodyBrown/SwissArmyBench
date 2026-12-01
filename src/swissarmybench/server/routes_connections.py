@@ -11,7 +11,9 @@ answer holds a password's value:
   POST   /connections/vaults/secrets  the secrets' names in a vault (saved, or the form's draft), each with
                                       its variable's name; {named: [...]}: those names' variables, nothing run
   POST   /connections/source          point a password at the keyring, an environment variable or a vault
-  POST   /connections/{name}/catalog  load its catalog in the background now (first use: a SQL cell asks)
+  POST   /connections/{name}/catalog  load its catalog in the background now (its schemas, and each schema
+                                      read before; a kind that lists whole, whole; a failure tried again);
+                                      {schema}: that schema, waited for
   POST   /connections/{name}/open     a table as a grid {database, schema, table, all} (a file: its file)
   POST   /connections/{name}/preview  a table's first rows {database, schema, table} (nothing kept)
   POST   /connections/{name}/write    sab.write: {table, rows (records) or from_table, mode, key, dry_run}
@@ -98,7 +100,14 @@ def routes(
             return json_response(failed, status_code=422)
 
     async def load_catalog(request: Request) -> Response:
-        return json_response(loading.load(request.path_params["name"], actor(request)))
+        body = await read_json(request) if await request.body() else {}
+        schema = body.get("schema") if isinstance(body, dict) else None
+        name, who = request.path_params["name"], actor(request)
+        if isinstance(schema, str):
+            done = await loading.load_schema(name, schema, who)
+            return json_response(loading.pieces(name) | done)
+        started = loading.load(name, who)
+        return json_response(loading.pieces(name) | started)
 
     async def open_table(request: Request) -> Response:
         try:

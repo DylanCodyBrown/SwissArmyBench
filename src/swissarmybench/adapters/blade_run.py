@@ -229,19 +229,32 @@ def run_catalog(
 
 
 def adapter_catalog(
-    value: Any, dialect: str, secrets: dict[str, str], label: str
+    value: Any, dialect: str, secrets: dict[str, str], label: str, schema: str | None = None
 ) -> tuple[list[str], list[list[Any]]]:
     """A connection's tables listed by the adapter (adapter.listed on its own client, in its dialect), as
-    a catalog's column names and rows, the columns its starter's listing has."""
+    a catalog's column names and rows, the columns its starter's listing has. `schema`: that schema's only."""
     from swissarmybench.adapters import adapter
 
     try:
         source = adapter.source_from(value, "" if dialect == "duckdb" else dialect, label)
-        return adapter.catalog_rows(adapter.listed(source))
+        return adapter.catalog_rows(adapter.listed(source, schema))
     except BaseException as error:
         if isinstance(error, KeyboardInterrupt | SystemExit):
             raise
         raise _failure(error, secrets, f"{label}'s tables") from None
+
+
+def adapter_schemas(value: Any, dialect: str, secrets: dict[str, str], label: str) -> list[list[Any]]:
+    """A connection's schemas by the adapter, each [database, schema, its tables counted]: names only."""
+    from swissarmybench.adapters import adapter
+
+    try:
+        source = adapter.source_from(value, "" if dialect == "duckdb" else dialect, label)
+        return [[s.database, s.name, s.tables] for s in adapter.schemas(source)]
+    except BaseException as error:
+        if isinstance(error, KeyboardInterrupt | SystemExit):
+            raise
+        raise _failure(error, secrets, f"{label}'s schemas") from None
 
 
 # ===== a connection from the user's own Python: its variables, List the tables, Read a table =====

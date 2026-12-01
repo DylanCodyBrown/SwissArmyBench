@@ -10337,3 +10337,37 @@ comprehensive logging and even from the MCP server". Decisions made (confirm or 
   Layout/AppLockOverlay draw it once. Decided here: it shows 300 ms after a lock begins; the update's lock is held
   until the app stops; the project's Python install locks with Cancel (it stops the install); a rebase's dry run
   never locks. Say if any other operation should lock, or one of these should not.
+
+## Catalogs that never slow a project's open (2026-12-01, branch catalog-lazy)
+
+The owner: "I have a hunch our catalog builder is what's killing the projects when I open. It could probably use a
+bit of dynamic SQL magic to speed it up and load one schema at a time." Decisions made (confirm or change):
+
+- **Nothing is read from a source at the app's start or a project's open.** The start puts each connection's known
+  names in (the library's shared catalog file, catalog/<connection>.json) once the first window has settled, and a
+  catalog asked for before then (the completion's search, the agent's catalog tools) takes its known names at once.
+  The source is read only for what is looked at.
+- **What "a schema at a time" covers.** The dialects whose adapter knows the three small queries (`by_schema` on the
+  kind's record): SQL Server and Azure SQL, PostgreSQL (and Redshift by its dialect), MySQL and MariaDB, Oracle,
+  Snowflake, Trino, Databricks. Listed whole, lazily, with the reason on the record: SQLite (one schema), a DuckDB
+  file, a Power BI workspace (its own code lists every dataset with its tables in one call), Dataverse (one
+  metadata call), the lakes and SharePoint (one walk), a connection whose List the tables is the user's own (its
+  worker answers "whole"), files. A Power BI workspace a dataset at a time would need its starter's listing split
+  by dataset: left for the owner's word.
+- **A schema is read whole, not paged at the source.** One schema of 200 tables and 4,000 columns is one query
+  (0.34 s on the test bed); the store pages it for the tree (`catalog_tables` offset and limit, the tree's 400 a
+  group, search for the rest). A schema of tens of thousands of tables would want the source paged too: not seen yet.
+- **When a schema is read.** The tree opening it; a query naming `[Conn].schema.table` (that schema); a bare
+  `[Conn].table` not found in what is known (the schemas not read yet, one at a time, until it is found); the agent's
+  `connections_load_catalog` with `schema`; the open project's own tables' schemas, five seconds after the open,
+  behind everything else (the connection's slots' background lane), never a failed one, never a window's sign-in.
+- **The warm worker** is one child process a connection (`python -I -m swissarmybench.server.blade_runner`, mode
+  "serve"), signed in once, closed after three idle minutes, when the connection is saved again, when the library
+  folder moves and when the app stops. A connection that dropped while idle is started again once.
+- **A failure is remembered for the session** with its kind (a sign-in, a missing value, a driver missing, no answer
+  in time, other) and Retry (the tree's button, `connections_load_catalog`); a project's open never tries it again.
+  The beta log now names the kind, never the words.
+- **Refresh (POST /blades/{name}/refresh) still reads the whole catalog** in a child of its own, as the user's
+  explicit Refresh always did.
+- **Open:** a sign-in that waits for a person (a device code) and is not caught by the words `signs_in_interactively`
+  looks for still waits its 600 s when asked; the owner's log shows one connection doing that at every start.

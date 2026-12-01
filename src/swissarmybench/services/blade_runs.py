@@ -5,6 +5,9 @@ these were the composition root's own closures).
                      connection's run waits for one of its slots (services/connection_slots.py) and is counted
                      on the Connections page (services/connection_usage.py), however it ends
   stream_blade       the blade IDE's Run: the code as the editor holds it, its output streamed
+  catalog_piece      a connection's catalog a piece at a time (its schemas, one schema, the whole) from its
+                     warm worker: one child process a connection, signed in once, closed when idle (the
+                     owner, 2026-12-01: "load one schema at a time"; no process a load)
   vault_environment  every vault's entries for a Workbench kernel about to start, and the vaults that failed
   vault_values       a scheduled script's variables from key vaults (vault -> variable -> secret)
   given_out          a vault that loads every secret: its names as given out here, written into a job
@@ -18,6 +21,7 @@ starts a process or reads a file.
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Awaitable, Callable, Iterable, Mapping
 from typing import Any, Protocol
 
@@ -25,6 +29,7 @@ from swissarmybench.domain import connections as connection_rules
 from swissarmybench.domain import python_connections
 from swissarmybench.domain.blades import Blade, env_settings
 from swissarmybench.domain.connection_slots import AGENT
+from swissarmybench.services.background import keep
 from swissarmybench.services.connection_slots import CURRENT
 
 Job = dict[str, Any]
@@ -37,6 +42,23 @@ class Store(Protocol):
     def get(self, name: str) -> Blade: ...
 
     def saved_secrets(self, blade: Any) -> dict[str, str]: ...
+
+
+class WarmWorker(Protocol):
+    """A warm catalog worker (server/blade_runner.py Warm): a connection's child process kept signed in."""
+
+    @property
+    def alive(self) -> bool: ...
+
+    @property
+    def served(self) -> int: ...
+
+    async def ask(self, request: dict[str, Any], timeout: float) -> dict[str, Any]: ...
+
+    async def close(self, how: str = "end") -> None: ...
+
+
+StartWarm = Callable[[Job, float, Report], Awaitable[WarmWorker]]
 
 
 class KeptNames(Protocol):
@@ -69,6 +91,9 @@ class BladeRuns:
         blade_seconds: float,
         vault_seconds: float,
         install_missing: Callable[[list[str]], Awaitable[list[str]]] | None = None,
+        start_warm: StartWarm | None = None,
+        warm_idle_seconds: float = 180.0,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._payload, self._load_payload = payload, load_payload
         self._run, self._run_streaming = run, run_streaming
@@ -87,6 +112,14 @@ class BladeRuns:
         # What a run's code imports that the app's Python lacks, installed first (server/blade_runner.py).
         self._install_missing = install_missing
         self._installing = asyncio.Lock()
+        # Each connection's warm catalog worker (by name, case folded) and when it was last asked.
+        self._start_warm = start_warm
+        self._warm: dict[str, WarmWorker] = {}
+        self._used: dict[str, float] = {}
+        self._starting: dict[str, asyncio.Lock] = {}
+        self._warm_idle = warm_idle_seconds
+        self._clock = clock
+        self._sweeper: asyncio.Task[None] | None = None
 
     async def ready(self, job: Job) -> list[str]:
         """The packages a job's code (and its vaults') needs, installed before it runs, one install at a
@@ -135,6 +168,71 @@ class BladeRuns:
         about = answer.get("about") if isinstance(answer, dict) else None
         self._record(blade.name, mode, ok=True, about=about if isinstance(about, dict) else None)
         return answer
+
+    async def catalog_piece(self, blade: Blade, request: dict[str, Any]) -> dict[str, Any]:
+        """A piece of a connection's catalog from its warm worker ({"op": "schemas"}, {"op": "schema",
+        "schema"}, {"op": "whole"}), through one of the connection's slots as any catalog load. A worker that
+        lost its connection after serving is started again once."""
+        if self._start_warm is None:
+            raise RuntimeError("Warm catalog workers are not wired here.")
+
+        async def work() -> dict[str, Any]:
+            worker = await self._warm_for(blade)
+            try:
+                return await worker.ask(request, self._blade_seconds)
+            except self._failed:
+                if worker.alive or not worker.served:
+                    raise
+            worker = await self._warm_for(blade)  # the connection dropped while idle: once more, fresh
+            return await worker.ask(request, self._blade_seconds)
+
+        try:
+            answer = await self._gate(blade.name, blade.kind, blade.dialect, "catalog", None, work)
+        except Exception as error:
+            self._record(blade.name, "catalog", ok=False, error=str(error))
+            raise
+        self._record(blade.name, "catalog", ok=True)
+        return answer
+
+    async def _warm_for(self, blade: Blade) -> WarmWorker:
+        key = blade.name.casefold()
+        async with self._starting.setdefault(key, asyncio.Lock()):
+            found = self._warm.get(key)
+            if found is None or not found.alive:
+                job = await asyncio.to_thread(self._payload, blade, "catalog", {}, None)  # the keyring
+                self.given_out(job)
+                await self.ready(job)
+                start = self._start_warm
+                if start is None:
+                    raise RuntimeError("Warm catalog workers are not wired here.")
+                found = await start(job, self._blade_seconds, lambda *e: self._report("catalog", *e))
+                self._warm[key] = found
+            self._used[key] = self._clock()
+            if self._sweeper is None or self._sweeper.done():
+                self._sweeper = keep(self._sweep(), "catalog workers closed when idle")
+            return found
+
+    async def _sweep(self) -> None:
+        """Each warm worker idle past its time closed; the look ends with the last one."""
+        while self._warm:
+            await asyncio.sleep(max(1.0, self._warm_idle / 6))
+            now = self._clock()
+            for key in [k for k, used in self._used.items() if now - used >= self._warm_idle]:
+                await self.forget_warm(key)
+
+    async def forget_warm(self, name: str | None = None) -> None:
+        """A connection's warm worker closed (its code saved again, the library moved: None closes every one,
+        as the app stops)."""
+        keys = list(self._warm) if name is None else [name.casefold()]
+        for key in keys:
+            worker = self._warm.pop(key, None)
+            self._used.pop(key, None)
+            if worker is not None:
+                await worker.close()
+
+    def warm(self) -> list[str]:
+        """The connections whose warm catalog worker runs now (names case folded)."""
+        return sorted(k for k, w in self._warm.items() if w.alive)
 
     async def stream_blade(
         self,

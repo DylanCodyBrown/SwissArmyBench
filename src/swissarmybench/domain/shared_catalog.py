@@ -297,9 +297,12 @@ class Listed:
     kind: str = "table"
 
 
-def listed(catalog: Catalog, rows: Sequence[Listed], today: str, prune_days: int) -> Catalog:
+def listed(
+    catalog: Catalog, rows: Sequence[Listed], today: str, prune_days: int, schema: str | None = None
+) -> Catalog:
     """A successful listing: what it lists is present (its columns as listed now), what it does not list is
-    gone since today (kept as it was otherwise), and what has been gone `prune_days` is removed."""
+    gone since today (kept as it was otherwise), and what has been gone `prune_days` is removed. `schema`:
+    the listing was of that one schema (a catalog read a schema at a time): only its tables can go."""
     found: dict[str, tuple[Listed, list[Column]]] = {}
     for row in rows:
         if not row.table:
@@ -328,6 +331,9 @@ def listed(catalog: Catalog, rows: Sequence[Listed], today: str, prune_days: int
     for key, was in catalog.tables.items():
         if key in tables or (not was.schema and not was.database and was.name.casefold() in matched):
             continue  # listed now (a table the model named before a listing found its place)
+        if schema is not None and was.schema.casefold() != schema.casefold():
+            tables[key] = was  # another schema's: this listing says nothing of it
+            continue
         tables[key] = was if was.state == GONE else replace(was, state=GONE, gone_since=today)
     return prune(replace(catalog, tables=tables), today, prune_days)
 

@@ -51,6 +51,19 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   so long queries never hold them. A canvas playing and a widget running still share the page's process (framed
   from the app's own site for Streamlit's upload; docs/ideas.md: the owner's call). tests/e2e/blazor/
   test_grid_loading.py and test_live_frames.py, tests/test_desktop_shell.py hold it.
+- **Catalogs never slow a project's open (the owner, 2026-12-01: "I have a hunch our catalog builder is what's
+  killing the projects when I open. It could probably use a bit of dynamic SQL magic to speed it up and load one
+  schema at a time").** The app's start and a project's open read NO catalog from its source. The library's shared
+  catalog (catalog/<connection>.json) is the first answer, said as known from the library, for the completion, the
+  tree, the Data Explorer, the ERD and the agent. A kind whose record says `by_schema` (SQL Server, PostgreSQL, MySQL,
+  Oracle, Snowflake, Trino, Databricks: adapter.py 1.11.0's `schemas` and `listed(source, schema)`, the schema a bound
+  parameter) lists its schemas, then one schema when the tree opens it, a query or the agent names it, or the open
+  project's own tables live in it (after the open, behind everything); a kind that lists whole says why
+  (`whole_listing`) and is read lazily. Each piece comes from the connection's one warm worker (signed in once,
+  closed after three idle minutes or when the app stops) through its slots; catalog writes have their own lane;
+  the shared catalog is parsed only when it changed and written per few seconds of schemas. A failure is kept for
+  the session with its kind and Retry, never tried again by itself; a window's sign-in never starts by itself.
+  Measured in docs/verified.md (2026-12-01).
 - **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
   is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
   never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
@@ -769,6 +782,9 @@ src/swissarmybench/
                          DIALECTS, WRITABLE, READ_ONLY, portability.KINDS, CHECKED_KINDS, AREAS, lakes.KINDS,
                          LABELS, ENV_PREFIX, PARAMSTYLE...); problems() refuses a part half filled; a new
                          kind is one entry, its code module and its starter (tests/test_kind_records.py)
+    catalog_loading.py   catalogs a piece at a time (the owner, 2026-12-01): a failure's kind (sign-in, missing value,
+                         driver, timeout), the schemas a reference names, how fresh in words, the shared catalog's
+                         tables as listing rows
     catalogs.py          catalog rules: dialects (DAX among them: 'Table'[Column], EVALUATE TOPN, COUNTROWS),
                          names, which source column is read as what; THE one table of a dialect's name in
                          sqlglot and its other names (sqlglot_name, dialect_word: connection_tables, query_text,
@@ -1340,12 +1356,15 @@ src/swissarmybench/
                          page is wired), export tickets, its reads, the current table,
                          listing and proposing blades (saved on the user's Allow)
     catalogs.py          load, remove, the tree, search
-    catalog_loading.py   catalogs that load themselves in the background: on save, at start-up (once the
-                         first window is open; not a browser-window sign-in, nor one the user took away this
-                         session), on first use; each a child process, a few at once
+    catalog_loading.py   catalogs a piece at a time (2026-12-01): never at a start or an open from a source; the
+                         library's known names first (known_later, first ask); a schema at a time through the
+                         connection's warm worker (schemas, one schema, the whole for a kind listed whole), on the
+                         tree's opening, a query's or the agent's naming, the open project's schemas after its
+                         open; a failure kept with its kind and Retry; a window's sign-in never by itself
     blades.py            save, inspect, fill, refresh, test, install, favourites, folders, export, import
     blade_runs.py        a blade's runs (BladeRuns: a child process, a connection's through its slots and counted;
-                         the blade IDE's streamed Run; the vaults read for a kernel and a scheduled script)
+                         the blade IDE's streamed Run; the vaults read for a kernel and a scheduled script);
+                         catalog_piece: a connection's warm catalog worker (one child signed in once, closed idle)
     analysis_blades.py   analysis blades (BladeService.analysis_blades): listed, found, run on a grid's view
     connections.py       connections: the list, the forms, test before saving, password sources; the read, the
                          count and the origin's name ask the kind's record (_tables, _engine, _count_sql,
@@ -1692,7 +1711,8 @@ src/swissarmybench/
                          rows written into a sheet by insert or truncate, the other sheets kept, the file
                          replaced safely; openpyxl imported only when a workbook is used, missing said in
                          one sentence; header_names, typed, sheet_value: the same answers as
-                         sab_excel.cell_value, tests/test_cell_value_copies.py). Version 1.10.0. One file; it
+                         sab_excel.cell_value, tests/test_cell_value_copies.py); schemas(source) and listed(source, schema): a
+                         catalog a schema at a time, each dialect's queries as data (by_schema). Version 1.11.0. One file; it
                          only grows (design principle 12b); no function over 80 lines, and one generous
                          ceiling (6,000 lines) that is the owner's to raise (tests/test_architecture.py)
     api_adapter.py       THE API adapter (Plans/api-adapter.plan.md; 12b), one file the app, the API's process and an
@@ -1861,7 +1881,8 @@ src/swissarmybench/
                          most, the start folder the nearest that is there; GET /dialogs says whether one opens
     claude_finder.py     finding Claude on each system (registry, PowerShell, mdfind, .desktop files) and
                          starting it detached; SWISSARMYBENCH_CLAUDE_STANDIN's stand-in for tests
-    blade_runner.py      Refresh/Test in a child process; the blade IDE's Run (run_streaming: prints streamed,
+    blade_runner.py      Refresh/Test in a child process; Warm (a connection's catalog worker, mode "serve": one JSON
+                         line in, one out: its schemas, one schema, the whole); the blade IDE's Run (run_streaming: prints streamed,
                          the result a table or a value, a failure as the error panel's detail); installing packages;
                          install_missing: what a run's code (and its vaults') imports that the app's Python lacks,
                          installed before it runs (BladeRuns.ready: the user's runs; the agent's stays Install now on

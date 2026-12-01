@@ -24,14 +24,17 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from swissarmybench.domain import catalog_loading as loading_rules
 from swissarmybench.domain import connection_tables as connection_table_rules
 from swissarmybench.domain import connections as connection_rules
 from swissarmybench.domain import shared_catalog as rules
 from swissarmybench.domain.blades import Blade
 from swissarmybench.domain.relationships import Model, code_of, from_connection
+from swissarmybench.services.background import keep
 from swissarmybench.services.workspace import Workspace
 
 Stamp = tuple[int, int]
+SCHEMAS_SETTLE_SECONDS: float = 3.0  # the schemas listed within this long written as one change
 ListingRows = list[tuple[str, str, str, str, str, str, bool | None]]
 
 
@@ -82,7 +85,7 @@ class SharedCatalog:
         ws: Workspace,
         files: Files,
         connections: Callable[[], list[Here]],
-        rows: Callable[[str], Awaitable[ListingRows | None]],
+        rows: Callable[[str, str | None], Awaitable[ListingRows | None]],
         model: Callable[[], Model],
         today: Callable[[], str],
         now: Callable[[], str],
@@ -102,6 +105,9 @@ class SharedCatalog:
         self._seen: set[Any] = set()  # the relationships in use when last told (their keys)
         self.picked_up: str = ""  # when a change from the folder was last picked up (a date and time)
         self._lock = asyncio.Lock()
+        # A schema's listing waits a moment for the next ones of its connection (services/catalog_loading.py).
+        self._pending: dict[str, list[Callable[[rules.Catalog], rules.Catalog]]] = {}
+        self._flushing: dict[str, asyncio.Task[None]] = {}
 
     # ===== reading the folder =====
 
@@ -152,6 +158,9 @@ class SharedCatalog:
         return self.info() | {"changed": [f"{rules.FOLDER}/{n}" for n in changed]}
 
     async def run_forever(self) -> None:
+        """Every file read first (off the event loop: three catalogs of 160,000 columns are seconds of
+        parsing, which held the app's start), then the folder looked at every few seconds."""
+        await asyncio.to_thread(self.load)
         while True:
             await asyncio.sleep(self.ws.settings.shared_catalog_seconds)
             try:
@@ -166,9 +175,21 @@ class SharedCatalog:
 
     async def _update(self, here: Here, change: Callable[[rules.Catalog], rules.Catalog]) -> bool:
         """The connection's file read as it is on disk, changed, written when its bytes change. A file that
-        does not read is left alone (said in problems). Whether it was written."""
+        does not read is left alone (said in problems). Whether it was written. The reading, the change and
+        the writing run off the event loop (a catalog of 160,000 columns is seconds of work: 2026-12-01)."""
         name = rules.file_name(here.name)
         async with self._lock:
+            done = await asyncio.to_thread(self._changed_file, here, name, change)
+        if done:
+            await self.ws.live.broadcast({"type": "catalog_changed", "from": "app", "connection": here.name})
+        return done
+
+    def _changed_file(self, here: Here, name: str, change: Callable[[rules.Catalog], rules.Catalog]) -> bool:
+        stamp = self._files.stamp(name)
+        cached = self._catalogs.get(name)
+        if cached is not None and stamp is not None and self._stamps.get(name) == stamp:
+            current = cached  # the file is as this app last read or wrote it: not parsed again
+        else:
             text = self._files.read(name)
             if text is not None:
                 try:
@@ -178,38 +199,65 @@ class SharedCatalog:
                     return False
             else:
                 current = rules.Catalog(here.name)
-            made = change(rules.Catalog(here.name, here.kind, here.template, current.tables))
-            written = self._files.write(name, rules.render(made))
-            self._catalogs[name] = made
-            self._problems.pop(name, None)
-            stamp = self._files.stamp(name)
-            if stamp is not None:
-                self._stamps[name] = stamp
-        if written:
-            await self.ws.live.broadcast({"type": "catalog_changed", "from": "app", "connection": here.name})
+        made = change(rules.Catalog(here.name, here.kind, here.template, current.tables))
+        if stamp is not None and made == current:
+            return False  # nothing changed: no byte written (the render alone is seconds for a big one)
+        written = self._files.write(name, rules.render(made))
+        self._catalogs[name] = made
+        self._problems.pop(name, None)
+        stamp = self._files.stamp(name)
+        if stamp is not None:
+            self._stamps[name] = stamp
         return written
-
-    def _with_model(self, catalog: rules.Catalog) -> rules.Catalog:
-        return rules.with_model(catalog, self._model())
 
     async def saved(self, name: str) -> None:
         """A connection saved here: its file (its kind; the relationships in use that are its)."""
         here = self._here(name)
         if here is not None:
-            await self._update(here, self._with_model)
+            model = self._model()
+            await self._update(here, lambda c: rules.with_model(c, model))
 
-    async def listed(self, name: str) -> None:
-        """A connection's tables listed (successfully): present and gone, then the model's keys."""
+    async def listed(self, name: str, schema: str | None = None) -> None:
+        """A connection's tables listed (successfully): present and gone, then the model's keys. `schema`:
+        one schema was listed (a catalog read a schema at a time): only its tables are marked, and the
+        schemas listed within a few seconds are written as one change (one file write, not one a schema)."""
         here = self._here(name)
         if here is None:
             return
-        found = await self._rows(here.name)
+        found = await self._rows(here.name, schema)
         if found is None:
             return
-        rows = [rules.Listed(d, s, t, c, ty, n, k) for d, s, t, k, c, ty, n in found]
-        today, days = self._today(), self.ws.settings.shared_catalog_prune_days
-        await self._update(here, lambda c: self._with_model(rules.listed(c, rows, today, days)))
-        await self._use_project_on(here)
+        today, days, model = self._today(), self.ws.settings.shared_catalog_prune_days, self._model()
+
+        def change(c: rules.Catalog) -> rules.Catalog:
+            rows = [rules.Listed(d, s, t, col, ty, n, k) for d, s, t, k, col, ty, n in found]
+            return rules.with_model(rules.listed(c, rows, today, days, schema), model)
+
+        if schema is None:
+            await self._update(here, change)
+            await self._use_project_on(here)
+            return
+        key = here.name.casefold()
+        self._pending.setdefault(key, []).append(change)
+        if key not in self._flushing:
+            self._flushing[key] = keep(self._flush(here), "the shared catalog's schemas written together")
+
+    async def _flush(self, here: Here) -> None:
+        key = here.name.casefold()
+        try:
+            await asyncio.sleep(SCHEMAS_SETTLE_SECONDS)
+        finally:
+            self._flushing.pop(key, None)
+        changes = self._pending.pop(key, [])
+
+        def every(c: rules.Catalog) -> rules.Catalog:
+            for change in changes:
+                c = change(c)
+            return c
+
+        if changes:
+            await self._update(here, every)
+            await self._use_project_on(here)
 
     async def removed(self, name: str, who: str) -> dict[str, Any]:
         """A connection deleted: its catalog file goes too."""
@@ -244,23 +292,46 @@ class SharedCatalog:
             await self._update(here, lambda c: rules.with_model(rules.without_joins(c, removed), model))
 
     async def project_used(self, folder: str | None = None) -> None:
-        """The open project (opened or saved): its name in used_by of each table it uses, out of the rest."""
+        """The open project (opened or saved): its name in used_by of each table it uses, out of the rest.
+        Its documents are read once, off the event loop."""
+        found = await asyncio.to_thread(self._project)
         for here in self._connections():
-            await self._use_project_on(here)
+            await self._use_project_on(here, found)
 
-    async def _use_project_on(self, here: Here) -> None:
-        found = self._project()
+    async def _use_project_on(
+        self, here: Here, found: tuple[str, set[str], list[tuple[str, str]]] | None = None
+    ) -> None:
         if found is None:
+            found = await asyncio.to_thread(self._project)
+        if found is None or rules.file_name(here.name) not in self._catalogs:
             return
         project, names, documents = found
-        catalog = self._catalogs.get(rules.file_name(here.name))
-        if catalog is None:
-            return
-        texts = [code_of(path, text) for path, text in documents]
-        used = rules.used_names(catalog, names, texts)
-        await self._update(here, lambda c: rules.with_usage(c, project, used))
+
+        def change(c: rules.Catalog) -> rules.Catalog:
+            texts = [code_of(path, text) for path, text in documents]
+            return rules.with_usage(c, project, rules.used_names(c, names, texts))
+
+        await self._update(here, change)
 
     # ===== reading it =====
+
+    async def known_rows(self, name: str) -> tuple[list[str], list[list[Any]]] | None:
+        """A connection's tables as the shared catalog knows them (present ones), as a catalog's listing rows:
+        the first answer before its source is read (services/catalog_loading.py). None: nothing known."""
+        catalog = next(
+            (c for c in self._catalogs.values() if c.connection.casefold() == name.casefold()), None
+        )
+        if catalog is None:
+            return None
+
+        def rows() -> tuple[list[str], list[list[Any]]]:
+            present = [t for t in catalog.tables.values() if t.state == rules.PRESENT]
+            return loading_rules.shared_rows(
+                (t.database, t.schema, t.name, t.kind, [(c.name, c.type, c.nullable) for c in t.columns])
+                for t in present
+            )
+
+        return await asyncio.to_thread(rows)
 
     def catalogs(self) -> dict[str, rules.Catalog]:
         """Each connection's catalog that reads, by its connection's name."""

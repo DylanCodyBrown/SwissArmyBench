@@ -17,7 +17,7 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>141 modules"]
+        domain["domain<br/>142 modules"]
         settings["settings<br/>1 module"]
         services["services<br/>100 modules"]
         adapters["adapters<br/>52 modules"]
@@ -44,7 +44,7 @@ flowchart TB
     bootstrap -->|14| domain
     bootstrap -->|2| root
     bootstrap -->|15| server
-    bootstrap -->|88| services
+    bootstrap -->|89| services
     bootstrap -->|1| settings
     cli -->|2| client
     cli -->|1| root
@@ -95,11 +95,11 @@ flowchart TB
     server -->|10| adapters
     server -.->|1| bootstrap
     server -->|10| client
-    server -->|51| domain
+    server -->|52| domain
     server -->|10| root
-    server -->|95| services
+    server -->|96| services
     server -->|3| settings
-    services -->|400| domain
+    services -->|404| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -128,15 +128,15 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 141 | 188 | 0 | 0.00 | 388 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 142 | 188 | 0 | 0.00 | 389 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 100 | 101 | 126 | 0.56 | 366 | 193 | 0.53 | 0.08 |
-| adapters | the driven edge: DuckDB, files, the keyring | 52 | 24 | 47 | 0.66 | 119 | 3 | 0.03 | 0.31 |
+| services | the use cases | 100 | 102 | 127 | 0.55 | 369 | 195 | 0.53 | 0.08 |
+| adapters | the driven edge: DuckDB, files, the keyring | 52 | 24 | 47 | 0.66 | 120 | 3 | 0.03 | 0.31 |
 | cli | the agent's commands | 42 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 27 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 17 | 18 | 0.51 | 4 | 0 | 0.00 | 0.49 |
-| server | the HTTP door and what starts a process | 99 | 13 | 143 | 0.92 | 46 | 2 | 0.04 | 0.04 |
-| bootstrap | the composition root | 1 | 1 | 169 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| server | the HTTP door and what starts a process | 99 | 13 | 144 | 0.92 | 47 | 2 | 0.04 | 0.04 |
+| bootstrap | the composition root | 1 | 1 | 170 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |

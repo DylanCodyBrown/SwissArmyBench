@@ -5,13 +5,19 @@ values. Only the user loads or removes one.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from swissarmybench.domain.catalogs import CatalogInfo, select_sql
 from swissarmybench.services.datasets import TableReader
 from swissarmybench.services.ports import BACKGROUND, INTERACTIVE
 from swissarmybench.services.workspace import Workspace
+
+
+class Workers(Protocol):
+    """A pool that runs work by priority (adapters/database.py PriorityWorkers)."""
+
+    async def run(self, priority: int, fn: Callable[..., Any], *args: Any) -> Any: ...
 
 
 class Catalogs(Protocol):
@@ -23,7 +29,20 @@ class Catalogs(Protocol):
     def text_table(self, columns: list[str], rows: list[list[Any]]) -> Any: ...
 
     def load(
-        self, cur: Any, name: str, table: Any, dialect: str | None = None, source: str = "load"
+        self,
+        cur: Any,
+        name: str,
+        table: Any,
+        dialect: str | None = None,
+        source: str = "load",
+        known: str = "",
+        listed_schemas: tuple[tuple[str, str, int], ...] = (),
+    ) -> CatalogInfo: ...
+
+    def put_schema(self, cur: Any, name: str, schema: str, table: Any, known: str = "") -> CatalogInfo: ...
+
+    def declare(
+        self, cur: Any, name: str, dialect: str | None, listed_schemas: tuple[tuple[str, str, int], ...]
     ) -> CatalogInfo: ...
 
     def remove(self, cur: Any, name: str) -> None: ...
@@ -38,7 +57,9 @@ class Catalogs(Protocol):
 
     def places(self, cur: Any, name: str, limit: int = 50_000) -> list[tuple[str, str, str]]: ...
 
-    def listing_rows(self, cur: Any, name: str) -> list[tuple[str, str, str, str, str, str, bool | None]]: ...
+    def listing_rows(
+        self, cur: Any, name: str, schema: str | None = None
+    ) -> list[tuple[str, str, str, str, str, str, bool | None]]: ...
 
     def tables(
         self,
@@ -58,13 +79,25 @@ class Catalogs(Protocol):
 
 
 class CatalogService:
-    def __init__(self, ws: Workspace, catalogs: Catalogs, reader: TableReader) -> None:
+    def __init__(
+        self, ws: Workspace, catalogs: Catalogs, reader: TableReader, workers: Workers | None = None
+    ) -> None:
         self.ws = ws
         self._catalogs = catalogs
         self._reader = reader
-        # The catalogs the user or the agent took away this session, case folded: start-up's loads leave
-        # them (services/catalog_loading.py); Load and first use still bring one.
+        # The catalogs' own lane (one thread of its own: a catalog's write never holds a grid's worker).
+        self._workers = workers or ws.workers
+        # A catalog asked for before anything of it is here: what the library already knows of it, put in
+        # first (services/catalog_loading.py sets them: known, then every connection's in the background).
+        self.first_ask: Callable[[str], Awaitable[bool]] | None = None
+        self.first_list: Callable[[], None] | None = None
+        # The catalogs the user or the agent took away this session, case folded: start-up's known names
+        # leave them (services/catalog_loading.py); Load and first use still bring one.
         self._taken_away: set[str] = set()
+
+    async def _first(self, name: str) -> None:
+        if self.first_ask is not None and self.info(name) is None and name.casefold() not in self._taken_away:
+            await self.first_ask(name)
 
     async def _on_worker(self, fn: Callable[[Any], Any]) -> Any:
         def job() -> Any:
@@ -74,7 +107,19 @@ class CatalogService:
             finally:
                 cursor.close()
 
-        return await self.ws.workers.run(INTERACTIVE, job)
+        return await self._workers.run(INTERACTIVE, job)
+
+    async def _behind(self, fn: Callable[[Any], Any]) -> Any:
+        """A catalog's write on its lane, behind every read the pages wait on."""
+
+        def job() -> Any:
+            cursor = self._catalogs.cursor()
+            try:
+                return fn(cursor)
+            finally:
+                cursor.close()
+
+        return await self._workers.run(BACKGROUND, job)
 
     async def _changed(self) -> None:
         await self.ws.live.broadcast({"type": "catalogs_changed"})
@@ -87,6 +132,8 @@ class CatalogService:
         return set(self._taken_away)
 
     def listing(self) -> dict[str, Any]:
+        if self.first_list is not None:
+            self.first_list()
         return {"catalogs": [i.to_json() for i in self._catalogs.all()]}
 
     async def load(
@@ -111,11 +158,54 @@ class CatalogService:
         self, name: str, columns: list[str], rows: list[list[Any]], dialect: str
     ) -> CatalogInfo:
         """A blade's Refresh: the rows its catalog command gave, as that blade's catalog."""
-        table = await self.ws.workers.run(BACKGROUND, self._catalogs.text_table, columns, rows)
-        info: CatalogInfo = await self._on_worker(
+        table = await self._workers.run(BACKGROUND, self._catalogs.text_table, columns, rows)
+        info: CatalogInfo = await self._behind(
             lambda cur: self._catalogs.load(cur, name, table, dialect, "blade")
         )
         return info
+
+    async def whole(
+        self,
+        name: str,
+        columns: list[str],
+        rows: list[list[Any]],
+        dialect: str,
+        known: str = "",
+        listed_schemas: tuple[tuple[str, str, int], ...] = (),
+    ) -> CatalogInfo:
+        """A connection's catalog as a whole (its rows, maybe none yet with its listed schemas), made on the
+        catalogs' own lane, behind the pages' reads: the shared catalog's known names, or a whole listing."""
+        table = await self._workers.run(BACKGROUND, self._catalogs.text_table, columns, rows)
+        info: CatalogInfo = await self._behind(
+            lambda cur: self._catalogs.load(cur, name, table, dialect, "blade", known, listed_schemas)
+        )
+        return info
+
+    async def put_schema(
+        self, name: str, schema: str, columns: list[str], rows: list[list[Any]], known: str = ""
+    ) -> CatalogInfo:
+        """One schema's rows in place of the ones the catalog had for it: one Arrow append, on the catalogs'
+        own lane, behind the pages' reads."""
+        table = await self._workers.run(BACKGROUND, self._catalogs.text_table, columns, rows)
+        info: CatalogInfo = await self._behind(
+            lambda cur: self._catalogs.put_schema(cur, name, schema, table, known)
+        )
+        return info
+
+    async def declare(
+        self, name: str, dialect: str, listed_schemas: tuple[tuple[str, str, int], ...]
+    ) -> CatalogInfo:
+        """A catalog's schemas as its source lists them, its rows kept (none yet: an empty one made)."""
+        info: CatalogInfo = await self._behind(
+            lambda cur: self._catalogs.declare(cur, name, dialect, listed_schemas)
+        )
+        return info
+
+    def info(self, name: str) -> CatalogInfo | None:
+        try:
+            return self._catalogs.get(name)
+        except KeyError:
+            return None
 
     async def blade_refreshed(self) -> None:
         await self._changed()
@@ -129,6 +219,7 @@ class CatalogService:
         return {"removed": name}
 
     async def schemas(self, name: str) -> dict[str, Any]:
+        await self._first(name)
         info = self._catalogs.get(name)
         found = await self._on_worker(lambda cur: self._catalogs.schemas(cur, name))
         return {"catalog": info.to_json(), "schemas": found}
@@ -163,15 +254,17 @@ class CatalogService:
         )
         return found
 
-    async def listing_rows(self, name: str) -> list[tuple[str, str, str, str, str, str, bool | None]] | None:
+    async def listing_rows(
+        self, name: str, schema: str | None = None
+    ) -> list[tuple[str, str, str, str, str, str, bool | None]] | None:
         """Every column of a loaded catalog (database, schema, table, kind, column, type, nullable): names and
-        types only; None when it is not loaded."""
+        types only (`schema`: that one schema's); None when it is not loaded."""
         try:
             self._catalogs.get(name)
         except KeyError:
             return None
         found: list[tuple[str, str, str, str, str, str, bool | None]] = await self._on_worker(
-            lambda cur: self._catalogs.listing_rows(cur, name)
+            lambda cur: self._catalogs.listing_rows(cur, name, schema)
         )
         return found
 
@@ -188,6 +281,7 @@ class CatalogService:
     async def tables(
         self, name: str, schema: str, database: str | None, offset: int, limit: int
     ) -> dict[str, Any]:
+        await self._first(name)
         found: dict[str, Any] = await self._on_worker(
             lambda cur: self._catalogs.tables(cur, name, schema, database, offset, limit)
         )
@@ -197,6 +291,7 @@ class CatalogService:
         self, name: str, schema: str, table: str | None, database: str | None
     ) -> dict[str, Any]:
         """A table's columns, with a first SELECT in the source's dialect."""
+        await self._first(name)
         info = self._catalogs.get(name)
         if not table:
             raise ValueError("Name the table: ?schema=...&table=...")
@@ -214,6 +309,7 @@ class CatalogService:
         }
 
     async def search(self, name: str, text: str, limit: int) -> dict[str, Any]:
+        await self._first(name)
         found: dict[str, Any] = await self._on_worker(
             lambda cur: self._catalogs.search(cur, name, text, limit)
         )

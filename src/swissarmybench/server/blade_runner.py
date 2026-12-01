@@ -34,7 +34,9 @@ import pyarrow.ipc as ipc
 from swissarmybench.adapters.blades import BladeStore
 from swissarmybench.domain import blade_tables, dataverse, lakes, python_connections
 from swissarmybench.domain.blades import Blade
+from swissarmybench.domain.catalog_loading import failure as catalog_failure
 from swissarmybench.domain.connections import TEST_ROWS
+from swissarmybench.services.background import keep
 
 _MAX_ANSWER_BYTES: int = 512 * 1024 * 1024
 
@@ -225,7 +227,7 @@ async def run(job: dict[str, Any], timeout: float, report: Report = _no_report) 
         report("crash", process.returncode, time.monotonic() - began, "no answer")
         raise RefreshError(f"{job['label']} stopped unexpectedly: {tail[0][:500]}")
     if "error" in answer:
-        report("failed", process.returncode, time.monotonic() - began, "the blade's code raised an error")
+        report("failed", process.returncode, time.monotonic() - began, _why(answer))
         raise RefreshError(str(answer["error"]), answer.get("missing_module"))
     report("end", process.returncode, time.monotonic() - began, "")
     if "arrow" in answer:  # a table's rows, typed: Arrow IPC in base64
@@ -320,6 +322,110 @@ async def run_streaming(
     return ran
 
 
+def _why(answer: dict[str, Any]) -> str:
+    """A failed run's reason for the beta log: the kind of failure only (sign_in, missing_value, driver,
+    timeout, other), never the source's own words (the owner's log of 2026-12-01 could not say why 68 of 115
+    catalog loads failed)."""
+    kind = catalog_failure(str(answer.get("error") or ""), (), answer.get("missing_module")).kind
+    return f"the blade's code raised an error ({kind})"
+
+
+class Warm:
+    """A warm catalog worker (job mode "serve"): one child process kept for a connection's catalog queries,
+    signed in once and asked one piece at a time (its schemas, one schema, the whole listing), one question
+    at a time. Started by `started`; `ask` answers or raises RefreshError (a timeout stops it); `close` ends
+    it. The beta log hears its start and its end, never a word of its answers."""
+
+    def __init__(self, process: asyncio.subprocess.Process, label: str, report: Report) -> None:
+        self._process = process
+        self._label = label
+        self._report = report
+        self._began = time.monotonic()
+        self._lock = asyncio.Lock()
+        self._drain = keep(self._quiet(), "a catalog worker's stderr")  # read and dropped
+        self.served = 0  # questions answered (one that drops after serving is started again once)
+
+    @classmethod
+    async def started(cls, job: dict[str, Any], timeout: float, report: Report = _no_report) -> Warm:
+        """A worker for `job` (a connection's payload), connected: RefreshError when it cannot connect."""
+        report("start", None, None, "")
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", "-m", "swissarmybench.server.blade_runner",
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            limit=_MAX_ANSWER_BYTES,
+        )  # fmt: skip
+        warm = cls(process, str(job["label"]), report)
+        first = await warm._send(dict(job, mode="serve"), timeout)
+        if "error" in first:
+            report("failed", None, time.monotonic() - warm._began, _why(first))
+            await warm.close("failed")
+            raise RefreshError(str(first["error"]), first.get("missing_module"))
+        return warm
+
+    @property
+    def alive(self) -> bool:
+        return self._process.returncode is None
+
+    async def ask(self, request: dict[str, Any], timeout: float) -> dict[str, Any]:
+        """One question's answer ({"schemas"}, {"columns", "rows"} or {"whole": True}); its error raised."""
+        async with self._lock:
+            answer = await self._send(request, timeout)
+        if "error" in answer:
+            self._report("failed", None, time.monotonic() - self._began, _why(answer))
+            if answer.get("lost"):
+                await self.close("failed")
+            raise RefreshError(str(answer["error"]), answer.get("missing_module"))
+        self.served += 1
+        return answer
+
+    async def _send(self, message: dict[str, Any], timeout: float) -> dict[str, Any]:
+        stdin, stdout = self._process.stdin, self._process.stdout
+        if stdin is None or stdout is None or not self.alive:
+            raise RefreshError(f"{self._label}'s catalog worker has stopped.")
+        try:
+            stdin.write(json.dumps(message).encode() + b"\n")
+            await stdin.drain()
+            raw = await asyncio.wait_for(stdout.readline(), timeout)
+        except TimeoutError:
+            await self.close("timeout")
+            raise RefreshError(
+                f"{self._label} did not answer within {timeout:.0f} seconds and was stopped. "
+                "Check the server name and network."
+            ) from None
+        except (BrokenPipeError, ConnectionResetError):
+            raw = b""
+        try:
+            answer: Any = json.loads(raw.decode("utf-8") or "null")
+        except ValueError:
+            answer = None
+        if not isinstance(answer, dict):
+            await self.close("crash")
+            raise RefreshError(f"{self._label}'s catalog worker stopped unexpectedly.")
+        return answer
+
+    async def _quiet(self) -> None:
+        if self._process.stderr is not None:
+            with contextlib.suppress(Exception):
+                async for _ in self._process.stderr:
+                    pass
+
+    async def close(self, how: str = "end") -> None:
+        """Ended (idle, the connection saved again, the app stopping): its stdin closed, then stopped."""
+        if not self.alive:
+            return
+        with contextlib.suppress(Exception):
+            if self._process.stdin is not None:
+                self._process.stdin.close()
+        try:
+            await asyncio.wait_for(self._process.wait(), 3)
+        except TimeoutError:
+            with contextlib.suppress(ProcessLookupError):
+                self._process.kill()
+            await self._process.wait()
+        self._drain.cancel()
+        self._report(how, self._process.returncode, time.monotonic() - self._began, "")
+
+
 # ===== installing packages =====
 
 _INSTALL_TIMEOUT_SECONDS: float = 600.0
@@ -378,10 +484,7 @@ async def install_missing(codes: list[str]) -> list[str]:
 def _child(job: dict[str, Any]) -> dict[str, Any]:
     from swissarmybench.adapters.blade_run import (
         BladeRunError,
-        adapter_catalog,
         close_quietly,
-        list_tables,
-        run_catalog,
         run_code,
         run_vault,
         set_variables,
@@ -434,24 +537,104 @@ def _child(job: dict[str, Any]) -> dict[str, Any]:
         try:
             if job["mode"] == "test":
                 return _python_tested(value, names, job, hidden) if python else _tested(value)
-            catalog = job["catalog"]
-            if python:
-                columns, rows = list_tables(names, catalog["command"], hidden, job["label"])
-            elif catalog.get("adapter"):
-                columns, rows = adapter_catalog(value, catalog["adapter"], hidden, job["label"])
-            else:
-                columns, rows = run_catalog(
-                    value, names, catalog["language"], catalog["command"], hidden, job["label"]
-                )
+            columns, rows = _catalog_of(value, names, job, hidden)
             return {"columns": columns, "rows": rows}
         finally:
             close_quietly(value)
     except BladeRunError as error:
-        message = str(error)
-        for secret in hidden.values():
-            if secret and len(secret) >= 3:
-                message = message.replace(secret, "****")
-        return {"error": message, "missing_module": error.missing_module}
+        return {"error": _masked(str(error), hidden), "missing_module": error.missing_module}
+
+
+def _masked(message: str, hidden: dict[str, str]) -> str:
+    for secret in hidden.values():
+        if secret and len(secret) >= 3:
+            message = message.replace(secret, "****")
+    return message
+
+
+# ===== a warm catalog worker: signed in once, asked a schema at a time =====
+
+
+def _serve(job: dict[str, Any], out: Any) -> None:
+    """Mode "serve" (the owner, 2026-12-01: catalogs "a piece at a time"): the connection made once (its
+    vaults, its variables, its code: one sign-in, its driver imported once), then one JSON line in, one out,
+    until stdin closes: {"op": "schemas"} its schemas; {"op": "schema", "schema"} one schema's listing;
+    {"op": "whole"} its whole listing. The first line out says {"ready": true}, or its error."""
+    from swissarmybench.adapters.blade_run import (
+        BladeRunError,
+        close_quietly,
+        run_code,
+        run_vault,
+        set_variables,
+    )
+
+    os.environ.update({k: str(v) for k, v in job.get("env", {}).items()})
+    secrets: dict[str, str] = dict(job.get("secrets", {}))
+    hidden = {**secrets, **{f"env:{k}": str(v) for k, v in job.get("env", {}).items()}}
+    try:
+        for vault in job.get("vaults", []):
+            values = run_vault(
+                vault["code"], vault["variable"], vault["mapping"], vault["secrets"], vault["label"],
+                bool(vault.get("every")),
+            )  # fmt: skip
+            hidden.update({f"vault:{k}": v for k, v in values.items()})
+        python = job.get("python")
+        if python:
+            catalog_code = (job.get("catalog") or {}).get("command")
+            reads = python_connections.env_reads(job["code"], catalog_code, python.get("read"))
+            set_variables(reads, python["set"], python["keyring"], secrets, job["label"])
+        value, names = run_code(job["code"], job["variable"], secrets, job["label"])
+    except BladeRunError as error:
+        _line(out, {"error": _masked(str(error), hidden), "missing_module": error.missing_module})
+        return
+    _line(out, {"ready": True})
+    try:
+        for raw in sys.stdin:
+            if raw.strip():
+                _line(out, _served(json.loads(raw), value, names, job, hidden))
+    finally:
+        close_quietly(value)
+
+
+def _served(
+    request: dict[str, Any], value: Any, names: dict[str, Any], job: dict[str, Any], hidden: dict[str, str]
+) -> dict[str, Any]:
+    from swissarmybench.adapters.blade_run import BladeRunError, adapter_schemas
+
+    op = request.get("op")
+    adapted = (job.get("catalog") or {}).get("adapter")
+    try:
+        if op == "schemas":
+            if not adapted or job.get("python"):
+                return {"whole": True}  # its own listing: read whole
+            return {"schemas": adapter_schemas(value, adapted, hidden, job["label"])}
+        schema = str(request["schema"]) if op == "schema" else None
+        columns, rows = _catalog_of(value, names, job, hidden, schema if adapted else None)
+        return {"columns": columns, "rows": rows}
+    except BladeRunError as error:
+        return {"error": _masked(str(error), hidden), "missing_module": error.missing_module}
+    except Exception as error:  # a connection that dropped: said, and the worker is started again
+        return {"error": _masked(f"{job['label']}: {error}"[:500], hidden), "lost": True}
+
+
+def _line(out: Any, answer: dict[str, Any]) -> None:
+    out.write(json.dumps(answer, default=str) + "\n")
+    out.flush()
+
+
+def _catalog_of(
+    value: Any, names: dict[str, Any], job: dict[str, Any], hidden: dict[str, str], schema: str | None = None
+) -> tuple[list[str], list[list[Any]]]:
+    """A connection's catalog as a listing's column names and rows: the adapter's (one schema's when one is
+    named), else the user's own List the tables or catalog command (always whole)."""
+    from swissarmybench.adapters.blade_run import adapter_catalog, list_tables, run_catalog
+
+    catalog = job["catalog"]
+    if job.get("python"):
+        return list_tables(names, catalog["command"], hidden, job["label"])
+    if catalog.get("adapter"):
+        return adapter_catalog(value, catalog["adapter"], hidden, job["label"], schema)
+    return run_catalog(value, names, catalog["language"], catalog["command"], hidden, job["label"])
 
 
 def _rows(job: dict[str, Any], secrets: dict[str, str]) -> dict[str, Any]:
@@ -1112,8 +1295,12 @@ def _facts_sent() -> list[dict[str, Any]]:
 
 
 def main() -> None:
-    job = json.loads(sys.stdin.buffer.read())
+    job = json.loads(sys.stdin.buffer.readline())  # one line: a job is JSON with no newline in it
     real_stdout = sys.stdout
+    if job.get("mode") == "serve":  # a warm catalog worker: prints go to stderr, the answers to stdout
+        with contextlib.redirect_stdout(sys.stderr):
+            _serve(job, real_stdout)
+        return
     if job.get("mode") == "run":  # the IDE's Run: its prints and warnings streamed, one JSON line each
         sink = sys.stderr
         with contextlib.redirect_stdout(_Stream("o", sink)), contextlib.redirect_stderr(_Stream("e", sink)):

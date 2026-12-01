@@ -7,9 +7,11 @@ Each method takes the cursor it runs on, so the server runs them on its worker p
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 import uuid
+from dataclasses import replace
 from typing import Any
 
 import duckdb
@@ -63,16 +65,15 @@ class CatalogStore:
         table: pa.Table,
         dialect: str | None = None,
         source: str = "load",
+        known: str = "",
+        listed_schemas: tuple[tuple[str, str, int], ...] = (),
     ) -> CatalogInfo:
+        """A whole catalog (replacing one of the name): every row the table holds. `listed_schemas`: the
+        source's schemas, for a catalog read a schema at a time (the rows may be none yet)."""
         check_name(name)
         dialect = normalize_dialect(dialect)
         picked = pick_columns(list(table.column_names))
-        if table.num_rows > self.max_rows:
-            raise CatalogError(
-                f"A catalog holds at most {self.max_rows:,} rows (one per column of the source); "
-                f"this one has {table.num_rows:,}. Narrow the catalog query, for example to the schemas "
-                "you use."
-            )
+        self._check_rows(table.num_rows)
         key = name.casefold()
         with self._lock:
             if key not in self._catalogs and len(self._catalogs) >= self.max_catalogs:
@@ -84,66 +85,21 @@ class CatalogStore:
         target = "__sab_catalog_" + uuid.uuid4().hex
         cur.register(staging, table)
         try:
-            # One row per (database, schema, table, column), in the source's own order, numbered
-            # within each table (position) so a catalog without ordinal positions still lists the
-            # columns as they came. The lower-case path is what search reads.
-            cur.execute(
-                f"""CREATE TABLE {target} AS
-                WITH rows AS ({normalizing_select(staging, picked)}),
-                numbered AS (
-                    SELECT *, row_number() OVER () AS arrival FROM rows WHERE "table" <> '' AND "column" <> ''
-                )
-                SELECT database, schema, "table", kind, "column", type, nullable, description,
-                    coalesce(
-                        source_position,
-                        row_number() OVER (PARTITION BY database, schema, "table" ORDER BY arrival)
-                    )::INTEGER AS position,
-                    lower(schema) AS schema_l, lower("table") AS table_l, lower("column") AS column_l,
-                    lower(schema || '.' || "table" || '.' || "column") AS path_l
-                FROM numbered
-                ORDER BY database, schema, "table", position, "column"
-                """  # noqa: S608 (generated names)
-            )
-            counts = cur.execute(
-                f"""SELECT count(DISTINCT database), count(DISTINCT (database, schema)),
-                    count(DISTINCT (database, schema, "table")) FILTER (WHERE kind = 'table'),
-                    count(DISTINCT (database, schema, "table")) FILTER (WHERE kind = 'view'),
-                    count(*) FROM {target}"""  # noqa: S608
-            ).fetchall()[0]
-            # A row with no table but a description is what the source said of that schema.
-            notes = cur.execute(
-                f"""WITH rows AS ({normalizing_select(staging, picked)})
-                SELECT database, schema, any_value(description) FROM rows
-                WHERE "table" = '' AND description IS NOT NULL
-                GROUP BY database, schema ORDER BY lower(schema)"""  # noqa: S608
-            ).fetchall()
-            # A row with a table but no column, and a description, is the table's name for people.
-            titles = cur.execute(
-                f"""WITH rows AS ({normalizing_select(staging, picked)})
-                SELECT database, schema, "table", any_value(description) FROM rows
-                WHERE "table" <> '' AND "column" = '' AND description IS NOT NULL
-                GROUP BY database, schema, "table"
-                """  # noqa: S608
-            ).fetchall()
+            cur.execute(f"CREATE TABLE {target} AS {_rows_sql(staging, picked)}")
+            notes, titles = _notes(cur, staging, picked), _titles(cur, staging, picked)
         except duckdb.Error as error:
             cur.execute(f"DROP TABLE IF EXISTS {target}")
             raise CatalogError(f"DuckDB could not read this catalog: {error}") from error
         finally:
             cur.unregister(staging)
-        info = CatalogInfo(
-            name=name,
-            dialect=dialect,
-            source=source,
-            loaded_at=time.time(),
-            table=target,
-            databases=int(counts[0]),
-            schemas=int(counts[1]),
-            tables=int(counts[2]),
-            views=int(counts[3]),
-            columns=int(counts[4]),
-            notes=tuple((str(r[0]), str(r[1]), str(r[2])) for r in notes),
-            titles=tuple((str(r[0]), str(r[1]), str(r[2]), str(r[3])) for r in titles),
-        )
+        info = _counted(
+            cur,
+            CatalogInfo(
+                name=name, dialect=dialect, source=source, loaded_at=time.time(), table=target,
+                databases=0, schemas=0, tables=0, views=0, columns=0, notes=notes, titles=titles,
+                listed_schemas=listed_schemas, known=known,
+            ),
+        )  # fmt: skip
         with self._lock:
             old = self._catalogs.get(key)
             if old is None and len(self._catalogs) >= self.max_catalogs:
@@ -156,6 +112,67 @@ class CatalogStore:
         if old is not None:
             cur.execute(f"DROP TABLE IF EXISTS {old.table}")
         return info
+
+    def put_schema(
+        self, cur: duckdb.DuckDBPyConnection, name: str, schema: str, table: pa.Table, known: str = ""
+    ) -> CatalogInfo:
+        """One schema's rows, read from the source, in place of the ones the catalog had for it: one Arrow
+        append (the other schemas untouched). The catalog must be there (load or declare it first)."""
+        info = self.get(name)
+        picked = pick_columns(list(table.column_names))
+        had = cur.execute(
+            f"SELECT count(*) FROM {info.table} WHERE schema = ?",  # noqa: S608 (a generated name)
+            [schema],
+        ).fetchall()[0][0]
+        self._check_rows(info.columns - int(had) + table.num_rows)
+        staging = "__sab_incoming_" + uuid.uuid4().hex
+        cur.register(staging, table)
+        try:
+            cur.execute("BEGIN TRANSACTION")
+            cur.execute(f"DELETE FROM {info.table} WHERE schema = ?", [schema])  # noqa: S608
+            cur.execute(f"INSERT INTO {info.table} {_rows_sql(staging, picked)}")
+            cur.execute("COMMIT")
+            titles = _titles(cur, staging, picked)
+        except duckdb.Error as error:
+            with contextlib.suppress(duckdb.Error):
+                cur.execute("ROLLBACK")
+            raise CatalogError(f"DuckDB could not read this schema's catalog: {error}") from error
+        finally:
+            cur.unregister(staging)
+        kept = tuple(t for t in info.titles if t[1] != schema)
+        made = _counted(cur, replace(info, titles=kept + titles, loaded_at=time.time(), known=known))
+        with self._lock:
+            if name.casefold() in self._catalogs:
+                self._catalogs[name.casefold()] = made
+        return made
+
+    def declare(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        name: str,
+        dialect: str | None,
+        listed_schemas: tuple[tuple[str, str, int], ...],
+    ) -> CatalogInfo:
+        """A catalog's schemas as its source lists them (its rows kept as they are; none yet: an empty
+        catalog made): each schema not read yet is in the tree with its count."""
+        try:
+            info = self.get(name)
+        except KeyError:
+            empty = self.text_table(["table_schema", "table_name", "column_name"], [])
+            return self.load(cur, name, empty, dialect, "blade", listed_schemas=listed_schemas)
+        made = _counted(cur, replace(info, listed_schemas=listed_schemas))
+        with self._lock:
+            if name.casefold() in self._catalogs:
+                self._catalogs[name.casefold()] = made
+        return made
+
+    def _check_rows(self, rows: int) -> None:
+        if rows > self.max_rows:
+            raise CatalogError(
+                f"A catalog holds at most {self.max_rows:,} rows (one per column of the source); "
+                f"this one has {rows:,}. Narrow the catalog query, for example to the schemas "
+                "you use."
+            )
 
     def remove(self, cur: duckdb.DuckDBPyConnection, name: str) -> None:
         with self._lock:
@@ -194,6 +211,14 @@ class CatalogStore:
                 listed = {"database": database, "schema": schema, "tables": 0, "views": 0}
                 found.append(listed)
             listed["note"] = note
+        # A catalog read a schema at a time: each schema the source has, its rows read or not yet.
+        if info.listed_schemas:
+            for s in found:
+                s["loaded"] = True
+            for database, schema, count in info.listed_schemas:
+                if not any(s["schema"] == schema for s in found):
+                    found.append({"database": database, "schema": schema, "tables": count, "views": 0,
+                                  "loaded": False})  # fmt: skip
         return sorted(found, key=lambda s: (s["database"].lower(), s["schema"].lower()))
 
     def shared_tables(self, cur: duckdb.DuckDBPyConnection, name: str) -> set[str]:
@@ -207,14 +232,17 @@ class CatalogStore:
         return {str(r[0]) for r in rows}
 
     def listing_rows(
-        self, cur: duckdb.DuckDBPyConnection, name: str
+        self, cur: duckdb.DuckDBPyConnection, name: str, schema: str | None = None
     ) -> list[tuple[str, str, str, str, str, str, bool | None]]:
         """Every column of the catalog as (database, schema, table, kind, column, type, nullable), in each
-        table's own order: names and types only (the shared catalog, domain/shared_catalog.py)."""
+        table's own order: names and types only (the shared catalog, domain/shared_catalog.py). `schema`:
+        that one schema's."""
         info = self.get(name)
+        where, params = ("WHERE schema = ?", [schema]) if schema is not None else ("", [])
         rows = cur.execute(
-            f"""SELECT database, schema, "table", kind, "column", type, nullable FROM {info.table}
-            ORDER BY lower(database), lower(schema), lower("table"), "table", position"""  # noqa: S608
+            f"""SELECT database, schema, "table", kind, "column", type, nullable FROM {info.table} {where}
+            ORDER BY lower(database), lower(schema), lower("table"), "table", position""",  # noqa: S608
+            params,
         ).fetchall()
         return [
             (
@@ -366,3 +394,68 @@ class CatalogStore:
         column_filter = "contains(table_l, ?) AND contains(column_l, ?)"
         table_filter = "contains(schema_l, ?) AND contains(table_l, ?)"
         return column_filter, table_filter, [a, b], [a, b], b
+
+
+# ===== the rows' shape: one row per (database, schema, table, column) =====
+
+
+def _rows_sql(staging: str, picked: dict[str, str]) -> str:
+    """The incoming rows normalized, in the source's own order, numbered within each table (position) so a
+    catalog without ordinal positions still lists the columns as they came. The lower-case path is what
+    search reads."""
+    return f"""WITH rows AS ({normalizing_select(staging, picked)}),
+    numbered AS (
+        SELECT *, row_number() OVER () AS arrival FROM rows WHERE "table" <> '' AND "column" <> ''
+    )
+    SELECT database, schema, "table", kind, "column", type, nullable, description,
+        coalesce(
+            source_position,
+            row_number() OVER (PARTITION BY database, schema, "table" ORDER BY arrival)
+        )::INTEGER AS position,
+        lower(schema) AS schema_l, lower("table") AS table_l, lower("column") AS column_l,
+        lower(schema || '.' || "table" || '.' || "column") AS path_l
+    FROM numbered
+    ORDER BY database, schema, "table", position, "column"
+    """  # noqa: S608 (generated names)
+
+
+def _notes(
+    cur: duckdb.DuckDBPyConnection, staging: str, picked: dict[str, str]
+) -> tuple[tuple[str, str, str], ...]:
+    """A row with no table but a description is what the source said of that schema."""
+    rows = cur.execute(
+        f"""WITH rows AS ({normalizing_select(staging, picked)})
+        SELECT database, schema, any_value(description) FROM rows
+        WHERE "table" = '' AND description IS NOT NULL
+        GROUP BY database, schema ORDER BY lower(schema)"""  # noqa: S608
+    ).fetchall()
+    return tuple((str(r[0]), str(r[1]), str(r[2])) for r in rows)
+
+
+def _titles(
+    cur: duckdb.DuckDBPyConnection, staging: str, picked: dict[str, str]
+) -> tuple[tuple[str, str, str, str], ...]:
+    """A row with a table but no column, and a description, is the table's name for people."""
+    rows = cur.execute(
+        f"""WITH rows AS ({normalizing_select(staging, picked)})
+        SELECT database, schema, "table", any_value(description) FROM rows
+        WHERE "table" <> '' AND "column" = '' AND description IS NOT NULL
+        GROUP BY database, schema, "table"
+        """  # noqa: S608
+    ).fetchall()
+    return tuple((str(r[0]), str(r[1]), str(r[2]), str(r[3])) for r in rows)
+
+
+def _counted(cur: duckdb.DuckDBPyConnection, info: CatalogInfo) -> CatalogInfo:
+    """The catalog's counts as its rows are now (its schemas: the listed ones too)."""
+    counts = cur.execute(
+        f"""SELECT count(DISTINCT database), count(DISTINCT (database, schema)),
+            count(DISTINCT (database, schema, "table")) FILTER (WHERE kind = 'table'),
+            count(DISTINCT (database, schema, "table")) FILTER (WHERE kind = 'view'),
+            count(*) FROM {info.table}"""  # noqa: S608
+    ).fetchall()[0]
+    schemas = max(int(counts[1]), len(info.listed_schemas))
+    return replace(
+        info, databases=int(counts[0]), schemas=schemas, tables=int(counts[2]), views=int(counts[3]),
+        columns=int(counts[4]),
+    )  # fmt: skip

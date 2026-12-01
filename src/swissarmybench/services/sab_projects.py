@@ -301,6 +301,17 @@ class SabProjects:
         current = self.current
         return current.folder if current is not None and not current.read_only else None
 
+    def connection_schemas(self) -> list[tuple[str, str]]:
+        """The open project's tables read from a connection, as (connection, schema): where its catalog is
+        wanted first (services/catalog_loading.py, after the open)."""
+        if self.current is None or self.current.manifest is None:
+            return []
+        return [
+            (str(t.source.connection), str(t.source.schema))
+            for t in self.current.manifest.tables
+            if t.source.connection and t.source.schema and t.source.table
+        ]
+
     def state(self) -> dict[str, Any]:
         """The open project (None), whether it has unsaved changes, its tables that need a fix, and the
         recent projects."""

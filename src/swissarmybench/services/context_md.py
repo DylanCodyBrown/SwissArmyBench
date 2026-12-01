@@ -43,7 +43,9 @@ class ContextFiles(Protocol):
     def guide(self, topic: str) -> str: ...
 
 
-Catalog = Callable[[str], Awaitable[tuple[list[str], list[rules.CatalogTable], int, set[str]] | None]]
+# A loaded catalog: schemas, first tables, count, shared names, schemas not read yet, its names' origin.
+CatalogFound = tuple[list[str], list[rules.CatalogTable], int, set[str], list[str], str]
+Catalog = Callable[[str], Awaitable[CatalogFound | None]]
 
 
 class LoadedCatalogs(Protocol):
@@ -57,11 +59,12 @@ class LoadedCatalogs(Protocol):
 
     async def shared_tables(self, name: str) -> set[str]: ...
 
+    def info(self, name: str) -> Any: ...
 
-async def catalog_of(
-    catalogs: LoadedCatalogs, name: str
-) -> tuple[list[str], list[rules.CatalogTable], int, set[str]] | None:
-    """A loaded catalog's schemas (datasets), its first tables, their count, and the names shared (the
+
+async def catalog_of(catalogs: LoadedCatalogs, name: str) -> CatalogFound | None:
+    """A loaded catalog's schemas (datasets), its first tables, their count, the names shared, the schemas
+    listed but not read yet, and "shared" when its names are the library's, not the source's yet (the
     Connections section's; None: not loaded)."""
     schemas = await catalogs.schema_names(name)
     if schemas is None:
@@ -78,7 +81,13 @@ async def catalog_of(
             rules.CatalogTable(str(t["database"]), str(t["schema"]), str(t["table"])) for t in found["tables"]
         ]
     total = sum(int(s.get("tables") or 0) + int(s.get("views") or 0) for s in schemas)
-    return [str(s["schema"]) for s in schemas], tables[:most], total, await catalogs.shared_tables(name)
+    unread = [str(s["schema"]) for s in schemas if s.get("loaded") is False]
+    info = catalogs.info(name)
+    known = str(getattr(info, "known", "") or "")
+    return (
+        [str(s["schema"]) for s in schemas], tables[:most], total, await catalogs.shared_tables(name), unread,
+        known,
+    )  # fmt: skip
 
 
 def _file_name(path: str | None) -> str:
@@ -191,7 +200,7 @@ class ContextMd:
             error = beta_log.redact(said)[:300] if said else "its last call failed"
         schemas: list[str] = []
         tables: list[rules.CatalogTable] = []
-        total, shared = 0, set[str]()
+        total, shared, unread, known = 0, set[str](), list[str](), ""
         catalog_state = "loaded" if loaded else state.get("state")
         if card.get("connection") != "vault":
             try:
@@ -199,7 +208,7 @@ class ContextMd:
             except Exception:  # a catalog that cannot be read now: said not loaded
                 found = None
             if found is not None:
-                schemas, tables, total, shared = found
+                schemas, tables, total, shared, unread, known = found
                 catalog_state = "loaded"
         used = []
         try:
@@ -222,6 +231,8 @@ class ContextMd:
             tables=tuple(tables),
             table_count=total,
             shared=frozenset(shared),
+            unread=tuple(unread),
+            known=known,
             used_in=tuple(dict.fromkeys(used)),
             writes=(card.get("writes") or {}).get("writable"),
             access=self._access_lines(name),
