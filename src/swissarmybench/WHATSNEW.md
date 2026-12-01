@@ -1,6 +1,6 @@
 # What's new in Swiss Army Bench
 
-## 0.0.46 · 2026-12-01 00:00 UTC
+## 0.0.46 · 2026-12-01 19:40 UTC
 
 ### New features
 - Scripts' cards have Delete, with a question first

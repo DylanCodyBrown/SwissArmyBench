@@ -41,7 +41,7 @@ if TYPE_CHECKING:
     from swissarmybench.client.watcher import stop as unwatch
     from swissarmybench.client.writes import write
 
-__version__: str = "0.0.45"
+__version__: str = "0.0.46"
 __all__ = [
     "DatasetTooLargeError",
     "ServerNotRunningError",
