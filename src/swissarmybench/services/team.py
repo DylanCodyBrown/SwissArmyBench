@@ -199,13 +199,15 @@ class Team:
     async def join(self, body: Any, who: str = "user") -> dict[str, Any]:
         """{"folder": a team folder}: joined there. A repository is refused in one sentence."""
         if isinstance(body, dict) and body.get("folder"):
-            return await self.join_folder(body, who)
+            async with self.ws.locks.held("Joining the team folder…", who=who):
+                return await self.join_folder(body, who)
         raise Refused(folder_rules.REPOSITORY_GONE)
 
     async def start(self, body: Any, who: str = "user") -> dict[str, Any]:
         """{"folder", "name", "copy"?}: a team folder started there; a repository refused in one sentence."""
         if isinstance(body, dict) and body.get("folder"):
-            return await self.start_folder(body, who)
+            async with self.ws.locks.held("Starting the team folder…", who=who):
+                return await self.start_folder(body, who)
         raise Refused(folder_rules.REPOSITORY_GONE)
 
     async def _answer(self, who: str) -> dict[str, Any]:

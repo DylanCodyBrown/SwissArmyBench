@@ -463,7 +463,7 @@ class SabProjects:
         if app is None:  # a Streamlit project has its app's canvas; the others start with notebooks
             app = kind == "streamlit"
         listing: dict[str, Any] = {}
-        async with self._busy:
+        async with self._busy, self.ws.locks.held(f"Making the project {name}…", who=who):
             if self.current is not None:
                 await self._clear(who)
             listing = await self._projects.create(
@@ -523,7 +523,7 @@ class SabProjects:
         # A folder never opened as a project (no .sab/ yet: made with the scaffold alone, or a plain one made
         # a project now) takes the open tables with no project into it: nothing is lost, nothing asked.
         adopt = rules.MANIFEST_PATH not in names and self.current is None
-        async with self._busy:
+        async with self._busy, self.ws.locks.held(f"Opening {_base(full)}…", who=who):
             if not adopt:
                 self._check_discard(body)
             made: list[str] = []
@@ -1022,14 +1022,15 @@ class SabProjects:
                 otherwise="the project was not copied",
             )
         try:
-            done = await asyncio.to_thread(
-                self._archive.copy_project,
-                source,
-                target,
-                data,
-                body.get("git") is not False,
-                str(body.get("copied_from") or ""),
-            )
+            async with self.ws.locks.held(f"Copying {_base(source)} to {_base(target)}…", who=who):
+                done = await asyncio.to_thread(
+                    self._archive.copy_project,
+                    source,
+                    target,
+                    data,
+                    body.get("git") is not False,
+                    str(body.get("copied_from") or ""),
+                )
         except FileExistsError as error:
             raise Conflict(str(error)) from None
         self._recent.add(done, self._now())
@@ -1042,8 +1043,8 @@ class SabProjects:
     async def close(self, body: Any, who: str = "user") -> dict[str, Any]:
         """Close the project: {"discard"?}. Asks first (Conflict) when it has unsaved changes."""
         body = body if isinstance(body, dict) else {}
-        self._need()
-        async with self._busy:
+        closing = self._need().name
+        async with self._busy, self.ws.locks.held(f"Closing {closing}…", who=who):
             self._check_discard(body)
             await self._clear(who)
             self._serial += 1

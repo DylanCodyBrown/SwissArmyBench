@@ -230,6 +230,11 @@ class Settings:
     beta_slow_seconds: float = 2.0
     # The event loop held this long (a route or a background job doing slow work on it): a `lag` line.
     loop_lag_seconds: float = 0.25
+    # Tests only (SWISSARMYBENCH_LOCK_LEAST): every app lock lasts at least this long, so a browser test sees
+    # one.
+    lock_least_seconds: float = field(
+        default_factory=lambda: float(os.environ.get("SWISSARMYBENCH_LOCK_LEAST") or 0)
+    )
     beta_log_days: int = 7
     beta_log_bytes: int = 20 * MIB
     # A project folder (adapters/sab_files.py): the most files listed as its own, and the largest of its

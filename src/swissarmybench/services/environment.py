@@ -866,7 +866,8 @@ class Environment:
         folder = self._own_folder()
         python, _ = self._libraries.python_of(folder)
         was = await self._versions(python)
-        await self._change(names, False, who, f"Install {', '.join(names)}")
+        async with self.ws.locks.held(f"Installing {', '.join(names)}…", who=who):
+            await self._change(names, False, who, f"Install {', '.join(names)}")
         text = await asyncio.to_thread(self._libraries.read_requirements, folder)
         for name in names:
             text = rules.with_library(text, name)
@@ -902,7 +903,8 @@ class Environment:
             if not chosen:
                 raise NotFound("That library is not installed in the project's Python.")
         specs = [f"{i.name}=={i.more['latest']}" if i.more["latest"] else i.name for i in chosen]
-        await self._change(specs, True, who, "Update " + ", ".join(i.name for i in chosen))
+        async with self.ws.locks.held("Updating " + ", ".join(i.name for i in chosen) + "…", who=who):
+            await self._change(specs, True, who, "Update " + ", ".join(i.name for i in chosen))
         python, _ = self._libraries.python_of(folder)
         now = {
             rules.library_key(n): v

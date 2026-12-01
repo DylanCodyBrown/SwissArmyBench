@@ -737,7 +737,8 @@ class Releases:
         folder, link = self._own("rebase")
         token = self._sync._signed_in()
         dry = bool(body.get("dry_run"))
-        async with self._sync._lock:
+        locking = self._sync.ws.locks.held("Rebasing the project onto the newer release…", who=who)
+        async with self._sync._lock, contextlib.nullcontext() if dry else locking:
             await asyncio.to_thread(self._look, token, folder, link)
             if not words.is_behind(link.base, link.version):
                 return {

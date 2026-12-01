@@ -48,9 +48,10 @@ def app_snapshot(a: dict[str, Any]) -> Any:
     ),
 )
 def app_screen(a: dict[str, Any]) -> Any:
+    locks = api.call("GET", "/app/locks")  # the app locked, and why: what every window shows over its page
     if a.get("window"):
-        return api.call("GET", f"/screen/{quote(str(a['window']), safe='')}")
-    return api.call("GET", "/screen")
+        return api.call("GET", f"/screen/{quote(str(a['window']), safe='')}") | {"locked": locks["locks"]}
+    return api.call("GET", "/screen") | {"locked": locks["locks"]}
 
 
 # widgets on the Canvas (the Streamlit extension's canvas_* and widgets_*; app notebooks went, 2026-11-21).
@@ -183,10 +184,14 @@ def app_whats_new(a: dict[str, Any]) -> Any:
 @command(
     "app_lifecycle",
     "When the server stops, and why. "
-    "When the server stops: windows open, the last client, busy, held, seconds left (it lives while the app is open)",
+    "When the server stops: windows open, the last client, busy, held, seconds left (it lives while the app is "
+    "open); the app's locks (what the user waits for: its words, who, seconds) and cancel one",
+    opt("cancel", "A lock's id: its operation stopped, where the user's Cancel would stop it."),
 )
 def app_lifecycle(a: dict[str, Any]) -> Any:
-    return api.call("GET", "/lifecycle")
+    if a.get("cancel"):  # the app's lock: its operation stopped, where the user could stop it
+        return api.call("POST", f"/app/locks/{quote(str(a['cancel']), safe='')}/cancel", {})
+    return api.call("GET", "/lifecycle") | {"locks": api.call("GET", "/app/locks")["locks"]}
 
 
 @command(

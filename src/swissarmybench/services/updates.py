@@ -19,6 +19,7 @@ from typing import Any, Protocol
 
 from swissarmybench.domain import updates as rules
 from swissarmybench.domain.updates import Release, UpdateError
+from swissarmybench.services import background
 from swissarmybench.services.ports import Approvals, Audit, Notifier
 from swissarmybench.services.whats_new import WhatsNew, WhatsNewPort
 from swissarmybench.services.workspace import Conflict
@@ -94,6 +95,15 @@ STOP_AFTER_SECONDS: float = 0.5
 
 
 class Updates:
+    # The app's lock (services/app_lock.py), set by the server: held from Update to X until the app stops.
+    locks: Any = None
+
+    async def _locked_until_stop(self, version: str, who: str) -> None:
+        async with self.locks.held(
+            f"Updating to {version}: Swiss Army Bench starts again by itself…", who=who
+        ):
+            await asyncio.sleep(STOP_AFTER_SECONDS + 120)
+
     def __init__(
         self,
         *,
@@ -254,5 +264,7 @@ class Updates:
         self._failed = None
         self._audit.write(who, "update", None, version=version, current=str(self.current))
         await self._live.broadcast({"type": "app_updating", "version": version})
+        if self.locks is not None:  # every window locked until the app stops for the update
+            background.keep(self._locked_until_stop(version, who), "the update's lock")
         asyncio.get_running_loop().call_later(STOP_AFTER_SECONDS, self._stop)
         return {"updating": version}

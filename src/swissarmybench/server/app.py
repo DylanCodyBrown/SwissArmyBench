@@ -73,6 +73,7 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_snapshots.py      a PNG of the page the user sees, drawn by the page, for an agent
   routes_screen.py         what each window shows, as text, kept in memory for the agent to read
   routes_pop_outs.py       a page or a table in a window of its own: pop out, reattach, show, the list
+  routes_app_lock.py       the ONE lock of the whole app: the locks held, Cancel
 plus here: the WebSocket for live updates and the front end's files (the Blazor front end, at /blazor/).
 
 All DuckDB work runs on the priority worker pool (adapters/database.py), never on the event loop.
@@ -111,6 +112,7 @@ from swissarmybench.server import (
     routes_analyze,
     routes_api_explorer,
     routes_apis,
+    routes_app_lock,
     routes_app_registrations,
     routes_beta_log,
     routes_blades,
@@ -329,6 +331,7 @@ def create_app(
         action, "agent", seconds, answer
     )
     ctx.live.listeners.append(_notices_heard(ctx.beta))
+    ctx.updates.locks = ctx.ws.locks  # Update to X locks every window until the app stops
 
     async def session(request: Request) -> Response:
         # The guard let the request in (the token, or a good cookie). POST: the cookie for this start.
@@ -588,6 +591,7 @@ def create_app(
                 *routes_processes.routes(ctx.sessions),
                 *routes_snapshots.routes(ctx.snapshots),
                 *routes_screen.routes(ctx.screen),
+                *routes_app_lock.routes(ctx.ws.locks),
                 WebSocketRoute("/ws", live),
                 # The bare address goes to the app's page; the browser keeps the #token fragment across it.
                 Route("/", lambda request: RedirectResponse(navigation_rules.HOME, status_code=307)),

@@ -448,9 +448,14 @@ class ProjectInstalls:
         packages = self._state.packages
         lines: list[str] = []
 
+        count = f"{len(specs)} librar{'y' if len(specs) == 1 else 'ies'}"
+        lock_words = f"Installing {count} into the project's Python…"
+
         async def heard(line: str) -> None:
             lines.append(line)
             progress = needs_rules.read_progress(lines, specs)
+            if held is not None:
+                await held.progress(progress.current or "", progress.share * 100 if progress.share else None)
             before = [p["status"] for p in packages]
             for package, need in zip(packages, lacking, strict=True):
                 package["status"] = progress.statuses.get(need.key, package["status"])
@@ -458,8 +463,12 @@ class ProjectInstalls:
             if folder == self._folder:
                 await self._say(force=before != [p["status"] for p in packages])
 
+        held = None
         try:
-            code, out = await self._install(python, specs, heard=heard)
+            async with self.ws.locks.held(lock_words, who=who, cancel=self.stop) as held:
+                code, out = await self._install(python, specs, heard=heard)
+        except asyncio.CancelledError:
+            raise
         except Exception as error:  # the tool is missing, the environment cannot be written
             code, out = 1, str(error)
         have = await asyncio.to_thread(self.files.installed, python)

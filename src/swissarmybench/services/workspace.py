@@ -21,6 +21,7 @@ from swissarmybench.domain.grids import Grid, GridRegistry, StaleRequestError
 from swissarmybench.domain.refusals import Explained
 from swissarmybench.domain.sql_guard import SqlGrammar
 from swissarmybench.domain.steps import CompiledView
+from swissarmybench.services.app_lock import AppLocks
 from swissarmybench.services.ports import (
     Audit,
     Datasets,
@@ -92,6 +93,11 @@ class Workspace:
     engine_error: type[Exception]
     # The query history (services/query_history.py): every query run, recorded (bootstrap sets the real one).
     history: QueryRecorder = field(default_factory=NoHistory)
+    # The ONE lock of the whole app while something the user must wait for runs (services/app_lock.py).
+    locks: AppLocks = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.locks = AppLocks(self.live, least=self.settings.lock_least_seconds)
 
     def grid_and_info(self, grid_id: str) -> tuple[Grid, DatasetInfo]:
         grid = self.grids.get(grid_id)
