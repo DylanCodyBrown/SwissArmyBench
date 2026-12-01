@@ -1,6 +1,6 @@
 # What's new in Swiss Army Bench
 
-## 0.0.44 · 2026-11-29 17:00 UTC
+## 0.0.44 · 2026-12-01 07:13 UTC
 
 ### New features
 - One palette on every page, with every page's commands
