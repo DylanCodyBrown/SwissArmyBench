@@ -10312,6 +10312,27 @@ comprehensive logging and even from the MCP server". Decisions made (confirm or 
   and the busy pointer until the page changes (pageLog.js, for every page at once), and Launch Claude says
   "Starting Claude…" while it starts.
 - **Rust rewrite: on hold** (the owner, 2026-12-01: fix the freezing first).
+- **Ahead-of-time compilation: kept, the owner's call** (2026-12-01: "rebuild compiled in browser"), over the
+  measured verdict that it did not clearly win (docs/verified.md): a project opens about 85% faster and a page
+  changes 12 to 22% faster; the start is the same; `_framework/` is 46.7 MB (12.4 interpreted) and a clean Release
+  publish takes about 8 minutes (2 interpreted). Release only; Debug and bUnit stay interpreted. The release
+  workflow installs the wasm-tools workload. Decided here: the files stay uncompressed (Brotli copies started the
+  app slower, 3.0 to 3.7 s against 2.5 to 2.8 s), `TrimMode` stays partial (full would trim the members the JSON
+  reader finds by reflection: the app has no source-generated JSON context), and invariant globalization and IL
+  stripping were already on.
+- **A slow table read says Loading… with Cancel** (the owner: "larger queries so the grid can just say
+  loading"): after 300 ms over the grid; Cancel interrupts the read on DuckDB and says it was cancelled. The DuckDB
+  pool keeps one thread for the quick reads (a grid's window of rows, its count): long queries filling every other
+  thread never hold them. Catalog loading went to the catalog-lazy branch.
+- **Embedded pages in a process of their own: half done, a decision for the owner.** Chromium runs a sandboxed
+  frame (an HTML cell's design, a document's preview, a code app live) in its own process already; the desktop app
+  now does too (`--site-per-process`: Qt WebEngine did not isolate any frame here). A canvas playing and a widget
+  running are framed from the app's own site and still share the page's process: a busy one froze the page 1.75 s
+  in a 2 s test. Framing them from the other loopback name (localhost) isolates them (6 ms), but Streamlit's file
+  upload then fails: its XSRF cookie is not sent in a cross-site frame. The two ways out both touch a security
+  setting, so they wait for the owner: turn Streamlit's XSRF check off for the app's own proxied runs (the path's
+  secret already keeps other pages out), or rewrite that cookie `SameSite=None; Secure` in the proxy (localhost
+  counts as secure). Neither is done.
 - **One lock of the whole app** (the owner, 2026-12-01): services/app_lock.py announces, State/AppLock and
   Layout/AppLockOverlay draw it once. Decided here: it shows 300 ms after a lock begins; the update's lock is held
   until the app stops; the project's Python install locks with Cancel (it stops the install); a rebase's dry run

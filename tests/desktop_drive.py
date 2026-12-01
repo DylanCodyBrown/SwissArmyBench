@@ -51,6 +51,7 @@ def main(folder: Path, shots: Path | None) -> int:
             time.sleep(2.0)  # the user choosing a name: longer than a browser page's own 1.5 s wait
         return str(saved_to / Path(start).name)
 
+    shell_module.isolate_sites()  # as the app does before Qt WebEngine starts
     app = QApplication(sys.argv[:1])
     shell = shell_module.Shell(
         app, info_file, save_dialog=save_dialog, open_outside=lambda url: outside.append(url.toString())
@@ -137,6 +138,40 @@ def main(folder: Path, shots: Path | None) -> int:
         wait(lambda: js(home, "document.body.innerText.includes('North')"), 60, "the grid's rows")
         results["windows_after_grid"] = len(shell.windows)
         shot(home, "desktop-home-window.png")
+
+        # 2b. Frames in their own process (the owner, 2026-12-01: "app canvases get their own threads"): a
+        # frame busy for 2 s holds the window only when it shares its process. A same-site frame (the control)
+        # does; an HTML cell's sandboxed frame (/blazor/design.html, as the Workbench draws it) does not.
+        busy = (
+            "<script>setTimeout(function(){var t=performance.now();"
+            "while(performance.now()-t<2000){}},300)</script>"
+        )
+
+        def held_by(src: str, sandbox: bool) -> float:
+            js(
+                home,
+                "(() => { const f = document.createElement('iframe'); f.id = 'drive-busy';"
+                + (" f.setAttribute('sandbox', 'allow-scripts');" if sandbox else "")
+                + " addEventListener('message', function take(e) { if (e.source !== f.contentWindow) return;"
+                " removeEventListener('message', take); f.contentWindow.postMessage("
+                + json.dumps(busy)
+                + ", '*'); window.__busyAt = performance.now(); });"
+                " f.src = " + json.dumps(src) + "; document.body.append(f); return true; })()",
+            )
+            wait(lambda: js(home, "!!window.__busyAt"), 30, "the frame ready")
+            worst = 0.0
+            ends = time.monotonic() + 2.6
+            while time.monotonic() < ends:
+                began = time.perf_counter()
+                js(home, "1")
+                worst = max(worst, (time.perf_counter() - began) * 1000)
+                time.sleep(0.05)
+            js(home, "document.getElementById('drive-busy').remove(); delete window.__busyAt; true")
+            return round(worst)
+
+        results["frame_flags"] = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+        results["frame_same_site_held_ms"] = held_by("/blazor/design.html", sandbox=False)
+        results["frame_sandboxed_held_ms"] = held_by("/blazor/design.html", sandbox=True)
 
         # 3. window.open: a second app window (the Workbench); the same name again reuses it.
         js(home, "window.open('/notebooks', 'sab-notebooks'); true")

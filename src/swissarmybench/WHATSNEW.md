@@ -38,6 +38,10 @@
 - One lock dims the app while it works, with Cancel
 - A thin bar at the top shows work in progress
 - The log records the page freezing, with the click
+- The pages are compiled ahead of time: faster clicks
+- A slow table read says Loading… with Cancel
+- Quick row reads never wait behind long queries
+- HTML previews run in a process of their own
 
 ### Bug fixes
 - Fixed: View steps no longer crashes the Tables page

@@ -1114,9 +1114,17 @@ def server_command(python: str = sys.executable) -> list[str]:
     return [python, "-m", "swissarmybench.server", "start", "--no-window"]
 
 
+def isolate_sites() -> None:
+    """Each site's frames in a process of their own (rules.ENGINE_FLAGS): before Qt WebEngine starts."""
+    os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = rules.engine_flags(
+        os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "")
+    )
+
+
 def run(lock: Any, page: str | None, info_file: Path) -> int:
     """The app, until its last window closes: the channel, the server, the first window."""
     os.environ.setdefault("QTWEBENGINE_DIALOG_SET", "QtWebEngine")
+    isolate_sites()
     QApplication.setApplicationName(APP_NAME)
     QApplication.setOrganizationName("Swiss Army Bench")
     QApplication.setDesktopFileName("swissarmybench")

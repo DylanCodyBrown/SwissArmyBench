@@ -93,6 +93,11 @@ def test_the_shell_does_what_a_browser_did(tmp_path: Path) -> None:
     # The shell started the server and showed the home page, its token taken by the page.
     assert said["server_started_by_shell"] and said["home_kind"] == "home"
     assert said["home_name"] == "sab-home" and said["cookie_page_without_token"]
+    # Frames in their own process: a same-site frame busy for 2 s holds the window (the control); an HTML
+    # cell's sandboxed frame does not (site isolation is on).
+    assert "--site-per-process" in said["frame_flags"].split()
+    assert said["frame_same_site_held_ms"] > 1000, said
+    assert said["frame_sandboxed_held_ms"] < 300, said
     # window.open: a second window; the same name again: no third; focus() by name raises the home window.
     assert said["window_open_made_window"] == 2 and said["named_window_reused"] == 2
     assert said["home_raised_by_name"] >= 1 and said["windows_after_focus"] == 2
