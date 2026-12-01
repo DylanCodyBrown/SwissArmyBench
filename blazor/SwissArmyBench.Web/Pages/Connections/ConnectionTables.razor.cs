@@ -13,12 +13,13 @@ public partial class ConnectionTables
     private const int TablesShownAtOnce = 400;
 
     private readonly Dictionary<TreeTable, (TablePreview? Rows, Exception? Error)> _previews = [];
+    private readonly HashSet<string> _reading = [];
     private ConnectionTree? _tree;
     private string? _failed;
     private Exception? _error;
     private string _search = string.Empty;
     private string? _busyWords;
-    private TreeTable? _reading;
+    private TreeTable? _previewing;
 
     [Inject]
     private ConnectionsClient Connections { get; set; } = default!;
@@ -72,6 +73,33 @@ public partial class ConnectionTables
             .Where(x => x.Item2.Count > 0 || words.Length == 0);
     }
 
+    /// <summary>A schema listed but not read yet, opened: its tables read from the source now (the owner, 2026-12-01:
+    /// "load one schema at a time").</summary>
+    private async Task OpenedAsync(TreeGroup group)
+    {
+        if (group.Loaded || group.Schema is not { } schema || _tree is null || !_reading.Add(schema))
+        {
+            return;
+        }
+        try
+        {
+            var read = await Connections.TreeSchemaAsync(Name, schema);
+            _tree = _tree with { Groups = _tree.Groups.Select(g => g.Schema == schema ? read : g).ToList() };
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+        _reading.Remove(schema);
+    }
+
+    /// <summary>A failed catalog tried again (its sentence was kept for the session), then the tree drawn again.</summary>
+    private Task RetryAsync() => GuardAsync($"Reading {Name}'s tables again…", async () =>
+    {
+        await Connections.LoadCatalogAsync(Name);
+        await OnParametersSetAsync();
+    });
+
     private string TitleOf(TreeGroup group) =>
         group.Schema is { Length: > 0 } schema ? schema : group.Database is { Length: > 0 } database ? database : _tree?.Connection ?? Name;
 
@@ -88,7 +116,7 @@ public partial class ConnectionTables
         {
             return; // a second click folds it away
         }
-        _reading = table;
+        _previewing = table;
         try
         {
             _previews[table] = (await Connections.PreviewAsync(Name, table) with { Table = table.Table, Schema = table.Schema }, null);
@@ -97,7 +125,7 @@ public partial class ConnectionTables
         {
             _previews[table] = (null, error);
         }
-        _reading = null;
+        _previewing = null;
     }
 
     private async Task CopyAsync(string sql)

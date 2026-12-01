@@ -1,5 +1,5 @@
 @* A connection's tables as a tree with a search (the classic connectionTree.ts): a database's schemas or a Power BI
-   workspace's datasets, each with its tables. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy name
+   workspace's datasets, each with its tables; a schema listed but not read yet is read when it is opened. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy name
    (how DuckDB SQL names it anywhere). A group: Open all (asked first), Import its relationships (Power BI), Query
    in a notebook. Logic in ConnectionTables.razor.cs. *@
 
@@ -16,15 +16,23 @@
             else if (_failed is not null)
             {
                 <ErrorNote Words="@_failed" />
+                @if (_tree.State?.Retry == true)
+                {
+                    <button type="button" class="btn small line" @onclick="RetryAsync"><Icon Name="reset" /> Retry</button>
+                }
             }
             else if (Shown().ToList() is { Count: > 0 } groups)
             {
+                @if (_tree.Known == "shared")
+                {
+                    <p class="hint">Names from the library's shared catalog; each schema is read from the source when you open it.</p>
+                }
                 <ul class="conn-tree-groups" role="group">
                     @foreach (var (group, tables) in groups)
                     {
                         var first = group.Tables.FirstOrDefault();
                         <li class="conn-tree-group" role="treeitem" data-group="@group.Schema">
-                            <details open="@(Single || _search.Length > 0 || groups.Count == 1)">
+                            <details open="@(group.Loaded && (Single || _search.Length > 0 || groups.Count == 1))" @ontoggle="() => OpenedAsync(group)">
                                 <summary>
                                     <span class="conn-tree-group-name"><Icon Name="@(IsPowerBi ? "diagram" : "folder")" /> @TitleOf(group) <span class="count">@group.Count</span></span>
                                     <span class="conn-tree-actions">
@@ -42,6 +50,14 @@
                                         }
                                     </span>
                                 </summary>
+                                @if (!group.Loaded)
+                                {
+                                    <div class="loading-block">@(_reading.Contains(group.Schema ?? string.Empty) ? $"Reading {group.Schema}…" : "Not read yet: open it to read its tables.")</div>
+                                }
+                                else if (group.Fresh is not null)
+                                {
+                                    <p class="hint">@group.Fresh</p>
+                                }
                                 <ul class="conn-tree-tables" role="group">
                                     @foreach (var table in tables.Take(TablesShownAtOnce))
                                     {
@@ -58,7 +74,7 @@
                                                 </span>
                                             </div>
                                             <div class="conn-tree-preview">
-                                                @if (_reading == table)
+                                                @if (_previewing == table)
                                                 {
                                                     <div class="loading-block">Reading @table.Table…</div>
                                                 }
