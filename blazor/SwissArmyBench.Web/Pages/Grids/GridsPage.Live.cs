@@ -8,6 +8,36 @@ namespace SwissArmyBench.Web.Pages.Grids;
 /// compare started by the Key Finder or the agent (the two grids side by side).</summary>
 public partial class GridsPage
 {
+    // The tab row read again once the notices settle: many come together (a project opening reads every table;
+    // each read the tabs and drew the page again: 2026-12-01).
+    private const int SettleMilliseconds = 120;
+
+    private CancellationTokenSource? _settling;
+    private string? _arrived;
+
+    private async Task SettleAsync()
+    {
+        _settling?.Cancel();
+        _settling = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SettleMilliseconds, _settling.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        if (_arrived is { } arrived)
+        {
+            _arrived = null;
+            _tabs = await Grids.ListAsync();
+            Nav.NavigateTo(Address(arrived, null));
+            return;
+        }
+        await LoadAsync();
+        StateHasChanged();
+    }
+
     private void OnNotice(Notice notice)
     {
         FollowDiskMark(notice);
@@ -16,25 +46,18 @@ public partial class GridsPage
         var mine = notice.Text("grid") is { } grid && _infos.ContainsKey(grid);
         if (notice.Type == "grid_shown" && notice.Text("grid") is { } arrived && PopOuts.Own is null)
         {
-            // A push, a file opened, a paste or the agent: the new grid arrives as a tab and comes to the front.
-            _ = InvokeAsync(async () =>
-            {
-                _tabs = await Grids.ListAsync();
-                Nav.NavigateTo(Address(arrived, null));
-            });
+            // A push, a file opened, a paste or the agent: the new grid arrives as a tab and comes to the front (the
+            // last of many arriving together: a project opening reads every table).
+            _arrived = arrived;
+            _ = InvokeAsync(SettleAsync);
         }
         else if (notice.Type.StartsWith("dataset_", StringComparison.Ordinal) || notice.Type is "grid_closed" or "table_connection")
         {
-            var updated = notice.Type == "dataset_updated" && notice.Text("dataset") is { } dataset && _info?.Dataset == dataset;
-            _ = InvokeAsync(async () =>
+            if (notice.Type == "dataset_updated" && notice.Text("dataset") is { } dataset && _info?.Dataset == dataset)
             {
-                await LoadAsync();
-                StateHasChanged();
-                if (updated)
-                {
-                    _ = Notes.SayAsync($"{notice.Text("dataset")} updated to version {notice.Number("version")}.");
-                }
-            });
+                _ = Notes.SayAsync($"{dataset} updated to version {notice.Number("version")}.");
+            }
+            _ = InvokeAsync(SettleAsync);
         }
         else if (notice.Type == "grid_updated" && mine && notice.Text("by") != ApiClient.ClientId)
         {

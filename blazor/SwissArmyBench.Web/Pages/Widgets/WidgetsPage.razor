@@ -123,6 +123,9 @@
             {
                 <div class="loading-block">Loading the widgets…</div>
             }
+            @* Worked out once a draw: RovingName walks every group, and asked per line it made the list's draw grow
+               with the square of the widgets (113 prebuilt: a second in the interpreter, 2026-12-01). *@
+            @{ var roving = RovingName; }
             @foreach (var (heading, items, first) in Groups)
             {
                 <div class="wg-group" role="presentation" title="@(first is null ? null : WidgetHeadings.Description(first))" data-pack="@first?.Pack">@heading</div>
@@ -134,7 +137,7 @@
                 {
                     var chosen = _current?.Name == widget.Name;
                     <button type="button" class="wg-item @(chosen ? "selected" : null)" role="option" aria-selected="@(chosen ? "true" : "false")"
-                            tabindex="@(widget.Name == RovingName ? 0 : -1)" data-widget="@widget.Name"
+                            tabindex="@(widget.Name == roving ? 0 : -1)" data-widget="@widget.Name"
                             @onclick="() => SelectAsync(widget.Name)" @onfocus="() => _focusName = widget.Name" @ref="_itemRefs[widget.Name]">
                         <span class="wg-item-name">@widget.Name</span>
                         @if (chosen)
