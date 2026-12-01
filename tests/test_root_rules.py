@@ -68,6 +68,9 @@ class Catalogs:
     async def shared_tables(self, name: str) -> set[str]:
         return {"customers"}
 
+    def info(self, name: str) -> Any:
+        return None
+
 
 def test_a_catalog_not_loaded_has_no_summary() -> None:
     assert asyncio.run(catalog_of(Catalogs(None), "Warehouse")) is None
@@ -81,7 +84,10 @@ def test_a_loaded_catalog_s_schemas_first_tables_count_and_shared_names() -> Non
             {"schema": "stock", "database": "", "tables": 4},
         ]
     )
-    schemas, tables, total, shared = asyncio.run(catalog_of(catalogs, "Warehouse")) or ([], [], 0, set())
+    found = asyncio.run(catalog_of(catalogs, "Warehouse"))
+    assert found is not None
+    schemas, tables, total, shared, unread, known = found
+    assert unread == [] and known == ""
     assert schemas == ["sales", "empty", "stock"]
     assert total == 7 and shared == {"customers"}
     most = rules.MAX_CATALOG_TABLES

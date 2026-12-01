@@ -4,6 +4,8 @@ SQL that names them by the connection. The agent may do all of it too (the golde
   GET    /connections/{name}/tree           its tables as a tree (a Power BI workspace's datasets, a
                                             database's schemas), each with its name for SQL; ?load=0
                                             never loads the catalog (the state is said)
+  GET    /connections/{name}/tree/schema?schema=   one schema read from its source now (the tree opening it):
+                                     its tables (the owner, 2026-12-01: "load one schema at a time")
   POST   /connections/{name}/open-dataset   {dataset}: every table of one dataset (or schema), each a grid
   POST   /connections/sql/prepare           {sql}: the connections' tables a DuckDB query names, read (or
                                             this session's read of them), and the query pointed at them
@@ -47,7 +49,18 @@ def routes(tables: ConnectionTables, blades: BladeService, connections: Connecti
     async def tree(request: Request) -> Response:
         name = request.path_params["name"]
         try:
-            return json_response(await tables.tree(name, request.query_params.get("load") != "0"))
+            return json_response(
+                await tables.tree(name, request.query_params.get("load") != "0", actor(request))
+            )
+        except (NeedsValues, RefreshError) as error:
+            return failed(error, name)
+
+    async def tree_schema(request: Request) -> Response:
+        name, schema = request.path_params["name"], request.query_params.get("schema")
+        if schema is None:
+            raise ValueError("Name the schema: ?schema=sales")
+        try:
+            return json_response(await tables.tree_schema(name, schema, actor(request)))
         except (NeedsValues, RefreshError) as error:
             return failed(error, name)
 
@@ -121,6 +134,7 @@ def routes(tables: ConnectionTables, blades: BladeService, connections: Connecti
         Route("/connections/sql/alias", alias),
         Route("/connections/sql/alias/dax", alias_dax, methods=["POST"]),
         Route("/connections/{name}/tree", tree),
+        Route("/connections/{name}/tree/schema", tree_schema),
         Route("/connections/{name}/open-dataset", open_dataset, methods=["POST"]),
         Route("/connections/{name}/sql-endpoint", safely(sql_endpoint), methods=["POST"]),
     ]

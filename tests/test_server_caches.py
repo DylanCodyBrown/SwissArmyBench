@@ -122,24 +122,24 @@ def test_start_up_catalogs_wait_for_the_first_window_or_the_time_limit() -> None
         made._enabled = True
         made._windows = lambda: windows[0]
 
-        def at_start() -> list[str]:
+        async def known_all() -> list[str]:
             started.append(time.monotonic())
             return []
 
-        made.at_start = at_start  # type: ignore[method-assign]
+        made.known_all = known_all  # type: ignore[method-assign]
         return made, started
 
     async def scenario() -> None:
         # No window ever: after the wait.
         made, started = loading([0])
         began = time.monotonic()
-        await made.at_start_later(wait=0.3, settle=5)
+        await made.known_later(wait=0.3, settle=5)
         assert len(started) == 1 and 0.25 <= started[0] - began < 2
         # A window opens: then, after the page settles; long before the wait.
         windows = [0]
         made, started = loading(windows)
         began = time.monotonic()
-        task = asyncio.create_task(made.at_start_later(wait=30, settle=0.1))
+        task = asyncio.create_task(made.known_later(wait=30, settle=0.1))
         await asyncio.sleep(0.3)
         assert started == []
         windows[0] = 1
@@ -148,7 +148,7 @@ def test_start_up_catalogs_wait_for_the_first_window_or_the_time_limit() -> None
         # Loading off: nothing.
         made, started = loading([1])
         made._enabled = False
-        assert await made.at_start_later(wait=0, settle=0) == [] and started == []
+        assert await made.known_later(wait=0, settle=0) == [] and started == []
 
     asyncio.run(scenario())
 

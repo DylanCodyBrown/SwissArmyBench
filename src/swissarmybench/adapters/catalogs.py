@@ -146,6 +146,26 @@ class CatalogStore:
                 self._catalogs[name.casefold()] = made
         return made
 
+    def declare(
+        self,
+        cur: duckdb.DuckDBPyConnection,
+        name: str,
+        dialect: str | None,
+        listed_schemas: tuple[tuple[str, str, int], ...],
+    ) -> CatalogInfo:
+        """A catalog's schemas as its source lists them (its rows kept as they are; none yet: an empty
+        catalog made): each schema not read yet is in the tree with its count."""
+        try:
+            info = self.get(name)
+        except KeyError:
+            empty = self.text_table(["table_schema", "table_name", "column_name"], [])
+            return self.load(cur, name, empty, dialect, "blade", listed_schemas=listed_schemas)
+        made = _counted(cur, replace(info, listed_schemas=listed_schemas))
+        with self._lock:
+            if name.casefold() in self._catalogs:
+                self._catalogs[name.casefold()] = made
+        return made
+
     def _check_rows(self, rows: int) -> None:
         if rows > self.max_rows:
             raise CatalogError(

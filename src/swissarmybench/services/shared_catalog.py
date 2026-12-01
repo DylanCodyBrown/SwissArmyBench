@@ -24,6 +24,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from swissarmybench.domain import catalog_loading as loading_rules
 from swissarmybench.domain import connection_tables as connection_table_rules
 from swissarmybench.domain import connections as connection_rules
 from swissarmybench.domain import shared_catalog as rules
@@ -274,6 +275,24 @@ class SharedCatalog:
         await self._update(here, change)
 
     # ===== reading it =====
+
+    async def known_rows(self, name: str) -> tuple[list[str], list[list[Any]]] | None:
+        """A connection's tables as the shared catalog knows them (present ones), as a catalog's listing rows:
+        the first answer before its source is read (services/catalog_loading.py). None: nothing known."""
+        catalog = next(
+            (c for c in self._catalogs.values() if c.connection.casefold() == name.casefold()), None
+        )
+        if catalog is None:
+            return None
+
+        def rows() -> tuple[list[str], list[list[Any]]]:
+            present = [t for t in catalog.tables.values() if t.state == rules.PRESENT]
+            return loading_rules.shared_rows(
+                (t.database, t.schema, t.name, t.kind, [(c.name, c.type, c.nullable) for c in t.columns])
+                for t in present
+            )
+
+        return await asyncio.to_thread(rows)
 
     def catalogs(self) -> dict[str, rules.Catalog]:
         """Each connection's catalog that reads, by its connection's name."""

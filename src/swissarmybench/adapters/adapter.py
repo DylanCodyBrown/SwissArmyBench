@@ -1151,7 +1151,7 @@ class Dialect:
         return opening + str(name).replace(closing, closing * 2) + closing
 
 
-_INFO_BY_SCHEMA: dict[str, str] = {
+_INFO_BY_SCHEMA: dict[str, Any] = {
     "schemas": _INFO_SCHEMAS.format(system=_SYSTEM_SCHEMAS),
     "schema_listing": _one_schema(_INFO_LISTING, "c.table_schema = {schema}"),
     "schema_keys": _INFO_KEYS + " AND t.table_schema = {schema}",

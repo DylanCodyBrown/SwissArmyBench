@@ -436,9 +436,10 @@ def create_app(
         checker = asyncio.create_task(ctx.updates.run_forever(ctx.settings.catalogs_start_wait_seconds))
         ctx.beta.started()  # the beta log: the version, OS and Python, and the crashes from here on
         ctx.variables.apply()  # the Variables page's values, in this server's environment
-        # Every connection's catalog, in the background, once the first window is open (not racing it).
+        # Every connection's known names (the library's shared catalog; no source is read: the owner,
+        # 2026-12-01), once the first window is open (not racing it).
         catalogs = asyncio.create_task(
-            ctx.catalog_loading.at_start_later(ctx.settings.catalogs_start_wait_seconds)
+            ctx.catalog_loading.known_later(ctx.settings.catalogs_start_wait_seconds)
         )
         # A vault that loads every secret: its names read again, the same way (kept meanwhile).
         vault_names = asyncio.create_task(
@@ -485,6 +486,7 @@ def create_app(
         await ctx.sharing.stop_all()  # no share outlives the server (before the apps it tunnels to stop)
         await ctx.project_python.stop()  # a project's .venv being made is left as far as it got
         await ctx.workbench.stop_all()  # no kernel outlives the server
+        await ctx.catalog_loading.stop()  # nor a warm catalog worker
         await ctx.sab_projects.stop()
         for extension in ctx.switched_on:  # nor an extension's processes (a code app's dev server)
             stop = getattr(extension, "stop", None)
@@ -590,7 +592,7 @@ def create_app(
                 *routes_tieout.routes(ctx.tie_out),
                 *routes_processes.routes(ctx.sessions),
                 *routes_snapshots.routes(ctx.snapshots),
-                *routes_screen.routes(ctx.screen),
+                *routes_screen.routes(ctx.screen, ctx.catalog_loading.pieces),
                 *routes_app_lock.routes(ctx.ws.locks),
                 WebSocketRoute("/ws", live),
                 # The bare address goes to the app's page; the browser keeps the #token fragment across it.

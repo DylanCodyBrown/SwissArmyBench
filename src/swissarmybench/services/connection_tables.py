@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from swissarmybench.domain import catalog_loading as catalog_rules
 from swissarmybench.domain import connection_kinds, lakes
 from swissarmybench.domain import connection_sql as sql_rules
 from swissarmybench.domain import connection_tables as rules
@@ -40,6 +41,8 @@ ALIASED = frozenset({ALIAS, "sandbox"})  # read through an alias object: the pro
 class Places(Protocol):
     """The loaded catalogs (services/catalogs.py)."""
 
+    async def schema_names(self, name: str) -> list[dict[str, Any]] | None: ...
+
     async def places(self, name: str) -> list[tuple[str, str, str]] | None: ...
 
     async def shared_tables(self, name: str) -> set[str]: ...
@@ -54,9 +57,13 @@ class Places(Protocol):
 class Loading(Protocol):
     """Catalogs that load themselves (services/catalog_loading.py)."""
 
-    async def ready(self, name: str) -> bool: ...
+    async def ready(self, name: str, schemas: Sequence[str] = (), who: str = "user") -> bool: ...
 
-    def state(self, name: str) -> dict[str, str] | None: ...
+    def state(self, name: str) -> dict[str, Any] | None: ...
+
+    def pieces(self, name: str) -> dict[str, Any]: ...
+
+    async def load_schema(self, name: str, schema: str, who: str = "user") -> dict[str, Any]: ...
 
 
 @dataclass
@@ -160,15 +167,17 @@ class ConnectionTables:
 
     # ===== the contract: list, read =====
 
-    async def places(self, name: str) -> list[Place]:
-        """A connection's tables (its catalog, loaded now when it is not yet)."""
+    async def places(self, name: str, parts: Sequence[str] = ()) -> list[Place]:
+        """A connection's tables (its catalog, what is known of it first; the schemas `parts` names read from
+        the source now, a schema at a time)."""
         saved, kind = self.kind(name)
         alias = self.alias(saved) if kind in ALIASED else None
         if alias is not None:
             return [Place("", "", t) for t in await alias[1].tables()]
         found = await self._catalogs.places(saved)
-        if found is None:
-            await self._loading.ready(saved)
+        if found is None or parts:
+            listed = [str(s["schema"]) for s in await self._catalogs.schema_names(saved) or []]
+            await self._loading.ready(saved, catalog_rules.schemas_named(parts, listed))
             found = await self._catalogs.places(saved)
         if found is None:
             state = self._loading.state(saved) or {}
@@ -177,6 +186,25 @@ class ConnectionTables:
                 f"{saved}'s tables could not be listed (its catalog did not load{why})."
             )
         return [Place(*p) for p in found]
+
+    async def resolved(self, name: str, kind: str, parts: Sequence[str]) -> Place:
+        """The table `[name].<parts>` names: from what is known, else each schema not read yet read from the
+        source in turn until it is found (a bare name in a database of many schemas)."""
+        try:
+            return rules.resolve(name, kind, parts, await self.places(name, parts))
+        except sql_rules.ConnectionSqlError:
+            if not self._loading.pieces(name).get("by_schema"):
+                raise
+        for group in await self._catalogs.schema_names(name) or []:
+            if group.get("loaded") is False:
+                await self._loading.load_schema(name, str(group["schema"]))
+                try:
+                    return rules.resolve(
+                        name, kind, parts, [Place(*p) for p in await self._catalogs.places(name) or []]
+                    )
+                except sql_rules.ConnectionSqlError:
+                    continue
+        return rules.resolve(name, kind, parts, await self.places(name))
 
     async def listed(self, name: str, most: int = 500) -> list[str] | None:
         """A connection's tables as DuckDB SQL names them (`[Conn].table`), only when its catalog is
@@ -292,7 +320,7 @@ class ConnectionTables:
         prepared = Prepared("")
         for number, ref in enumerate(found):
             _, kind = self.kind(ref.connection)
-            place = rules.resolve(ref.connection, kind, ref.parts, await self.places(ref.connection))
+            place = await self.resolved(ref.connection, kind, ref.parts)
             known = await self._known(ref.connection, place)
             # Columns and filters go to a SQL source, and to the lake and SharePoint kinds' own reads
             # (DuckDB's pushdown, Graph's $select and $filter); DAX, Python, files and the Web API read whole.
@@ -318,7 +346,7 @@ class ConnectionTables:
         """The columns of the table `[name].<parts>` names, as its catalog spells them (none known: []): a
         Power Query file's source (services/m_files.py) asks before anything is read."""
         saved, kind = self.kind(name)
-        place = rules.resolve(saved, kind, tuple(parts), await self.places(saved))
+        place = await self.resolved(saved, kind, tuple(parts))
         return await self._known(saved, place)
 
     async def _known(self, name: str, place: Place) -> list[str]:
@@ -362,10 +390,11 @@ class ConnectionTables:
             ],
         }
 
-    async def tree(self, name: str, load: bool = True) -> dict[str, Any]:
+    async def tree(self, name: str, load: bool = True, who: str = "user") -> dict[str, Any]:
         """A connection's tables as a tree: groups (a Power BI workspace's datasets, a database's schemas)
-        and their tables, each with its name for SQL. `load`: load the catalog when it is not (the state
-        is said while it loads)."""
+        and their tables, each with its name for SQL. `load`: what is known of its catalog put there first
+        (the library's names, else its schemas listed; a kind that lists whole, read whole). A schema listed
+        but not read yet comes with its count and no tables: tree_schema reads it."""
         saved, kind = self.kind(name)
         aliased = self.alias(saved) if kind in ALIASED else None
         if aliased is not None:  # the project's own tables (the Sandbox's): listed now, nothing to load
@@ -379,16 +408,46 @@ class ConnectionTables:
                 "state": {"state": "loaded"},
                 "groups": [{"database": "", "schema": "", "tables": tables, "count": len(tables)}],
             }
-        found = await self._catalogs.places(saved)
-        if found is None and load:
+        if load:
             try:
-                await self._loading.ready(saved)
+                await self._loading.ready(saved, who=who)  # known names, else its schemas listed
             except BladeError:
                 pass
-            found = await self._catalogs.places(saved)
+        found = await self._catalogs.places(saved)
+        pieces = self._loading.pieces(saved)
         state = self._loading.state(saved) or (
             {"state": "loaded"} if found is not None else {"state": "none"}
         )
+        word = connection_kinds.group_word(kind)  # what its tables are grouped by: dataset, list, folder
+        return {
+            "connection": saved,
+            "kind": kind,
+            "group_facts": usage_rules.group_facts(kind),  # its groups' icon and actions, as data
+            "group": word,
+            "state": state,
+            "known": pieces["known"],  # "shared": the library's names, until the source is read
+            "groups": await self._groups(saved, kind, found, pieces),
+        }
+
+    async def tree_schema(self, name: str, schema: str, who: str = "user") -> dict[str, Any]:
+        """One schema of a connection's tree read from its source now (the tree opening it): its tables."""
+        saved, kind = self.kind(name)
+        await self._loading.load_schema(saved, schema, who)
+        state = self._loading.state(saved) or {"state": "loaded"}
+        if state.get("state") == "failed":
+            raise sql_rules.ConnectionSqlError(
+                f"{saved}'s schema {schema} could not be read: {state['error']}"
+            )
+        found = [p for p in await self._catalogs.places(saved) or [] if p[1] == schema]
+        groups = await self._groups(saved, kind, found, self._loading.pieces(saved))
+        return groups[0] if groups else {"database": "", "schema": schema, "tables": [], "count": 0,
+                                         "loaded": True}  # fmt: skip
+
+    async def _groups(
+        self, saved: str, kind: str, found: Sequence[tuple[str, str, str]] | None, pieces: dict[str, Any]
+    ) -> list[dict[str, Any]]:
+        """The tree's groups: each schema with its tables as known, and a listed schema not read yet with its
+        count and no tables (`loaded` false: its tables are read when it is opened)."""
         shared = await self._catalogs.shared_tables(saved) if found else set()
         # What the source says of each table (a Delta table's version, size and partitions; a sheet).
         titles = await self._catalogs.titles(saved) if found else {}
@@ -401,18 +460,18 @@ class ConnectionTables:
                 | {"sql": rules.copy_name(saved, place, kind, shared)}
                 | ({"title": words} if words else {})
             )
-        word = connection_kinds.group_word(kind)  # what its tables are grouped by: dataset, list, folder
-        return {
-            "connection": saved,
-            "kind": kind,
-            "group_facts": usage_rules.group_facts(kind),  # its groups' icon and actions, as data
-            "group": word,
-            "state": state,
-            "groups": [
-                {"database": d, "schema": s, "tables": tables, "count": len(tables)}
-                for (d, s), tables in groups.items()
-            ],
-        }
+        read = pieces.get("read") or {}
+        out = [
+            {"database": d, "schema": s, "tables": tables, "count": len(tables), "loaded": True}
+            | ({"fresh": read[s]} if s in read else {})
+            for (d, s), tables in groups.items()
+        ]
+        if pieces.get("by_schema") and found is not None:
+            for listed in await self._catalogs.schema_names(saved) or []:
+                if listed.get("loaded") is False:
+                    out.append({"database": listed["database"], "schema": listed["schema"], "tables": [],
+                                "count": int(listed.get("tables") or 0), "loaded": False})  # fmt: skip
+        return out
 
     async def open_dataset(self, name: str, dataset: str, who: str) -> dict[str, Any]:
         """Every table of one of a connection's datasets (or schemas) as its own grid."""

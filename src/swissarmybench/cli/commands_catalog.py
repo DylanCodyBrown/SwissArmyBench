@@ -29,7 +29,9 @@ def catalog_list(a: dict[str, Any]) -> Any:
 
 @command(
     "catalog_schemas",
-    "A catalog's schemas, with their table counts. Views counted too. " + CATALOG_NOTE,
+    "A catalog's schemas, with their table counts, each loaded or not yet (`loaded` false: "
+    "connections_load_catalog with its schema reads it); the catalog's `known` says names from the library. "
+    + CATALOG_NOTE,
     req("catalog", "Catalog name (catalog_list)."),
     values=True,
 )

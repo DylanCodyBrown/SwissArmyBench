@@ -533,11 +533,16 @@ def csv_with_catalog(client: TestClient, path: Path, name: str, comment: str = "
     }
 
 
-def test_catalogs_load_themselves_when_saved_at_start_up_and_on_first_use(tmp_path: Path) -> None:
+def test_catalogs_never_load_at_start_and_a_failure_is_remembered(tmp_path: Path) -> None:
+    """The owner, 2026-12-01 ("our catalog builder is what's killing the projects when I open"): a connection
+    saved loads its catalog (the user is there); the app's start reads no source, only the library's known
+    names; a failed load is kept with its sentence and Retry, and not tried again by itself; a sign-in with a
+    window never starts by itself."""
+    import time
+
     from tests.conftest import make_client
 
     (tmp_path / "orders.csv").write_text("order_id,region,amount\n1,North,10.5\n", encoding="utf-8")
-    # Saved: the catalog follows in the background, and the completion's /catalogs has it.
     with make_client(tmp_path, auto_load_catalogs=True) as client:
         saved = client.post(
             "/connections", json=csv_with_catalog(client, tmp_path / "orders.csv", "Orders"), headers=AUTH
@@ -545,7 +550,6 @@ def test_catalogs_load_themselves_when_saved_at_start_up_and_on_first_use(tmp_pa
         assert saved.status_code == 200, saved.text
         _wait_for(client, "Orders", None, True)
         assert [c["name"] for c in client.get("/catalogs", headers=AUTH).json()["catalogs"]] == ["Orders"]
-        # One that signs in with a browser window, and one whose file is gone (made with loading off).
         mfa = csv_with_catalog(
             client, tmp_path / "orders.csv", "Entra", "# Authentication=ActiveDirectoryInteractive"
         )
@@ -553,43 +557,45 @@ def test_catalogs_load_themselves_when_saved_at_start_up_and_on_first_use(tmp_pa
     with make_client(tmp_path) as client:  # loading off: saved, not loaded
         for body in (mfa, gone):
             assert client.post("/connections", json=body, headers=AUTH).status_code == 200
-    # Start-up: every connection loads itself, but the one with a sign-in window waits for first use. It
-    # waits for the app's first window, at most catalogs_start_wait_seconds (none opens here: short).
-    with make_client(tmp_path, auto_load_catalogs=True, catalogs_start_wait_seconds=0.5) as client:
-        _wait_for(client, "Orders", None, True)
+    with make_client(tmp_path, auto_load_catalogs=True, catalogs_start_wait_seconds=0.3) as client:
+        # Start-up: the names the library knows (the shared catalog), no source read; the rest untouched.
+        known = _wait_for(client, "Orders", None, True)
+        listed = client.get("/catalogs", headers=AUTH).json()["catalogs"]
+        assert [(c["name"], c.get("known")) for c in listed] == [("Orders", "shared")], known
+        time.sleep(0.5)
+        for name in ("Gone", "Entra"):
+            assert _wait_for(client, name, None, False)["catalog_loaded"] is False  # never tried
+        # Asked: Gone fails, its sentence kept with Retry, and the next open does not try it again.
+        assert client.post("/connections/Gone/catalog", headers=AUTH).status_code == 200
         failed = _wait_for(client, "Gone", "failed", False)
-        assert "gone.csv" in failed["catalog_state"]["error"]  # the reason, shown on the connection
-        _wait_for(client, "Entra", "waiting", False)
-        # First use (a SQL cell's completion, or the agent): it loads now.
+        assert "gone.csv" in failed["catalog_state"]["error"] and failed["catalog_state"]["retry"]
+        # First use by the agent: the window's sign-in is asked for, so it loads.
         asked = client.post("/connections/Entra/catalog", headers=AGENT)
         assert asked.status_code == 200 and asked.json()["state"] in ("loading", "loaded")
         _wait_for(client, "Entra", None, True)
         assert client.post("/connections/Nope/catalog", headers=AUTH).status_code == 404
 
 
-def test_a_catalog_taken_away_is_not_loaded_again_by_start_ups_loads(tmp_path: Path) -> None:
-    """The sweep, 2026-11-22: start-up's loads run a moment after the first window opens (or the wait),
-    and brought back a catalog the user had just removed (tests/e2e/test_data_page.py failed by turns on
-    it). One taken away this session waits for Load or first use, like a sign-in with a window."""
+def test_a_catalog_taken_away_is_not_brought_back_by_start_ups_known_names(tmp_path: Path) -> None:
+    """The sweep, 2026-11-22: start-up brought back a catalog the user had just removed. Start-up now puts
+    only the library's known names in; one taken away this session stays away until Load."""
     import time
 
     from tests.conftest import make_client
 
     (tmp_path / "orders.csv").write_text("order_id,region\n1,North\n", encoding="utf-8")
-    with make_client(tmp_path) as client:  # loading off: saved, not loaded
+    with make_client(tmp_path, auto_load_catalogs=True) as client:
         body = csv_with_catalog(client, tmp_path / "orders.csv", "Orders")
         assert client.post("/connections", json=body, headers=AUTH).status_code == 200
-        kept = body | {"name": "Kept"}
-        assert client.post("/connections", json=kept, headers=AUTH).status_code == 200
+        _wait_for(client, "Orders", None, True)  # listed once: the library knows its names now
     with make_client(tmp_path, auto_load_catalogs=True, catalogs_start_wait_seconds=1.5) as client:
-        # Before start-up's loads: the user loads one and takes it away again.
+        # Before start-up's known names: the user loads it and takes it away again.
         assert client.post("/connections/Orders/catalog", headers=AUTH).status_code == 200
         _wait_for(client, "Orders", None, True)
         assert client.delete("/catalogs/Orders", headers=AUTH).status_code == 200
-        _wait_for(client, "Kept", None, True)  # start-up's loads ran: the other one is there
-        time.sleep(1.0)
+        time.sleep(2.5)  # start-up's known names have been put in by now
         assert _wait_for(client, "Orders", None, False)["catalog_loaded"] is False
-        # Load (or first use) still brings it.
+        # Load still brings it.
         assert client.post("/connections/Orders/catalog", headers=AUTH).status_code == 200
         _wait_for(client, "Orders", None, True)
 

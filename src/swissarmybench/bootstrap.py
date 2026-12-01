@@ -131,6 +131,7 @@ from swissarmybench.services.api_explorer import Explorer as ApiExplorer
 from swissarmybench.services.api_export import ApiExport
 from swissarmybench.services.apis import Apis
 from swissarmybench.services.app_registrations import AppRegistrations
+from swissarmybench.services.background import keep
 from swissarmybench.services.beta_log import BetaLog
 from swissarmybench.services.blade_runs import BladeRuns
 from swissarmybench.services.blades import BladeService
@@ -885,6 +886,7 @@ def _connection_runs(b: Built) -> None:
         blade_seconds=settings.blade_timeout_seconds,
         vault_seconds=settings.vault_timeout_seconds,
         install_missing=blade_runner.install_missing,
+        start_warm=blade_runner.Warm.started,  # a connection's catalog a piece at a time, signed in once
     )
 
 
@@ -936,9 +938,8 @@ def _data(b: Built) -> None:
     b.file_watch = FileWatch(ws, datasets.origins.get, file_stamp, settings.file_watch_seconds)
     datasets.changed_on_disk = b.file_watch.changed
     datasets.not_now = b.file_watch.not_now
-    b.catalogs = CatalogService(
-        ws, CatalogStore(b.connection, settings.max_catalogs, settings.max_catalog_rows), table_reader
-    )
+    store = CatalogStore(b.connection, settings.max_catalogs, settings.max_catalog_rows)
+    b.catalogs = CatalogService(ws, store, table_reader, PriorityWorkers(1))  # the catalogs' own lane
     b.blades = blades = BladeService(
         ws,
         blade_store,
@@ -957,8 +958,9 @@ def _data(b: Built) -> None:
             datasets.free_name(name), table, "blade", True, who
         ),
     )
+    runs, known = b.blade_runs, lambda name: b.shared_catalog.known_rows(name)  # the library's, first
     b.catalog_loading = CatalogLoading(
-        ws, blades, b.catalogs, settings.auto_load_catalogs, settings.catalogs_at_once, b.live.windows
+        ws, blades, b.catalogs, b.live.windows, runs.catalog_piece, known, runs.forget_warm
     )
     # A vault that loads every secret: its names read again once the first window is open (kept meanwhile).
     b.vault_names_at_start = VaultNamesAtStart(
@@ -1148,7 +1150,7 @@ async def _library_moved(b: Built) -> None:
     """Settings' Library folder changed: every store reads the new folder (the pages told)."""
     live = b.live
     b.blade_store.use(b.library_folder.root)
-    await b.catalog_loading.rescope()
+    await b.catalog_loading.rescope(moved=True)
     await b.variables.rescope()
     await live.broadcast({"type": "blades_changed"})
     await live.broadcast({"type": "connection_colours_changed"} | b.connection_colours.get())
@@ -1339,17 +1341,15 @@ def _shared_catalog_part(b: Built) -> None:
     # The ERD's tables: the open project's by default; All tables draws a teammate's too (the catalog's).
     b.project_tables = ProjectTables(models, b.project_documents, shared=shared_catalog.model)
 
-    async def connection_saved(blade: Any) -> None:
-        await shared_catalog.saved(blade.name)
-
-    blades.blade_saved.append(connection_saved)
+    blades.blade_saved.append(lambda blade: shared_catalog.saved(blade.name))
     blades.tables_listed.append(shared_catalog.listed)
     blades.connection_removed.append(shared_catalog.removed)
     models.listeners.append(shared_catalog.relationships)
     sab_projects.saved.append(shared_catalog.project_used)
 
-    async def project_opened(folder: str, _extra: Any) -> None:
-        await shared_catalog.project_used(folder)
+    async def project_opened(folder: str, _extra: Any) -> None:  # neither holds the open (2026-12-01)
+        keep(shared_catalog.project_used(folder), "the shared catalog's used_by")
+        b.catalog_loading.project_opened(sab_projects.connection_schemas())
 
     sab_projects.opened.append(project_opened)
     b.project_scope = ProjectScope(

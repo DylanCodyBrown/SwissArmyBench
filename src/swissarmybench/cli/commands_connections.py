@@ -600,13 +600,16 @@ def connections_import_relationships(a: dict[str, Any]) -> Any:
 
 @command(
     "connections_load_catalog",
-    "Load a connection's catalog in the background. "
-    "Load a connection's catalog (its tables and columns) in the background now; it arrives for completion "
-    "and catalog_* tools. Catalogs also load themselves when a connection is saved and when the app starts.",
+    "Load a connection's catalog, or one schema of it. "
+    "Read a connection's catalog from its source: with no schema, its schemas (and each schema read before) in "
+    "the background; with a schema, that schema's tables and columns, waited for. Nothing loads at the app's "
+    "start or a project's open: the library's known names answer first. Also tries a failed one again.",
     req("name", "The connection's name."),
+    opt("schema", "One schema to read now (catalog_schemas lists them, each loaded or not)."),
 )
 def connections_load_catalog(a: dict[str, Any]) -> Any:
-    return api.call("POST", f"/connections/{_q(a['name'])}/catalog")
+    body = {"schema": a["schema"]} if a.get("schema") is not None else None
+    return api.call("POST", f"/connections/{_q(a['name'])}/catalog", body)
 
 
 @command(

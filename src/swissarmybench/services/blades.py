@@ -196,7 +196,8 @@ class BladeService:
         # A blade saved, and a connection's tables listed (its Refresh succeeded): the shared catalog writes
         # its file (services/shared_catalog.py). A listing that fails tells nobody.
         self.blade_saved: list[Callable[[Blade], Awaitable[None]]] = []
-        self.tables_listed: list[Callable[[str], Awaitable[None]]] = []
+        # Called with the connection's name and the schema listed (None: the whole catalog).
+        self.tables_listed: list[Callable[[str, str | None], Awaitable[None]]] = []
         self._install_packages = install_packages
         # Swiss Army Bench's own Python (where Refresh runs), and the environment suggestions come from.
         self._python = python
@@ -890,6 +891,12 @@ class BladeService:
             raise BladeError("A secret blade has no code to test; its values are typed when used.")
         return blade
 
+    def wanted_values(self, blade: Blade) -> list[str]:
+        """The values a run of it must be typed (a secret blade's), by name: [] when none (reads the keyring:
+        off the event loop)."""
+        _, wanted = self._blades.providers(blade)
+        return sorted(wanted)
+
     def _typed_values(self, blade: Blade, body: Any) -> dict[str, str]:
         """The values the user typed for secret blades; NeedsValues names what is still needed."""
         typed = body.get("env", {}) if isinstance(body, dict) else {}
@@ -916,7 +923,7 @@ class BladeService:
         self.ws.audit.write(who, "refresh_blade", blade.name)
         await self._catalogs.blade_refreshed()
         for listed in self.tables_listed:
-            await listed(blade.name)
+            await listed(blade.name, None)
         return {"catalog": info.to_json(), "columns": answer["columns"], "rows": answer["rows"]}
 
     async def read(
