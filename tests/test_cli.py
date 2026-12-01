@@ -238,8 +238,8 @@ NOT_COMMANDS = {
     " the whole",
     "/structures/saved": "sab.structure's read of a saved file (the client's): structures_show reads one",
     "/connections/{}/used": "a Workbench kernel's count of a call (plumbing): connections_usage reads it",
-    "/connections/{}/tree/schema": "the tree opening one schema: the agent's is connections_load_catalog with its "
-    "schema, then catalog_tables",
+    "/connections/{}/tree/schema": "the tree opening one schema: the agent's is connections_load_catalog "
+    "with its schema, then catalog_tables",
     # The built-in features' routes (each was its own package's before 2026-11-27).
     "/accounting": "the Accounting page's own facts (its mode, its block kinds): app_mode reads the mode",
     "/accounting/designs/{}/sheets": "workbook_sheet calls it: its address is built from the design's",

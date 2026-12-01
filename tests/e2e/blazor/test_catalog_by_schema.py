@@ -1,6 +1,7 @@
 """A connection's tree a schema at a time (the owner, 2026-12-01: "load one schema at a time"), in the Blazor
-Connections page against the test bed's PostgreSQL (skipped without it: python tools/testbed/testbed.py up): its
-schemas listed with their counts, none read; one opened is read from the source then and shows its tables."""
+Connections page against the test bed's PostgreSQL (skipped without it: python tools/testbed/testbed.py
+up): its schemas listed with their counts, none read; one opened is read from the source and shows its
+tables."""
 
 from __future__ import annotations
 
