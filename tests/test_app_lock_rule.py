@@ -1,7 +1,8 @@
 """One lock, drawn by the shell (the owner, 2026-12-01: "work on one uniform way to lock the whole app"): the
-shell's Layout/AppLockOverlay is the only blocking overlay. No page makes itself inert or draws a busy cover over
-the window of its own; a new full-window layer in the CSS is one of the known kinds (a dialog, a menu, a palette,
-the tour, What's New, a closed area's gate, the Canvas's full screen) or the app's lock, never a page's own lock.
+shell's Layout/AppLockOverlay is the only blocking overlay. No page makes itself inert or draws a busy
+cover over the window of its own; a new full-window layer in the CSS is one of the known kinds (a dialog,
+a menu, a palette, the tour, What's New, a closed area's gate, the Canvas's full screen) or the app's
+lock, never a page's own lock.
 """
 
 from __future__ import annotations
@@ -11,8 +12,8 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "blazor" / "SwissArmyBench.Web"
 LOCK = "Layout/AppLockOverlay.razor"
-# The full-window layers that are not a lock: each lets the user act (a dialog, a menu, a palette, the tour) or
-# is the frame itself; .app-lock is the one lock.
+# The full-window layers that are not a lock: each lets the user act (a dialog, a menu, a palette, the
+# tour) or is the frame itself; .app-lock is the one lock.
 FULL_WINDOW = {
     ".page-frame",
     ".dialog-shade",
