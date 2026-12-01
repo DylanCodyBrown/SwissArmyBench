@@ -27,11 +27,15 @@ window.sab = {
     this.startGrid = fragment.get("grid") ?? "";
     if (token || this.startGrid) history.replaceState(null, "", location.pathname + location.search);
     try {
+      let ok = false;
       if (token) {
         const minted = await fetch("/session", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
-        if (minted.ok) return true;
+        ok = minted.ok;
       }
-      return (await fetch("/session")).ok;
+      ok = ok || (await fetch("/session")).ok;
+      // The beta log's page events (pageLog.js) go once the session is open, those of a page before this one too.
+      if (ok) window.sabLog?.ready();
+      return ok;
     } catch {
       return false;
     }
@@ -317,15 +321,25 @@ window.sab = {
       if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
     };
     const front = () => say({ type: "focus" });
+    // The beta log (pageLog.js): a drop (how long it lived, its code) and the way back (after how many tries).
+    let openedAt = 0;
+    let tries = 0;
+    let leaving = false;
     const open = () => {
       const scheme = location.protocol === "https:" ? "wss" : "ws";
       socket = new WebSocket(`${scheme}://${location.host}/ws${query ? `?${query}` : ""}`, ["swissarmybench"]);
       socket.onopen = () => {
+        if (tries > 0) window.sabLog?.socket("back", { tries });
+        tries = 0;
+        openedAt = performance.now();
         if (kind) say({ type: "window", kind });
         listener.invokeMethodAsync("Opened");
       };
       socket.onmessage = (event) => listener.invokeMethodAsync("Notice", String(event.data));
-      socket.onclose = () => {
+      socket.onclose = (event) => {
+        if (!stopped && !leaving && openedAt) window.sabLog?.socket("dropped", { seconds: (performance.now() - openedAt) / 1000, code: event.code });
+        openedAt = 0;
+        tries += 1;
         listener.invokeMethodAsync("Closed");
         if (!stopped) setTimeout(open, 2000);
       };
@@ -335,7 +349,10 @@ window.sab = {
     // A window that is going away (closed; the desktop app keeps its page a moment longer) lets go of its socket at
     // once, so the server never asks a window that can no longer answer (the project's Save waited a minute for
     // one). A page that comes back (the browser's Back cache) opens it again by itself.
-    window.addEventListener("pagehide", () => socket?.close());
+    window.addEventListener("pagehide", () => {
+      leaving = true;
+      socket?.close();
+    });
     return {
       place: (now) => {
         kind = now;

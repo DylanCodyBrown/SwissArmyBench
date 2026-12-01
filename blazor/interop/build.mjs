@@ -16,6 +16,8 @@ const out = path.join(here, "..", "SwissArmyBench.Web", "wwwroot", "js");
 
 const entries = {
   shell: "shell.js",
+  // The beta log's page events (errors, .NET's, reloads, navigation, click timings), loaded before Blazor.
+  pageLog: "pageLog.js",
   agGrid: "agGrid.js",
   codeEditor: "codeEditor.js",
   plotly: "plotly.js",
