@@ -1,9 +1,10 @@
-"""The ONE lock of the whole app in a real window (the owner, 2026-12-01: "When something is working the app just
-appears to freeze it doesn't show loading or grey out the app while it's working"): a project opened from the page
-shows the thin progress bar, then the lock with its words over every page; the page's own thread stays free (it
-answers within 100 ms) while the server works; a click on the rail beneath goes nowhere; the lock lifts by itself.
-Every lock here lasts at least 2.5 s (SWISSARMYBENCH_LOCK_LEAST), whatever the computer's speed. Screenshots,
-light and dark, go to the folder SAB_SWEEP_DIR names (the scratchpad's sweep/speed/).
+"""The ONE lock of the whole app in a real window (the owner, 2026-12-01: "When something is working the app
+just appears to freeze it doesn't show loading or grey out the app while it's working"): a project opened
+from the page shows the thin progress bar, then the lock with its words over every page; the page's own
+thread stays free (it answers within 100 ms) while the server works; a click on the rail beneath goes
+nowhere; the lock lifts by itself. Every lock here lasts at least 2.5 s (SWISSARMYBENCH_LOCK_LEAST),
+whatever the computer's speed. Screenshots, light and dark, go to the folder SAB_SWEEP_DIR names (the
+scratchpad's sweep/speed/).
 """
 
 from __future__ import annotations
