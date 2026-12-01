@@ -14,7 +14,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
-from swissarmybench.server.http import json_response, read_json, with_body
+from swissarmybench.server.http import json_response, off_loop, read_json, with_body
 from swissarmybench.services.project_scope import ProjectScope
 
 
@@ -23,7 +23,7 @@ def routes(scope: ProjectScope) -> list[BaseRoute]:
         return json_response(scope.documents(request.query_params.get("kind") or None))
 
     async def tree(request: Request) -> Response:
-        return json_response(scope.tree(request.query_params.get("page")))
+        return json_response(await off_loop(scope.tree, request.query_params.get("page")))
 
     async def outline(request: Request) -> Response:
         return json_response(scope.outline(await read_json(request)))

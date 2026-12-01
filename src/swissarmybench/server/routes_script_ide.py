@@ -24,7 +24,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
-from swissarmybench.server.http import json_response, read_json, with_body
+from swissarmybench.server.http import json_response, off_loop, read_json, with_body
 from swissarmybench.services.script_ide import ScriptIde
 
 
@@ -48,7 +48,7 @@ def routes(ide: ScriptIde) -> list[BaseRoute]:
         return json_response(await ide.library_file(await read_json(request)))
 
     async def new_file_options(request: Request) -> Response:
-        return json_response(ide.new_file_options())
+        return json_response(await off_loop(ide.new_file_options))
 
     return [
         Route("/scripts/tree", tree, methods=["GET"]),

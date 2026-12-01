@@ -18,6 +18,7 @@ reads what was found and the summary, and is refused the rest (an agent starting
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Callable
 from typing import Any, Protocol
 
@@ -25,6 +26,9 @@ from swissarmybench.domain import claude as rules
 from swissarmybench.domain.claude import CODE, DESKTOP, Context, Install, TableFacts
 from swissarmybench.services.context_md import ContextMd
 from swissarmybench.services.workspace import Refused, Workspace
+
+# What was found is kept this long, then looked for again in the background (answering from it meanwhile).
+FOUND_SECONDS = 300.0
 
 AGENT_REFUSED = (
     "Launching Claude, and choosing which Claude is launched, is the user's alone: an agent does not start "
@@ -91,20 +95,46 @@ class Claude:
         self._connections = connections
         self._documents = documents
         self._found: list[Install] | None = None
+        self._found_at = 0.0
+        self._looking: asyncio.Task[None] | None = None
+        self._now = time.monotonic
         self.context_md = context_md  # context.md: the folder's live picture
 
     # ===== what was found, and the user's choices =====
 
     async def _installs(self, refresh: bool = False) -> list[Install]:
+        """What was found, kept (the button answers at once from it): looked for again on `refresh` (Settings'
+        Look again), and in the background once it is FOUND_SECONDS old. The look is a thread's (on Windows it
+        is PowerShell and the registry: 7 to 10 s, the owner's beta log), one at a time, started early by
+        warm() once the first window is drawn."""
+        stale = self._found is not None and self._now() - self._found_at > FOUND_SECONDS
         if self._found is None or refresh:
-            self._found = await asyncio.to_thread(self._finder.find)
-        found = list(self._found)
+            await self._look(wait=True)
+        elif stale:
+            await self._look(wait=False)
+        found = list(self._found or [])
         # An install the user picked with Other… (one the search missed) is listed too.
         for kind in rules.KINDS:
             path = (self._choices().get("chosen") or {}).get(kind)
             if path and not any(i.path == path for i in found) and self._files.runnable(path):
                 found.insert(0, rules.user_install(kind, path, self._finder.platform))
         return found
+
+    async def _look(self, wait: bool) -> None:
+        if self._looking is None or self._looking.done():
+            self._looking = asyncio.get_running_loop().create_task(self._find())
+        if wait:
+            await asyncio.shield(self._looking)
+
+    async def _find(self) -> None:
+        self._found = await asyncio.to_thread(self._finder.find)
+        self._found_at = self._now()
+
+    async def warm(self, after: float) -> None:
+        """Look for Claude once the app has settled, so the first click finds it already known."""
+        await asyncio.sleep(after)
+        if self._found is None:
+            await self._look(wait=True)
 
     def _choices(self) -> dict[str, Any]:
         return self._files.load()

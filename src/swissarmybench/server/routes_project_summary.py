@@ -11,7 +11,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
-from swissarmybench.server.http import json_response
+from swissarmybench.server.http import json_response, off_loop
 from swissarmybench.services.project_summary import ProjectSummary, Sources
 
 
@@ -19,6 +19,6 @@ def routes(sources: Sources) -> list[BaseRoute]:
     summary = ProjectSummary(sources)  # built from the services it reads, by their names (Services)
 
     async def read(request: Request) -> Response:
-        return json_response(summary.summary())
+        return json_response(await off_loop(summary.summary))
 
     return [Route("/project/summary", read, methods=["GET"])]

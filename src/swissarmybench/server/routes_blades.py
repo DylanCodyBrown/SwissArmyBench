@@ -57,6 +57,7 @@ from swissarmybench.server.http import (
     actor,
     error_as,
     json_response,
+    off_loop,
     read_json,
     read_json_object,
     refusal,
@@ -315,7 +316,7 @@ def routes(blades: BladeService) -> list[BaseRoute]:
     # ===== the starter pack, copies, snippets =====
 
     async def starters(request: Request) -> Response:
-        return json_response(blades.starters())
+        return json_response(await off_loop(blades.starters))
 
     async def copy(request: Request) -> Response:
         body = await read_json(request) if int(request.headers.get("content-length") or 0) else {}

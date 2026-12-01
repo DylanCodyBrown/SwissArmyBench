@@ -206,10 +206,12 @@ class Updates:
             await self._tell()
         return self.state()
 
-    async def run_forever(self) -> None:
-        """At start, then every 30 minutes (the server's lifespan runs it; nothing with no feeds)."""
+    async def run_forever(self, after: float = 0.0) -> None:
+        """`after` seconds from start (the first window drawn first: 2026-12-01), then every 30 minutes (the
+        server's lifespan runs it; nothing with no feeds)."""
         if not self.feeds:
             return
+        await asyncio.sleep(after)
         while True:
             try:
                 await self.check()

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,23 @@ from swissarmybench.domain.sab_files import MANIFEST_PATH, is_project, packed
 # A projects folder's last listing and each project's last facts, for a share that does not answer in time.
 _LAST_SCAN: dict[str, list[str]] = {}
 _LAST_FACTS: dict[str, dict[str, Any]] = {}
+# A card's facts kept while the project's top, its .sab/project.json, .sab/guard/ and .git/HEAD are as they
+# were,
+# at most KEEP_SECONDS (2026-12-01: every visit to Projects walked every project's files again, 7.7 s on the
+# owner's Windows): (when read, the signature, the facts).
+KEEP_SECONDS = 30.0
+_KEPT: dict[str, tuple[float, tuple[float, ...], dict[str, Any]]] = {}
+
+
+def _signature(root: Path) -> tuple[float, ...]:
+    marks = []
+    for path in (root, root / MANIFEST_PATH, root / ".sab" / "guard", root / ".git" / "HEAD"):
+        try:
+            marks.append(path.stat().st_mtime)
+        except OSError:
+            marks.append(0.0)
+    return tuple(marks)
+
 
 MAX_SCANNED: int = 500  # projects in the projects folder
 MAX_FILES: int = 2_000  # a project's files looked at for its card
@@ -160,9 +178,14 @@ class ExplorerFiles:
         (.sab/guard/)."""
         if folder in _LAST_FACTS and said(folder) is None:
             return _LAST_FACTS[folder] | {"offline": True}
+        signature, now = _signature(Path(folder)), time.monotonic()
+        kept = _KEPT.get(folder)
+        if kept is not None and kept[1] == signature and now - kept[0] < KEEP_SECONDS:
+            return kept[2]
         found = ExplorerFiles._facts(folder)
         if found is not None:
             _LAST_FACTS[folder] = found
+            _KEPT[folder] = (now, signature, found)
         return found
 
     @staticmethod

@@ -84,7 +84,9 @@ class Explorer:
         query = rules.browse_query(given.get("kinds"), given.get("connection"))
         connections: list[dict[str, Any]] = []
         if self.sources is not None and rules.shows("connections", query):
-            listed = [c for c in self.sources.connections() if c.get("tables_kind")]  # never a key vault
+            # The listing reads every connection's file and its passwords' status: off the loop (2026-12-01).
+            every = await asyncio.to_thread(self.sources.connections)
+            listed = [c for c in every if c.get("tables_kind")]  # never a key vault
             if query.connection is not None:
                 listed = [c for c in listed if rules.same_name(str(c["name"]), query.connection)]
             trees = await asyncio.gather(

@@ -47,7 +47,7 @@ from starlette.routing import BaseRoute, Route
 
 from swissarmybench.domain.blades import VaultUnavailableError
 from swissarmybench.server.blade_runner import RefreshError
-from swissarmybench.server.http import actor, error_as, json_response, read_json
+from swissarmybench.server.http import actor, error_as, json_response, off_loop, read_json
 from swissarmybench.services.blades import BladeService, NeedsValues
 from swissarmybench.services.catalog_loading import CatalogLoading
 from swissarmybench.services.connection_usage import ConnectionUsage
@@ -61,7 +61,7 @@ def routes(
         return json_response(await connections.update_driver(request.path_params["name"], actor(request)))
 
     async def overview(request: Request) -> Response:
-        return json_response(usage.overview())
+        return json_response(await off_loop(usage.overview))
 
     async def used_by(request: Request) -> Response:
         return json_response(usage.usage(request.path_params["name"]))
@@ -73,7 +73,7 @@ def routes(
         return json_response(connections.listing())
 
     async def types(request: Request) -> Response:
-        return json_response(connections.types())
+        return json_response(await off_loop(connections.types))
 
     async def details(request: Request) -> Response:
         return json_response(connections.details(request.path_params["name"]))

@@ -8,6 +8,7 @@ where an error becomes a status code.
 
 from __future__ import annotations
 
+import asyncio
 import errno
 import inspect
 import json
@@ -155,6 +156,20 @@ def guarded(routes: Sequence[BaseRoute]) -> list[BaseRoute]:
             route = Route(route.path, safely(route.endpoint), methods=methods, name=route.name)
         out.append(route)
     return out
+
+
+async def off_loop[T](work: Callable[..., T], *args: Any) -> T:
+    """A use case's reading done in a thread, so the event loop answers every other window meanwhile
+    (2026-12-01:
+    a page's GET that read files, imported a package or walked a folder on the loop held every request
+    behind it; on Windows for seconds). For reads only: a list changed under it by the loop is read again."""
+    for attempt in range(3):
+        try:
+            return await asyncio.to_thread(work, *args)
+        except RuntimeError as error:
+            if "changed size during iteration" not in str(error) or attempt == 2:
+                raise
+    raise AssertionError("unreachable")
 
 
 def answered(work: Callable[[Request], Awaitable[Any]]) -> Handler:

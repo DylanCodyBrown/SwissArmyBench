@@ -197,6 +197,7 @@ class PowerApps:
         self._prefix = prefix
         self._runs: OrderedDict[str, Run] = OrderedDict()
         self._tools: dict[str, dict[str, Any]] | None = None
+        self._looking: asyncio.Task[dict[str, dict[str, Any]]] | None = None  # the one look for the tools
         self._folder: str | None = None
         self._account: dict[str, Any] | None = None
         self._environments: list[dict[str, Any]] | None = None
@@ -295,21 +296,33 @@ class PowerApps:
     # ===== tools =====
 
     async def tools_state(self, refresh: bool = False) -> dict[str, Any]:
+        """Each tool's path and version: kept once looked (the page asks on every visit), looked again on
+        `refresh`. The looks run side by side, off the loop (on Windows each is a process start of a second or
+        two: one after another they took 11 s, the owner's beta log, 2026-11-30), and one look is shared by
+        every
+        request that comes while it runs."""
         if self._tools is None or refresh:
-            system = tools.system_of(self._runner.system())
-            found: dict[str, dict[str, Any]] = {}
-            for ident, spec in tools.TOOLS.items():
-                path = self._runner.which(ident)
-                version = None
-                if path:
-                    try:
-                        ran = await self._runner.run([ident, *spec.version_args], None, 30.0)
-                        version = tools.parse_version(ident, ran.output)
-                    except (FileNotFoundError, OSError):
-                        path = None
-                found[ident] = tools.tool_state(ident, path, version, system)
-            self._tools = found
+            if self._looking is None or self._looking.done():
+                self._looking = asyncio.get_running_loop().create_task(self._look_for_tools())
+            self._tools = await asyncio.shield(self._looking)
         return {"system": tools.system_of(self._runner.system()), "tools": list(self._tools.values())}
+
+    async def _look_for_tools(self) -> dict[str, dict[str, Any]]:
+        system = tools.system_of(self._runner.system())
+
+        async def one(ident: str, spec: Any) -> dict[str, Any]:
+            path = await asyncio.to_thread(self._runner.which, ident)
+            version = None
+            if path:
+                try:
+                    ran = await self._runner.run([ident, *spec.version_args], None, 30.0)
+                    version = tools.parse_version(ident, ran.output)
+                except (FileNotFoundError, OSError):
+                    path = None
+            return tools.tool_state(ident, path, version, system)
+
+        looked = await asyncio.gather(*(one(ident, spec) for ident, spec in tools.TOOLS.items()))
+        return dict(zip(tools.TOOLS, looked, strict=True))
 
     async def _need(self, action: str) -> None:
         await self.tools_state()

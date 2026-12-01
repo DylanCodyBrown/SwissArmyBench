@@ -188,6 +188,10 @@ class Copilot:
             return "sign in"
         return "on"
 
+    _inline_look: asyncio.Task[None] | None = (
+        None  # the status bar's look for who is signed in, one at a time
+    )
+
     async def _look(self) -> None:
         """While on (and installed), the server is asked who is signed in, once."""
         if self._account is None and self.on and self._machine.installed() and not self._private():
@@ -212,9 +216,18 @@ class Copilot:
         }
 
     async def inline_status(self) -> dict[str, Any]:
-        """The editors' status bar item: the provider's name, on or off, and its word."""
-        await self._look()
+        """The editors' status bar item: the provider's name, on or off, and its word, at once. Who is signed
+        in is asked in the background (starting the language server took 4 to 9 s on Windows, and every editor
+        waited on it: the owner's beta log, 2026-11-30); the panel's notice says when it is known."""
+        if self._account is None and (self._inline_look is None or self._inline_look.done()):
+            with contextlib.suppress(RuntimeError):
+                self._inline_look = background.keep(self._look_then_say(), "Copilot's first look")
         return {"name": NAME, "on": self.on, "ready": self.ready(), "words": self.words()}
+
+    async def _look_then_say(self) -> None:
+        await self._look()
+        if self._account is not None:
+            await self._notify()
 
     # ===== the language server =====
 

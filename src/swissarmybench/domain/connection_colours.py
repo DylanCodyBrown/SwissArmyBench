@@ -6,9 +6,9 @@ associated with that connection etc.? reserve the rail colors for the rail").
               when every one is worn, the one worn least). None of them is a rail's colour.
   [RESERVED]  the rail's colours are the rail's: the kind colours (app violet, notebook blue, script
               green: domain/kind_colours.py), the accent (the brand's red, the rail's
-              counts; the errors' red beside it) and amber (out of date). A colour whose hue is within RESERVED_DEGREES of
-              one of them is refused when chosen; a kept colour that comes too near later (a kind colour
-              chosen since) is shown turned just far enough away, its own kept as it was.
+              counts; the errors' red beside it) and amber (out of date). A colour whose hue is within
+              RESERVED_DEGREES of one of them is refused when chosen; a kept colour that comes too near
+              later (a kind colour chosen since) is shown turned just far enough away, its own kept as it was.
   [READABLE]  every colour shown is made readable in each theme by the kind colours' rule (kind_colours.
               fitted: 4.5 to 1 against the page and the panels, 7 to 1 in high contrast), its hue kept.
   [ASSIGNED]  a connection's colour is this computer's, the same in every project (the owner, 2026-11-17:
@@ -43,8 +43,8 @@ PALETTE: tuple[tuple[str, str], ...] = (
     ("Slate", "#5f6670"),
 )
 # The accent (tokens.css --accent, light and dark): the brand and the rail's counts (its current bar is the
-# steel blue --on since 2026-11-29, inside the notebooks' blue's guard). The errors' red sits beside it, so one
-# guard keeps both.
+# steel blue --on since 2026-11-29, inside the notebooks' blue's guard). The errors' red sits beside it, so
+# one guard keeps both.
 ACCENTS: tuple[str, ...] = ("#c8102e", "#ff6b73")
 RESERVED_DEGREES = 18.0
 # Below this saturation a colour is a grey: it has no hue to clash with.
