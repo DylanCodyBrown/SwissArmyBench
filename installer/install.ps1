@@ -144,7 +144,7 @@ StopRunningCopies
 Write-Host "Installing the Swiss Army Bench server $Version..."
 $installed = $false
 foreach ($try in 1..3) {
-    uv tool install --force --python 3.12 "$WheelPath[server]"
+    uv tool install --force --compile-bytecode --python 3.12 "$WheelPath[server]"
     if ($LASTEXITCODE -eq 0) { $installed = $true; break }
     # Files still held (an editor's agent tools restarting, a virus scan): stop them again and retry.
     Start-Sleep -Seconds 3

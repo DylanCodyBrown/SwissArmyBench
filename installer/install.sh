@@ -106,7 +106,7 @@ fi
 
 # 4. The server, as a uv tool in its own environment.
 say "Installing the Swiss Army Bench server $VERSION..."
-uv tool install --force --python 3.12 "${wheel_path}[server]" || fail "uv could not install the server."
+uv tool install --force --compile-bytecode --python 3.12 "${wheel_path}[server]" || fail "uv could not install the server."
 uv tool update-shell >/dev/null 2>&1 || true
 
 # 5. The launcher: the app with its icon, where the system lists applications.

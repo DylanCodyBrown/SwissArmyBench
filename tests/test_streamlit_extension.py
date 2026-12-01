@@ -156,5 +156,5 @@ def test_install_sh_installs_the_one_wheel(tmp_path: Path) -> None:
         check=False,
     )
     installs = [line for line in log.read_text().splitlines() if line.startswith("tool install")]
-    assert installs[0] == f"tool install --force --python 3.12 {wheel}[server]"
+    assert installs[0] == f"tool install --force --compile-bytecode --python 3.12 {wheel}[server]"
     assert "Streamlit" not in done.stdout

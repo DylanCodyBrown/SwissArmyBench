@@ -225,7 +225,21 @@ def install_command(
     packages, each `--with` (an update keeps them: own_packages)."""
     # --refresh-package: the package index read again for the app itself (uv's cache can hold the list
     # from before this version was published, and say "no version of swissarmybench==X").
-    command = [uv, "tool", "install", "--force", "--refresh-package", PACKAGE, "--python", python]
+    # --compile-bytecode: the app's Python files compiled as it installs, not at its first start (2026-12-01:
+    # a
+    # first start compiling them all took 19 s here instead of 1.7 s; the helper runs while the app is
+    # stopped).
+    command = [
+        uv,
+        "tool",
+        "install",
+        "--force",
+        "--compile-bytecode",
+        "--refresh-package",
+        PACKAGE,
+        "--python",
+        python,
+    ]
     kept = [part for wheel in wheels for part in ("--with", wheel)]
     if find_links:
         command += ["--find-links", find_links]
