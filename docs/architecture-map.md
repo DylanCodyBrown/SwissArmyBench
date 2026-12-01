@@ -24,9 +24,9 @@ flowchart TB
         cli["cli<br/>42 modules"]
         client["client<br/>24 modules"]
         root["root<br/>4 modules"]
-        server["server<br/>97 modules"]
+        server["server<br/>98 modules"]
         bootstrap["bootstrap<br/>1 module"]
-        mcp["mcp<br/>2 modules"]
+        mcp["mcp<br/>3 modules"]
     end
     subgraph extensions["extensions"]
         ext_accounting["accounting<br/>9 modules"]
@@ -36,14 +36,14 @@ flowchart TB
         ext_powerbi["powerbi<br/>18 modules"]
         ext_streamlit["streamlit<br/>32 modules"]
     end
-    adapters -->|63| domain
+    adapters -->|64| domain
     adapters -->|1| root
     adapters -->|3| services
     bootstrap -->|48| adapters
     bootstrap -->|1| client
     bootstrap -->|14| domain
     bootstrap -->|2| root
-    bootstrap -->|14| server
+    bootstrap -->|15| server
     bootstrap -->|88| services
     bootstrap -->|1| settings
     cli -->|2| client
@@ -83,18 +83,22 @@ flowchart TB
     ext_streamlit -->|7| domain
     ext_streamlit -->|4| server
     ext_streamlit -->|14| services
+    mcp -->|1| adapters
     mcp -->|2| cli
-    mcp -->|1| domain
+    mcp -->|2| domain
+    mcp -->|1| root
+    mcp -->|1| server
+    mcp -->|1| settings
     root -->|9| client
     root -->|6| domain
     root -->|3| services
-    server -->|9| adapters
+    server -->|10| adapters
     server -.->|1| bootstrap
     server -->|10| client
     server -->|51| domain
     server -->|10| root
     server -->|94| services
-    server -->|2| settings
+    server -->|3| settings
     services -->|400| domain
     services -->|3| settings
     settings -->|1| domain
@@ -124,16 +128,16 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 141 | 186 | 0 | 0.00 | 388 | 1 | 0.00 | 1.00 |
-| settings | every limit, one frozen record | 1 | 6 | 1 | 0.14 | 2 | 0 | 0.00 | 0.86 |
-| services | the use cases | 99 | 100 | 126 | 0.56 | 362 | 191 | 0.53 | 0.09 |
-| adapters | the driven edge: DuckDB, files, the keyring | 52 | 23 | 46 | 0.67 | 117 | 3 | 0.03 | 0.31 |
+| domain | the model and its rules | 141 | 188 | 0 | 0.00 | 388 | 1 | 0.00 | 1.00 |
+| settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
+| services | the use cases | 99 | 100 | 126 | 0.56 | 363 | 192 | 0.53 | 0.09 |
+| adapters | the driven edge: DuckDB, files, the keyring | 52 | 24 | 47 | 0.66 | 119 | 3 | 0.03 | 0.31 |
 | cli | the agent's commands | 42 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 27 | 0 | 0.00 | 0.25 |
-| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
-| server | the HTTP door and what starts a process | 97 | 12 | 141 | 0.92 | 43 | 2 | 0.05 | 0.03 |
-| bootstrap | the composition root | 1 | 1 | 168 | 0.99 | 2 | 0 | 0.00 | 0.01 |
-| mcp | the MCP server | 2 | 0 | 3 | 1.00 | 1 | 0 | 0.00 | 0.00 |
+| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 17 | 18 | 0.51 | 4 | 0 | 0.00 | 0.49 |
+| server | the HTTP door and what starts a process | 98 | 13 | 142 | 0.92 | 46 | 2 | 0.04 | 0.04 |
+| bootstrap | the composition root | 1 | 1 | 169 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
 | git | an extension | 10 | 0 | 9 | 1.00 | 22 | 7 | 0.32 | 0.32 |

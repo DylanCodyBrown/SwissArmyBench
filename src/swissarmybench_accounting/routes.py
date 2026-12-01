@@ -35,7 +35,7 @@ from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
 from swissarmybench import sab_excel
-from swissarmybench.server.http import actor, json_response, read_json, safely, with_body
+from swissarmybench.server.http import actor, json_response, off_loop, read_json, safely, with_body
 from swissarmybench_accounting import design as rules
 from swissarmybench_accounting.service import Accounting
 
@@ -149,7 +149,7 @@ def routes(accounting: Accounting, mode: dict[str, Any], functions: Any) -> list
         return json_response(done)
 
     async def listed_functions(request: Request) -> Response:
-        return json_response(functions())
+        return json_response(await off_loop(functions))
 
     base = "/accounting/designs/{id}"
     return [

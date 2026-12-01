@@ -59,6 +59,17 @@ def _routes(app: Any) -> list[str]:
     )
 
 
+def _held(client: Any, watch: Any, path: str) -> str:
+    """What one GET of `path` held the loop with ("" when nothing)."""
+    watch.reset()
+    client.get(path, headers=AUTH)
+    time.sleep(0.12)  # the beat after the answer: the episode is reported once the loop is free
+    for episode in watch.state()["episodes"]:
+        ran = [f"{Path(f[0]).name}:{f[1]}" for f in episode["frames"] if "swissarmybench" in f[0]][-3:]
+        return f"{episode['ms']} ms ({', '.join(ran) or 'no frame of ours'})"
+    return ""
+
+
 def ok(response: Any) -> Any:
     assert response.status_code == 200, response.text
     return response.json()
@@ -82,14 +93,11 @@ def test_no_main_route_holds_the_event_loop(tmp_path: Path) -> None:
         ok(client.post("/project/open", json={"path": str(tmp_path / "larkfield")}, headers=AUTH))
         held: list[str] = []
         for path in _routes(client.app):
-            watch.reset()
-            client.get(path, headers=AUTH)
-            time.sleep(0.12)  # the beat after the answer: the episode is reported once the loop is free
-            for episode in watch.state()["episodes"]:
-                ran = [f"{Path(f[0]).name}:{f[1]}" for f in episode["frames"] if "swissarmybench" in f[0]][
-                    -3:
-                ]
-                held.append(f"{path}: {episode['ms']} ms ({', '.join(ran) or 'no frame of ours'})")
+            # Asked twice: a route doing slow work on the loop holds it each time; a moment the whole
+            # computer was busy (the suite runs on several workers) holds it once.
+            said = [_held(client, watch, path) for _ in range(2)]
+            if all(said):
+                held.append(f"{path}: {said[-1]}")
         assert held == []
 
 

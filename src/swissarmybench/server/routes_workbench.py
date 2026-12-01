@@ -48,7 +48,15 @@ from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
 from swissarmybench.domain import workbench_pages
-from swissarmybench.server.http import actor, error_as, json_lines, json_response, read_json, with_body
+from swissarmybench.server.http import (
+    actor,
+    error_as,
+    json_lines,
+    json_response,
+    off_loop,
+    read_json,
+    with_body,
+)
 from swissarmybench.services.code_files import CodeFiles
 from swissarmybench.services.workbench import Workbench
 from swissarmybench.services.workbench_window import WindowRefused, WindowUnanswered, WorkbenchWindow
@@ -77,7 +85,7 @@ def routes(
         return json_response(saved | {"hash": digest})
 
     async def pythons(request: Request) -> Response:
-        return json_response(workbench.pythons())
+        return json_response(await off_loop(workbench.pythons))
 
     async def environments(request: Request) -> Response:
         return json_response(workbench.environments())
@@ -86,7 +94,7 @@ def routes(
         return json_lines(workbench.create_environment(await read_json(request)))
 
     async def choose_environment(request: Request) -> Response:
-        return json_response(workbench.choose_environment(await read_json(request)))
+        return json_response(await off_loop(workbench.choose_environment, await read_json(request)))
 
     async def start(request: Request) -> Response:
         body = await read_json(request) if int(request.headers.get("content-length") or 0) else {}

@@ -28,6 +28,13 @@
 - One Python session chip with its menu
 - Analyze starts on the table that fits
 - Test connection marks the empty boxes first
+- The beta log catches crashes and page reloads
+- It logs a held server, with what was running
+- The MCP server and desktop app keep their own log
+- Every request, socket and window is in the log
+- Pages log their errors and how long clicks take
+- A project opens first, its tables follow
+- A clicked button shows it is waiting
 
 ### Bug fixes
 - Fixed: View steps no longer crashes the Tables page
@@ -38,6 +45,11 @@
 - Fixed: an error names the cell's number, not its run
 - Fixed: a script's error offered a notebook's fix
 - Fixed: style lint looked like errors; now faint
+- Fixed: Launch Claude answers at once
+- Fixed: Power Apps' tool check no longer takes 11 s
+- Fixed: Copilot no longer holds the editors' status
+- Fixed: Home, Projects and Catalog answer at once
+- Fixed: an update compiles the app; first start fast
 - Fixed: the Problems list ran off the window
 - Fixed: Run file jumped to Tables after you moved on
 - Fixed: the ERD joined on dates and names by itself

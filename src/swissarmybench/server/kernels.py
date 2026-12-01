@@ -50,7 +50,24 @@ class KernelError(ValueError):
     """A kernel that cannot start or run (the message says why and what to do)."""
 
 
+# Each Python's answer kept (a process start each: near a second on Windows), asked again after a while.
+CHECKED_SECONDS = 300.0
+_CHECKED: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
 def check_python(python: str) -> dict[str, Any]:
+    """`_check_python`'s answer, kept CHECKED_SECONDS for the same Python (2026-12-01: the Python picker and
+    every kernel start asked each one again)."""
+    kept = _CHECKED.get(python)
+    if kept is not None and time.monotonic() - kept[0] < CHECKED_SECONDS:
+        return dict(kept[1])
+    found = _check_python(python)
+    if found["ipykernel"] and found["swissarmybench"]:  # one still missing something is asked again next time
+        _CHECKED[python] = (time.monotonic(), found)
+    return dict(found)
+
+
+def _check_python(python: str) -> dict[str, Any]:
     """Whether a Python can run a kernel: its version, and whether it has ipykernel and swissarmybench."""
     try:
         path = Path(python).expanduser()
