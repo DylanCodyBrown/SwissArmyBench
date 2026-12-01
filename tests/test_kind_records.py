@@ -148,6 +148,7 @@ MADE_UP = Kind(
     paramstyle="qmark",
     sql_words="Lakefront SQL",
     by_code=True,
+    by_schema=True,
     writes=Writable(("append",), "its made-up write"),
     local_only="odbc",
     reads_files=True,

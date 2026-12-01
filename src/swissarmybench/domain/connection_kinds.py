@@ -86,6 +86,11 @@ class Kind:
     sql_cell: bool = True  # a %%sql cell runs on it
     secrets: str = ""  # the form's heading over its secrets ("" : Passwords)
     test_tells: bool = False  # a Test says what the server is: the card is drawn again with it
+    # How its catalog is read (the owner, 2026-12-01: "load one schema at a time"): by_schema, a schema at a
+    # time (the adapter's three small queries: its schemas, one schema's tables, their columns); else
+    # whole_listing says why it lists everything at once (read lazily all the same, never at open)
+    by_schema: bool = False
+    whole_listing: str = ""
     # ----- [TEMPLATE] -----
     own_sql: bool = False  # its starter keeps its own older SELECT though the adapter reads its dialect
     writes: Writable | None = None
@@ -169,6 +174,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="sqlserver",
         changed="sql",
         changed_sql=_SQLSERVER_CHANGED,
+        by_schema=True,
     ),
     Kind(
         "azuresql",
@@ -205,6 +211,7 @@ _RECORDS: tuple[Kind, ...] = (
         sql_words="PostgreSQL",
         writes=Writable(_SQL, "SQL in one transaction (COPY, ON CONFLICT)"),
         unchanged="PostgreSQL keeps no time a table's rows last changed (commit times are off by default)",
+        by_schema=True,
     ),
     Kind(
         "redshift",
@@ -229,6 +236,7 @@ _RECORDS: tuple[Kind, ...] = (
         writes=Writable(_SQL, "SQL in one transaction (ON DUPLICATE KEY UPDATE)"),
         changed="sql",
         changed_sql=_MYSQL_CHANGED,
+        by_schema=True,
     ),
     Kind(
         "mariadb",
@@ -253,6 +261,7 @@ _RECORDS: tuple[Kind, ...] = (
         writes=Writable(_SQL, "SQL in one transaction (the file opened again to write)"),
         reads_files=True,
         unchanged=_NO_CHANGE_TIME.format("SQLite"),
+        whole_listing="a SQLite file has one schema (main): it is listed whole",
     ),
     Kind(
         "duckdb",
@@ -268,6 +277,7 @@ _RECORDS: tuple[Kind, ...] = (
         read_only="the connection opens the file read-only: DuckDB lets one program write a file at a time",
         reads_files=True,
         unchanged=_NO_CHANGE_TIME.format("A DuckDB file"),
+        whole_listing="a DuckDB file is listed by its own tables(), whole",
     ),
     Kind(
         "snowflake",
@@ -283,6 +293,7 @@ _RECORDS: tuple[Kind, ...] = (
         read_only=_LOADERS,
         changed="sql",
         changed_sql=_SNOWFLAKE_CHANGED,
+        by_schema=True,
     ),
     Kind(
         "databricks",
@@ -297,6 +308,7 @@ _RECORDS: tuple[Kind, ...] = (
         sql_words="Databricks SQL",
         read_only=_LOADERS,
         unchanged="its table history is not a SELECT the app runs",
+        by_schema=True,
     ),
     Kind(
         "oracle",
@@ -311,6 +323,7 @@ _RECORDS: tuple[Kind, ...] = (
         sql_words="Oracle SQL",
         writes=Writable(_SQL, "SQL in one transaction (MERGE)"),
         unchanged="Oracle counts changes only once its statistics are gathered",
+        by_schema=True,
     ),
     Kind(
         "trino",
@@ -332,6 +345,7 @@ _RECORDS: tuple[Kind, ...] = (
             "is refused in Trino's own words",
         ),
         unchanged=_NO_CHANGE_TIME.format("Trino"),
+        by_schema=True,
     ),
     # ===== databases the app reads in their own SQL, with no dialect of their own here =====
     Kind("bigquery", "Google BigQuery", DATABASES, read_only=_LOADERS, unchanged=_NO_METADATA),
@@ -389,6 +403,7 @@ _RECORDS: tuple[Kind, ...] = (
         read_only="a semantic model takes no rows: write its source, then refresh it (Power BI refresh "
         "dataset)",
         unchanged="a dataset's refresh time is not read through DAX",
+        whole_listing="a workspace's datasets are listed with their tables by its own code, in one call",
     ),
     Kind(
         "dataverse",
@@ -418,6 +433,7 @@ _RECORDS: tuple[Kind, ...] = (
         entra_refusals="dataverse",
         app_sign_in="dataverse",
         unchanged="Dataverse keeps no time a table's rows last changed that SQL reads",
+        whole_listing="its metadata (the Web API's EntityDefinitions) comes in one call",
     ),
     Kind(
         "dataverse_web",
@@ -552,6 +568,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="onelake",
         env_prefix="ONELAKE",
         unchanged=_NOT_HERE,
+        whole_listing="its folders are walked once for their Delta tables and files",
     ),
     Kind(
         "datalake",
@@ -581,6 +598,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="datalake",
         env_prefix="DATALAKE",
         unchanged=_NOT_HERE,
+        whole_listing="its container is walked once for its files and Delta folders",
     ),
     Kind(
         "delta",
@@ -611,6 +629,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="delta",
         env_prefix="DELTA_LAKE",
         changed="delta",
+        whole_listing="its root is walked once for the folders holding a _delta_log",
     ),
     Kind(
         "sharepoint",
@@ -639,6 +658,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="sharepoint",
         env_prefix="SHAREPOINT",
         unchanged="a list's last change is not read through the app's read",
+        whole_listing="the site's lists come from Microsoft Graph in one call",
     ),
     # The open project's sandbox (domain/sandbox.py): local test data, never live; never exported as a
     # connection (an export names the real connection a table is Mocked as, or none). It writes only by
@@ -680,6 +700,7 @@ _RECORDS: tuple[Kind, ...] = (
         app_sign_in="sharepoint_docs",
         env_prefix="SHAREPOINT",
         unchanged=_NOT_HERE,
+        whole_listing="each library's file index is read in one pass",
     ),
 )
 
@@ -698,6 +719,8 @@ _DIALECT_FIELDS: tuple[str, ...] = (
     "sql_cell",
     "secrets",
     "test_tells",
+    "by_schema",
+    "whole_listing",
 )
 
 
@@ -817,6 +840,8 @@ def problems(records: Mapping[str, Kind] | None = None) -> list[str]:
                 say(f"count is one of {', '.join(COUNTS)}")
             if bool(kind.paramstyle) != bool(kind.sql_words):
                 say("the mock reads it with both its marks and its words, or neither")
+            if kind.by_schema == bool(kind.whole_listing):
+                say("says its catalog is read a schema at a time, or why it is listed whole: one of the two")
             for alias in (kind.dialect, *kind.aliases):
                 if taken.setdefault(alias, kind.dialect) != kind.dialect:
                     say(f"the name {alias!r} is {taken[alias]}'s already")
@@ -959,3 +984,14 @@ def source_changed(name: str | None, records: Mapping[str, Kind] | None = None) 
     if kind is None:
         return "", "", "the app does not know this kind of source"
     return kind.changed, kind.changed_sql, kind.unchanged
+
+
+def by_schema_dialects(records: Mapping[str, Kind] | None = None) -> tuple[str, ...]:
+    """The dialects whose catalog is read a schema at a time (the rest are listed whole, lazily)."""
+    return tuple(word for word, k in engines(records).items() if k.by_schema)
+
+
+def whole_listing(dialect: str | None, records: Mapping[str, Kind] | None = None) -> str:
+    """Why a dialect's catalog is listed whole ("" when it is read a schema at a time, or nobody's)."""
+    kind = engine(dialect, records)
+    return kind.whole_listing if kind is not None else ""
