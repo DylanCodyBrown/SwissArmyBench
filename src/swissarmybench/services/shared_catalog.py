@@ -30,9 +30,11 @@ from swissarmybench.domain import connections as connection_rules
 from swissarmybench.domain import shared_catalog as rules
 from swissarmybench.domain.blades import Blade
 from swissarmybench.domain.relationships import Model, code_of, from_connection
+from swissarmybench.services.background import keep
 from swissarmybench.services.workspace import Workspace
 
 Stamp = tuple[int, int]
+SCHEMAS_SETTLE_SECONDS: float = 3.0  # the schemas listed within this long written as one change
 ListingRows = list[tuple[str, str, str, str, str, str, bool | None]]
 
 
@@ -103,6 +105,9 @@ class SharedCatalog:
         self._seen: set[Any] = set()  # the relationships in use when last told (their keys)
         self.picked_up: str = ""  # when a change from the folder was last picked up (a date and time)
         self._lock = asyncio.Lock()
+        # A schema's listing waits a moment for the next ones of its connection (services/catalog_loading.py).
+        self._pending: dict[str, list[Callable[[rules.Catalog], rules.Catalog]]] = {}
+        self._flushing: dict[str, asyncio.Task[None]] = {}
 
     # ===== reading the folder =====
 
@@ -177,16 +182,23 @@ class SharedCatalog:
         return done
 
     def _changed_file(self, here: Here, name: str, change: Callable[[rules.Catalog], rules.Catalog]) -> bool:
-        text = self._files.read(name)
-        if text is not None:
-            try:
-                current = rules.parse(text, f"{rules.FOLDER}/{name}")
-            except rules.CatalogFileError as error:
-                self._problems[name] = str(error)
-                return False
+        stamp = self._files.stamp(name)
+        cached = self._catalogs.get(name)
+        if cached is not None and stamp is not None and self._stamps.get(name) == stamp:
+            current = cached  # the file is as this app last read or wrote it: not parsed again
         else:
-            current = rules.Catalog(here.name)
+            text = self._files.read(name)
+            if text is not None:
+                try:
+                    current = rules.parse(text, f"{rules.FOLDER}/{name}")
+                except rules.CatalogFileError as error:
+                    self._problems[name] = str(error)
+                    return False
+            else:
+                current = rules.Catalog(here.name)
         made = change(rules.Catalog(here.name, here.kind, here.template, current.tables))
+        if stamp is not None and made == current:
+            return False  # nothing changed: no byte written (the render alone is seconds for a big one)
         written = self._files.write(name, rules.render(made))
         self._catalogs[name] = made
         self._problems.pop(name, None)
@@ -204,7 +216,8 @@ class SharedCatalog:
 
     async def listed(self, name: str, schema: str | None = None) -> None:
         """A connection's tables listed (successfully): present and gone, then the model's keys. `schema`:
-        one schema was listed (a catalog read a schema at a time): only its tables are marked."""
+        one schema was listed (a catalog read a schema at a time): only its tables are marked, and the
+        schemas listed within a few seconds are written as one change (one file write, not one a schema)."""
         here = self._here(name)
         if here is None:
             return
@@ -217,8 +230,31 @@ class SharedCatalog:
             rows = [rules.Listed(d, s, t, col, ty, n, k) for d, s, t, k, col, ty, n in found]
             return rules.with_model(rules.listed(c, rows, today, days, schema), model)
 
-        await self._update(here, change)
-        await self._use_project_on(here)
+        if schema is None:
+            await self._update(here, change)
+            await self._use_project_on(here)
+            return
+        key = here.name.casefold()
+        self._pending.setdefault(key, []).append(change)
+        if key not in self._flushing:
+            self._flushing[key] = keep(self._flush(here), "the shared catalog's schemas written together")
+
+    async def _flush(self, here: Here) -> None:
+        key = here.name.casefold()
+        try:
+            await asyncio.sleep(SCHEMAS_SETTLE_SECONDS)
+        finally:
+            self._flushing.pop(key, None)
+        changes = self._pending.pop(key, [])
+
+        def every(c: rules.Catalog) -> rules.Catalog:
+            for change in changes:
+                c = change(c)
+            return c
+
+        if changes:
+            await self._update(here, every)
+            await self._use_project_on(here)
 
     async def removed(self, name: str, who: str) -> dict[str, Any]:
         """A connection deleted: its catalog file goes too."""

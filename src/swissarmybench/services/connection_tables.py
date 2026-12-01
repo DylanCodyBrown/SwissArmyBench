@@ -451,15 +451,20 @@ class ConnectionTables:
         shared = await self._catalogs.shared_tables(saved) if found else set()
         # What the source says of each table (a Delta table's version, size and partitions; a sheet).
         titles = await self._catalogs.titles(saved) if found else {}
-        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-        for database, schema, table in found or []:
-            place = Place(database, schema, table)
-            words = titles.get((database, schema, table))
-            groups.setdefault((database, schema), []).append(
-                place.to_json()
-                | {"sql": rules.copy_name(saved, place, kind, shared)}
-                | ({"title": words} if words else {})
-            )
+
+        def grouped() -> dict[tuple[str, str], list[dict[str, Any]]]:
+            groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            for database, schema, table in found or []:
+                place = Place(database, schema, table)
+                words = titles.get((database, schema, table))
+                groups.setdefault((database, schema), []).append(
+                    place.to_json()
+                    | {"sql": rules.copy_name(saved, place, kind, shared)}
+                    | ({"title": words} if words else {})
+                )
+            return groups
+
+        groups = await asyncio.to_thread(grouped)  # every table's name for SQL: 8,000 of them hold the loop
         read = pieces.get("read") or {}
         out = [
             {"database": d, "schema": s, "tables": tables, "count": len(tables), "loaded": True}

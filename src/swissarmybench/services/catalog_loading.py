@@ -86,6 +86,11 @@ class CatalogLoading:
         self._of: dict[str, _Connection] = {}  # by name, case folded
         self._running: dict[tuple[str, str], asyncio.Task[Any]] = {}  # (name, piece) -> its load
         self._lock = asyncio.Lock()
+        self._all_known: asyncio.Task[Any] | None = None
+        # A catalog asked for (the completion's search, the agent's catalog_*) before anything of it is
+        # here: the library's known names first, and every connection's put in behind it.
+        catalogs.first_ask = self._first_ask
+        catalogs.first_list = self._first_list
 
     # ===== what is known =====
 
@@ -163,6 +168,17 @@ class CatalogLoading:
         if self._windows():
             await asyncio.sleep(settle)
         return await self.known_all()
+
+    async def _first_ask(self, name: str) -> bool:
+        try:
+            self._blades.get(name)
+        except KeyError:
+            return False
+        return await self.known(name)
+
+    def _first_list(self) -> None:
+        if self._enabled and self._all_known is None:
+            self._all_known = keep(self.known_all(), "every connection's known catalog names")
 
     async def known_all(self) -> list[str]:
         """Every connection's known names put in the store (not one the user took away this session)."""
