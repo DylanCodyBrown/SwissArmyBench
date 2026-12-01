@@ -38,7 +38,9 @@ class Catalogs(Protocol):
 
     def places(self, cur: Any, name: str, limit: int = 50_000) -> list[tuple[str, str, str]]: ...
 
-    def listing_rows(self, cur: Any, name: str) -> list[tuple[str, str, str, str, str, str, bool | None]]: ...
+    def listing_rows(
+        self, cur: Any, name: str, schema: str | None = None
+    ) -> list[tuple[str, str, str, str, str, str, bool | None]]: ...
 
     def tables(
         self,
@@ -163,15 +165,17 @@ class CatalogService:
         )
         return found
 
-    async def listing_rows(self, name: str) -> list[tuple[str, str, str, str, str, str, bool | None]] | None:
+    async def listing_rows(
+        self, name: str, schema: str | None = None
+    ) -> list[tuple[str, str, str, str, str, str, bool | None]] | None:
         """Every column of a loaded catalog (database, schema, table, kind, column, type, nullable): names and
-        types only; None when it is not loaded."""
+        types only (`schema`: that one schema's); None when it is not loaded."""
         try:
             self._catalogs.get(name)
         except KeyError:
             return None
         found: list[tuple[str, str, str, str, str, str, bool | None]] = await self._on_worker(
-            lambda cur: self._catalogs.listing_rows(cur, name)
+            lambda cur: self._catalogs.listing_rows(cur, name, schema)
         )
         return found
 

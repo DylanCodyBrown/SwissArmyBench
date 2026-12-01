@@ -80,6 +80,13 @@ class CatalogInfo:
     # What the source calls a table for people (database, schema, table, the words): a row with a
     # table but no column, and a description. A Dataverse table's display name.
     titles: tuple[tuple[str, str, str, str], ...] = ()
+    # A catalog read a schema at a time (the owner, 2026-12-01: "load one schema at a time"): every schema
+    # the source has, as (database, schema, its tables as the source counted them); () when it was read
+    # whole. A schema here with no rows yet is listed in the tree, its tables read when it is opened.
+    listed_schemas: tuple[tuple[str, str, int], ...] = ()
+    # Where its rows came from: "" the source itself; "shared" the library's shared catalog (what was last
+    # listed, on this computer or a teammate's), the first answer until the source is read.
+    known: str = ""
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -92,6 +99,8 @@ class CatalogInfo:
             "tables": self.tables,
             "views": self.views,
             "columns": self.columns,
+            "by_schema": bool(self.listed_schemas),
+            **({"known": self.known} if self.known else {}),
             # How a name is quoted in the source's dialect and whether a table is named by itself: the pages
             # quote by these, never by the dialect's name.
             **naming(self.dialect),

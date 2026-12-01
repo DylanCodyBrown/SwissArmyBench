@@ -82,7 +82,7 @@ class SharedCatalog:
         ws: Workspace,
         files: Files,
         connections: Callable[[], list[Here]],
-        rows: Callable[[str], Awaitable[ListingRows | None]],
+        rows: Callable[[str, str | None], Awaitable[ListingRows | None]],
         model: Callable[[], Model],
         today: Callable[[], str],
         now: Callable[[], str],
@@ -166,49 +166,57 @@ class SharedCatalog:
 
     async def _update(self, here: Here, change: Callable[[rules.Catalog], rules.Catalog]) -> bool:
         """The connection's file read as it is on disk, changed, written when its bytes change. A file that
-        does not read is left alone (said in problems). Whether it was written."""
+        does not read is left alone (said in problems). Whether it was written. The reading, the change and
+        the writing run off the event loop (a catalog of 160,000 columns is seconds of work: 2026-12-01)."""
         name = rules.file_name(here.name)
         async with self._lock:
-            text = self._files.read(name)
-            if text is not None:
-                try:
-                    current = rules.parse(text, f"{rules.FOLDER}/{name}")
-                except rules.CatalogFileError as error:
-                    self._problems[name] = str(error)
-                    return False
-            else:
-                current = rules.Catalog(here.name)
-            made = change(rules.Catalog(here.name, here.kind, here.template, current.tables))
-            written = self._files.write(name, rules.render(made))
-            self._catalogs[name] = made
-            self._problems.pop(name, None)
-            stamp = self._files.stamp(name)
-            if stamp is not None:
-                self._stamps[name] = stamp
-        if written:
+            done = await asyncio.to_thread(self._changed_file, here, name, change)
+        if done:
             await self.ws.live.broadcast({"type": "catalog_changed", "from": "app", "connection": here.name})
-        return written
+        return done
 
-    def _with_model(self, catalog: rules.Catalog) -> rules.Catalog:
-        return rules.with_model(catalog, self._model())
+    def _changed_file(self, here: Here, name: str, change: Callable[[rules.Catalog], rules.Catalog]) -> bool:
+        text = self._files.read(name)
+        if text is not None:
+            try:
+                current = rules.parse(text, f"{rules.FOLDER}/{name}")
+            except rules.CatalogFileError as error:
+                self._problems[name] = str(error)
+                return False
+        else:
+            current = rules.Catalog(here.name)
+        made = change(rules.Catalog(here.name, here.kind, here.template, current.tables))
+        written = self._files.write(name, rules.render(made))
+        self._catalogs[name] = made
+        self._problems.pop(name, None)
+        stamp = self._files.stamp(name)
+        if stamp is not None:
+            self._stamps[name] = stamp
+        return written
 
     async def saved(self, name: str) -> None:
         """A connection saved here: its file (its kind; the relationships in use that are its)."""
         here = self._here(name)
         if here is not None:
-            await self._update(here, self._with_model)
+            model = self._model()
+            await self._update(here, lambda c: rules.with_model(c, model))
 
-    async def listed(self, name: str) -> None:
-        """A connection's tables listed (successfully): present and gone, then the model's keys."""
+    async def listed(self, name: str, schema: str | None = None) -> None:
+        """A connection's tables listed (successfully): present and gone, then the model's keys. `schema`:
+        one schema was listed (a catalog read a schema at a time): only its tables are marked."""
         here = self._here(name)
         if here is None:
             return
-        found = await self._rows(here.name)
+        found = await self._rows(here.name, schema)
         if found is None:
             return
-        rows = [rules.Listed(d, s, t, c, ty, n, k) for d, s, t, k, c, ty, n in found]
-        today, days = self._today(), self.ws.settings.shared_catalog_prune_days
-        await self._update(here, lambda c: self._with_model(rules.listed(c, rows, today, days)))
+        today, days, model = self._today(), self.ws.settings.shared_catalog_prune_days, self._model()
+
+        def change(c: rules.Catalog) -> rules.Catalog:
+            rows = [rules.Listed(d, s, t, col, ty, n, k) for d, s, t, k, col, ty, n in found]
+            return rules.with_model(rules.listed(c, rows, today, days, schema), model)
+
+        await self._update(here, change)
         await self._use_project_on(here)
 
     async def removed(self, name: str, who: str) -> dict[str, Any]:
@@ -244,21 +252,26 @@ class SharedCatalog:
             await self._update(here, lambda c: rules.with_model(rules.without_joins(c, removed), model))
 
     async def project_used(self, folder: str | None = None) -> None:
-        """The open project (opened or saved): its name in used_by of each table it uses, out of the rest."""
+        """The open project (opened or saved): its name in used_by of each table it uses, out of the rest.
+        Its documents are read once, off the event loop."""
+        found = await asyncio.to_thread(self._project)
         for here in self._connections():
-            await self._use_project_on(here)
+            await self._use_project_on(here, found)
 
-    async def _use_project_on(self, here: Here) -> None:
-        found = self._project()
+    async def _use_project_on(
+        self, here: Here, found: tuple[str, set[str], list[tuple[str, str]]] | None = None
+    ) -> None:
         if found is None:
+            found = await asyncio.to_thread(self._project)
+        if found is None or rules.file_name(here.name) not in self._catalogs:
             return
         project, names, documents = found
-        catalog = self._catalogs.get(rules.file_name(here.name))
-        if catalog is None:
-            return
-        texts = [code_of(path, text) for path, text in documents]
-        used = rules.used_names(catalog, names, texts)
-        await self._update(here, lambda c: rules.with_usage(c, project, used))
+
+        def change(c: rules.Catalog) -> rules.Catalog:
+            texts = [code_of(path, text) for path, text in documents]
+            return rules.with_usage(c, project, rules.used_names(c, names, texts))
+
+        await self._update(here, change)
 
     # ===== reading it =====
 
