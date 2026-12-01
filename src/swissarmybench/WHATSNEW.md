@@ -35,6 +35,9 @@
 - Pages log their errors and how long clicks take
 - A project opens first, its tables follow
 - A clicked button shows it is waiting
+- One lock dims the app while it works, with Cancel
+- A thin bar at the top shows work in progress
+- The log records the page freezing, with the click
 
 ### Bug fixes
 - Fixed: View steps no longer crashes the Tables page
