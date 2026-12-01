@@ -69,7 +69,7 @@ def test_opening_a_project_locks_the_app_with_its_words_then_lifts(
         _open_from_the_page(page, folder)
         page.wait_for_selector("#sab-progress.on", timeout=3000)  # the call ran past 300 ms: the bar
         lock = page.wait_for_selector(".app-lock", timeout=3000)
-        assert "Opening larkfield…" in (lock.inner_text() or "")
+        assert lock is not None and "Opening larkfield…" in lock.inner_text()
         assert page.get_attribute(".page-frame", "inert") is not None
         # The page's thread is free while the server works: hover and its answer within 100 ms.
         assert _answers_quickly(page) < 100
