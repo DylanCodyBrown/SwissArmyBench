@@ -27,6 +27,16 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   the last window closes (at once when the desktop app closes), or 10 minutes after the last request of the
   agent, VS Code or a Python session with no window open (services/lifecycle.py; `app_lifecycle`); an open
   project is saved first (Autosave on) or the stop waits. No tray, no start at sign-in, no watchdog.
+- **Nothing holds the event loop; the start defers (the owner, 2026-12-01: "Slow to open, slow to click anything
+  even the Claude code button took 10 seconds").** A route's slow reading (files, a folder walked, a package
+  imported, a process, the keyring) runs off the loop (server/http.py `off_loop`, `asyncio.to_thread`); what a page
+  asks again and again is kept and looked at again in the background (Claude's installs, five minutes; Power Apps'
+  tools; Copilot's sign-in; a project card's facts while it is unchanged). tests/test_loop_lag.py fails a main GET
+  route that holds the loop past 100 ms. The start draws the first window first: catalog loads, vault names, the
+  update check and the look for Claude wait 15 to 20 s. A project opens before its connections' and queries' tables
+  are read again (each tab says "Reading again…" until it arrives; the agent's open and `wait: true` wait). The
+  installers and Update to X compile the app's Python files (`--compile-bytecode`). The published .NET files,
+  named by their content, are kept by the window for good (`immutable`); the rest are checked each time.
 
 - **Renamed (the owner, 2026-11-15):** SwissArmyGrid is now Swiss Army Bench: `swissarmybench`, alias `sab`.
   Write only the new names; the old ones are no longer read (removed 2026-11-21, the simplicity pass; README
@@ -483,7 +493,19 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   sandbox API never touches live data, its process gets only the sandbox, through the adapter's door, and no
   connection's code, variable or secret), the audit log and, in beta mode,
   the beta log (`~/.swissarmybench/logs`: redacted errors, slow requests, processes, page errors and
-  the user's notes; no data, SQL, code, secrets or paths; the owner's call for the beta, 2026-11-15).
+  the user's notes; no data, SQL, code, secrets or paths; the owner's call for the beta, 2026-11-15). **Since
+  2026-12-01 it catches every crash and reload** (the owner: "several crashes and reloads that were not captured" /
+  "The log need more comprehensive logging and even from the MCP server"): the run before that ended badly
+  (`logs/running/<process>-<pid>.json` while a process runs, removed at its clean stop; Python's own fatal error
+  by faulthandler into `<process>-<pid>.fault`, its frames read at the next start: `crash`), the event loop held
+  past 250 ms with what ran and the requests waiting (`lag`, server/loop_watch.py), every request in a five-minute
+  line (`requests`), each window's socket, focus and pop-outs, an Allow the agent waited on, a notice of a failure,
+  a background job's error (`where: task`), a kernel's interrupt; the page's own events (pageLog.js, POST
+  /beta/page-events: errors, .NET's, the error bar, a reload asked or not, navigation, a click's first change and
+  settling, the socket's drops, its start), queued in the browser's storage and sent after a reload too. The MCP
+  server (`logs/mcp-*`: each tool call's name, ms, outcome and argument NAMES; the app not reached and back) and
+  the desktop app (`logs/desktop-*`: a window's load, its page process ended, its memory, its errors) write their
+  own files, the same switch, redaction and caps (7 days, 20 MB for every file together), all in the export.
   **GitHub (the Git feature) is Releases only (a team held in GitHub went, the owner 2026-11-29: "Remove it"):
   `sync.json` in the state folder keeps a connected project's link, never a file's content or the token.
   Releases (2026-11-28) send a project's files on the user's Release
@@ -507,7 +529,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   or the user asks, and installs with uv or pip on the user's Install or Update (the agent's on Allow); it writes
   the open project's requirements.txt (Pin, Unpin, Install, Remove), only when its bytes change.**
   **Otherwise one request leaves the computer, by the owner's call (2026-11-16):** the update check, PyPI's JSON for
-  `swissarmybench` (then GitHub's latest release), at start and every 30 minutes, carrying nothing but
+  `swissarmybench` (then GitHub's latest release), 15 s after start and every 30 minutes, carrying nothing but
   itself; its on/off is a hidden setting (`update.json`, the agent's `app_update_check on`), and Settings shows only
   **Click here to update**, only while an update is available (the owner, 2026-11-19). The desktop app's and updates' small state
   files: `desktop.json` (the app's process id and its 127.0.0.1 channel's port and key, owner-only), `desktop/`

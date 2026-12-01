@@ -7175,3 +7175,41 @@ On made-up data only.
   suite with 2 workers 231 passed, 7 skipped.
 - Not verified: a real SQL Server's `sys.dm_db_index_usage_stats`, MySQL's UPDATE_TIME or Snowflake's LAST_ALTERED
   (no such server here; the queries are the kinds' records, run through the connection's own read).
+
+## Speed and the complete beta log (2026-12-01, branch speed)
+
+Measured on this Linux machine (the cloud container: 4 cores, 15 GB), never on Windows; Windows is slower at starting
+processes, PowerShell and keyring calls, so what changed is the work done, not only its time. The script
+(scratchpad `speed/measure.py`): a real server in a scratch home, a project of Larkfield Goods' 14 small tables plus
+6 of them as CSV (20 tables), two notebooks and three scripts; every route asked once while a thread asks /health
+every 20 ms (its worst wait is how long the loop was held). "Before" is aa6367f, "after" this branch.
+
+| Measure | Before | After |
+|---|---|---|
+| `swissarmybench start` to /health answering, Python files already compiled | 1.65 to 1.75 s | 2.1 to 2.2 s (the same within this machine's noise: import 1.0 s, create_app 1.0 s both) |
+| The same, first start after an install, nothing compiled | 19.2 s | the install compiles (`--compile-bytecode`): as above |
+| The app's page drawn in Chromium (no "Opening…"), warm profile, 3 loads | 2.05 to 2.21 s | 1.87 to 2.07 s (the .NET files kept, `immutable`) |
+| POST /project/open, 20 file tables | 196 to 274 ms | 273 to 344 ms (its connections' tables would follow it; Larkfield's are files, read before the answer) |
+| GET /claude, first | 1,438 ms (first run), 112 to 232 ms | 142 to 189 ms; 3 ms once warmed (20 s after start) |
+| GET /connections/types, first | 1,155 to 1,794 ms, the loop held 1,140 to 1,792 ms | 1.8 to 2.3 s, the loop held 209 to 218 ms; 47 to 56 ms once the app has warmed it |
+| GET /project/summary | 97 to 162 ms, the loop held 95 to 155 ms | 156 to 184 ms, the loop held 23 to 28 ms |
+| GET /powerapps, first | 93 to 152 ms (six tools one after another) | 135 to 186 ms (side by side; on Windows 11 s before) |
+| GET /copilot/inline | 2 ms (no Copilot here; on Windows 4.6 to 9.4 s waiting for its server) | 3 ms, never waits |
+| The worst wait of /health over the whole session (the loop held) | 1,395 ms | 182 ms (the loop watch's own worst: 139 to 182 ms) |
+
+The loop watch found what the owner's log could not say: the project scaffold's refresh holding the loop 1.2 s once
+a project opened (fixed), GET /workbench/pythons starting a Python per candidate on the loop (fixed), Accounting's
+functions list reading the starters on it (fixed), and the first read of the Add connection forms importing
+cryptography through `find_spec` of a dotted name (fixed: found without importing). tests/test_loop_lag.py now asks
+every parameterless GET route with a project open and fails one that holds the loop past 100 ms twice.
+
+**The log's size.** A busy day: the `requests` summary about 300 lines of 1 to 3 KB (under 1 MB), a click's timing
+about 200 bytes (2,000 clicks: 0.4 MB), window focus and socket lines about 150 bytes each, the MCP server's calls
+about 200 bytes each (1,000 calls: 0.2 MB): about 2 MB a busy day, inside the 20 MB and 7 days kept for every
+file together (beta-, mcp- and desktop-).
+
+**What only a Windows run can confirm** (the owner's next beta log says it): the GET /claude look (PowerShell and
+the registry) happening 20 s after start and not on the click; Power Apps' tools side by side; Copilot's first look in
+the background; the desktop app's lines (`logs/desktop-*`: page process ended, memory by GetProcessMemoryInfo);
+faulthandler's file on a real crash; a `lag` line naming any route still holding the loop there; `--compile-bytecode`
+making the first start after an update as fast as the next.

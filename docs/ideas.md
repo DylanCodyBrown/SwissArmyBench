@@ -10282,3 +10282,32 @@ The owner's answers are the decisions (Builder A's block has them); these are th
 - **The query history's follow-ups.** A connection table that does not open is a failed run of `[Conn].table`; the
   dark editor theme is Monaco's own with strings lightened to #f0c8ae (7.9:1 on the removed highlight); `.sab/queries/`
   is in the app's `.sab/.gitignore`.
+
+## Speed and the complete beta log (2026-12-01, branch speed)
+
+The owner: "several crashes and reloads that were not captured and I was unimpressed with the responsiveness of
+the app. Slow to open, slow to click anything even the Claude code button took 10 seconds"; then "The log need more
+comprehensive logging and even from the MCP server". Decisions made (confirm or change):
+
+- **The MCP server writes its own file** (`logs/mcp-*.jsonl`), not through a route of the app: its most telling lines
+  (the app not running, the token refused, a timeout) are exactly when the app cannot take them. The desktop app
+  does the same (`logs/desktop-*.jsonl`): it outlives a crash of its server. One cap (20 MB, 7 days) for every file
+  together; the oldest part goes first, whichever process wrote it; the export zips them all.
+- **An MCP refusal keeps only its status** (`status 422`), not its sentence: the server's own `refused` line has the
+  same refusal with its table and column names as aliases, which the MCP process cannot make.
+- **Every request is one five-minute summary line** (`requests`: count, total and worst ms per route pattern and
+  status), not a line each: a busy day of polling pages would be some 80,000 lines (7.7 MB); summarised, about 300
+  lines (under 0.5 MB). Slow ones (2 s) keep their own line.
+- **A project opens before its connections' and queries' tables are read again.** A file's table and kept rows are
+  read before the answer (the local engine: at once); the rest follow one after another, each its tab "Reading
+  again…". The agent's open waits for all (its next command reads them), and so does `{"wait": true}`. A grid that
+  arrives in the background still comes to the front as any arriving table does; say if it should not.
+- **The pages' files are not compressed.** The csproj keeps `CompressionEnabled` off (the wheel carries the plain
+  files): over 127.0.0.1 compression saves nothing measurable. What changed is caching: the .NET files named by
+  their content are `immutable`, so the second start asks for none of them.
+- **Not done here, for the owner:** lazy-loaded .NET assemblies (Fluent UI is most of the 13 MB of WebAssembly; the
+  heavy JavaScript widgets, Monaco, Plotly, Vega, Mermaid and AG Grid, already load only with the page that needs
+  them); a skeleton per page (the shell draws "Opening Swiss Army Bench…" and then the layout at once).
+- **Every click answers:** a button the page has not changed for within 120 ms of its click gets a small spinner
+  and the busy pointer until the page changes (pageLog.js, for every page at once), and Launch Claude says
+  "Starting Claude…" while it starts.
