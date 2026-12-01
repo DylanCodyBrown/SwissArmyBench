@@ -34,6 +34,7 @@ import pyarrow.ipc as ipc
 from swissarmybench.adapters.blades import BladeStore
 from swissarmybench.domain import blade_tables, dataverse, lakes, python_connections
 from swissarmybench.domain.blades import Blade
+from swissarmybench.domain.catalog_loading import failure as catalog_failure
 from swissarmybench.domain.connections import TEST_ROWS
 from swissarmybench.services.background import keep
 
@@ -226,7 +227,7 @@ async def run(job: dict[str, Any], timeout: float, report: Report = _no_report) 
         report("crash", process.returncode, time.monotonic() - began, "no answer")
         raise RefreshError(f"{job['label']} stopped unexpectedly: {tail[0][:500]}")
     if "error" in answer:
-        report("failed", process.returncode, time.monotonic() - began, "the blade's code raised an error")
+        report("failed", process.returncode, time.monotonic() - began, _why(answer))
         raise RefreshError(str(answer["error"]), answer.get("missing_module"))
     report("end", process.returncode, time.monotonic() - began, "")
     if "arrow" in answer:  # a table's rows, typed: Arrow IPC in base64
@@ -321,6 +322,14 @@ async def run_streaming(
     return ran
 
 
+def _why(answer: dict[str, Any]) -> str:
+    """A failed run's reason for the beta log: the kind of failure only (sign_in, missing_value, driver,
+    timeout, other), never the source's own words (the owner's log of 2026-12-01 could not say why 68 of 115
+    catalog loads failed)."""
+    kind = catalog_failure(str(answer.get("error") or ""), (), answer.get("missing_module")).kind
+    return f"the blade's code raised an error ({kind})"
+
+
 class Warm:
     """A warm catalog worker (job mode "serve"): one child process kept for a connection's catalog queries,
     signed in once and asked one piece at a time (its schemas, one schema, the whole listing), one question
@@ -348,6 +357,7 @@ class Warm:
         warm = cls(process, str(job["label"]), report)
         first = await warm._send(dict(job, mode="serve"), timeout)
         if "error" in first:
+            report("failed", None, time.monotonic() - warm._began, _why(first))
             await warm.close("failed")
             raise RefreshError(str(first["error"]), first.get("missing_module"))
         return warm
@@ -361,6 +371,7 @@ class Warm:
         async with self._lock:
             answer = await self._send(request, timeout)
         if "error" in answer:
+            self._report("failed", None, time.monotonic() - self._began, _why(answer))
             if answer.get("lost"):
                 await self.close("failed")
             raise RefreshError(str(answer["error"]), answer.get("missing_module"))
