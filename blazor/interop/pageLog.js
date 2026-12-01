@@ -130,9 +130,15 @@
 
   // ----- how long the page takes to answer: a click, a move between pages -----
   let changed = 0; // the last change the page made to itself
-  new MutationObserver(() => {
-    changed = performance.now();
-  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, characterData: true });
+  // The waiting mark's own class changes (below) are not the page answering.
+  const ours = (r) =>
+    r.type === "attributes" && r.attributeName === "class" &&
+    (r.target === document.documentElement || r.target.classList?.contains("sab-waiting") || (r.oldValue || "").includes("sab-waiting"));
+  new MutationObserver((records) => {
+    if (!records.every(ours)) changed = performance.now();
+  }).observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true, characterData: true, attributeOldValue: true,
+  });
 
   /** From `began`: the first change the page made, then the time it stopped changing (SETTLE_MS of quiet). */
   function measure(began, done) {
@@ -160,6 +166,26 @@
     if (!action) return;
     const began = performance.now();
     measure(began, (first, settled) => push({ what: "timing", action, first_ms: first ?? -1, settled_ms: settled }));
+  }, true);
+
+  // Every click answers (2026-12-01: "slow to click anything"): a button the page has not changed for within
+  // WAITING_MS of its click is marked waiting (a spinner beside it, the pointer busy) until the page changes.
+  const WAITING_MS = 120;
+  document.addEventListener("click", (e) => {
+    const el = e.target?.closest?.("button, [role=button], [role=menuitem], a.btn");
+    if (!el || el.disabled) return;
+    const clicked = performance.now();
+    setTimeout(() => {
+      if (changed > clicked) return; // the page answered already
+      el.classList.add("sab-waiting");
+      document.documentElement.classList.add("sab-waiting-any");
+      const done = () => {
+        el.classList.remove("sab-waiting");
+        document.documentElement.classList.remove("sab-waiting-any");
+      };
+      const look = () => (changed > clicked + WAITING_MS || performance.now() - clicked > GIVE_UP_MS ? done() : setTimeout(look, 50));
+      setTimeout(look, 50);
+    }, WAITING_MS);
   }, true);
 
   let where = pageWord();

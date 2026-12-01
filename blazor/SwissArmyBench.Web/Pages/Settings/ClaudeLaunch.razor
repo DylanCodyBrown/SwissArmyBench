@@ -7,7 +7,16 @@
 @inject Notes Notes
 @inject IJSRuntime Js
 
-<button type="button" class="claude-launch btn ghost small" aria-label="Launch Claude" @onclick="e => LaunchAsync(null, false, (e.ClientX, e.ClientY - 8))"><Icon Name="claude" /> <span class="claude-launch-label">Launch Claude</span></button>
+<button type="button" class="claude-launch btn ghost small" aria-label="Launch Claude" aria-busy="@(_launching ? "true" : "false")" disabled="@_launching" @onclick="e => LaunchAsync(null, false, (e.ClientX, e.ClientY - 8))">
+    @if (_launching)
+    {
+        <span class="busy-spinner" aria-hidden="true"></span> <span class="claude-launch-label">Starting Claude…</span>
+    }
+    else
+    {
+        <Icon Name="claude" /> <span class="claude-launch-label">Launch Claude</span>
+    }
+</button>
 @if (_menu is { } at)
 {
     <ContextMenu Title="Launch Claude" X="at.X" Y="at.Y" OnClose="() => _menu = null" Entries="@Choices" />
@@ -67,6 +76,7 @@
 
 @code {
     private (double X, double Y)? _menu;
+    private bool _launching;
     private IReadOnlyList<ClaudeHelp>? _missing;
     private ClaudeConfig? _confirm;
     private ClaudeConfig? _unknown;
@@ -83,6 +93,7 @@
     public async Task LaunchAsync(string? app, bool confirmed, (double X, double Y)? at)
     {
         ClaudeLaunched answer;
+        _launching = true;
         try
         {
             answer = await Settings.LaunchClaudeAsync(app, confirmed);
@@ -91,6 +102,10 @@
         {
             Notes.Error(error);
             return;
+        }
+        finally
+        {
+            _launching = false;
         }
         if (answer.Choose is not null)
         {

@@ -104,7 +104,7 @@ def test_the_watch_reports_a_held_loop_with_what_ran(tmp_path: Path) -> None:
             time.sleep(0.4)  # the very thing the watch is for
             return JSONResponse({"held": True})
 
-        app.router.routes.insert(0, Route("/test/holds", holds))
+        app.router.routes.insert(0, Route("/test/holds", holds))  # type: ignore[attr-defined]
         client.get("/test/holds", headers=AUTH)
         time.sleep(0.2)
         lags = [e for e in beta._files.read() if e.get("kind") == "lag"]

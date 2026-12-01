@@ -763,3 +763,12 @@ body.popped-out .page-frame { inset: 0; }
 .presence-line .presence-words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-presence { padding: 10px 22px 0; }
 .project-presence:not(:has(.presence-line)) { display: none; }
+
+/* ===== every click answers (pageLog.js): a button the page has not answered within 120 ms waits visibly ===== */
+html.sab-waiting-any, html.sab-waiting-any * { cursor: progress !important; }
+.sab-waiting { position: relative; opacity: 0.8; }
+.sab-waiting::after {
+  content: ""; position: absolute; right: -6px; top: -6px; width: 10px; height: 10px; border-radius: 50%;
+  border: 2px solid var(--busy-track); border-top-color: var(--busy-spin); animation: spin 0.8s linear infinite;
+}
+.claude-launch .busy-spinner { width: 12px; height: 12px; }

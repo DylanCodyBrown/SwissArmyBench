@@ -125,7 +125,8 @@ def test_sockets_windows_approvals_and_failure_notices(tmp_path: Path) -> None:
             await ctx.live.broadcast({"type": "project_installs", "state": "failed", "error": NAUGHTY})
             await ctx.live.broadcast({"type": "pop_outs", "popped": [{"key": "table:3"}], "mains": 1})
 
-        client.portal.call(asked)  # type: ignore[attr-defined]
+        assert client.portal is not None
+        client.portal.call(asked)
     every = logged(tmp_path / "state")
     sockets = [e for e in every if e["kind"] == "socket"]
     assert [e["event"] for e in sockets][:2] == ["open", "close"] and sockets[0]["window"] == "tables"
@@ -149,7 +150,8 @@ def test_a_background_job_that_fails_is_an_error_where_task(tmp_path: Path) -> N
             background.keep(job(), "a made-up job")
             await asyncio.sleep(0.05)
 
-        client.portal.call(fails)  # type: ignore[attr-defined]
+        assert client.portal is not None
+        client.portal.call(fails)
     errors = [e for e in logged(tmp_path / "state") if e["kind"] == "error" and e.get("where") == "task"]
     assert errors and errors[0]["type"] == "ValueError"
     assert any(f.endswith(" in job") for f in errors[0]["frames"])  # a file not the app's: its name hidden
