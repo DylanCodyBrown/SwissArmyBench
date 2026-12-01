@@ -40,7 +40,7 @@ The standard library, duckdb and pyarrow only (openpyxl too once a workbook is r
 one sentence when it is missing): an export copies this file as it is. Its contract only grows
 (design principle 12b): a version adds, never breaks a caller.
 
-Version 1.10.0 (2026-11-23). What each phase added (Plans/adapter.plan.md):
+Version 1.11.0 (2026-12-01). What each phase added (Plans/adapter.plan.md):
   phase 1  the contract (tables, read with a Plan and what was Folded, write by mode: insert, update, merge,
            delete), the Plan, JSON pages to Arrow (from_json), tables; the sources DuckDB and Remote
   phase 2  truncate; table(name), Tables, TableSource, make_table; Sql with DIALECTS, OData, Rows; to_json and
@@ -97,6 +97,11 @@ Version 1.10.0 (2026-11-23). What each phase added (Plans/adapter.plan.md):
   1.10.0   a connection's client may say what it is: its `sab_source` (SAB_SOURCES: odata, lake, list, rows)
            is read by source_from and Rows.write before its methods are looked at; a client that says
            nothing (an older saved connection's) is told by its methods as before
+  1.11.0   a catalog read a schema at a time (the owner, 2026-12-01: "load one schema at a time"):
+           schemas(source) (each schema's name and its tables as the source counts them: Schema) and
+           listed(source, schema) (one schema's listing); each SQL dialect's three small queries as data
+           (Dialect.schemas, schema_listing, schema_keys: the schema a bound parameter in the driver's own
+           marks; by_schema says a dialect has them); a source with no schema queries: its listing grouped
 """
 
 from __future__ import annotations
@@ -120,7 +125,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.ipc as ipc
 
-VERSION = "1.10.0"  # the docstring's change list says what each version added
+VERSION = "1.11.0"  # the docstring's change list says what each version added
 
 BATCH_ROWS = 50_000  # rows in each record batch a read streams
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "between", "like", "is null", "is not null", "contains")
@@ -411,6 +416,16 @@ class Table:
     kind: str = field(default="", compare=False)  # BASE TABLE, VIEW ...
     database: str = field(default="", compare=False)
     description: str = field(default="", compare=False)  # the listing's words (SQL Server's: 1,204 rows ...)
+
+
+@dataclass(frozen=True)
+class Schema:
+    """One schema of a source (1.11.0): its name, its database where the source says one, and how many tables
+    and views it holds as the source counts them. Names and counts only."""
+
+    name: str
+    database: str = ""
+    tables: int = 0
 
 
 def catalog_rows(listed: Sequence[Table]) -> tuple[list[str], list[list[Any]]]:
@@ -1069,6 +1084,37 @@ WHERE o.type IN ('U', 'V') AND o.is_ms_shipped = 0
 ORDER BY 2, 3, 8"""
 
 
+_SYSTEM_SCHEMAS = "('information_schema', 'INFORMATION_SCHEMA', 'pg_catalog', 'sys')"
+_MYSQL_SYSTEM = "('information_schema', 'INFORMATION_SCHEMA', 'mysql', 'performance_schema', 'sys')"
+_INFO_SCHEMAS = (
+    "SELECT table_catalog, table_schema, COUNT(*) FROM information_schema.tables "
+    "WHERE table_schema NOT IN {system} GROUP BY table_catalog, table_schema ORDER BY table_schema"
+)
+_SQLSERVER_SCHEMAS = (
+    "SELECT DB_NAME(), s.name, COUNT(*) FROM sys.objects AS o "
+    "JOIN sys.schemas AS s ON s.schema_id = o.schema_id "
+    "WHERE o.type IN ('U', 'V', 'SN') AND o.is_ms_shipped = 0 GROUP BY s.name ORDER BY s.name"
+)
+_ORACLE_SYSTEM = (
+    "('SYS', 'SYSTEM', 'XDB', 'MDSYS', 'CTXSYS', 'ORDSYS', 'OUTLN', 'DBSNMP', 'APEX_PUBLIC_USER')"
+)
+_ORACLE_SCHEMAS = (
+    "SELECT owner, COUNT(*) FROM all_objects WHERE object_type IN ('TABLE', 'VIEW') "  # noqa: S608 (constants)
+    f"AND owner NOT IN {_ORACLE_SYSTEM} GROUP BY owner ORDER BY owner"
+)
+_ORACLE_KEYS_IN = (
+    "SELECT c.owner, c.table_name, c.column_name FROM all_cons_columns c JOIN all_constraints k "
+    "ON k.owner = c.owner AND k.constraint_name = c.constraint_name WHERE k.constraint_type = 'P' "
+    "AND c.owner = {schema}"
+)
+
+
+def _one_schema(listing: str, condition: str) -> str:
+    """A whole listing narrowed to one schema: `condition` first in each of its WHERE clauses (SQL Server's
+    has two, one each side of its UNION ALL; none of them says OR at its top)."""
+    return listing.replace("\nWHERE ", f"\nWHERE {condition} AND ")
+
+
 @dataclass(frozen=True)
 class Dialect:
     """What one database's SQL needs for a plan and a write: how it quotes a name, how it says a limit and
@@ -1088,21 +1134,42 @@ class Dialect:
     listing: str = ""  # its starter's whole listing (listed()); "": its tables() are its listing
     listing_shape: tuple[str, ...] = _LISTED  # what each of the listing's columns is, in order
     drains: bool = False  # a statement runs as its answer is read (Trino): every write's answer fetched
+    # One schema at a time (1.11.0): its schemas with their tables counted (database, schema, count; or
+    # schema, count), and its listing and keys of one schema, `{schema}` where the schema is bound (as a
+    # parameter, in the driver's own marks). "": it lists everything at once.
+    schemas: str = ""
+    schema_listing: str = ""
+    schema_keys: str = ""
+
+    @property
+    def by_schema(self) -> bool:
+        """Its catalog can be read a schema at a time."""
+        return bool(self.schemas and self.schema_listing)
 
     def quote(self, name: str) -> str:
         opening, closing = self.quotes[0], self.quotes[1]
         return opening + str(name).replace(closing, closing * 2) + closing
 
 
+_INFO_BY_SCHEMA: dict[str, str] = {
+    "schemas": _INFO_SCHEMAS.format(system=_SYSTEM_SCHEMAS),
+    "schema_listing": _one_schema(_INFO_LISTING, "c.table_schema = {schema}"),
+    "schema_keys": _INFO_KEYS + " AND t.table_schema = {schema}",
+}
 DIALECTS: dict[str, Dialect] = {
-    "postgres": Dialect("postgres", default_schema=("public",)),
+    "postgres": Dialect("postgres", default_schema=("public",), **_INFO_BY_SCHEMA),
     "mysql": Dialect(
         "mysql", "``", columns=_INFO_COLUMNS.format(where="AND c.table_schema = DATABASE() "),
         default_schema=("*",), no_limit="18446744073709551615", listing=_MYSQL_LISTING,
+        schemas=_INFO_SCHEMAS.format(system=_MYSQL_SYSTEM),
+        schema_listing=_one_schema(_MYSQL_LISTING, "c.table_schema = {schema}"),
+        schema_keys=_INFO_KEYS + " AND t.table_schema = {schema}",
     ),
     "sqlserver": Dialect(
         "sqlserver", "[]", "fetch", columns=_INFO_COLUMNS.format(where=""), default_schema=("dbo",),
         order_needed=True, listing=_SQLSERVER_LISTING, listing_shape=(*_LISTED, "description"),
+        schemas=_SQLSERVER_SCHEMAS, schema_listing=_one_schema(_SQLSERVER_LISTING, "s.name = {schema}"),
+        schema_keys=_INFO_KEYS + " AND t.table_schema = {schema}",
     ),
     "oracle": Dialect(
         "oracle", limit="fetch",
@@ -1112,6 +1179,8 @@ DIALECTS: dict[str, Dialect] = {
         "ON k.owner = c.owner AND k.constraint_name = c.constraint_name WHERE k.constraint_type = 'P' "
         "AND c.owner = USER",
         default_schema=("*",), listing=_ORACLE_LISTING, listing_shape=_LISTED[1:],
+        schemas=_ORACLE_SCHEMAS, schema_listing=_one_schema(_ORACLE_LISTING, "c.owner = {schema}"),
+        schema_keys=_ORACLE_KEYS_IN,
     ),
     "sqlite": Dialect(
         "sqlite",
@@ -1124,15 +1193,15 @@ DIALECTS: dict[str, Dialect] = {
     ),
     "snowflake": Dialect(
         "snowflake", columns=_INFO_COLUMNS.format(where="AND c.table_schema = CURRENT_SCHEMA() "),
-        default_schema=("*",), listing=_INFO_LISTING,
+        default_schema=("*",), listing=_INFO_LISTING, **_INFO_BY_SCHEMA,
     ),
     "trino": Dialect(
         "trino", limit="offset_limit", columns=_INFO_COLUMNS.format(where=""), keys="", transactional=False,
-        listing=_INFO_LISTING, drains=True,
+        listing=_INFO_LISTING, drains=True, **(_INFO_BY_SCHEMA | {"schema_keys": ""}),
     ),
     "databricks": Dialect(
         "databricks", "``", columns=_INFO_COLUMNS.format(where="AND c.table_schema = current_schema() "),
-        keys="", default_schema=("*",), listing=_INFO_LISTING,
+        keys="", default_schema=("*",), listing=_INFO_LISTING, **(_INFO_BY_SCHEMA | {"schema_keys": ""}),
     ),
 }  # fmt: skip
 
@@ -1288,16 +1357,34 @@ class Sql:
             )
         return [Table(self._listed(s, t), tuple(cols), s, *about[(s, t)]) for (s, t), cols in listed.items()]
 
-    def listed(self) -> list[Table]:
+    def schemas(self) -> list[Schema]:
+        """Its schemas, each with its tables as the source counts them (names only): one small query. A
+        dialect with no schema query: its whole listing grouped."""
+        if not self.dialect.by_schema:
+            return _grouped(self.listed())
+        found = []
+        for row in self._rows(self.dialect.schemas):
+            *where, count = row
+            database, schema = ("", where[0]) if len(where) == 1 else (where[0], where[1])
+            found.append(Schema(str(schema or ""), str(database or ""), int(count or 0)))
+        return found
+
+    def listed(self, schema: str | None = None) -> list[Table]:
         """Its whole catalog as its starter lists it (the app's Catalog): every schema but the system's, each
-        table's and column's description where the listing has one; else its tables()."""
+        table's and column's description where the listing has one; else its tables(). `schema`: that one
+        schema's only (1.11.0), its name bound as a parameter."""
+        if schema is not None and self.dialect.by_schema:
+            return self._listing(self.dialect.schema_listing, self.dialect.schema_keys, schema)
+        if schema is not None:
+            return [t for t in self.listed() if t.schema == schema]
         if not self.dialect.listing:
             return self.tables()
-        keys = (
-            {tuple(str(v) for v in k) for k in self._rows(self.dialect.keys)} if self.dialect.keys else set()
-        )
+        return self._listing(self.dialect.listing, self.dialect.keys, None)
+
+    def _listing(self, listing: str, keys_sql: str, schema: str | None) -> list[Table]:
+        keys = {tuple(str(v) for v in k) for k in self._rows(keys_sql, schema)} if keys_sql else set()
         found: dict[tuple[str, str], Table] = {}
-        for row in self._rows(self.dialect.listing):
+        for row in self._rows(listing, schema):
             said = {name: row[i] for i, name in enumerate(self.dialect.listing_shape) if i < len(row)}
             schema, table = str(said.get("schema") or ""), str(said.get("table") or "")
             made = found.get((schema, table)) or Table(
@@ -1322,10 +1409,17 @@ class Sql:
         bare = "*" in self.dialect.default_schema or schema in self.dialect.default_schema
         return table if bare else f"{schema}.{table}"
 
-    def _rows(self, sql: str) -> list[Any]:
+    def _rows(self, sql: str, schema: str | None = None) -> list[Any]:
+        """The rows of a catalog query; `schema`: bound wherever the query says `{schema}`, in the driver's
+        own marks (never written into the text)."""
         cursor = self.connection.cursor()
         try:
-            cursor.execute(sql)
+            if schema is None or "{schema}" not in sql:
+                cursor.execute(sql)
+            else:
+                parts = sql.split("{schema}")
+                marked = parts[0] + "".join(_mark(self.style, i) + p for i, p in enumerate(parts[1:], 1))
+                cursor.execute(marked, _bound(self.style, [schema] * (len(parts) - 1)))
             return list(cursor.fetchall())
         finally:
             _quietly(cursor.close)
@@ -3773,12 +3867,32 @@ def tables(source: str | Source) -> list[Table]:
     return source_of(source).tables()
 
 
-def listed(source: str | Source) -> list[Table]:
+def listed(source: str | Source, schema: str | None = None) -> list[Table]:
     """The source's whole catalog as the app's Catalog lists it (a SQL database's: its starter's listing,
-    every schema but the system's, with descriptions); a source with no listing of its own: its tables()."""
+    every schema but the system's, with descriptions); a source with no listing of its own: its tables().
+    `schema` (1.11.0): that one schema's tables only (a SQL dialect's own small query where it has one)."""
     found = source_of(source)
     whole = getattr(found, "listed", None)
-    return list(whole()) if callable(whole) else found.tables()
+    if schema is not None and isinstance(found, Sql):
+        return found.listed(schema)
+    every = list(whole()) if callable(whole) else found.tables()
+    return every if schema is None else [t for t in every if t.schema == schema]
+
+
+def schemas(source: str | Source) -> list[Schema]:
+    """The source's schemas, each with its tables counted (1.11.0): a SQL dialect's own small query where it
+    has one (Dialect.by_schema), else its listing grouped by schema."""
+    found = source_of(source)
+    if isinstance(found, Sql):
+        return found.schemas()
+    return _grouped(listed(found))
+
+
+def _grouped(tables: Sequence[Table]) -> list[Schema]:
+    counts: dict[tuple[str, str], int] = {}
+    for t in tables:
+        counts[(t.database, t.schema)] = counts.get((t.database, t.schema), 0) + 1
+    return [Schema(s, d, n) for (d, s), n in sorted(counts.items(), key=lambda x: (x[0][1], x[0][0]))]
 
 
 def _yes(said: Any) -> bool | None:
@@ -4449,6 +4563,7 @@ __all__ = [
     "Plan",
     "Remote",
     "Rows",
+    "Schema",
     "Source",
     "Sql",
     "Table",
@@ -4470,6 +4585,7 @@ __all__ = [
     "read",
     "refresh",
     "said_source",
+    "schemas",
     "source_from",
     "table",
     "tables",
