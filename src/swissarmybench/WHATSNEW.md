@@ -1,5 +1,16 @@
 # What's new in Swiss Army Bench
 
+## 0.0.46 · 2026-12-01 00:00 UTC
+
+### New features
+- Scripts' cards have Delete, with a question first
+- A library connection's card removes it from the library
+- Other cards have Remove from Recent
+- New file is the one way to make a script
+
+### Bug fixes
+- Fixed: the recent files list held up other windows
+
 ## 0.0.45 · 2026-12-01 16:23 UTC
 
 ### New features

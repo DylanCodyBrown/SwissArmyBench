@@ -49,12 +49,12 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
     page = open_page(browser, server, "scripts")
     tabs = page.locator(".wb-tab")
 
-    # The Scripts page: the top bar's New file, the landing page's New script, the Files pane's "+".
+    # The Scripts page: the top bar's New file (the one button: the landing page has no New script since
+    # 2026-12-01), the Files pane's "+".
     page.click(".wb-top-new")
     page.click(".context-menu [role=menuitem]:has-text('Python script')")
     cancelled(page, "New Python script")
-    page.locator(".wb-landing button", has_text="New script").click()
-    cancelled(page, "New Python script")
+    expect(page.locator(".wb-landing button", has_text="New script")).to_have_count(0)
     page.click(".files-pane .wb-codex-new")
     cancelled(page, "New Python script")
     # The palette's New script and New SQL file.

@@ -42,17 +42,48 @@ public partial class WorkbenchPage
         }
     }
 
-    private async Task DeleteFileAsync(string path)
+    private async Task<bool> DeleteFileAsync(string path)
     {
         var name = FilePaths.Name(path);
-        if (!await Dialogs.AskYesNoAsync($"Delete {name}?", $"{name} goes to the trash.", "Move to the trash", danger: true))
+        var (title, words, yes) = LandingCard.TrashQuestion(name);
+        if (!await Dialogs.AskYesNoAsync(title, words, yes, danger: true))
         {
-            return;
+            return false;
         }
         var gone = await ScriptIde.DeleteAsync(path);
         await Notes.SayAsync($"{name} is in {gone.To}.");
         await LoadTreeAsync();
+        return true;
     }
+
+    /// <summary>A landing card's button, as the server said what its file may do: Delete to the trash (the Files
+    /// pane's own Delete), Remove from the library (the Connections page's Remove), or Remove from Recent. The card
+    /// goes once it is done; Cancel keeps it.</summary>
+    private Task CardActionAsync(LandingCard card) => GuardAsync(async () =>
+    {
+        switch (card.Delete)
+        {
+            case LandingCard.Trash:
+                if (!await DeleteFileAsync(card.Path))
+                {
+                    return;
+                }
+                break;
+            case LandingCard.Library when card.Question is var (title, words, yes) && card.LibraryName is { } name:
+                if (!await Dialogs.AskYesNoAsync(title, words, yes, danger: true))
+                {
+                    return;
+                }
+                await ConnectionsApi.RemoveAsync(name);
+                await Notes.SayAsync($"Removed {name} from your library.");
+                await LoadTreeAsync();
+                break;
+            default:
+                _recent = (await Workbench.RemoveRecentAsync(card.Path)).Recent;
+                return;
+        }
+        _recent = await RecentAsync();
+    });
 
     private async Task NewPackageAsync(string? parent)
     {

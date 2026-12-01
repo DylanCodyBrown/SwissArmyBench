@@ -14,8 +14,15 @@ from swissarmybench.cli.api import CommandError
 from swissarmybench.cli.command_kit import _q, command, opt, req
 
 
-@command("workbench_home", "Where the Workbench saves by default, and the recent files")
+@command(
+    "workbench_home",
+    "Where the Workbench saves by default, and the recent files. "
+    "Each recent file with what its card may do (delete: trash, library or none)",
+    opt("remove", "A recent file's path to take off the list (nothing deleted)."),
+)
 def workbench_home(a: dict[str, Any]) -> Any:
+    if a.get("remove"):
+        return api.call("POST", "/workbench/recent/remove", {"path": a["remove"]})
     return api.call("GET", "/workbench/home")
 
 

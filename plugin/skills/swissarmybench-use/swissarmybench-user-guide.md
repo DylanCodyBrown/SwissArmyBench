@@ -586,6 +586,10 @@ their own, run in an IPython kernel on this computer.
 - **One row on top:** the document in front (a dot while it has unsaved changes), **Save**, **Save
   as…**, **New** (the kind you are on: **New notebook**, **New script** or **New Streamlit app**),
   **Open…**, and **…** (New notebook, New script, Open…, Recent, Split right, Split down, Commands).
+- **The Scripts page with nothing open** lists your scripts and recent files as cards. **New file** in the top
+  bar is the one way to make a script. Each card has one button, shown when you point at it: **Delete** (your own
+  script goes to the trash, after a question), **Remove** (a connection or key vault from your library, for every
+  project, after a question), or **Remove from Recent** (only off the list; the file stays).
 - **A project has two kinds of notebook, each with its own icon and name:** its **data notebook**,
   data.ipynb (a notebook with a small table), where the tables are loaded and shaped, and its **app
   notebooks**, every other notebook in it (a notebook with a small page), where an app's pieces are

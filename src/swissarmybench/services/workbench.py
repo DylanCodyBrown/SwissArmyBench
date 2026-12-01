@@ -52,6 +52,8 @@ class Documents(Protocol):
 
     def remember(self, path: str, when: float) -> None: ...
 
+    def forget(self, path: str) -> bool: ...
+
     def environment(self, path: str) -> str | None: ...
 
     def remember_environment(self, path: str, python: str) -> None: ...
@@ -133,9 +135,11 @@ class Workbench:
         secret_names: Callable[[], list[str]] = list,
         vault_environment: Callable[[], Awaitable[tuple[dict[str, str], list[str]]]] | None = None,
         hooks: Hooks | None = None,
+        library_item: Callable[[str], dict[str, str] | None] = lambda path: None,
     ) -> None:
         self.ws = ws
         self._documents = documents
+        self._library_item = library_item  # the library's connection or key vault kept in a file: name, kind
         # Text documents: a Markdown file's blocks, a preview's pictures (services/text_documents.py).
         self.text = TextDocuments(documents.read, self.save, documents)
         self._kernels = kernels
@@ -196,8 +200,34 @@ class Workbench:
         return self._hooks.app_document
 
     def home(self) -> dict[str, Any]:
-        """Where Save as starts, and the recent files."""
-        return {"folder": str(self._documents.default_folder), "recent": self._documents.recent()}
+        """Where Save as starts, and the recent files, each with what its card may do (`delete`: "trash",
+        "library" with its library_name and library_kind, or None: only Remove from Recent). Reads the disk:
+        off the event loop."""
+        project = self.project()
+        folder = project[0] if project is not None else None
+        recent = [r | self._card(r["path"], folder, r["exists"]) for r in self._documents.recent()]
+        return {"folder": str(self._documents.default_folder), "recent": recent}
+
+    def _card(self, path: str, folder: str | None, there: bool) -> dict[str, Any]:
+        """What a recent file's card may do: `delete` "trash" for a file of the user's own in the open
+        project (the Scripts page's Delete, services/script_ide.py), "library" for the library's connection or
+        key vault kept in it (the Connections page's Remove: its `library_name` and `library_kind`), else None
+        (only off the recent list)."""
+        relative = project_paths.relative_in(path, folder) if folder else None
+        if there and code_tree.own_file(relative):
+            return {"delete": "trash", "library_name": None, "library_kind": None}
+        item = self._library_item(path) if there else None
+        if item is None:
+            return {"delete": None, "library_name": None, "library_kind": None}
+        return {"delete": "library", "library_name": item["name"], "library_kind": item["kind"]}
+
+    def forget_recent(self, path: Any) -> dict[str, Any]:
+        """{path}: a file taken off the recent list (nothing deleted); the list as it is now."""
+        if not isinstance(path, str) or not path.strip():
+            raise ValueError('Send {"path"}: the path of a recent file.')
+        if not self._documents.forget(path):
+            raise NotFound(f"{path[:200]} is not on the recent list.")
+        return self.home()
 
     def open(self, path: Any) -> dict[str, Any]:
         if not isinstance(path, str) or not path.strip():

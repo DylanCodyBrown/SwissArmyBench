@@ -1026,6 +1026,7 @@ def _workbench_part(b: Built) -> None:
         secret_names=b.blades.environment_names,
         vault_environment=b.blade_runs.vault_environment,
         hooks=b.hooks,
+        library_item=b.blades.library_item,  # a recent card's library connection or vault: Remove
     )
 
     # How many queries run at once on each connection, the agent's share and the line (the owner,

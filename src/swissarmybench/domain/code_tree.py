@@ -65,6 +65,19 @@ def listed(relative: str) -> bool:
     return not _SKIP.search(relative.replace("\\", "/"))
 
 
+# The files of the user's own the Scripts page sends to the trash (its Files pane's Delete): a module, a SQL
+# file, a Power Query file.
+OWN_ENDINGS: tuple[str, ...] = (".py", ".sql", ".pq", ".m")
+
+
+def own_file(relative: str | None) -> bool:
+    """A project file of the user's own (a path inside the project, or None for one outside it): shown in the
+    tree, of a kind the Files pane deletes, and never a made file."""
+    if relative is None or not relative:
+        return False
+    return relative.lower().endswith(OWN_ENDINGS) and listed(relative) and made_from(relative) is None
+
+
 def outline(text: str) -> dict[str, Any]:
     """A module's symbols by ast, in their order: {"symbols": [{name, kind (class, function, method,
     constant), line, end, children}], "error": null or {line, message}} (a syntax error: no symbols; the page

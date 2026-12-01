@@ -45,7 +45,7 @@
             }
             @if (_documents.Count == 0)
             {
-                <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" OnNew="AskNewAsync" OnOpen="OpenAsync" />
+                <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" OnNew="AskNewAsync" OnOpen="OpenAsync" OnCardAction="CardActionAsync" />
                 @if (IsNotebooks && _canvases.Contains("excel"))
                 {
                     <SwissArmyBench.Web.Pages.Accounting.WorkbookLanding OnNew="NewWorkbookAsync" OnOpen="OpenWorkbookAsync" />

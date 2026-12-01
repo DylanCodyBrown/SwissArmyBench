@@ -14,4 +14,10 @@ public sealed record RecentFile
     public double Opened { get; init; }
 
     public bool Exists { get; init; }
+
+    public string? Delete { get; init; }
+
+    public string? LibraryName { get; init; }
+
+    public string? LibraryKind { get; init; }
 }

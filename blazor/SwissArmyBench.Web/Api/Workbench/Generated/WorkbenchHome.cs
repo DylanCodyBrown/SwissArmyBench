@@ -6,7 +6,10 @@
 
 namespace SwissArmyBench.Web.Api.Workbench;
 
-/// <summary>GET /workbench/home: where Save as starts, and the recent files.</summary>
+/// <summary>
+/// GET /workbench/home: where Save as starts, and the recent files, each with what its card may do (Delete to
+/// the trash, Remove from the library, or only Remove from Recent).
+/// </summary>
 public sealed record WorkbenchHome
 {
     public string Folder { get; init; } = string.Empty;

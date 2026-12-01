@@ -508,6 +508,13 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 /* Its heading, New and the cards each on a line of their own with room between (they sat glued together). */
 .wb-landing > .wb-landing-section { margin: 0 0 10px; }
 .wb-landing > .form-row { margin-bottom: 12px; }
+/* A card's button (Delete, Remove from Recent) sits over its top right corner: shown on hover and on keyboard focus,
+   never taking room from the card, so nothing moves when it shows. */
+.wb-doc-card-wrap { position: relative; display: grid; }
+.wb-doc-card-wrap > .wb-doc-card { padding-right: 40px; }
+.wb-doc-card-action { position: absolute; top: 8px; right: 8px; opacity: 0; }
+.wb-doc-card-wrap:hover > .wb-doc-card-action, .wb-doc-card-wrap:focus-within > .wb-doc-card-action { opacity: 1; }
+@media (hover: none) { .wb-doc-card-action { opacity: 1; } }
 .side-pane { display: flex; flex: 0 0 260px; flex-direction: column; min-height: 0; overflow: auto; border-left: 1px solid var(--border); background: var(--surface); }
 .side-pane-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
 .side-pane-search { flex: 1 1 100%; }

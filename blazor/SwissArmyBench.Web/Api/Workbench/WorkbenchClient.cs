@@ -58,6 +58,9 @@ public sealed class WorkbenchClient
 
     public Task<WorkbenchHome> HomeAsync() => _api.GetAsync<WorkbenchHome>("/workbench/home");
 
+    /// <summary>A file taken off the recent list (nothing deleted); the recent files as they are now.</summary>
+    public Task<WorkbenchHome> RemoveRecentAsync(string path) => _api.PostAsync<WorkbenchHome>("/workbench/recent/remove", new { path });
+
     public Task<OpenedNotebook> OpenNotebookAsync(string path) => _api.PostAsync<OpenedNotebook>("/workbench/open", new { path });
 
     public Task<OpenedScript> OpenScriptAsync(string path) => _api.PostAsync<OpenedScript>("/workbench/open", new { path });

@@ -207,6 +207,15 @@ class Documents:
         self._recent.parent.mkdir(parents=True, exist_ok=True)
         self._recent.write_text(json.dumps(listed[:MAX_RECENT], indent=1), encoding="utf-8")
 
+    def forget(self, path: str) -> bool:
+        """A file taken off the recent list (the file itself untouched); False: it was not on it."""
+        listed = self.recent()
+        kept = [{"path": r["path"], "opened": r["opened"]} for r in listed if r["path"] != path]
+        if len(kept) == len(listed):
+            return False
+        self._recent.write_text(json.dumps(kept, indent=1), encoding="utf-8")
+        return True
+
     def _chosen(self) -> dict[str, str]:
         try:
             found = json.loads(self._environments.read_text(encoding="utf-8"))

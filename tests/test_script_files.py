@@ -138,3 +138,56 @@ def test_a_librarys_source_opens_read_only_and_nothing_else_does(tmp_path: Path)
             "/scripts/library-file", json={"path": str(folder / "functions.py")}, headers=AUTH
         )
         assert refused.status_code == 403
+
+
+# ===== the landing page's recent cards: what each may do, decided by the server (2026-12-01) =====
+
+
+def test_each_recent_card_says_what_it_may_do_and_one_comes_off_the_list(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))  # a made-up trash
+    with make_client(tmp_path) as client:
+        folder = project(client, tmp_path)
+        (folder / "scripts" / "tidy.sql").write_text("SELECT 1\n", encoding="utf-8")
+        loose = tmp_path / "elsewhere" / "scratch.py"
+        loose.parent.mkdir()
+        loose.write_text("x = 1\n", encoding="utf-8")
+        vault = {
+            "name": "Made Up Vault",
+            "kind": "vault",
+            "code": "def get(name):\n    return 'made-up'",
+            "variable": "get",
+            "vault_mapping": [{"env": "MADE_UP_PASSWORD", "secret": "made-up-pw"}],
+        }
+        assert client.post("/blades", json=vault, headers=AUTH).status_code == 200
+        conn = {"name": "Made Up Orders", "kind": "other", "template": "csv", "code": "path = 'o.csv'"}
+        assert client.post("/blades", json=conn, headers=AUTH).status_code == 200
+        kept = ("vaults", "connections")
+        library = {p.name: p for p in tmp_path.rglob("*.blade.py") if p.parent.name in kept}
+        own = folder / "scripts" / "etl" / "load.py"
+        for path in (
+            own, folder / "scripts" / "tidy.sql", folder / "data.py", loose,
+            library["made_up_vault.blade.py"], library["made_up_orders.blade.py"],
+        ):  # fmt: skip
+            ok(client.post("/workbench/open", json={"path": str(path)}, headers=AUTH))
+        cards = {Path(r["path"]).name: r for r in ok(client.get("/workbench/home", headers=AUTH))["recent"]}
+        assert cards["load.py"]["delete"] == "trash" and cards["tidy.sql"]["delete"] == "trash"
+        assert cards["data.py"]["delete"] is None  # made from data.ipynb: only off the list
+        assert cards["scratch.py"]["delete"] is None  # outside the open project
+        assert cards["made_up_vault.blade.py"] == cards["made_up_vault.blade.py"] | {
+            "delete": "library",
+            "library_name": "Made Up Vault",
+            "library_kind": "vault",
+        }
+        orders = cards["made_up_orders.blade.py"]
+        assert (orders["library_name"], orders["library_kind"]) == ("Made Up Orders", "connection")
+        # Remove from Recent: the agent's too; the file stays.
+        after = ok(client.post("/workbench/recent/remove", json={"path": str(loose)}, headers=AGENT))
+        assert str(loose) not in [r["path"] for r in after["recent"]] and loose.is_file()
+        again = client.post("/workbench/recent/remove", json={"path": str(loose)}, headers=AUTH)
+        assert again.status_code == 404
+        # A file no longer there: only off the list.
+        own.unlink()
+        cards = {Path(r["path"]).name: r for r in ok(client.get("/workbench/home", headers=AUTH))["recent"]}
+        assert cards["load.py"]["exists"] is False and cards["load.py"]["delete"] is None

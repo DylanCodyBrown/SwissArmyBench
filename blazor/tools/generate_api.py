@@ -169,9 +169,10 @@ ANSWERS: list[Answer] = [
         "WorkbenchHome",
         "GET",
         "/workbench/home",
-        "GET /workbench/home: where Save as starts, and the recent files.",
+        "GET /workbench/home: where Save as starts, and the recent files, each with what its card may do "
+        "(Delete to the trash, Remove from the library, or only Remove from Recent).",
         nested={"recent": "RecentFile"},
-        types={"opened": "double"},
+        types={"opened": "double", "delete": "string?", "library_name": "string?", "library_kind": "string?"},
     ),
     Answer(
         "Workbench",

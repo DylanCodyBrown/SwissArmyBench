@@ -391,6 +391,17 @@ class BladeStore:
         """A saved blade's file in the library (None: not a saved one)."""
         return self._saved_paths().get(name.casefold())
 
+    def named_at(self, path: str) -> str | None:
+        """The saved blade whose library file is `path` (None: no saved blade's file)."""
+        try:
+            wanted = Path(path).expanduser().resolve()
+        except OSError:
+            return None
+        for file in self._saved_paths().values():
+            if file.resolve() == wanted and (blade := self._cached(file)) is not None:
+                return blade.name
+        return None
+
     def listed(self, blade: Blade) -> Blade:
         """The blade, a connection with no listing query, or with an earlier starter's word for word, given
         its starter's (nothing is written)."""

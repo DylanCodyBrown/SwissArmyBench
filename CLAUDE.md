@@ -111,7 +111,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
 - **Every new file is named first and written by the server (the owner, 2026-11-27: "Everything should get a name
   or the file is not created and yes every file should go scaffolding file on the back. The list of follow-ups
   available should change with projects").** There is no untitled document anywhere. Every way to make a file (the
-  Scripts page's New file dropdown and its tab strip's "+", the landing page's New script, the Files pane's "+", the
+  Scripts page's New file dropdown and its tab strip's "+", the Files pane's "+", the
   palette, the Notebooks page's New notebook, New Excel workbook, the Tables page's "+", Ctrl+T, Ctrl+N and New
   query, the Structures page's New, an address `?new=<type>`) opens the ONE New file dialog with the type preset:
   its name, its folder, a SQL file's connection, a diagram's kind. Create has the server write the type's starter
@@ -121,7 +121,14 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   in its extension's MODE (`new_files`) and made by that extension's own "new" path (services/hooks.py
   new_file_makers): Streamlit a widget and a canvas, Accounting a workbook design, a Power Apps code app a page.
   The front end draws whatever the list says and names no type. The agent: `workbench_file` new always names its
-  file (`to`); a call with no name is refused in one sentence; `types` follows the project.
+  file (`to`); a call with no name is refused in one sentence; `types` follows the project. **The Scripts page with
+  no document open has no New script (the owner, 2026-12-01: "the new file button is the only button needed"), and
+  each card a button** ("each of those cards should have a delete button with a pop up that asks if we are sure"):
+  what it does is the server's word on GET /workbench/home's recent files (`delete`): `trash` (a file of the
+  user's own in the open project: the Files pane's Delete, asked first), `library` (the library's connection or key
+  vault in that file: the Connections page's Remove, asked first, "This cannot be undone"), else only Remove from
+  Recent (POST /workbench/recent/remove; the agent's `workbench_home remove`). The Notebooks page keeps its New
+  notebook.
 - **Project documentation (the owner, 2026-11-27: "The idea is the context documentation for a project can be
   created and edited").** A project's docs (Markdown, HTML, SVG, Mermaid diagrams, wherever they sit) are written
   and kept up to date inside the app, by the user and by the agent with the same commands. The Scripts page's

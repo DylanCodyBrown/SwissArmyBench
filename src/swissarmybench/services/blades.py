@@ -84,6 +84,8 @@ class Blades(Protocol):
 
     def in_library(self, blade: Blade) -> bool: ...
 
+    def named_at(self, path: str) -> str | None: ...
+
     def remove(self, name: str) -> None: ...
 
     def pinned(self) -> set[str]: ...
@@ -867,6 +869,24 @@ class BladeService:
                 answer |= await hook(name, who)
         await self.ws.live.broadcast({"type": "blades_changed"})
         return answer
+
+    def library_item(self, path: str) -> dict[str, str] | None:
+        """The library's connection or key vault kept in the file `path`: {name, kind: connection | vault},
+        the one the Connections page's Remove takes away (None: no such item's file)."""
+        name = self._blades.named_at(path)
+        if name is None:
+            return None
+        try:
+            blade = self._blades.get(name)
+        except (KeyError, BladeError):
+            return None
+        if not self._blades.in_library(blade) and blade.path:
+            return None
+        if blade.kind == "vault":
+            return {"name": blade.name, "kind": "vault"}
+        if connection_kind(blade.kind, blade.template) is None:
+            return None
+        return {"name": blade.name, "kind": "connection"}
 
     def set_secrets(self, name: str, body: Any) -> dict[str, Any]:
         """Save or forget its secrets (in the operating system's vault). A Dataverse connection's

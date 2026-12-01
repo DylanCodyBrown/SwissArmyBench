@@ -2,7 +2,9 @@
 run them. The golden rule (the owner, 2026-11-14): the agent may do all of it too, running code included.
 
   GET    /workbench                         the page (its own window, opened from the grid page's tab)
-  GET    /workbench/home                    where Save as starts, and the recent files
+  GET    /workbench/home                    where Save as starts, and the recent files (each with what its
+                                            card may do: `delete` trash, library or none)
+  POST   /workbench/recent/remove {"path"}  a file taken off the recent list (nothing deleted)
   POST   /workbench/open      {"path"}      a notebook's cells or a script's text
   POST   /workbench/save      {"path", "cells" | "text", "modified", "force"}
   POST   /workbench/markdown  {"text" | "path", "block"?, "to"?, "after"?, "task"?, "done"?}: a Markdown
@@ -66,7 +68,12 @@ def routes(
     workbench: Workbench, window: WorkbenchWindow, code_files: CodeFiles | None = None
 ) -> list[BaseRoute]:
     async def home(request: Request) -> Response:
-        return json_response(workbench.home())
+        return json_response(await off_loop(workbench.home))
+
+    async def forget_recent(request: Request) -> Response:
+        body = await read_json(request)
+        path = body.get("path") if isinstance(body, dict) else None
+        return json_response(await off_loop(workbench.forget_recent, path))
 
     async def open_document(request: Request) -> Response:
         body = await read_json(request)
@@ -218,6 +225,7 @@ def routes(
 
     return [
         Route("/workbench/home", home),
+        Route("/workbench/recent/remove", forget_recent, methods=["POST"]),
         Route("/workbench/notebook/flow", notebook_flow, methods=["POST"]),
         Route("/workbench/open", open_document, methods=["POST"]),
         Route("/workbench/save", save, methods=["POST"]),
