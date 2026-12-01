@@ -94,5 +94,6 @@ def test_opening_a_project_installs_what_it_needs_with_the_bar(
     assert requirements == ["rich_made_up", "tabulate_made_up"]
     # It goes by itself a few seconds after.
     expect(bar).to_have_count(0, timeout=12_000)
-    assert call(server, "GET", "/project/installs")["state"] == "done"
+    # Done, or looked again since (its requirements.txt was written: nothing is missing now).
+    assert call(server, "GET", "/project/installs")["state"] in ("done", "none")
     page.close()

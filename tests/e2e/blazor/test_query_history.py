@@ -72,7 +72,7 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
     script.write_text(NORTH.replace("North'", "South'"), encoding="utf-8")
     later = time.time() + 7200
     os.utime(folder / "orders.csv", (later, later))
-    call(server, "POST", "/project/open", {"path": str(folder)})
+    call(server, "POST", "/project/open", {"path": str(folder), "wait": True})  # its query table read again
     grid = next(g["grid"] for g in call(server, "GET", "/grids")["grids"] if g["dataset"] == "north")
 
     for dark in (False, True):

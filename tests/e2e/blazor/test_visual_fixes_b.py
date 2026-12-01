@@ -90,7 +90,8 @@ def test_run_file_shows_running_with_cancel_then_its_output_line(
     call(server, "POST", "/project/new", {"path": str(folder)})
     (folder / "scripts").mkdir(exist_ok=True)
     quick = folder / "scripts" / "made_up_quick.sql"
-    quick.write_text("SELECT sum(hash(range)) AS n FROM range(600000000)\n", encoding="utf-8")
+    # Long enough to move on before it ends, short enough to end within the wait on a busy machine.
+    quick.write_text("SELECT sum(hash(range)) AS n FROM range(300000000)\n", encoding="utf-8")
     (folder / "scripts" / "made_up_other.py").write_text("x = 1\n", encoding="utf-8")
     page = open_page(browser, server, f"scripts?path={quote(str(quick))}")
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_quick.sql")
