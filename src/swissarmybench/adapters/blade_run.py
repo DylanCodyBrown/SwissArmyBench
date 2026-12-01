@@ -22,6 +22,7 @@ import ast
 import importlib.machinery
 import importlib.util
 import os
+import pkgutil
 import sys
 from collections.abc import Callable
 from typing import Any
@@ -419,12 +420,31 @@ def installed(dotted: str) -> bool:
         for depth in range(1, len(parts)):
             if spec is None or not spec.submodule_search_locations:
                 return False
-            spec = importlib.machinery.PathFinder.find_spec(
-                ".".join(parts[: depth + 1]), list(spec.submodule_search_locations)
-            )
+            spec = _found_in(".".join(parts[: depth + 1]), list(spec.submodule_search_locations))
         return spec is not None
     except (ImportError, ValueError):
         return False
+
+
+def _found_in(name: str, folders: list[str]) -> importlib.machinery.ModuleSpec | None:
+    """`name` looked for in `folders` as PathFinder.find_spec looks, without its namespace path object: that
+    one reads the parent package from sys.modules, so azure.keyvault (a namespace inside the namespace azure)
+    raised KeyError: 'azure' while azure was not imported here (0.0.44: "Error 'azure'" on a connection that
+    reads a key vault). A namespace package's folders come back as a plain list."""
+    portions: list[str] = []
+    for folder in folders:
+        finder = pkgutil.get_importer(folder)
+        spec = finder.find_spec(name) if finder is not None else None
+        if spec is None:
+            continue
+        if spec.loader is not None:
+            return spec  # a module or a regular package
+        portions.extend(spec.submodule_search_locations or [])
+    if not portions:
+        return None
+    namespace = importlib.machinery.ModuleSpec(name, None, is_package=True)
+    namespace.submodule_search_locations = portions
+    return namespace
 
 
 def needed(code: str) -> list[Package]:

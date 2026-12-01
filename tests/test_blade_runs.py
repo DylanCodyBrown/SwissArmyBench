@@ -209,3 +209,56 @@ def test_a_blades_secret_names_and_its_certificate_variables() -> None:
     made = runs(Fake(), WAREHOUSE, Blade("Trino", "sql", code=code))
     assert made.secrets_of("Warehouse") == WAREHOUSE.secrets and made.secrets_of("Gone") is None
     assert made.files_of("Trino") == ["WAREHOUSE_CA"] and made.files_of("Gone") == []
+
+
+# ===== the package check before a run (0.0.44: "Error 'azure'" on a connection that reads a key vault) =====
+
+
+def test_a_namespace_inside_a_namespace_is_found_without_importing_it(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """azure.keyvault.secrets: azure and azure.keyvault are namespace packages (no __init__.py). Looking for
+    it raised KeyError: 'azure' while azure was not imported, and the page said only "'azure'"."""
+    import importlib
+    import sys
+
+    from swissarmybench.adapters.blade_run import installed
+
+    leaf = tmp_path / "madeupcloud" / "vaultkit" / "secrets"
+    leaf.mkdir(parents=True)
+    (leaf / "__init__.py").write_text("")
+    (tmp_path / "madeupcloud" / "identity.py").write_text("")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    importlib.invalidate_caches()
+    assert installed("madeupcloud.vaultkit.secrets")
+    assert installed("madeupcloud.identity")
+    assert not installed("madeupcloud.vaultkit.keys")
+    assert not installed("madeupcloud.nothing.here")
+    assert "madeupcloud" not in sys.modules  # found, never imported
+
+
+def test_a_package_check_that_fails_lets_the_run_go_on_and_tells_the_beta_log() -> None:
+    async def broken(codes: list[str]) -> list[str]:
+        raise KeyError("madeupcloud")
+
+    fake = Fake({"ok": True})
+    made = BladeRuns(
+        Store(WAREHOUSE),
+        Kept(),
+        payload=fake.payload,
+        load_payload=lambda: None,
+        run=fake.run,
+        run_streaming=fake.run_streaming,
+        failed=Refused,
+        gate=fake.gate,
+        record=fake.record,
+        keep_names=fake.keep_names,
+        report=lambda *event: fake.events.append(event),
+        run_file=lambda name: f"/made-up/tmp/{name}",
+        blade_seconds=30.0,
+        vault_seconds=7.0,
+        install_missing=broken,
+    )
+    answer = asyncio.run(made.run_blade(WAREHOUSE, "test", {}))
+    assert answer == {"ok": True}
+    assert fake.events[0] == ("blade", "failed", None, None, "the package check raised KeyError")

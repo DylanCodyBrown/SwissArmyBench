@@ -49,6 +49,7 @@
 - A failed catalog says why and offers Retry
 
 ### Bug fixes
+- Fixed: "Error 'azure'" on a connection with a key vault
 - Fixed: View steps no longer crashes the Tables page
 - Fixed: no guard error logged with no project open
 - Fixed: Session names a file in a long folder whole

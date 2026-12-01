@@ -171,3 +171,18 @@ def test_every_route_is_guarded_once_at_the_app() -> None:
     server = Path(__file__).resolve().parents[1] / "src" / "swissarmybench" / "server"
     catch_all = re.compile(r"except Exception as error:\n\s+return error_response\(error\)")
     assert [p.name for p in sorted(server.glob("routes_*.py")) if catch_all.search(p.read_text())] == []
+
+
+def test_a_bare_key_error_is_a_sentence_never_the_key_alone() -> None:
+    """0.0.44: a connection's page said only "Error 'azure'" (a KeyError's own text)."""
+    import json
+
+    from swissarmybench.server.http import error_response
+
+    bare = error_response(KeyError("madeupcloud"))
+    body = json.loads(bytes(bare.body))
+    assert bare.status_code == 404
+    assert body["error"] == "Swiss Army Bench looked for 'madeupcloud' and it was not there."
+    assert body["details"] == "KeyError: 'madeupcloud'"
+    worded = json.loads(bytes(error_response(KeyError("No analysis 'made_up': one of a, b.")).body))
+    assert worded["error"] == "No analysis 'made_up': one of a, b."

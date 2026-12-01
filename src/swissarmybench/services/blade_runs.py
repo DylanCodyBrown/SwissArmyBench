@@ -131,7 +131,12 @@ class BladeRuns:
             str(v.get("code") or "") for v in job.get("vaults") or [] if isinstance(v, dict)
         ]
         async with self._installing:
-            return await self._install_missing(codes)
+            try:
+                return await self._install_missing(codes)
+            except Exception as error:  # a courtesy: the run goes on, its own error says what is missing
+                why = f"the package check raised {type(error).__name__}"
+                self._report("blade", "failed", None, None, why)
+                return []
 
     def given_out(self, job: Job) -> None:
         """A vault that loads every secret: its names as given out here (no variable twice, a taken one

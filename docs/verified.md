@@ -7357,3 +7357,20 @@ once per load, and an open now pays it never. The keyring read for a worker's st
 connection is a sign-in that waits for a person shows in the next log's failure kind (timeout) and, once asked, in
 the tree's sentence.
 
+
+## "Error 'azure'" on a Power BI workspace's page (2026-12-01, branch fix-azure, after 0.0.44)
+
+The owner's Power BI workspace (Ready, 758 tables) showed only "Error 'azure'". Cause: 0.0.44's `installed()`
+(adapters/blade_run.py, the package check that finds a module without importing it) asked
+`importlib.machinery.PathFinder.find_spec` for each part. For a namespace package inside a namespace package
+(azure.keyvault in azure.keyvault.secrets: a key vault's code, which the workspace's sign-in reads) PathFinder builds
+a namespace path that reads its parent from `sys.modules`, and the server never imports azure:
+`File "<frozen importlib._bootstrap_external>", line 1351, in _get_parent_path` raised `KeyError: 'azure'`. Reproduced
+here with azure/keyvault/secrets laid out as folders on sys.path (no Azure package needed): POST /blades/inspect of
+`from azure.keyvault.secrets import SecretClient` answered 404 `{"error":"'azure'"}` at cf7d056, and 200 with
+azure-keyvault-secrets found installed after the fix. The same check runs before every connection run (Test, a
+catalog load, a read: BladeRuns.ready), so those failed the same way. Fixed: each part is looked for by the path
+entry finders themselves (pkgutil.get_importer), a namespace's folders kept as a plain list; a package check that
+still fails lets the run go on and tells the beta log its kind; a bare KeyError reaching a route is a sentence with
+the key as its detail. Only Windows with azure-identity and azure-keyvault-secrets installed can show the owner's
+own page clear again.

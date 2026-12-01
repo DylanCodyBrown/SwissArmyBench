@@ -273,6 +273,12 @@ def _error_response(error: Exception) -> Response:
     elif isinstance(error, sqlglot.errors.SqlglotError):  # SQL that could not be read: the sender's
         said = str(error)
         return refusal(f"Could not read the SQL: {said.splitlines()[0][:300]}", 400, details=said)
+    if type(error) is KeyError:  # its str() is the key quoted ("'azure'", 0.0.44): never the words alone
+        key = error.args[0] if error.args else ""
+        if isinstance(key, str) and key.rstrip().endswith("."):
+            return refusal(key.strip(), status)  # raised with a sentence: that sentence, unquoted
+        words = f"Swiss Army Bench looked for {key!r} and it was not there."
+        return refusal(words, status, details=f"KeyError: {error}")
     message = "A newer request replaced this one." if isinstance(error, StaleRequestError) else str(error)
     return _refused(refusals.of(error, message or type(error).__name__), status_code=status)
 
