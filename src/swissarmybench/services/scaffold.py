@@ -120,27 +120,33 @@ class Scaffold:
             rules.SANDBOX_CONNECTIONS: rules.sandbox_connections_py(tables),
         }
         readers: Mapping[str, list[str]] = made.get("readers") or {}
-        sources = self.variable_words()
-        using = {v: self.documents_using(v, folder) for v in sources}
-        names = list(dict.fromkeys([*readers, *(v for v in sources if using[v])]))
-        variables = [
-            rules.Variable(
-                v,
-                sources.get(v, ""),
-                tuple(dict.fromkeys([*readers.get(v, []), *using.get(v, [])])),
-            )
-            for v in sorted(names, key=str.casefold)
-        ]
-        readme = self._files.read(folder, rules.README)
-        wanted[rules.README] = rules.with_variables(readme, variables, title)
-        data_py = self._files.read(folder, rules.DATA)
-        if data_py is not None:
-            wanted[rules.DATA] = rules.with_structures(data_py, self.structures(folder))
-        return wanted, {
-            "connections": used,
-            "variables": [v.name for v in variables],
-            "deliverable": self.deliverable(folder),
-        }
+
+        # The variables' uses (every document read), README.md, data.py and the deliverable: files read and
+        # code walked, so in a thread (2026-12-01: the loop held 1.2 s by this, said by the loop watch).
+        def rest() -> tuple[dict[str, str | None], dict[str, Any]]:
+            sources = self.variable_words()
+            using = {v: self.documents_using(v, folder) for v in sources}
+            names = list(dict.fromkeys([*readers, *(v for v in sources if using[v])]))
+            variables = [
+                rules.Variable(
+                    v,
+                    sources.get(v, ""),
+                    tuple(dict.fromkeys([*readers.get(v, []), *using.get(v, [])])),
+                )
+                for v in sorted(names, key=str.casefold)
+            ]
+            readme = self._files.read(folder, rules.README)
+            wanted[rules.README] = rules.with_variables(readme, variables, title)
+            data_py = self._files.read(folder, rules.DATA)
+            if data_py is not None:
+                wanted[rules.DATA] = rules.with_structures(data_py, self.structures(folder))
+            return wanted, {
+                "connections": used,
+                "variables": [v.name for v in variables],
+                "deliverable": self.deliverable(folder),
+            }
+
+        return await asyncio.to_thread(rest)
 
     # ===== what the made files are made of =====
 
