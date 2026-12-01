@@ -29,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import BaseRoute, Route
 
-from swissarmybench.server.http import actor, json_response, read_json
+from swissarmybench.server.http import actor, json_response, off_loop, read_json
 from swissarmybench_streamlit.services.widgets import Widgets
 
 
@@ -46,7 +46,8 @@ def routes(widgets: Widgets, previews: Any) -> list[BaseRoute]:
         if request.method == "POST":
             return json_response(await widgets.new(await body_of(request), actor(request)))
         q = request.query_params
-        return json_response(widgets.listing(q.get("framework") or "streamlit", q.get("q") or ""))
+        listed = await off_loop(widgets.listing, q.get("framework") or "streamlit", q.get("q") or "")
+        return json_response(listed)  # every widget file read: off the event loop
 
     async def check_name(request: Request) -> Response:
         q = request.query_params

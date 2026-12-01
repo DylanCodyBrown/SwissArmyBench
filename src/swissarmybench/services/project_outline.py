@@ -23,6 +23,7 @@ Two seams, each a Protocol with a small default, so the branches building the re
 from __future__ import annotations
 
 import ast
+import asyncio
 import hashlib
 import json
 import posixpath
@@ -735,21 +736,28 @@ class ProjectOutline:
     async def gather(self) -> rules.Outline:
         project = self._open()
         folder = str(project["folder"])
-        self._connection_names = [str(c["name"]) for c in self._connections()]
+        # The connections' files and the project's documents are read off the event loop (2026-12-01: the loop
+        # watch caught this route holding it).
+        listed = await asyncio.to_thread(self._connections)
+        self._connection_names = [str(c["name"]) for c in listed]
         self._variables = {variable_name(i.name) for i in self.ws.store.all()}
         tables = await self._tables(project, folder)
-        sources, missing = self._sources(folder, tables)
-        return rules.Outline(
-            self._overview(project, folder),
-            tuple(sources),
-            tuple(tables),
-            self._relationships(),
-            tuple(self._named_cells(folder)),
-            tuple(self._deliverables(folder)),
-            self._packages(folder),
-            tuple(self._scripts(folder)),
-            rules.Issues(tuple(self._fixes(project)), tuple(missing), tuple(self._problems(folder))),
-        )
+
+        def rest() -> rules.Outline:
+            sources, missing = self._sources(folder, tables)
+            return rules.Outline(
+                self._overview(project, folder),
+                tuple(sources),
+                tuple(tables),
+                self._relationships(),
+                tuple(self._named_cells(folder)),
+                tuple(self._deliverables(folder)),
+                self._packages(folder),
+                tuple(self._scripts(folder)),
+                rules.Issues(tuple(self._fixes(project)), tuple(missing), tuple(self._problems(folder))),
+            )
+
+        return await asyncio.to_thread(rest)
 
     async def build(self) -> str:
         """The open project's outline as markdown."""
