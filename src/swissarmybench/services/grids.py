@@ -8,6 +8,7 @@ door looks up first (`find`), so a missing grid is the first thing a caller hear
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from typing import Any
@@ -195,6 +196,7 @@ class GridService:
         end = min(end, start + ws.settings.max_window_rows)
 
         def read(cur: SqlSession) -> tuple[Any, list[list[Any]]]:
+            _slowly(cur, ws.settings.slow_rows_seconds)
             window = ws.views.window(cur, info, grid.steps, grid.settings, start, end, upto)
             marks: list[list[Any]] = []
             if grid.highlights and upto is None:
@@ -528,3 +530,10 @@ def _table_shape(steps: list[Step], described: dict[str, Any]) -> dict[str, Any]
         "columns": {str(c["name"]): str(c["type"]) for c in described.get("columns") or []},
         "steps": {f"{i + 1} {s.kind}": s.params for i, s in enumerate(steps)},
     }
+
+
+def _slowly(cur: SqlSession, seconds: float) -> None:
+    """A test's slow read (SWISSARMYBENCH_SLOW_ROWS): DuckDB kept busy that long, so Cancel interrupts it."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        cur.execute("SELECT sum(range) FROM range(3000000)").fetchall()

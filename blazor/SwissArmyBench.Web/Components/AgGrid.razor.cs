@@ -104,6 +104,8 @@ public partial class AgGrid
             return;
         }
         _mounted = GridId; // before the awaits: a render meanwhile must not mount a second grid
+        // The page painted first (its frame, the tabs, the ribbon), then the grid set up (2026-12-01).
+        await Js.InvokeVoidAsync("sab.afterPaint");
         _module ??= await Js.InvokeAsync<IJSObjectReference>("import", "./js/agGrid.js");
         if (_grid is not null)
         {

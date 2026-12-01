@@ -569,3 +569,13 @@ kbd { padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px
 .keep-rows { display: flex; flex-direction: column; gap: 8px; min-width: min(340px, 100%); margin: 0; padding: 0; list-style: none; }
 .keep-rows li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .keep-rows label { display: flex; align-items: center; gap: 6px; }
+
+/* A window of rows the server takes long over (interop/agGrid.js): Loading… with Cancel over the grid, the rest of
+   the page live. */
+.ag-host { position: relative; }
+.grid-loading {
+  position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center;
+  gap: 10px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--raised);
+  box-shadow: var(--shadow);
+}
+.grid-loading .busy-spinner { width: 14px; height: 14px; }

@@ -41,6 +41,12 @@ window.sab = {
     }
   },
 
+  /** Resolves once the browser has painted what is on screen now (a frame, then a turn of the loop): heavy widgets
+   *  (AG Grid, Monaco) are set up after it, so the page shows at once. */
+  afterPaint() {
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  },
+
   /** The grid the address's fragment named at start (#grid=3), once; "" when none. */
   takeStartGrid() {
     const grid = this.startGrid ?? "";

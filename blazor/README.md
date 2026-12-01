@@ -17,10 +17,11 @@ An address with no page (an extension's area with no panel) says so in one line.
 # Once: the .NET SDK (blazor/global.json pins 10.0.404, latest patch) and the interop bundles' npm packages
 curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0 --install-dir ~/.dotnet
 export PATH=$HOME/.dotnet:$PATH
+dotnet workload install wasm-tools       # ahead-of-time compilation of the Release build (about 1.1 GB)
 (cd blazor && npm ci)                    # AG Grid, Monaco, Plotly, Vega, Mermaid (blazor/package.json)
 
-python blazor/publish.py                 # interop bundles, then dotnet publish -c Release: blazor/publish/wwwroot
-python blazor/publish.py --debug         # the same, quicker (no trimming)
+python blazor/publish.py                 # interop bundles, then dotnet publish -c Release (compiled ahead of time)
+python blazor/publish.py --debug         # the same, quicker (interpreted, no trimming)
 swissarmybench open --browser          # or any running server: http://127.0.0.1:<port>/blazor/
 ```
 
@@ -28,7 +29,10 @@ The server serves `blazor/publish/wwwroot` in a checkout, or `swissarmybench/web
 `/blazor/` (`server/app.py` `BlazorFiles`: a page's own address, `/blazor/connections`, answers its `index.html` so
 Back, a reload and a bookmark work). `python build.py` builds it and copies it into the wheel; without `dotnet` it
 stops and says so (a wheel without its pages would open nothing). The release workflow sets up dotnet from
-`global.json`. `SAB_NODE_MODULES` names another `node_modules` folder (a worktree may share another checkout's).
+`global.json` and installs the wasm-tools workload. A Release build is compiled ahead of time to WebAssembly
+(`RunAOTCompilation`, the owner 2026-12-01: "rebuild compiled in browser"; a project opens about 85% faster and a
+page changes 12 to 22% faster than interpreted, for a download about four times larger that the window keeps:
+docs/verified.md); it takes several minutes. Debug builds and bUnit stay interpreted. `SAB_NODE_MODULES` names another `node_modules` folder (a worktree may share another checkout's).
 
 How the page gets its session: the launcher opens `/blazor/#token=...`; `shell.js` trades the token once for the
 page's cookie (`POST /session`) and drops it from the address. No token is ever in

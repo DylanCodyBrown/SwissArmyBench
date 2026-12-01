@@ -7229,3 +7229,75 @@ Ahead-of-time compilation was not tried: it needs the `wasm-tools` workload, a d
 The lock (tests/e2e/blazor/test_app_lock.py, light and dark): the progress bar within 300 ms of a project's open
 from the page, the lock's words after it, the page answering a hover within 100 ms meanwhile, a click on the rail
 beneath going nowhere, and the lock lifting by itself.
+
+### Ahead-of-time compilation, tried and not kept (2026-12-01; the owner: "Yea do it")
+
+The `wasm-tools` workload installed here (1.1 GB in ~/.dotnet). `RunAOTCompilation` in a Release publish, measured
+as above, two runs each (interpreted / AOT; long tasks' total ms, untraced):
+
+| Measure | Interpreted | AOT |
+|---|---|---|
+| A clean Release publish | 123 s | 464 s |
+| `_framework/` (the window loads it all at start) | 12.4 MB | 46.7 MB |
+| Start to the first usable page (Chromium, untraced, 6 loads) | 2.2 to 3.0 s | 2.4 to 3.1 s |
+| Long tasks at start | 1,769 / 2,162 ms | 1,831 / 2,206 ms |
+| Tables | 476 / 448 ms | 343 / 382 ms |
+| Scripts | 335 / 456 ms | 225 / 415 ms |
+| Widgets | 999 / 1,046 ms | 865 / 924 ms |
+| A project opened with Tables in front | 311 / 358 ms | 51 / 53 ms |
+| .NET's share of the main thread: start, opening a project, Tables, a big table | 73%, 63%, 64%, 32% | 57%, 62%, 54%, 18% |
+
+Not kept: the start is not faster (the runtime's own boot and the first render dominate, and AOT adds 34 MB to load),
+and page changes improve by 12 to 22% only, while every build takes almost four times as long and the wheel grows by
+34 MB. Only opening a project with Tables in front is clearly better (its many small notices); the redraw fixes aim
+at the same. The csproj is as before; the workload stays installed on this machine for a later try.
+
+**AOT kept, the owner's call (2026-12-01: "rebuild compiled in browser").** `RunAOTCompilation` is on for Release
+(blazor/README.md; the release workflow installs wasm-tools). Measured on the kept build (Chromium, a persistent
+profile, the first usable page; three loads each, cold then twice warm, two runs):
+
+| The pages' files | Start, cold and warm |
+|---|---|
+| Plain (kept): `_framework/` 46.7 MB | 2.66 / 2.69 / 2.51 s; 2.64 / 2.69 / 2.77 s |
+| Brotli copies served (`.br`, quality 11): 8.4 MB | 3.71 / 3.72 / 3.02 s; 3.51 / 3.47 / 3.15 s |
+
+Plain files start faster over 127.0.0.1 (the browser decodes Brotli on every load, its cache too), so
+`CompressionEnabled` stays off. Already on and confirmed with `dotnet msbuild -getProperty`: `PublishTrimmed`,
+`InvariantGlobalization` (no ICU files are published), `WasmStripILAfterAOT`, `UseSystemResourceKeys`. `TrimMode`
+stays `partial`: the app's JSON records are read by reflection (no source-generated context), which full trimming
+would break. A clean AOT publish: 514 s here. bUnit (Debug, interpreted): 408 passed. The browser suite on the AOT build (2
+workers): 253 passed, 5 skipped, 2 failed under load (test_grid_ribbon's column tool, test_workbook's new
+workbook), both passing when run again alone.
+
+## A large query never freezes the app (2026-12-01, branch speed)
+
+The owner: "larger queries so the grid can just say loading". Measured here:
+
+- **The quick lane** (adapters/database.py PriorityWorkers: one more thread that takes only priority-0 jobs, a
+  grid's window of rows and its count). A window of 200 rows from the middle of a sorted million-row table, read
+  while four 760 ms queries fill the pool's four threads, five times: without the lane 784 ms median (743 to 813:
+  it waits for a long query to end); with it 347 ms median (231 to 445: it runs at once, beside them on a busy
+  CPU). Alone it takes 76 ms.
+- **Larkfield medium's order lines (1,000,035 rows, Parquet) in a real server and Chromium:** the first rows 3.8 s
+  from navigation (the app's start included); a header sort answered in 177 to 604 ms, Loading… shown only for the
+  one past 300 ms; the page answered a hover within 9 to 53 ms all the while.
+- **tests/e2e/blazor/test_grid_loading.py:** every row read kept 4 s on DuckDB (SWISSARMYBENCH_SLOW_ROWS): the grid
+  says Loading… with Cancel, a hover answers within 100 ms, Scripts opens within 1.5 s, and Cancel interrupts the
+  read (`interrupted` >= 1) and the grid says "Cancelled: the rows were not read." within 1.5 s.
+
+## Embedded pages in their own process (2026-12-01, branch speed)
+
+A frame that busy-loops 2 s; how long the page around it took to answer (Chromium 1243 headless; Qt WebEngine in
+PySide6 6.12, off screen):
+
+| The frame | Chromium | Qt WebEngine as it was | Qt WebEngine, `--site-per-process` (kept) |
+|---|---|---|---|
+| The app's own site (127.0.0.1), as a canvas playing and a widget running are | 1,752 ms | 1,999 ms | 1,970 ms |
+| Sandboxed without its origin (an HTML cell's design, a document's preview, a code app live) | 5 ms | 1,986 ms | 2 to 22 ms |
+| Another site (localhost) | 5 to 10 ms | 1,991 ms | 6 ms |
+
+The desktop app now starts Qt WebEngine with `--site-per-process` (domain/desktop.py ENGINE_FLAGS;
+tests/test_desktop_shell.py checks the first two in the real app). A canvas playing and a widget running stay on
+the app's own site: framed from localhost they were isolated, but Streamlit's upload failed there
+(tests/e2e/blazor/test_forms_recon_app.py: its XSRF cookie is not sent in a cross-site frame); docs/ideas.md has
+the two ways out, both the owner's call.

@@ -21,7 +21,10 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   /notebooks, /scripts, the Canvas, the Widgets window, the analyzer) answers with its Blazor page
   (server/frontend_pages.py), so bookmarks, pushed grids and the desktop app still land. Its interop bundles AG Grid,
   Monaco, Plotly, Vega and Mermaid from the npm packages `blazor/package.json` pins. C# follows
-  .claude/skills/csharp-clean-code/SKILL.md.
+  .claude/skills/csharp-clean-code/SKILL.md. **A Release build is compiled ahead of time to WebAssembly** (the
+  owner, 2026-12-01: "rebuild compiled in browser"; `RunAOTCompilation`, Release only: Debug and bUnit stay
+  interpreted): it needs `dotnet workload install wasm-tools` (the release workflow installs it), takes several
+  minutes and publishes about 47 MB, served plain (Brotli copies started slower) and kept by the window.
 - **The server's life follows the app (the owner, 2026-11-18: "I wanted the server to simply run while the app
   is active and shutdown when it's not"; the tray and start at sign-in removed "entirely"):** it stops 30 s after
   the last window closes (at once when the desktop app closes), or 10 minutes after the last request of the
@@ -37,6 +40,17 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   are read again (each tab says "Reading again…" until it arrives; the agent's open and `wait: true` wait). The
   installers and Update to X compile the app's Python files (`--compile-bytecode`). The published .NET files,
   named by their content, are kept by the window for good (`immutable`); the rest are checked each time.
+- **Heavy work never runs on the page's thread (the owner, 2026-12-01: "we should thread things like the catalog
+  updates, larger queries so the grid can just say loading, and app canvases get their own threads").** The rule:
+  what is heavy runs on the server (its worker threads, a child process) or in a process of its own, never on the
+  page's thread; anything long says so where it is (a table's Loading… with Cancel past 300 ms, interop/agGrid.js;
+  the thin bar; Reading again…) or holds the one lock when the user must wait; embedded pages run in a process of
+  their own where the browser allows (a sandboxed frame: an HTML cell's design, a document's preview, a code app
+  live; the desktop app starts Qt WebEngine with `--site-per-process`, domain/desktop.py ENGINE_FLAGS). The DuckDB
+  pool keeps a lane for the quick reads (a grid's window of rows, its count; adapters/database.py PriorityWorkers),
+  so long queries never hold them. A canvas playing and a widget running still share the page's process (framed
+  from the app's own site for Streamlit's upload; docs/ideas.md: the owner's call). tests/e2e/blazor/
+  test_grid_loading.py and test_live_frames.py, tests/test_desktop_shell.py hold it.
 - **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
   is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
   never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
@@ -2326,7 +2340,8 @@ the README (the owner, 2026-11-15).
 - In a notebook the app's own cells (a Tables heading's line, a table's read-only cell) are
   `.wb-tcell`; `.wb-cell` is a cell of the user's. A browser test that counts `.wb-cell` counts
   the user's cells only.
-- `build.py` runs `npm ci` in `blazor/` and `blazor/publish.py` (a Release build); the wheel carries
+- `build.py` runs `npm ci` in `blazor/` and `blazor/publish.py` (a Release build, compiled ahead of time: the
+  wasm-tools workload); the wheel carries
   blazor/publish/wwwroot as `swissarmybench/web_blazor` (an artifact: Git ignores it).
 - DuckDB quirks the engine depends on are listed in docs/verified.md (LIKE escape, case
   mapping, date_trunc type, parameterized GROUP BY aliases).

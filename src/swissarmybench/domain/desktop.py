@@ -21,6 +21,11 @@ from typing import Any
 from swissarmybench.domain import workbench_pages
 
 HOST = "127.0.0.1"
+# Qt WebEngine does not isolate sites by itself here (measured 2026-12-01: a sandboxed frame busy for 2 s
+# held the window 2 s); this switch gives each site's frames, and each sandboxed frame (an HTML cell's
+# design, a code app live), a process of their own, as Chrome does (the owner, 2026-12-01: "app canvases
+# get their own threads").
+ENGINE_FLAGS: tuple[str, ...] = ("--site-per-process",)
 INSIDE, OUTSIDE, REFUSE = "inside", "outside", "refuse"
 # Schemes the system opens (its browser, its mail program); every other one is refused.
 OUTSIDE_SCHEMES: tuple[str, ...] = ("http", "https", "mailto")
@@ -653,3 +658,9 @@ def icon_ico(sizes: tuple[int, ...] = (16, 32, 48, 256)) -> bytes:
         out += struct.pack("<BBBBHHII", side, side, 0, 0, 1, 32, len(data), offset)
         offset += len(data)
     return out + b"".join(images)
+
+
+def engine_flags(current: str) -> str:
+    """QTWEBENGINE_CHROMIUM_FLAGS with ENGINE_FLAGS added (each once; the user's own flags kept first)."""
+    words = current.split()
+    return " ".join(words + [flag for flag in ENGINE_FLAGS if flag not in words])

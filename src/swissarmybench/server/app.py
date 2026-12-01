@@ -227,10 +227,9 @@ class CheckedStaticFiles(StaticFiles):
         if "last-modified" in answer.headers:
             del answer.headers["last-modified"]
         # A fingerprinted file (its content's hash in its name: the .NET runtime and the app's assemblies)
-        # never
-        # changes under its name, so a window keeps it without asking again (2026-12-01: the second start
-        # asked
-        # for some 50 files again, each a round trip while the server was busiest).
+        # never changes under its name, so a window keeps it without asking again (2026-12-01: the second
+        # start asked for some 50 files again, each a round trip while the server was busiest). Served plain:
+        # Brotli copies (8.4 MB for 46.7) started the app slower here, 3.0 to 3.7 s against 2.5 to 2.8 s.
         fingerprinted = FINGERPRINTED.search(str(full_path).replace("\\", "/")) is not None
         answer.headers["Cache-Control"] = IMMUTABLE if fingerprinted else "no-cache"
         if self.is_not_modified(answer.headers, Headers(scope=scope)):

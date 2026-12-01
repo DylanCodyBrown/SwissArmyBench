@@ -104,6 +104,8 @@ public partial class CodeEditor
     {
         if (firstRender)
         {
+            // The page painted first, then Monaco set up: the editor is the heaviest thing a page makes (2026-12-01).
+            await Js.InvokeVoidAsync("sab.afterPaint");
             _module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/codeEditor.js");
             _self = DotNetObjectReference.Create(this);
             _language = Language;

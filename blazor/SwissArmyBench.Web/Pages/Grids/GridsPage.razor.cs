@@ -284,6 +284,8 @@ public partial class GridsPage : IDisposable
         Screen.Hide(this);
         _scrollLock?.InvokeVoidAsync("release");
         _drop?.Dispose();
+        _settling?.Cancel();
+        _settling?.Dispose();
         _pasteListener?.InvokeVoidAsync("stop");
         GC.SuppressFinalize(this);
     }

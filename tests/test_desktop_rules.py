@@ -472,3 +472,9 @@ def test_a_table_dropped_on_a_window_shows_in_that_window() -> None:
     assert rules.grid_of("/blazor/") is None
     notebook = "/notebooks?path=%2Fmade-up%2Fdata.ipynb"
     assert rules.dropped_into(notebook, "http://127.0.0.1:8123/blazor/tables") == notebook
+
+
+def test_site_isolation_is_added_once_after_the_users_own_flags() -> None:
+    assert rules.engine_flags("") == "--site-per-process"
+    assert rules.engine_flags("--no-sandbox") == "--no-sandbox --site-per-process"
+    assert rules.engine_flags("--site-per-process --no-sandbox") == "--site-per-process --no-sandbox"
