@@ -158,6 +158,9 @@ class SharedCatalog:
         return self.info() | {"changed": [f"{rules.FOLDER}/{n}" for n in changed]}
 
     async def run_forever(self) -> None:
+        """Every file read first (off the event loop: three catalogs of 160,000 columns are seconds of
+        parsing, which held the app's start), then the folder looked at every few seconds."""
+        await asyncio.to_thread(self.load)
         while True:
             await asyncio.sleep(self.ws.settings.shared_catalog_seconds)
             try:

@@ -1155,7 +1155,7 @@ async def _library_moved(b: Built) -> None:
     await live.broadcast({"type": "blades_changed"})
     await live.broadcast({"type": "connection_colours_changed"} | b.connection_colours.get())
     if b.has("shared_catalog"):
-        b.shared_catalog.load()  # the new folder's catalog/
+        await asyncio.to_thread(b.shared_catalog.load)  # the new folder's catalog/, off the loop
         await live.broadcast({"type": "catalog_changed", "from": "folder", "changed": 0})
     if b.has("library_setup"):
         b.library_setup.forget()
@@ -1336,7 +1336,6 @@ def _shared_catalog_part(b: Built) -> None:
         now=lambda: datetime.now(UTC).isoformat(timespec="seconds"),
         project=b.project_use.catalog_use,
     )
-    shared_catalog.load()
     b.library.catalog_info = shared_catalog.info
     # The ERD's tables: the open project's by default; All tables draws a teammate's too (the catalog's).
     b.project_tables = ProjectTables(models, b.project_documents, shared=shared_catalog.model)
