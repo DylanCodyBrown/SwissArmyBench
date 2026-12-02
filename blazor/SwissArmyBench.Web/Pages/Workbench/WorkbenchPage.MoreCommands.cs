@@ -31,7 +31,7 @@ public partial class WorkbenchPage
             new("data.addConnection", "Data", "Add connection…", () => Go("connections?add=1")),
             new("data.addApi", "Data", "Add API…", () => Go("apis")),
             new("data.browse", "Data", "Browse a connection's tables", () => Go("catalog")),
-            new("data.blades", "Data", "Show the blades and connections", () => Toggle(() => _showBlades = true)),
+            new("data.blades", "Data", "Show the Blades pane", () => Toggle(() => _showBlades = true)),
             new("data.closeBlades", "Data", "Close the catalog or the blades beside the Data Explorer", () => Toggle(() => _showBlades = false)),
             new("documents.show", "Documents", "Show a document", ShowDocumentMenuAsync, WhyNot: NeedsDocument),
             new("documents.open", "Documents", "What is open", () => ShowHelp("What is open", string.Join('\n', _documents.Select(d => $"{d.KindLabel}: {d.Path ?? d.Title}{(d.Dirty ? " (unsaved)" : string.Empty)}")))),

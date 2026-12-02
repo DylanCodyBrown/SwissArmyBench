@@ -1,6 +1,5 @@
 @* The Notebooks page and the Scripts page (two pages, the owner 2026-11-21; the classic workbenchPage.ts and
-   workbenchBars.ts): the top bar (the project's menu, the document's name and unsaved dot, Save, Save as…, New, Open…,
-   "…"), the documents as tabs in groups (split right or down, each group's row with the document's controls), the Files
+   workbenchBars.ts): the top bar (the project's name, a link to Home; New, Open…, Save, Save as…, "…"), the documents as tabs in groups (split right or down, each group's row with the document's controls), the Files
    and Blades panes, the status bar and the command palette (Ctrl+Shift+P); with none open, the documents to open. Logic
    in WorkbenchPage.razor.cs, .Documents.cs (open, save, close), .Menus.cs (menus), .Rename.cs and .Sql.cs (a SQL file). *@
 @implements IAsyncDisposable
@@ -10,17 +9,21 @@
     <header class="wb-doc-bar">
         @if (Project.Current is { } project)
         {
-            <button type="button" class="btn small ghost wb-project" aria-haspopup="menu" title="@project.Path" @onclick="e => ShowMenuAsync(e, ProjectMenu())">
+            @* The project's name only: its actions are on Home's summary, their one place (the owner, 2026-12-02). *@
+            <a class="btn small ghost wb-project" href="./" title="@($"{project.Path}: its actions are on Home")">
                 <Icon Name="project" /> @project.Name@(project.Dirty ? " ●" : string.Empty)
-            </button>
+            </a>
         }
         <h1 class="wb-doc-title"><Icon Name="@(IsNotebooks ? "notebook" : "code")" /> @(IsNotebooks ? "Notebooks" : "Scripts")</h1>
+        @* New and Open… are in the top bar always, first, as on every page (the owner, 2026-12-02: "the new buttons
+           should be consistent and in the top bar"); the empty state never repeats them. Save and Save as… here are
+           the document's one Save (no Save on its row, its menu or its own bar). *@
         <div class="area-page-actions" role="toolbar" aria-label="Document">
-            <button type="button" class="btn small" disabled="@(Front is null && Project.Current is null)" title="@(Front is null && Project.Current is null ? NothingSaves : "Save (Ctrl+S)")" @onclick="SaveFrontAsync"><Icon Name="save" /> Save</button>
-            <button type="button" class="btn small" disabled="@(Front is null)" title="@(Front is null ? NothingSaves : "Save as (Ctrl+Shift+S)")" @onclick="() => SaveAsAsync(Front)"><Icon Name="save" /> Save as…</button>
             <SwissArmyBench.Web.Pages.Workbench.Ide.NewFileButton @ref="_newFileButton" Types="NewFileTypes" HasProject="@(_newFileOptions?.Project ?? false)" StartFolder="@_newFileStart" Folders="@(_newFileOptions?.Folders ?? [])" Connections="_sqlConnections" ProjectName="@(Project.Current?.Name ?? string.Empty)" OnPick="PickNewFileAsync" OnMade="NewFileMadeAsync" />
-            <button type="button" class="btn small" title="Open a notebook or script (Ctrl+O)" @onclick="OpenAsync"><Icon Name="folder" /> Open…</button>
-            <button type="button" class="btn small ghost icon" aria-label="Workbench menu" title="More" aria-haspopup="menu" @onclick="e => ShowMenuAsync(e, TopMenu())"><Icon Name="more" /></button>
+            <button type="button" class="btn wb-top-open" title="@($"Open a {KindWord} (Ctrl+O)")" @onclick="OpenAsync"><Icon Name="folder" /> Open…</button>
+            <button type="button" class="btn wb-top-save" disabled="@(Front is null && Project.Current is null)" title="@(Front is null && Project.Current is null ? NothingSaves : "Save (Ctrl+S)")" @onclick="SaveFrontAsync"><Icon Name="save" /> Save</button>
+            <button type="button" class="btn wb-top-save-as" disabled="@(Front is null)" title="@(Front is null ? NothingSaves : "Save as (Ctrl+Shift+S)")" @onclick="() => SaveAsAsync(Front)"><Icon Name="save" /> Save as…</button>
+            <button type="button" class="btn ghost icon" aria-label="Workbench menu" title="More" aria-haspopup="menu" @onclick="e => ShowMenuAsync(e, TopMenu())"><Icon Name="more" /></button>
         </div>
     </header>
     <ErrorNote Error="_error" OnClose="() => _error = null" />
@@ -32,11 +35,7 @@
         @if (_showExplorer)
         {
             <ExplorerPane @ref="_explorer" Files="ExplorerFiles" OnAddTable="AddTableMenuAsync" OnPopOut="PopExplorerAsync" OnClose="ToggleExplorerAsync"
-                          OnInsert="InsertExplorerAsync" OnOpen="OpenExplorerResultAsync" OnOpenFile="OpenAtFileAsync">
-                <Flyout>
-                    <BladesPane Editing="false" OnInsert="InsertAsync" OnOpen="n => OpenBladeAsync(n)" OnMade="n => OpenBladeAsync(n, fresh: true)" />
-                </Flyout>
-            </ExplorerPane>
+                          OnInsert="InsertExplorerAsync" OnOpen="OpenExplorerResultAsync" OnOpenFile="OpenAtFileAsync" />
         }
         <div class="wb-document">
             @if (_loading)
@@ -45,10 +44,10 @@
             }
             @if (_documents.Count == 0)
             {
-                <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" OnNew="AskNewAsync" OnOpen="OpenAsync" OnCardAction="CardActionAsync" />
+                <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" NewWords="@(NewFileTypes.Count == 1 ? $"New {NewFileTypes[0].Label.ToLowerInvariant()}" : "New file")" OnCardAction="CardActionAsync" />
                 @if (IsNotebooks && _canvases.Contains("excel"))
                 {
-                    <SwissArmyBench.Web.Pages.Accounting.WorkbookLanding OnNew="NewWorkbookAsync" OnOpen="OpenWorkbookAsync" />
+                    <SwissArmyBench.Web.Pages.Accounting.WorkbookLanding OnOpen="OpenWorkbookAsync" />
                 }
             }
             else
@@ -344,7 +343,6 @@
             else if (doc.CodeFile is not null || doc.IsStructure || doc.IsText)
             {
                 <SwissArmyBench.Web.Pages.Workbench.Docs.TextFileBar Doc="doc" OnView="v => SetTextViewAsync(doc, v)" OnPicture="f => SavePictureAsync(doc, f)" />
-                <button type="button" class="btn small ghost icon wb-save" aria-label="Save" title="Save (Ctrl+S)" @onclick="() => SaveAsync(doc)"><Icon Name="save" /></button>
             }
             else if (doc.IsBlade)
             {
@@ -388,7 +386,6 @@
             }
             @if (doc.IsCode || doc.IsQueryFile)
             {
-            <button type="button" class="btn small ghost icon wb-save" aria-label="Save" title="Save (Ctrl+S)" @onclick="() => SaveAsync(doc)"><Icon Name="save" /></button>
             <button type="button" class="btn small ghost icon wb-more" aria-label="Document menu" title="More" aria-haspopup="menu" @onclick="e => ShowMenuAsync(e, DocumentMenu(doc))"><Icon Name="more" /></button>
             <button type="button" class="btn small ghost icon wb-full-toggle" aria-label="@(_full ? "Leave full screen" : "Full screen")" title="@(_full ? "Leave full screen (Escape)" : "Full screen (F11)")"
                     aria-pressed="@(_full ? "true" : "false")" @onclick="FullScreenAsync"><Icon Name="@(_full ? "restore" : "max")" /></button>

@@ -189,6 +189,11 @@ public partial class WorkbenchPage
 
     private async Task SaveAsAsync(OpenDocument? doc)
     {
+        if (doc is { BladeIde: { } blade })
+        {
+            await blade.AskSaveAs();
+            return;
+        }
         if (doc is { WorkbookView: { } workbook })
         {
             await workbook.SaveAsync(asNew: true);

@@ -1,4 +1,5 @@
-@* The Canvas with no canvas named: the shared page header (New canvas, its name asked) over a card per canvas of
+@* The Canvas with no canvas named: the shared page header (New canvas, its name asked: always there, the empty state
+   never repeats it, the owner 2026-12-02: "the new buttons should be consistent and in the top bar") over a card per canvas of
    the project: its name, how many pages, a small picture of its first page, its layouts, when it was last
    launched, and Open, Play and Export (each the Canvas page's own, started as the canvas opens: the agent's
    canvas_open, canvas_play, canvas_export). An older app file's words under them. No project: open one first. *@
@@ -35,8 +36,7 @@
                 <div class="empty-state">
                     <Icon Name="page" />
                     <strong>No canvas yet</strong>
-                    <p class="muted">A canvas lays an app's pages out from containers and widgets. Play shows a page live; Export writes the app.</p>
-                    <button type="button" class="btn primary" @onclick="() => NewAsync(listing.Folder)"><Icon Name="plus" /> New canvas</button>
+                    <p class="muted">A canvas lays an app's pages out from containers and widgets. Make one with New canvas above; Play shows a page live, Export writes the app.</p>
                 </div>
             }
             else

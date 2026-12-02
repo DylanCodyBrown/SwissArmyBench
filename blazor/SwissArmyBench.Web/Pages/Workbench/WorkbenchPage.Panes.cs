@@ -85,8 +85,15 @@ public partial class WorkbenchPage
         return InsertAsync(text);
     }
 
+    /// <summary>A Data Explorer result's Open that this page does itself (ExplorerOpen: no address): a blade as its
+    /// tab, an open table (or a column's) on the Tables page, a connection's table read and opened there.</summary>
     private async Task OpenExplorerResultAsync(SearchResult result)
     {
+        if (result.Kind == "blades")
+        {
+            await OpenBladeAsync(result.Name);
+            return;
+        }
         if (result.Grid is { } grid)
         {
             Nav.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}");

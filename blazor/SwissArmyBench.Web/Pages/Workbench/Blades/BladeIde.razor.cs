@@ -123,7 +123,7 @@ public partial class BladeIde
         return key.Name switch
         {
             "save" => SaveAsync(),
-            "saveAs" => SetSavingAs(),
+            "saveAs" => AskSaveAs(),
             "runFile" when Runnable => RunAsync(),
             "zoomIn" => ZoomAsync(_fontPx + 1),
             "zoomOut" => ZoomAsync(_fontPx - 1),
@@ -149,9 +149,11 @@ public partial class BladeIde
         await OnClose.InvokeAsync();
     }
 
-    private Task SetSavingAs()
+    /// <summary>Save as…: its new name asked (the page's top bar's Save as… with a blade in front).</summary>
+    public Task AskSaveAs()
     {
         _savingAs = true;
+        StateHasChanged();
         return Task.CompletedTask;
     }
 

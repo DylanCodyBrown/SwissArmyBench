@@ -150,7 +150,9 @@ def test_templates_and_statements(browser: Browser, server: dict[str, Any]) -> N
 def test_new_excel_workbook_is_a_notebooks_tab(browser: Browser, server: dict[str, Any]) -> None:
     opened(browser, server).close()
     page = open_page(browser, server, "notebooks")
-    page.locator(".xc-landing button", has_text="New Excel workbook").click()
+    # The top bar's New (the one New, 2026-12-02): the project's type adds Workbook design to it.
+    page.click(".wb-top-new")
+    page.click(".context-menu [role=menuitem]:has-text('Workbook design')")
     # Named first, as every new file is: the server makes its design's file, then its tab opens.
     expect(page.locator(".dialog[aria-label='New Workbook design']")).to_be_visible()
     name_new_file(page, "made_up_quarter")

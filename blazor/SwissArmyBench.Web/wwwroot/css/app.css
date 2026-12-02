@@ -703,8 +703,6 @@ label.check { display: inline-flex; align-items: center; gap: 6px; }
 .wb-explorer-head .spacer, .wb-explorer-row .spacer { flex: 1; }
 .wb-explorer-results h3 { font-size: 0.85em; margin: 8px 0 2px; }
 .wb-explorer-files { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding-top: 6px; }
-.wb-explorer-flyout { position: relative; flex: 0 0 300px; overflow: auto; border-right: 1px solid var(--border); order: -1; }
-.wb-flyout-close { position: absolute; top: 4px; right: 4px; z-index: 1; }
 .wb-help-card { position: fixed; right: 24px; bottom: 56px; width: min(460px, calc(100vw - 48px)); max-height: 50vh; overflow: auto; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--raised); box-shadow: var(--shadow); z-index: 40; }
 .wb-help-close { position: absolute; top: 6px; right: 6px; }
 .wb-notebook-host { display: contents; }

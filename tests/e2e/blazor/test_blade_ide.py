@@ -37,11 +37,13 @@ def test_new_blade_run_save_as_and_remove(browser: Browser, server: dict[str, An
     expect(ide.locator(".ide-zoom")).to_have_count(0)
 
     ide.locator("textarea[aria-label=Description]").fill("Made-up orders")
-    ide.locator(".ide-bar button:has-text('Save')").first.click()
+    # The page's top bar's Save and Save as… are the blade's (no Save on its own bar: the owner, 2026-12-02).
+    expect(ide.locator(".ide-bar button", has_text="Save")).to_have_count(0)
+    page.locator(".wb-top-save").click()
     expect(ide.locator(".dirty-dot")).to_have_count(0)
     assert call(server, "GET", "/blades/made_up_orders")["description"] == "Made-up orders"
 
-    ide.locator(".ide-bar button:has-text('Save as…')").click()
+    page.locator(".wb-top-save-as").click()
     save_as = page.locator(".dialog", has_text="Save as")
     save_as.locator("input[aria-label='New name']").fill("made_up_orders_two")
     save_as.locator("button:has-text('Save')").click()

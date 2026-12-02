@@ -1,17 +1,19 @@
 @* The Data Explorer pane (the classic workbenchExplorer.ts and dataExplorer.ts): on the left of the code, off until
    Ctrl+Shift+E. Its head: Table (Add a table: Open file…, a loaded catalog's, Search the catalog…, Add connection…,
-   Add API…), Blade (the blades and connections beside it), Pop out (the Catalog page in a window of its own), Close.
-   One search over everything that holds data, each result's Insert (its code into the focused document: a SQL cell
-   takes its SQL, the rest its Python) and Open; the project's files at its foot. *@
+   Add API…), Pop out (the Catalog page in a window of its own), Close; the Blades pane is the status bar's Blades,
+   one place (the owner, 2026-12-02). One search over everything that holds data, each result's Insert (its code
+   into the focused document: a SQL cell takes its SQL, the rest its Python) and Open, for every kind that has one
+   (ExplorerOpen: a table as a table, a column's table, a structure, an API, a variable, a connection, a blade); the
+   project's files at its foot. *@
+@using SwissArmyBench.Web.Pages.Catalog
 @inject CatalogClient Catalog
 @inject NavigationManager Nav
 
-<aside class="wb-explorer" aria-label="Data Explorer" @onkeydown="KeyAsync">
+<aside class="wb-explorer" aria-label="Data Explorer">
     <div class="wb-explorer-head">
         <strong>Data Explorer</strong>
         <span class="spacer"></span>
         <button type="button" class="btn small ghost" title="Add a table" aria-haspopup="menu" @onclick="OnAddTable"><Icon Name="table" /> Table</button>
-        <button type="button" class="btn small ghost" title="Blades and connections" aria-pressed="@(_flyout ? "true" : "false")" @onclick="() => _flyout = !_flyout"><Icon Name="blade" /> Blade</button>
         <button type="button" class="btn small ghost icon" aria-label="Pop out" title="Open the Catalog page in a window of its own" @onclick="OnPopOut"><Icon Name="popout" /></button>
         <button type="button" class="btn small ghost icon" aria-label="Close the Data Explorer" title="Close (Ctrl+Shift+E)" @onclick="OnClose"><Icon Name="close" /></button>
     </div>
@@ -32,9 +34,9 @@
                         {
                             <button type="button" class="btn small ghost" title="Insert its code where the cursor is" @onclick="() => OnInsert.InvokeAsync(insert)">Insert</button>
                         }
-                        @if (result.Kind == "tables")
+                        @if (ExplorerOpen.Of(result) is { } open)
                         {
-                            <button type="button" class="btn small ghost" @onclick="() => OnOpen.InvokeAsync(shown)">Open</button>
+                            <button type="button" class="btn small ghost wb-explorer-open" title="@open.Label" @onclick="() => OpenAsync(shown, open)">Open</button>
                         }
                     </div>
                 }
@@ -52,28 +54,16 @@
         </div>
     }
 </aside>
-@if (_flyout)
-{
-    <div class="wb-explorer-flyout">
-        <button type="button" class="btn small ghost icon wb-flyout-close" aria-label="Close" title="Close (Escape)" @onclick="() => _flyout = false"><Icon Name="close" /></button>
-        @Flyout
-    </div>
-}
 
 @code {
     private const int TypingPauseMilliseconds = 200;
 
     private SearchAnswer? _answer;
     private Exception? _error;
-    private bool _flyout;
     private CancellationTokenSource? _typing;
 
     [Parameter]
     public string Text { get; set; } = string.Empty;
-
-    /// <summary>What shows beside it when Blade is pressed (the Blades pane).</summary>
-    [Parameter]
-    public RenderFragment? Flyout { get; set; }
 
     [Parameter]
     public IReadOnlyList<string> Files { get; set; } = [];
@@ -96,14 +86,16 @@
     [Parameter]
     public EventCallback<string> OnOpenFile { get; set; }
 
-    /// <summary>The blades beside it shown (the palette's data.blades) or put away (data.closeFlyout).</summary>
-    public void ShowFlyout(bool shown)
+    /// <summary>A result's Open: to its page, or (a table, a column's table, a blade) handed to the page in front.</summary>
+    private Task OpenAsync(SearchResult result, ExplorerOpen open)
     {
-        _flyout = shown;
-        StateHasChanged();
+        if (open.Address is { } address)
+        {
+            Nav.NavigateTo(address);
+            return Task.CompletedTask;
+        }
+        return OnOpen.InvokeAsync(result);
     }
-
-    public bool FlyoutShown => _flyout;
 
     /// <summary>Its search (the palette's explorer.search): the results, a line each.</summary>
     public async Task<IReadOnlyList<SearchResult>> SearchAsync(string text)
@@ -143,13 +135,5 @@
             return; // more typing came: only the last pause looks
         }
         await LoadAsync();
-    }
-
-    private void KeyAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Escape" && _flyout)
-        {
-            _flyout = false;
-        }
     }
 }

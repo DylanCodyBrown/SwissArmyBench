@@ -8,11 +8,11 @@
 
 @if (Types.Count == 1)
 {
-    <button type="button" class="btn small wb-top-new" title="@($"A new {Types[0].Label}: its name first")" @onclick="() => PickAsync(Types[0])"><Icon Name="plus" /> New @Types[0].Label.ToLowerInvariant()</button>
+    <button type="button" class="btn primary wb-top-new" title="@($"A new {Types[0].Label}: its name first")" @onclick="() => PickAsync(Types[0])"><Icon Name="plus" /> New @Types[0].Label.ToLowerInvariant()</button>
 }
 else
 {
-    <button type="button" class="btn small wb-top-new" aria-haspopup="menu" aria-expanded="@(_at is null ? "false" : "true")" title="A new file: pick its type" @onclick="Open"><Icon Name="plus" /> New file <Icon Name="down" /></button>
+    <button type="button" class="btn primary wb-top-new" aria-haspopup="menu" aria-expanded="@(_at is null ? "false" : "true")" title="A new file: pick its type" @onclick="Open"><Icon Name="plus" /> New file <Icon Name="down" /></button>
 }
 @if (_at is { } at)
 {
