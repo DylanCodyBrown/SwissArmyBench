@@ -89,24 +89,22 @@ def test_insert_a_snippet_fills_its_placeholders(browser: Browser, server: dict[
     page.close()
 
 
-def test_the_blades_panes_catalog(browser: Browser, server: dict[str, Any]) -> None:
+def test_a_loaded_catalog_is_the_data_explorers_not_the_blades_panes(
+    browser: Browser, server: dict[str, Any]
+) -> None:
+    """The Blades pane lists blades only (2026-12-02): a loaded catalog's tables and columns are found in the
+    Data Explorer, the one search and tree (the Catalog page)."""
     from tests.test_catalog_routes import CATALOG
 
     call(server, "PUT", "/catalogs/MadeUpBakery?dialect=postgres", CATALOG)
     page = open_page(browser, server, "scripts")
     page.click(".wb-status button:has-text('Blades')")
-    section = page.locator(".catalog-section")
-    expect(section.locator("select[aria-label=Catalog]")).to_have_value("MadeUpBakery")
-    section.locator("summary", has_text="sales").click()
-    section.locator(".catalog-table", has_text="sales.orders").click()
-    detail = section.locator(".catalog-detail")
-    expect(detail.locator("h2")).to_have_text("orders")
-    expect(detail).to_contain_text("placed_at")
-    expect(detail.locator("button:has-text('Copy the SELECT')")).to_be_visible()
-    section.locator("input[aria-label='Search the catalog']").fill("placed")
-    expect(section.locator(".catalog-column")).to_have_text("orders.placed_at")
-    section.locator("input[aria-label='Search the catalog']").fill("zzz_nothing")
-    expect(section).to_contain_text("Nothing matches.")
-    section.locator("button[aria-label='Remove this catalog']").click()
-    expect(section).to_contain_text("No catalog is loaded.")
+    pane = page.locator(".blades-pane")
+    expect(pane).to_be_visible()
+    expect(pane.locator("select[aria-label=Catalog]")).to_have_count(0)
+    page.close()
+    page = open_page(browser, server, "catalog")
+    page.fill(".catalog-search", "placed")
+    expect(page.locator(".db-tree")).to_contain_text("placed_at")
+    expect(page.locator(".db-tree")).to_contain_text("orders")
     page.close()
