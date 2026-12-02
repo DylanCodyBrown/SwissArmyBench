@@ -144,6 +144,20 @@ PARTS: dict[str, dict[str, Any]] = {
     "settings": {"section": NAME, "sections": NAMES},
     # The Queries window: its tab (now or history), the History tab's filters and how many runs it lists.
     "queries": {"tab": NAME, "filters": NAMES, "connection": NAME, "entries": COUNT, "diff": FLAG},
+    # History (2026-12-02; the Session page was): the project, the groups open (release versions, session and
+    # change ids), the search's match count and mode (never its words), the change whose difference shows.
+    "history": {
+        "project": NAME,
+        "open": NAMES,
+        "matches": COUNT,
+        "searching": FLAG,
+        "mode": NAME,
+        "change": NAME,
+        "release": NAME,
+        "follow": FLAG,
+        "diff": FLAG,
+        "note": NAME,
+    },
     # Home: its view, the pinned documents' cards (2026-12-02: names and counts, never their text) and the one
     # read full screen now (its path, title, view and open annotations).
     "home": {
@@ -190,6 +204,7 @@ KINDS: dict[str, str] = {
     "workspace": "tables",
     "widget": "widgets",
     "apps": "canvas",
+    "session": "history",  # 2026-12-02: the Session page is History
 }
 
 FILTER_WORDS: dict[str, str] = {
@@ -438,6 +453,11 @@ def shows(state: dict[str, Any]) -> str:
         said.append(f"{tab.get('kind') or 'document'} {tab.get('path') or tab.get('title')}{dirty}{view}")
         if tab.get("comments"):
             said.append(f"{tab['comments']} open annotation{'s' if tab['comments'] != 1 else ''}")
+    history = state.get("history", {})
+    if history.get("searching"):
+        said.append(f"History: {history.get('matches', 0)} matches ({history.get('mode') or 'hybrid'})")
+    elif history:
+        said.append(f"History: {len(history.get('open') or [])} groups open")
     reading = state.get("home", {}).get("reading", {})
     if reading.get("path"):
         said.append(f"pinned document {reading['path']} open full screen")

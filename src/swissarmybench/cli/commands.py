@@ -126,6 +126,7 @@ GUIDE_TOPICS: dict[str, str] = {
     "git": "Git (an extension): GitHub sync of the team library and shared projects, Source Control, the graph",
     "extensions": "Making an extension: the manifest, commands, routes, the rules, tests; folders planned",
     "collaboration": "Collaboration: the team's notes, threads, @ references, reactions and activity in a project",
+    "history": "The project's history: release, session, change, comment; one search (words and meaning); restore",
 }
 
 

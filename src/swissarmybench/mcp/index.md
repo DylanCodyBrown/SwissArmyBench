@@ -9,7 +9,8 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 3. `steps_run_sql`: one DuckDB SELECT; `grid` is that table's view, other tables by name, a
    connection's as `[Finance].Sales` (`connections_tables`).
 4. `agent_events`: the user's next move; `agent_inbox`: sent to you.
-5. `project_outline`: the project for a newcomer; `changes`: what changed; `stats`: call times.
+5. `project_outline`: the project for a newcomer; `history`: what changed, by release and session (say
+   your purpose first: `history` action=purpose); `stats`: call times.
 
 ## Tools by prefix
 | Prefix | Area | Key tools |
@@ -22,7 +23,7 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 | `steps_` | an open table's steps, SQL, code | `steps_add`, `steps_kinds`, `steps_python` |
 | `analyze_` | Analyze: analyses, board | `analyze_contracts`, `analyze_run`, `analyze_add` |
 | `key_finder_`, `relationships_`, `erd_` | keys, joins, the ERD | `key_finder_run`, `relationships_find`, `erd_draw` |
-| `compare_`, `stats_`, `changes_`, `collaboration_` | compare; stats; changes; notes | `changes` |
+| `compare_`, `stats_`, `history`, `changes_`, `collaboration_` | compare; stats; history; notes | `history` |
 | `connections_`, `variables_` | connections; variables | `connections_list`, `variables_resolve` |
 | `library_`, `team_`, `sharing_` | library; team; sharing | `team_join`, `sharing_start` |
 | `apis_`, `actions_`; `sandbox_`, `api_` | APIs, any API call; local APIs | `actions`, `apis_call`; `sandbox`, `api` |

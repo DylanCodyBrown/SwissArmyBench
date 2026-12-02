@@ -150,6 +150,7 @@ class ContextMd:
         self.ws = ws
         self._files = files
         self._version = version
+        self.history: Callable[[], dict[str, Any]] = dict  # the project's history's facts (bootstrap)
         self._project = project
         self._connections = connections
         self._colour_of = colour_of
@@ -427,6 +428,7 @@ class ContextMd:
             documents=self._documents_facts(),
             windows=self._windows_lines(folder),
             index=self._files.index(),
+            history=self.history() if folder else {},
             guide={topic: self._files.guide(topic) for topic in {t for t, _ in rules.GUIDE_SECTIONS}},
         )
 

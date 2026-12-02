@@ -1901,7 +1901,7 @@ def _doors(b: Built) -> None:
     b.live.listeners.append(h.moved)
     b.query_history.listeners.append(h.ran)
     b.sab_projects.opened.append(h.opened)
-    b.changes.history = h
+    b.changes.history, b.context_md.history = h, h.facts
     b.seams = _seams(b)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,
