@@ -118,6 +118,21 @@ public sealed class AppWideTests : AppTestContext
     }
 
     [Fact]
+    public void ACatalogLoadedWithNoConnectionIsItsOwnLineNotAnOpenTable()
+    {
+        var place = new TablePlace("orders", Schema: "sales");
+        SearchResult column = new("columns/MadeUpBakery/orders/placed_at", "columns", "placed_at", ["MadeUpBakery", "sales", "orders"], Place: place) { Source = "catalog" };
+        var answer = new SearchAnswer([new SearchGroup("columns", "Columns", 1, [column])]);
+
+        var tree = CatalogSearchTree.Of(answer, null);
+
+        var bakery = Assert.Single(tree.Connections);
+        Assert.Equal("MadeUpBakery", bakery.Name);
+        Assert.Equal("placed_at", Assert.Single(Assert.Single(Assert.Single(bakery.Groups).Tables).Children!).Name);
+        Assert.Empty(tree.Sections);
+    }
+
+    [Fact]
     public void TheToursTablesAreMadeUpAndNamedApart()
     {
         var taken = new HashSet<string> { "tour_orders" };
