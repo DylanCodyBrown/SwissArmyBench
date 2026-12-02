@@ -1,6 +1,6 @@
 @* The Data Explorer pane (the classic workbenchExplorer.ts and dataExplorer.ts): on the left of the code, off until
    Ctrl+Shift+E. Its head: Table (Add a table: Open file…, a loaded catalog's, Search the catalog…, Add connection…,
-   Add API…), Blade (the blades and connections beside it), Pop out (the Catalog page in a window of its own), Close.
+   Add API…), Blade (the blades and connections beside it), Open the Catalog page (in a window of its own), Close.
    One search over everything that holds data, each result's Insert (its code into the focused document: a SQL cell
    takes its SQL, the rest its Python) and Open; the project's files at its foot. *@
 @inject CatalogClient Catalog
@@ -12,7 +12,7 @@
         <span class="spacer"></span>
         <button type="button" class="btn small ghost" title="Add a table" aria-haspopup="menu" @onclick="OnAddTable"><Icon Name="table" /> Table</button>
         <button type="button" class="btn small ghost" title="Blades and connections" aria-pressed="@(_flyout ? "true" : "false")" @onclick="() => _flyout = !_flyout"><Icon Name="blade" /> Blade</button>
-        <button type="button" class="btn small ghost icon" aria-label="Pop out" title="Open the Catalog page in a window of its own" @onclick="OnPopOut"><Icon Name="popout" /></button>
+        <button type="button" class="btn small ghost icon" aria-label="Open the Catalog page" title="Open the Catalog page (a window of its own, with its search)" @onclick="OnPopOut"><Icon Name="data" /></button>
         <button type="button" class="btn small ghost icon" aria-label="Close the Data Explorer" title="Close (Ctrl+Shift+E)" @onclick="OnClose"><Icon Name="close" /></button>
     </div>
     <input type="search" class="wb-explorer-search" placeholder="Search tables, columns, connections…" aria-label="Search the data" value="@Text" @oninput="SearchAsync" />

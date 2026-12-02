@@ -835,3 +835,10 @@
   gap: 8px;
   margin-top: 6px;
 }
+.apis-sandbox-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  color: var(--muted);
+}

@@ -1,20 +1,19 @@
-@* The APIs page (the classic apisPage.ts): Search every API and Add API in its heading; the project's sandbox, its
-   Local sandbox APIs, the library's APIs as cards (its name, title and version, base address, operations, tables,
-   sign-in, calls this session, where its document came from; Refresh with what changed, Check for changes, Rename,
-   Copy folder, Delete asked first), the older API connections (Make into blades); ?name= an API's explorer. Adding an
-   API (?add=: AddApiForm); authoring a call, writing rows, the learned shapes and the endpoint wizard are the
-   classic page's for now.
-   Logic in ApisPage.razor.cs. *@
+@* The APIs page (the classic apisPage.ts): Add API and Search every API in its heading (the empty state repeats no
+   button: 2026-12-02); a line to the project's sandbox (its panel is the Connections page's), the Local sandbox
+   APIs, the library's APIs as cards (its name, title and version, base address, operations, tables, sign-in, calls
+   this session, where its document came from; Refresh with what changed, Check for changes, Rename, Copy folder,
+   Delete asked first), the older API connections (Make into blades); ?name= an API's explorer. Adding an API
+   (?add=: AddApiForm); authoring a call, writing rows, the learned shapes and the endpoint wizard are the classic
+   page's for now. Logic in ApisPage.razor.cs. *@
 @page "/apis"
 @implements IDisposable
-@using SwissArmyBench.Web.Pages.Connections.Sandbox
 
 <section class="area-page apis-page">
     <header class="area-page-head">
         <h1 class="area-page-title">APIs@(AddParameter is not null ? " › Add API" : NameParameter is { } named ? $" › {named}" : string.Empty)</h1>
         <div class="area-page-actions">
-            <input type="search" class="apis-search" placeholder="Search every API" aria-label="Search every API" spellcheck="false" value="@_query" @oninput="SearchTyped" />
             <a class="btn primary apis-add" href="apis?add=1"><Icon Name="plus" /> Add API</a>
+            <input type="search" class="apis-search" placeholder="Search every API" aria-label="Search every API" spellcheck="false" value="@_query" @oninput="SearchTyped" />
         </div>
     </header>
     <div class="area-page-body">
@@ -48,11 +47,11 @@
         }
         else if (NameParameter is null)
         {
-            <SandboxPanel />
+            <p class="apis-sandbox-link"><Icon Name="sandbox" /> The project's sandbox, the tables a local sandbox API reads and writes, is on <a class="link" href="connections?sandbox=1">the Connections page</a>.</p>
             <LocalApiSection />
             @if (_cards is { Apis.Count: 0, Older.Count: 0 })
             {
-                <div class="empty-state apis-none"><Icon Name="apis" /><p>No imported APIs yet. Add one from its OpenAPI document or a form: its calls become tables and actions.</p><a class="btn primary" href="apis?add=1"><Icon Name="plus" /> Add API</a></div>
+                <div class="empty-state apis-none"><Icon Name="apis" /><p>No imported APIs yet. Add one with Add API above, from its OpenAPI document or a form: its calls become tables and actions.</p></div>
             }
             <div class="apis-cards" role="list">
                 @foreach (var c in _cards?.Apis ?? [])

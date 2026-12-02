@@ -1,6 +1,6 @@
 """The Blazor Environment page against the classic one's elements, on made-up data: the tabs and their
 counts, the one search over every tab with its hint, the Columns menu, a row's menu and the viewer's
-actions (Copy name, Rename by F2, Remove asked first), Clear…, Install a library…, the Settings and
+actions (Copy SQL name, Rename by F2, Remove asked first), Clear…, Install a library…, the Settings and
 secrets tab's pointer to the key vaults (on the Connections page) and Add a setting…; and the Structures
 page a structure's row opens into: its steps (Filter…, Undo), the node's actions, Lineage, Save as…."""
 
@@ -42,8 +42,8 @@ def test_the_environments_tabs_search_and_rows(browser: Browser, server: dict[st
     row.locator(".env-more").click()
     menu = page.locator(".context-menu[aria-label='Actions for orders']")
     expect(menu).to_contain_text("Open in Tables")
-    menu.locator("[role=menuitem]", has_text="Copy name").click()
-    note(page, "Copied its name.")
+    menu.locator("[role=menuitem]", has_text="Copy SQL name").click()
+    note(page, "Copied its SQL name.")
     row.click()
     page.keyboard.press("F2")
     rename = page.locator(".dialog[aria-label='Rename orders']")

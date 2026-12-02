@@ -32,7 +32,7 @@ public static class CatalogSearchTree
 
         // Each connection's tables by their place; a matched column joins its table (made when only a column matched).
         var byConnection = placed
-            .GroupBy(r => r.Connection!, StringComparer.OrdinalIgnoreCase)
+            .GroupBy(HomeName, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g
                 .GroupBy(r => (r.Place!.Database ?? string.Empty, r.Place.Schema ?? string.Empty, r.Place.Table))
                 .Select(t => new Found(
@@ -64,7 +64,11 @@ public static class CatalogSearchTree
         return new BrowseAnswer(connections, sections);
     }
 
-    private static bool InCatalog(SearchResult r) => r.Source == "catalog" && r.Connection is not null && r.Place is not null;
+    private static bool InCatalog(SearchResult r) => r.Source == "catalog" && HomeName(r).Length > 0 && r.Place is not null;
+
+    // A loaded catalog's line: its connection's, or, loaded by name with no connection (sab.load), the catalog's
+    // own name, the first of its path (the Blades pane's Catalog section, which listed those, went 2026-12-02).
+    private static string HomeName(SearchResult r) => r.Connection ?? r.Path.FirstOrDefault() ?? string.Empty;
 
     private static string HomeOf(SearchResult r, string other) => r.Source switch
     {

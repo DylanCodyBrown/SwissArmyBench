@@ -1,5 +1,5 @@
 @* Return as table (the classic structuresPage.ts returnAsTable): what the answer became, its name in DuckDB SQL and
-   DuckDB's own query over the answer (the user's to change): Save the query, Copy name for SQL, Close. *@
+   DuckDB's own query over the answer (the user's to change): Save the query, Copy SQL name, Close. *@
 @using SwissArmyBench.Web.Api.Structures
 @inject StructuresClient Structures
 @inject Notes Notes
@@ -13,7 +13,7 @@
     </ChildContent>
     <Foot>
         <button type="button" class="btn primary" @onclick="SaveAsync"><Icon Name="save" /> Save the query</button>
-        <button type="button" class="btn" @onclick="CopyAsync"><Icon Name="copy" /> Copy name for SQL</button>
+        <button type="button" class="btn" @onclick="CopyAsync"><Icon Name="copy" /> Copy SQL name</button>
         <button type="button" class="btn ghost" @onclick="OnClose">Close</button>
     </Foot>
 </AppDialog>

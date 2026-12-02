@@ -697,7 +697,7 @@ their own, run in an IPython kernel on this computer.
 - **The agent** works the Workbench as you do: it opens, runs and saves files and kernels, and its
   `workbench_window` tool runs any palette command in the window you were last in (`documents` says
   what is open and how the groups are arranged, `commands` lists them all: splitting, moving a tab,
-  the Data Explorer's too: its search, Insert and Pop out).
+  the Data Explorer's too: its search, Insert and Open the Catalog page).
 
 ## Connections and key vaults
 
@@ -917,7 +917,7 @@ The rail's **APIs** icon (after the ERD) is every API you added, from this compu
 
 - **Cards**: each API's title, base address, how it signs in (never a secret), its operations, its tables, its calls this session, and where it was read from and when. **Refresh** reads its document again and shows what changed (operations added, removed and changed, with their parameters and fields) before **Apply** writes it. **Check for changes** reads it each time the page opens (only an address you gave). **Rename**, **Copy folder**, **Delete** (the code that uses it is listed first).
 - **Search every API**: one box across every operation's name, method, path, text, tags, parameters and fields; the words are marked where they matched.
-- **The explorer**: an API's operations down the left, grouped by tag, each with its method and path, then its **Schemas**. The right side shows the chosen operation: its description, **Inputs** (each parameter's place, type, whether it is required, its default), its body's schema as a tree beside an example made from it, and **Outputs** (each status: its schema and an example). A table's SQL name has **Copy name for SQL**.
+- **The explorer**: an API's operations down the left, grouped by tag, each with its method and path, then its **Schemas**. The right side shows the chosen operation: its description, **Inputs** (each parameter's place, type, whether it is required, its default), its body's schema as a tree beside an example made from it, and **Outputs** (each status: its schema and an example). A table's SQL name has **Copy SQL name**.
 - **Author a call**: a screen of its own. The inputs come filled with defaults and examples; the body is a tree and its JSON side by side, checked against the schema as you edit (double-click a value or a key in the tree to change it). The sign-in is the API blade's, never shown. **Send** runs the call and opens the answer in **Structures**, with its status, time and headers. **Save as web call** keeps the inputs and body in its web call blade; tick **Return as table** (and where its rows are, `$.items`) to make it one of the API's tables. DuckDB turns the answer into the table: a list of records, an envelope (`data`, `value`, `items`...), or header and rows (`columns` and `rows`, Trino's `columns` with types, a header row first); a list inside a record stays a list column. **The DuckDB query** (under the call, and on its page once it is a table) is the conversion itself: change it and **Save the query**, or **Make it again** from the rows path. A list or struct column it leaves opens up with **Unnest this column** on the column's right-click menu on its table (a SQL step you can read).
 
 - **Older API connections** (added before APIs were blades) keep working and are listed under the cards; **Make into blades** makes one into this computer's library from the document it was made from (if Add API did not keep it, you pick the file). Nothing changes until you click it.
@@ -934,10 +934,12 @@ The rail's **APIs** icon (after the ERD) is every API you added, from this compu
 
 The rail's **Structures** icon (after APIs) is for nested data, as the Tables page is for tables: JSON, YAML, XML and TOML files, pasted text, an API's answer, or a dict or list from a Workbench kernel (the Variables pane's **Open in Structures**, or `sab.show_structure(x)`).
 
+A JSON, YAML, XML or TOML **file** is edited in one place, its tab on the **Scripts** page. The Structures page is where an API's answer, a kernel's value and pasted text land: its heading's **New structure** and **Open…** make or open a file in Scripts, a file card opens in Scripts, and a file shown here says **Open in Scripts** in place of Save (its text is read-only here; its steps, Open as table and Lineage still work).
+
 - Each open structure is a tab. Its **tree** and its **text** sit side by side (or one of them). Click a node to see its path (`$.orders[3].lines`; **Copy path**). **Search** marks the words and unfolds the way to them.
 - **Steps**, on the Tables page's: **Pick** (the tree becomes that branch), **Filter…** a list on a field, **Sort…**, **Flatten** a list of records (dotted keys), **Add key…**, **Rename key…**, **Set value…**, **Remove**; a double click in the tree sets a value or renames a key. Each step is in the strip (× removes it); **Undo** and **Redo**. The original is never changed until **Save**; while there are steps the text shows their result and is read-only.
 - **Open as table**: a list of records at any path becomes a table (SQL and the Analyze page work on it).
-- **Save** writes its file; **Save as** picks JSON, YAML, XML or TOML (TOML has no null: it says so) and goes in the project's `structures/` folder, which is the project's own and opens again with it. YAML needs PyYAML (the app offers to install it). XML with a DOCTYPE or an entity is refused.
+- **Save** writes an answer's or a paste's file (once it has one); **Save as** picks JSON, YAML, XML or TOML (TOML has no null: it says so) and goes in the project's `structures/` folder, which is the project's own and opens again with it. YAML needs PyYAML (the app offers to install it). XML with a DOCTYPE or an entity is refused.
 - An API's answer has **Run again** (the same call, your steps kept), **Return as table…** on a list, and **Lineage**: the call (what was sent, and when), the structure, each step, each table made from it, and the notebook and script cells that read it.
 - In code: `sab.structure("gates")` is a saved structure's value, `sab.structure_table("payload", "$.orders")` its records as a DataFrame.
 
@@ -993,8 +995,8 @@ connections reach, and the ones you have open, on one page.
 - **Drag** a table or a column into a Workbench cell: it arrives as that cell's language writes it.
 - **Keys**: the arrows move through the tree (Right opens, Left closes), Enter opens a table on the Tables page,
   and **/** jumps to the search.
-- The Workbench's Data Explorer pane is the same search beside your code; its **Pop out** opens this page
-  in a window of its own. For an agent: `explorer_browse`, `explorer_search`, `explorer_table`.
+- The Workbench's Data Explorer pane is the same search beside your code; its **Open the Catalog page** opens
+  this page in a window of its own. For an agent: `explorer_browse`, `explorer_search`, `explorer_table`.
 
 ## Environment: everything the project holds
 
@@ -1005,7 +1007,7 @@ project holds, with a tab for each kind:
   tab leaves the table. Rows by columns, the first columns, where it came from (a connection, a file, pasted, a
   query, your code). A table your Python holds that is not open yet is marked **In Python**.
 - **Variables**: what your code makes (numbers, text, lists, dictionaries), with a short look at the value.
-- **Structures**: JSON, YAML, XML and TOML documents (they open in the Structures viewer; **New, open or paste…**).
+- **Structures**: JSON, YAML, XML and TOML documents (a file opens in its Scripts tab, an answer or a value in the Structures viewer; **New, open or paste…**).
 - **Settings and secrets**: the `${NAME}` settings (this was the Variables page). A secret is always masked;
   **Show** is yours alone, in the viewer. **Add a setting…** adds one. Your **key vaults** are listed above the
   settings they give (a card each: a click opens it, **Read again** reads its names); **Add key vault** adds one.
@@ -1038,7 +1040,7 @@ What you can do there:
 - **The viewer** beside the list (Ctrl+B folds it): **Used in** lists every place that uses the row, each a link
   that goes there: tabs, notebook and script cells by number, canvas widgets, API.py endpoints, analyses, the ERD,
   tables made from it.
-- **Open** (Enter or a double click), **Insert into code**, **Copy name**, **Rename…** (F2), **Keep with the
+- **Open** (Enter or a double click), **Insert into code**, **Copy SQL name** (a table's), **Rename…** (F2), **Keep with the
   project** (a table's rows saved in the project's `.sab/data/`, never shared in Git), **Make a sandbox variant…**,
   **Send to the agent**, **Remove…** (Delete). Removing a table closes it and its tabs; tick **Also delete it in
   Python** to delete its variable too. **Clear…** takes what you tick; kept tables, settings and libraries stay.
@@ -1133,7 +1135,7 @@ GROUP BY ALL
 - **Read once a session.** Each table read is kept until you Refresh: the **+** tab's line and a cell's
   output say how many rows were read, when, and the filters sent; the **+** tab's toast has **Refresh**.
 - **Getting the tables.** A connection's detail on the Connections page lists its datasets (or schemas)
-  and tables with a search: each table has **Open**, **Preview** and **Copy name**
+  and tables with a search: each table has **Open**, **Preview** and **Copy SQL name**
   (`[Finance Captive].Sales`, ready for SQL); a dataset has **Open all** (each its own tab), **Import its
   relationships** (Power BI) and **Query in a notebook** (a new `%%sql` cell). The Tables page's
   connections open the same list.
@@ -1955,7 +1957,7 @@ data.
    its steps) into the project's sandbox (`sandbox/` at the project's top, kept out of Git) as a *variant*: its own name ("orders ·
    sandbox", "orders · sandbox 2", or yours), its origin kept and shown (its tab, the bar over it, the
    lists), a branch mark. It never writes back to the table it came from. The Structures page makes one from a
-   list of records the same way. The APIs page's Sandbox panel adds a file, an empty table by its columns, or an
+   list of records the same way. The Connections page's Sandbox panel (the APIs page links to it) adds a file, an empty table by its columns, or an
    open table, and shows each table's rows, where it came from and the client its rows answer as ("Mock of
    Warehouse (sqlserver)" for a table read from that connection). A table from a file or its columns can be
    **Mocked as** one of your connections (the picker on its row): an endpoint's `connection("Warehouse")` then reads

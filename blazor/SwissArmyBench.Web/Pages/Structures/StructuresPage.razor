@@ -1,7 +1,10 @@
-@* The Structures page (off the rail: the Environment's rows, an API's answer and a kernel's value open into it; the
-   classic structuresPage.ts): an open structure is a tab (×, asked when unsaved); New, Open…, Paste; with none open
-   the project's structure files as cards. One structure: its Format, Tree | Both | Text, Search, Undo, Redo, Run again
-   (an API's answer), Lineage, Save, Save as…; where an answer came from; the steps strip (each ×); the selected node's
+@* The Structures page (off the rail; the classic structuresPage.ts): where an API's answer, a kernel's value and a
+   paste land (2026-12-02: a JSON, YAML, XML or TOML file is edited in ONE place, its Scripts tab). An open structure
+   is a tab (×, asked when unsaved); the heading's New structure (a new file, named first, opened in Scripts), Open…
+   (a file, opened in Scripts) and Paste, never repeated by the empty state; with none open the project's structure
+   files as cards, each opening in Scripts; ?path= goes to Scripts too. One structure: its Format, Tree | Both | Text,
+   Search, Undo, Redo, Run again (an API's answer), Lineage, Save (a file's: Open in Scripts, its text read-only
+   here), Save as…; where an answer came from; the steps strip (each ×); the selected node's
    path and its actions (Copy path, Pick, Filter…, Sort…, Flatten, Open as table, Make a sandbox variant, Return as
    table…, Add key…, Rename key…, Set value…, Remove); the tree and the text side by side. Logic in
    StructuresPage.razor.cs and StructuresPage.Steps.cs. *@
@@ -12,8 +15,8 @@
     <header class="area-page-head">
         <h1 class="area-page-title">Structures</h1>
         <div class="area-page-actions">
-            <a class="btn primary structures-new" href="@NewAddress" title="A new JSON file: its name first"><Icon Name="plus" /> New</a>
-            <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="folder" /> Open…</button>
+            <a class="btn primary structures-new" href="@NewAddress" title="A new JSON file: its name first, opened in Scripts"><Icon Name="plus" /> New structure</a>
+            <button type="button" class="btn" title="Open a JSON, YAML, XML or TOML file in Scripts" @onclick="OpenFileAsync"><Icon Name="folder" /> Open…</button>
             <button type="button" class="btn" @onclick="() => _pasting = true"><Icon Name="copy" /> Paste</button>
         </div>
     </header>
@@ -47,7 +50,7 @@
                     <div class="structures-cards" role="list">
                         @foreach (var file in withFiles.Files)
                         {
-                            <button type="button" class="structures-card" role="listitem" data-file="@file.File" @onclick="() => OpenPathAsync(file.Path)">
+                            <button type="button" class="structures-card" role="listitem" data-file="@file.File" title="Open in Scripts" @onclick="() => OpenInScripts(file.Path)">
                                 <span class="structures-card-name"><Icon Name="json" /> @file.Name</span>
                                 <span class="structures-card-meta muted">@FormatWords(file.Format) · @SizeWords(file.Size)</span>
                                 <span class="structures-card-used muted">@UsedWords(file.Name)</span>
@@ -58,11 +61,7 @@
                 else if (_tabs is not null)
                 {
                     <div class="structures-empty">
-                        <p class="empty-note">Nothing open.</p>
-                        <div class="structures-empty-actions">
-                            <a class="btn structures-new" href="@NewAddress" title="A new JSON file: its name first"><Icon Name="plus" /> New</a>
-                            <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="folder" /> Open…</button>
-                        </div>
+                        <p class="empty-note">Nothing open. An API's answer, a Python value and a paste land here; New structure and Open… above make or open a file in Scripts.</p>
                     </div>
                 }
             </div>
@@ -129,7 +128,14 @@
                 <button type="button" class="btn" title="The same call, the steps kept" @onclick="RunAgainAsync"><Icon Name="play" /> Run again</button>
             }
             <button type="button" class="btn" @onclick="LineageAsync"><Icon Name="lineage" /> Lineage</button>
-            <button type="button" class="btn @(doc.Dirty ? "primary" : null)" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
+            @if (doc.Origin.Kind == "file" && doc.Path is { } file)
+            {
+                <button type="button" class="btn structures-in-scripts" title="The file is edited in Scripts" @onclick="() => OpenInScripts(file)"><Icon Name="code" /> Open in Scripts</button>
+            }
+            else
+            {
+                <button type="button" class="btn @(doc.Dirty ? "primary" : null)" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
+            }
             <button type="button" class="btn" @onclick="SaveAs"><Icon Name="save" /> Save as…</button>
         </div>
         @if (doc.Origin is { Kind: "api" } origin)
@@ -180,7 +186,7 @@
             {
                 <div class="structures-pane text-pane">
                     <div class="structure-text">
-                        <CodeEditor @key="TextKey(doc)" Value="@((doc.Steps.Count > 0 ? doc.ResultText : doc.Text) ?? string.Empty)" Language="@EditorLanguage(doc.Format)" ReadOnly="@(doc.Steps.Count > 0)" Grow="true" MinLines="8" Label="@($"{doc.Name} as {FormatWords(doc.Format)}")" OnChange="TextTyped" />
+                        <CodeEditor @key="TextKey(doc)" Value="@((doc.Steps.Count > 0 ? doc.ResultText : doc.Text) ?? string.Empty)" Language="@EditorLanguage(doc.Format)" ReadOnly="@(doc.Steps.Count > 0 || doc.Origin.Kind == "file")" Grow="true" MinLines="8" Label="@($"{doc.Name} as {FormatWords(doc.Format)}")" OnChange="TextTyped" />
                         @if ((_textError ?? doc.TextError) is { } textError)
                         {
                             <div class="structure-text-error">@textError</div>
