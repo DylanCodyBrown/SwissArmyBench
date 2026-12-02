@@ -1,9 +1,9 @@
-"""The project's history through the app (services/history.py, server/routes_history.py; the owner, 2026-12-02):
-a script saved twice within a minute is one change of one session, its records small files on disk; the change
-log is the history's view; a comment on a change, the agent's signed with its model's name and refused a
-person's; one search finds a comment's words and a difference's; a local release closes Unreleased; the agent's
-Restore waits for the user's Allow; [History] is four tables SQL names; the meaning half falls back to words
-when the model is not here. Made-up data."""
+"""The project's history through the app (services/history.py, server/routes_history.py; the owner,
+2026-12-02): a script saved twice within a minute is one change of one session, its records small files on
+disk; the change log is the history's view; a comment on a change, the agent's signed with its model's name
+and refused a person's; one search finds a comment's words and a difference's; a local release closes
+Unreleased; the agent's Restore waits for the user's Allow; [History] is four tables SQL names; the meaning
+half falls back to words when the model is not here. Made-up data."""
 
 from __future__ import annotations
 
@@ -44,7 +44,11 @@ def test_two_saves_within_a_minute_are_one_change_of_one_session(client: TestCli
     project = _project(client, tmp_path)
     script = project / "load.py"
     _save(client, script, LOAD)
-    _save(client, script, LOAD.replace("    return rows", "    rows = [r for r in rows if r.amount > 0]\n    return rows"))
+    _save(
+        client,
+        script,
+        LOAD.replace("    return rows", "    rows = [r for r in rows if r.amount > 0]\n    return rows"),
+    )
     _save(client, script, LOAD.replace("read(path)", "read_csv(path)"))
     made = [c for c in _records(project, "changes") if c.get("target") == "load.py"]
     assert len(made) == 1 and made[0]["edits"] == 3 and made[0]["action"] == "made"
@@ -96,7 +100,9 @@ def test_comments_search_and_a_local_release(client: TestClient, tmp_path: Path)
     assert json.loads((project / ".sab" / "project.json").read_text())["version"] == "1.0.0"
 
 
-def test_the_agents_restore_waits_for_allow_and_is_itself_a_change(client: TestClient, tmp_path: Path) -> None:
+def test_the_agents_restore_waits_for_allow_and_is_itself_a_change(
+    client: TestClient, tmp_path: Path
+) -> None:
     project = _project(client, tmp_path)
     script = project / "load.py"
     _save(client, script, LOAD)
@@ -104,7 +110,10 @@ def test_the_agents_restore_waits_for_allow_and_is_itself_a_change(client: TestC
     _save(client, script, LOAD.replace("rows", "records"), AGENT)
     edited = next(c for c in _records(project, "changes") if c.get("action") == "edited")
     sessions = {s["id"]: s for s in _records(project, "sessions")}
-    assert sessions[edited["session"]]["who"]["agent"] and sessions[edited["session"]]["purpose"] == "Tidy the loader"
+    assert (
+        sessions[edited["session"]]["who"]["agent"]
+        and sessions[edited["session"]]["purpose"] == "Tidy the loader"
+    )
     thread = answer(client, False)
     assert client.post("/history/restore", json={"change": edited["id"]}, headers=AGENT).status_code == 403
     thread.join()
@@ -132,6 +141,7 @@ def test_the_meaning_half_ranks_and_its_cache_follows_the_model(tmp_path: Path) 
     scores = meaning.scores("p1", records, "vat rate")
     assert max(scores, key=lambda k: scores[k]) == "a"
     assert meaning.embedded("p1", records) == 0  # kept: nothing made again
+
     # Another model: every vector made again.
     def other(texts: list[str]) -> Any:
         return _standin([t.upper() + " x" for t in texts])

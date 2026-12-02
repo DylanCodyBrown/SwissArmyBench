@@ -1,7 +1,8 @@
 """The change log through the app (services/changes.py; Plans/changes.plan.md): a table's steps and columns, a
 table's data arriving again with other columns, a connection's settings, a variable by name, a notebook's
 cells; each one event the Session page shows too; kept as it happens in the open project's history
-(.sab/history/changes/, 2026-12-02: the history is the log's one writer); the agent's changes tool. Never a value. Made-up data only."""
+(.sab/history/changes/, 2026-12-02: the history is the log's one writer); the agent's changes tool. Never a
+value. Made-up data only."""
 
 from __future__ import annotations
 
@@ -24,7 +25,9 @@ def ok(response: Any) -> Any:
 def logged(project: Path) -> list[str]:
     """The history's changes that carry a change log event (each its own file), in time order."""
     found = sorted((project / ".sab" / "history" / "changes").glob("*.json"))
-    return [p.read_text(encoding="utf-8") for p in found if json.loads(p.read_text(encoding="utf-8")).get("log")]
+    return [
+        p.read_text(encoding="utf-8") for p in found if json.loads(p.read_text(encoding="utf-8")).get("log")
+    ]
 
 
 def last(client: TestClient, obj: str) -> Any:
