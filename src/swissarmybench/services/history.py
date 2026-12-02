@@ -40,6 +40,7 @@ from datetime import UTC, datetime
 from typing import Any, Protocol
 
 from swissarmybench.domain import history as rules
+from swissarmybench.domain import history_lines as lines_rules
 from swissarmybench.domain import history_search as search_rules
 from swissarmybench.domain import history_summary as summary_rules
 from swissarmybench.domain import project_paths
@@ -78,6 +79,14 @@ class Meaning(Protocol):
     def fetch(self) -> int: ...
 
     def scores(self, key: str, records: Mapping[str, str], query: str) -> dict[str, float]: ...
+
+
+class Lines(Protocol):
+    """adapters/history.py LineCache: each project's line maps, derived data in the state folder."""
+
+    def read(self, key: str) -> dict[str, Any]: ...
+
+    def write(self, key: str, maps: Mapping[str, Any]) -> None: ...
 
 
 class Guard(Protocol):
@@ -127,6 +136,7 @@ class History:
         *,
         known_secrets: Callable[[], list[str]] = lambda: [],
         meaning: Meaning | None = None,
+        lines: Lines | None = None,
         to_table: Callable[[list[dict[str, Any]], Sequence[tuple[str, str]]], Any] = lambda rows, columns: (
             rows
         ),
@@ -159,6 +169,9 @@ class History:
         self._looked: tuple[str | None, str] = (None, "")
         self._dirty = False
         self._meaning = meaning
+        self._lines = lines
+        self._maps: tuple[str | None, dict[str, Any]] = (None, {})  # a project's line maps, by path
+        self._maps_version: tuple[str | None, str] = (None, "")
         self._fetching = False
         self._index: tuple[tuple[str, str], rules.Texts, search_rules.Index] | None = None
 
@@ -955,6 +968,94 @@ class History:
         self._tell()
         return {"restored": found.target, "from": found.id}
 
+    # ===== each line's last change (made once a change, from the one before; never for a hover) =====
+
+    def _maps_for(self, project: str) -> dict[str, Any]:
+        if self._maps[0] != project:
+            self._maps = (project, self._lines.read(_key(project)) if self._lines is not None else {})
+        return self._maps[1]
+
+    def _update_lines(self, project: str, r: Records, only: str | None = None) -> None:
+        """Each file's line map brought up to its newest change: from the map it had (its new changes
+        applied), from the one before its last (that change merged an edit since), else made again from its
+        records."""
+        with self._lock:
+            if self._maps_version == (project, r.version):
+                return
+            ordered = lines_rules.file_changes(r.changes.values())
+            places: dict[str, list[int]] = {}
+            for i, c in enumerate(ordered):
+                places.setdefault(c.target, []).append(i)
+            maps = self._maps_for(project)
+            changed = False
+            for path, at in places.items():
+                if only is not None and path != only:
+                    continue
+                changed = self._update_one(maps, path, at, ordered) or changed
+            if changed and self._lines is not None:
+                self._lines.write(_key(project), maps)
+            if only is None:
+                self._maps_version = (project, r.version)
+
+    @staticmethod
+    def _update_one(maps: dict[str, Any], path: str, at: list[int], ordered: list[Change]) -> bool:
+        sig = [[ordered[i].id, ordered[i].edits] for i in at]
+        held = maps.get(path) if isinstance(maps.get(path), dict) else None
+        if held is not None and held.get("applied") == sig:
+            return False
+        applied = list(held.get("applied") or []) if held else []
+        if held is not None and sig[: len(applied)] == applied:
+            current, start = list(held.get("map") or []), len(applied)
+        elif held is not None and applied and sig[: len(applied) - 1] == applied[:-1] and "previous" in held:
+            current, start = list(held.get("previous") or []), len(applied) - 1
+        else:
+            current, start = [], 0
+        previous = current
+        for k in range(start, len(at)):
+            previous = current
+            current = lines_rules.next_map(current, ordered[at[k]], ordered, at[k])
+        maps[path] = {"applied": sig, "map": current, "previous": previous}
+        return True
+
+    def _lines_view(self, project: str, path: str, first: int, last: int | None) -> dict[str, Any]:
+        r = self._records(project)
+        self._update_lines(project, r, only=path)
+        held = self._maps_for(project).get(path) or {}
+        folded = r.folded
+        counted: dict[str, int] = {}
+        for f in folded.values():
+            if not f.deleted and f.comment.on == "change":
+                counted[f.comment.target] = counted.get(f.comment.target, 0) + 1
+        out = []
+        for start, end, ident in lines_rules.ranges(list(held.get("map") or []), first, last):
+            c = r.changes.get(ident)
+            s = r.sessions.get(c.session) if c else None
+            out.append({
+                "from": start, "to": end, "change": ident or None,
+                "who": s.who.name if s else rules.BEFORE, "agent": bool(s and s.who.agent),
+                "session": s.id if s else None, "title": rules.session_words(s) if s else rules.BEFORE,
+                "when": c.latest if c else None,
+                "words": c.words if c else "Older than the project's history",
+                "comments": counted.get(ident, 0),
+            })  # fmt: skip
+        return {"path": path, "lines": out, "known": len(held.get("map") or [])}
+
+    async def lines(self, query: Mapping[str, Any]) -> dict[str, Any]:
+        """{path, from?, to?}: each run of lines with its last change, session, who and when (the cache)."""
+        project = self._project()
+        if not project:
+            return {"path": query.get("path"), "lines": [], "known": 0}
+        raw = query.get("path")
+        if not isinstance(raw, str) or not raw.strip():
+            raise ValueError("path is the file's, in the open project.")
+        path = project_paths.relative_in(raw, project) or raw.strip().replace("\\", "/")
+        try:
+            first = int(query.get("from") or 1)
+            last = int(query["to"]) if query.get("to") not in (None, "") else None
+        except (TypeError, ValueError):
+            raise ValueError("from and to are line numbers.") from None
+        return await asyncio.to_thread(self._lines_view, project, path, max(first, 1), last)
+
     # ===== the tables SQL names =====
 
     def version(self) -> str:
@@ -1015,6 +1116,7 @@ class History:
         if not project:
             return False
         self._summarize(project)
+        self._update_lines(project, self._records(project))
         version = self._records(project).version
         was_for, was = self._looked
         self._looked = (project, version)

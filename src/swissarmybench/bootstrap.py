@@ -1889,12 +1889,13 @@ def _doors(b: Built) -> None:
     b.code_files.listeners.append(b.pins.wrote)
     b.live.listeners += [b.pins.heard, b.annotations.moved]  # a rename takes its pin and its notes along
     b.workbench_window.annotations = b.annotations  # workbench_window's comments, answered by the server
-    # The project's history (.sab/history/): the guard's writes and outside looks, the change log, queries
-    # that made a table, renames; [History] in SQL; its meaning model fetched once (state folder's models/).
+    # The project's history (.sab/history/; derived data, the meaning's vectors and line maps, in the state
+    # folder's models/): the guard's writes and looks, the change log, queries that made a table, renames.
+    kept = b.state_dir if b.persist else None
     b.history = h = History(
         ws, CollaborationFiles(), guard, b.sab_projects.open_folder, folder, b.collaboration.me,
         socket.gethostname(), b.approvals, known_secrets=b.variables.secret_values,
-        to_table=history_files.table, meaning=history_files.Meaning(b.state_dir if b.persist else None),
+        to_table=history_files.table, meaning=history_files.Meaning(kept), lines=history_files.LineCache(kept)
     )  # fmt: skip
     guard.listeners.append(h.wrote)
     b.project_guard.outside_heard.append(h.outside)

@@ -15,6 +15,7 @@ tests), "standin" a made-up embedder of the words' hashes (the browser tests): n
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import threading
 import urllib.request
@@ -23,6 +24,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from swissarmybench.adapters.atomic_files import write_atomic
 from swissarmybench.domain import history_search as search_rules
 
 MODEL = "minishlab/potion-base-8M"
@@ -49,6 +51,28 @@ def table(rows: list[dict[str, Any]], columns: Sequence[tuple[str, str]]) -> Any
 
     arrays = [pa.array([value(kind, r.get(name)) for r in rows], type=kinds[kind]) for name, kind in columns]
     return pa.Table.from_arrays(arrays, names=[name for name, _ in columns])
+
+
+class LineCache:
+    """Each project's line maps (derived from its .sab/history/, never in the project): the state folder's
+    models/lines/<the project's key>.json, written whole and atomically; missing: made again from the
+    records."""
+
+    def __init__(self, state_dir: Path | None) -> None:
+        self._folder = Path(state_dir) / "models" / "lines" if state_dir is not None else None
+
+    def read(self, key: str) -> dict[str, Any]:
+        if self._folder is None:
+            return {}
+        try:
+            found = json.loads((self._folder / f"{key}.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return found if isinstance(found, dict) else {}
+
+    def write(self, key: str, maps: Mapping[str, Any]) -> None:
+        if self._folder is not None:
+            write_atomic(self._folder / f"{key}.json", json.dumps(maps, separators=(",", ":")), newline="\n")
 
 
 def _standin(texts: list[str]) -> Any:

@@ -178,3 +178,25 @@ def test_hybrid_search_fuses_words_and_meaning(tmp_path: Path) -> None:
     assert fused[0] in ("c1", "c3") and "c2" not in fused
     assert {s.matched(i, words, near) for i in fused} <= {"both", "words", "meaning"}
     assert h.UNRELEASED == "Unreleased"
+
+
+def test_each_lines_last_change_from_the_cache(client: TestClient, tmp_path: Path) -> None:
+    project = _project(client, tmp_path)
+    script = project / "load.py"
+    _save(client, script, "a = 1\nb = 2\nc = 3\n")
+    first = next(c for c in _records(project, "changes") if c.get("target") == "load.py")
+    found = ok(client.get("/history/lines", params={"path": "load.py"}, headers=AUTH))
+    assert [(r["from"], r["to"], r["change"]) for r in found["lines"]] == [(1, 3, first["id"])]
+    assert found["lines"][0]["who"] == "Avery Lin" and "Made load.py" in found["lines"][0]["words"]
+    # The agent's edit of line 2, a day later (not merged into the first): its own change and session.
+    history: Any = client.app.state.ctx.history  # type: ignore[attr-defined]
+    history._now = lambda: "2030-01-01T00:00:00.000000Z"
+    _save(client, script, "a = 1\nb = 20\nc = 3\n", AGENT | {"X-Agent-Name": "Claude Opus 5.5"})
+    found = ok(client.get("/history/lines", params={"path": "load.py", "from": 2, "to": 2}, headers=AUTH))
+    assert found["lines"][0]["who"] == "Claude Opus 5.5" and found["lines"][0]["agent"]
+    # The cache is derived data: taken away, it is made again from the records, the same.
+    whole = ok(client.get("/history/lines", params={"path": "load.py"}, headers=AUTH))["lines"]
+    history._maps, history._maps_version = (None, {}), (None, "")
+    history._lines = None  # nothing kept to read back
+    again = ok(client.get("/history/lines", params={"path": "load.py"}, headers=AUTH))["lines"]
+    assert again == whole and [r["who"] for r in again] == ["Avery Lin", "Claude Opus 5.5", "Avery Lin"]

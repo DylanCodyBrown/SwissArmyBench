@@ -5,6 +5,7 @@ GET   /history                      the tree: Unreleased and each release with i
 GET   /history/sessions/{id}        a session and its changes (?release=)  (history session)
 GET   /history/changes/{id}         a change with its difference and comments  (history change)
 GET   /history/releases/{version}   a release (or Unreleased), its sessions and comments  (history release)
+GET   /history/lines                ?path=&from=&to=: each line's last change, who, when  (history lines)
 GET   /history/search               ?q=&mode=hybrid|words|meaning&release=&who=&kind=&file=  (history search)
 POST  /history/comments             {change | session | release, words, as?}  (history comment)
 POST  /history/comments/edit        {id, words}: the author's  (history comment_edit)
@@ -41,6 +42,9 @@ def routes(history: History) -> list[BaseRoute]:
     async def release(request: Request) -> Response:
         return json_response(await history.release(request.path_params["version"]))
 
+    async def lines(request: Request) -> Response:
+        return json_response(await history.lines(dict(request.query_params)))
+
     async def search(request: Request) -> Response:
         return json_response(await history.search(dict(request.query_params)))
 
@@ -66,6 +70,7 @@ def routes(history: History) -> list[BaseRoute]:
         Route("/history/changes/{id}", change),
         Route("/history/releases/{version}", release),
         Route("/history/search", search),
+        Route("/history/lines", lines),
         Route("/history/comments", comment, methods=["POST"]),
         Route("/history/comments/edit", event("edit"), methods=["POST"]),
         Route("/history/comments/delete", event("delete"), methods=["POST"]),

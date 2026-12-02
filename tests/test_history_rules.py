@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from swissarmybench.domain import history as h
+from swissarmybench.domain import history_lines as hl
 from swissarmybench.domain import history_search as s
 from swissarmybench.domain.collaboration import Person
 
@@ -172,3 +173,54 @@ def test_the_tables_rows_name_every_record() -> None:
     assert made["sessions"][0]["changes"] == 2 and made["releases"][0]["changes"] == 1
     assert made["comments"][0]["words"] == "Why x?"
     assert {name for name, _ in h.TABLES["changes"]} >= set(made["changes"][0])
+
+
+# ===== each line's last change =====
+
+
+def _edit(ident: str, minute: int, before: str, after: str, action: str = "edited", **more: Any) -> h.Change:
+    diff, added, removed = h.unified(before, after, "load.py")
+    return change(
+        ident, at(minute), target="load.py", action=action, diff=diff, added=added, removed=removed, **more
+    )
+
+
+def test_lines_moved_and_edited_keep_their_change() -> None:
+    v1 = "a\nb\nc\nd\ne\n"
+    v2 = "a\nB\nc\nd\ne\n"  # c2 edits line 2
+    v3 = "new\na\nB\nc\nd\ne\nf\n"  # c3 adds a line above (everything moves down) and one at the end
+    changes = [_edit("c1", 1, "", v1, "made"), _edit("c2", 2, v1, v2), _edit("c3", 3, v2, v3)]
+    assert hl.line_map("load.py", changes) == ["c3", "c1", "c2", "c1", "c1", "c1", "c3"]
+    assert hl.ranges(hl.line_map("load.py", changes), 1, 3) == [(1, 1, "c3"), (2, 2, "c1"), (3, 3, "c2")]
+
+
+def test_a_deleted_and_readded_line_is_its_new_changes() -> None:
+    v1 = "a\nb\nc\n"
+    changes = [
+        _edit("c1", 1, "", v1, "made"),
+        _edit("c2", 2, v1, "a\nc\n"),
+        _edit("c3", 3, "a\nc\n", v1),
+    ]
+    assert hl.line_map("load.py", changes) == ["c1", "c3", "c1"]
+
+
+def test_lines_before_the_history_and_outside_edits() -> None:
+    before = "".join(f"line {n}\n" for n in range(1, 21))
+    edited = before.replace("line 10\n", "line ten\n")
+    outside = _edit("c9", 5, before, edited, who="outside", session="outside-1")
+    lines = hl.line_map("load.py", [outside])
+    assert lines[9] == "c9" and lines[0] == hl.BEFORE_ID
+    assert hl.ranges(lines, 18, 20) == [(18, 20, hl.BEFORE_ID)]  # past what is known: before the history
+
+
+def test_a_rename_carries_the_map_and_the_map_is_the_same_rebuilt() -> None:
+    v1 = "a\nb\n"
+    made = _edit("c1", 1, "", v1, "made")
+    moved = change("c2", at(2), target="load_orders.py", action="renamed", was="load.py")
+    edited = change(
+        "c3", at(3), target="load_orders.py", action="edited", diff=h.unified(v1, "a\nB\n", "x")[0]
+    )
+    changes = [made, moved, edited]
+    assert hl.line_map("load_orders.py", changes) == ["c1", "c3"]
+    assert hl.line_map("load_orders.py", list(reversed(changes))) == ["c1", "c3"]
+    assert hl.signature("load_orders.py", changes) == [["c2", 1], ["c3", 1]]

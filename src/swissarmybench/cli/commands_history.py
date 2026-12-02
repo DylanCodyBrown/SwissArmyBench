@@ -14,7 +14,7 @@ from swissarmybench.cli.command_kit import _q, command, opt
 
 ACTIONS = (
     "list", "search", "release", "session", "change", "comment", "comment_edit", "comment_delete", "purpose",
-    "restore",
+    "restore", "lines",
 )  # fmt: skip
 
 
@@ -26,7 +26,8 @@ ACTIONS = (
     "session's title and summary and each change's line are written by the app itself. search fuses words and "
     "meaning (mode hybrid, words or meaning) and answers grouped release -> session -> change, each result "
     'saying how it matched. Say what you are about to do first: action=purpose purpose="...". Restore waits '
-    "for the user's Allow. Never a value or a secret",
+    "for the user's Allow. lines: who last changed each line of a file, in which change and session. "
+    "Never a value or a secret",
     opt("action", f"One of {', '.join(ACTIONS)} (default list: the tree)."),
     opt("q", "search: the words to find (descriptions, differences, comments, files, people, model names)."),
     opt("mode", "search: hybrid (default), words or meaning."),
@@ -39,6 +40,9 @@ ACTIONS = (
     opt("session", "comment: the session's id."),
     opt("words", "comment, comment_edit: your words."),
     opt("purpose", "purpose: one line, what this session of yours is about."),
+    opt("path", "lines: a file of the project (its path relative to the project)."),
+    opt("from", "lines: the first line (default 1).", "int"),
+    opt("to", "lines: the last line (default the file's last known).", "int"),
     opt("as", "Your own model's name (e.g. Claude Opus 5.5), for your session and comments."),
 )
 def history(a: dict[str, Any]) -> Any:
@@ -48,6 +52,9 @@ def history(a: dict[str, Any]) -> Any:
     named = {"as": a["as"]} if a.get("as") else {}
     if action == "list":
         return api.call("GET", "/history")
+    if action == "lines":
+        keys = ("path", "from", "to")
+        return api.call("GET", "/history/lines", params={k: a.get(k) for k in keys})
     if action == "search":
         keys = ("q", "mode", "release", "who", "kind", "file")
         return api.call("GET", "/history/search", params={k: a.get(k) for k in keys})

@@ -415,12 +415,12 @@ def unified(before: str, after: str, path: str, secrets: Iterable[str] = ()) -> 
 
 _DEF = re.compile(r"^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)")
 _HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$")
-_HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
+HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$")
 
 
 def _shifted(line: str, by: int) -> str:
     """A hunk's line numbers moved by the lines set aside before it."""
-    found = _HUNK.match(line)
+    found = HUNK.match(line)
     if not found or not by:
         return line
     a, b = int(found.group(1)), int(found.group(3))
@@ -438,7 +438,7 @@ def sides(diff: str) -> tuple[str, str]:
     for line in diff.splitlines():
         if line.startswith(("---", "+++")):
             continue
-        found = _HUNK.match(line)
+        found = HUNK.match(line)
         if found:
             old_at, new_at = int(found.group(1)), int(found.group(3))
             while len(left) < old_at - 1 or len(right) < new_at - 1:
