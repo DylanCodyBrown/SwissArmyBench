@@ -1,4 +1,4 @@
-@* Launch Claude in the status bar (the classic claudeLaunch.ts launchButton and launchClaude): the one found starts;
+@* Launch Claude in the status bar, and on the Session page's empty log (the classic claudeLaunch.ts launchButton and launchClaude): the one found starts;
    both found, a menu (Claude Code in a terminal, Claude Desktop); none, what to install (each command with Copy, the
    setup's link, Choose its file…, Look again); Desktop's settings asked once (Add Swiss Army Bench to Claude Desktop?)
    or named (Where does this Claude Desktop keep its settings?). The user's click only: the agent cannot launch. *@
@@ -7,7 +7,7 @@
 @inject Notes Notes
 @inject IJSRuntime Js
 
-<button type="button" class="claude-launch btn ghost small" aria-label="Launch Claude" aria-busy="@(_launching ? "true" : "false")" disabled="@_launching" @onclick="e => LaunchAsync(null, false, (e.ClientX, e.ClientY - 8))">
+<button type="button" class="claude-launch btn @(Primary ? "primary" : "ghost small")" aria-label="Launch Claude" aria-busy="@(_launching ? "true" : "false")" disabled="@_launching" @onclick="e => LaunchAsync(null, false, (e.ClientX, e.ClientY - 8))">
     @if (_launching)
     {
         <span class="busy-spinner" aria-hidden="true"></span> <span class="claude-launch-label">Starting Claude…</span>
@@ -75,6 +75,10 @@
 }
 
 @code {
+    /// <summary>Drawn as a page's main action (the Session page's empty log) rather than the status bar's quiet one.</summary>
+    [Parameter]
+    public bool Primary { get; set; }
+
     private (double X, double Y)? _menu;
     private bool _launching;
     private IReadOnlyList<ClaudeHelp>? _missing;

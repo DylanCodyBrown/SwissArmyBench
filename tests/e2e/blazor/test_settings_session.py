@@ -1,5 +1,5 @@
-"""The Blazor front end's Settings (the theme remembered by this browser, Follow the agent kept on this
-computer) and the Session page (the agent's entries live, the rail's count, Me and Both)."""
+"""The Blazor front end's Settings (the theme remembered by this browser; Follow the agent, kept on this
+computer, is the Session page's alone since 2026-12-02) and the Session page (the agent's entries live, the rail's count, Me and Both)."""
 
 from __future__ import annotations
 
@@ -17,12 +17,16 @@ def test_settings_theme_and_follow(browser: Browser, server: dict[str, Any]) -> 
     page.reload()
     expect(page.locator("html")).to_have_attribute("data-theme", "dark")
     page.check("input[name=theme][value=system]")
-    follow = page.locator(".follow-fieldset input[type=checkbox]")
+    expect(page.locator(".follow-fieldset")).to_have_count(0)
+    expect(page.locator(".mcp-prompt")).to_contain_text("swissarmybench-mcp")
+    page.close()
+    page = open_page(browser, server, "session")
+    follow = page.get_by_role("switch", name="Follow the agent")
     follow.uncheck()
     expect(follow).not_to_be_checked()
     assert call(server, "GET", "/session-log")["follow"] is False
     follow.check()
-    expect(page.locator(".mcp-prompt")).to_contain_text("swissarmybench-mcp")
+    assert call(server, "GET", "/session-log")["follow"] is True
     page.close()
 
 

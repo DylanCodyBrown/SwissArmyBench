@@ -15,11 +15,11 @@
         <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
         @if (_list is { } listed && listed.Extensions.All(e => e.Source != "folder"))
         {
-            @* No extension of the user's own yet: one sentence, one button (the owner, 2026-11-29). *@
+            @* No extension of the user's own yet: one sentence (the owner, 2026-11-29); the button is the header's alone
+               (2026-12-02). *@
             <div class="empty-state extensions-none">
                 <Icon Name="extensions" />
-                <p>An extension of your own is a folder in your library that adds a page, a route and an agent command to the app.</p>
-                <button type="button" class="btn primary" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button>
+                <p>An extension of your own is a folder in your library that adds a page, a route and an agent command to the app. None yet: make one with New extension… above.</p>
             </div>
         }
         <div class="extension-cards">

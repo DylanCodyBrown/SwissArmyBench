@@ -1,6 +1,6 @@
 @* Settings (the classic settingsWindow.ts): everything applies as you change it, so the page has no Save. One
-   column of boxes (Theme, Team, Collaboration, the project type's gates, Session, Updates, Claude, Beta, Connect an
-   agent) with the list of them on the left: a click jumps to a box, and the one in view is marked
+   column of boxes (Theme, Team, Collaboration, the project type's gates, Updates, Claude, Beta, Connect an agent;
+   Follow the agent is the Session page's alone, 2026-12-02) with the list of them on the left: a click jumps to a box, and the one in view is marked
    (interop/settings.js; SettingsPage.Sections.cs). *@
 @page "/settings"
 
@@ -49,16 +49,6 @@
                             </label>
                         </fieldset>
                     }
-                </div>
-
-                <div class="settings-section" data-section="@SettingsSection.Session">
-                    <fieldset class="fieldset follow-fieldset">
-                        <legend><Icon Name="session" /> Session</legend>
-                        <label class="check">
-                            <input type="checkbox" role="switch" checked="@_follow" @onchange="FollowAsync" />
-                            Follow the agent
-                        </label>
-                    </fieldset>
                 </div>
 
                 <div class="settings-section" data-section="@SettingsSection.Updates"><UpdateFlow /></div>

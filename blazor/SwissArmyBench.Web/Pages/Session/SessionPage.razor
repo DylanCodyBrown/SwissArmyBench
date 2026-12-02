@@ -22,7 +22,8 @@
                 <div class="empty-state">
                     <Icon Name="session" />
                     <p>@EmptyWords</p>
-                    <button type="button" class="btn primary" @onclick="LaunchClaudeAsync"><Icon Name="claude" /> Launch Claude</button>
+                    @* The launch itself, not a click on the status bar's button (which did nothing where none was drawn). *@
+                    <SwissArmyBench.Web.Pages.Settings.ClaudeLaunch Primary="true" />
                 </div>
             }
             else if (_entries is { } entries)

@@ -3,7 +3,6 @@ using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.App;
-using SwissArmyBench.Web.Api.SessionLog;
 using SwissArmyBench.Web.Api.Settings;
 using SwissArmyBench.Web.State;
 
@@ -21,7 +20,6 @@ public partial class SettingsPage
 
     private Exception? _error;
     private GatesAnswer? _gates;
-    private bool _follow = true;
 
     [Inject]
     private ThemeState Theme { get; set; } = default!;
@@ -33,9 +31,6 @@ public partial class SettingsPage
     private SettingsClient Settings { get; set; } = default!;
 
     [Inject]
-    private SessionLogClient SessionLog { get; set; } = default!;
-
-    [Inject]
     private Notes Notes { get; set; } = default!;
 
     [Inject]
@@ -45,7 +40,6 @@ public partial class SettingsPage
     {
         await Js.InvokeVoidAsync("sab.setTitle", "Settings");
         await RunAsync(async () => _gates = await App.GatesAsync());
-        await RunAsync(async () => _follow = (await SessionLog.ListingAsync("agent", changesOnly: true)).Follow);
     }
 
     private void Failed(Exception error)
@@ -59,8 +53,6 @@ public partial class SettingsPage
         await Settings.SetEveryFeatureAsync(e.Value is true);
         _gates = await App.GatesAsync();
     });
-
-    private Task FollowAsync(ChangeEventArgs e) => RunAsync(async () => _follow = (await SessionLog.SetFollowAsync(e.Value is true)).Follow);
 
     private async Task CopyPromptAsync()
     {

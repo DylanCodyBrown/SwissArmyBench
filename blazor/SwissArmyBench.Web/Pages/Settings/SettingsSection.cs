@@ -8,7 +8,6 @@ public sealed record SettingsSection(string Id, string Title, string Icon)
     public const string Team = "team";
     public const string Collaboration = "collaboration";
     public const string Project = "project";
-    public const string Session = "session";
     public const string Updates = "updates";
     public const string Claude = "claude";
     public const string Beta = "beta";
@@ -21,7 +20,6 @@ public sealed record SettingsSection(string Id, string Title, string Icon)
         new(Team, "Team", "user"),
         new(Collaboration, "Collaboration", "chat"),
         new(Project, "This project", "project"),
-        new(Session, "Session", "session"),
         new(Updates, "Updates", "export"),
         new(Claude, "Claude", "claude"),
         new(Beta, "Beta", "edit"),
