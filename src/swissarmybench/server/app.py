@@ -58,6 +58,7 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_call_stats.py     every call's statistics: the agent's views, the pages' figures
   routes_changes.py        the open project's change log: last, history, since, search
   routes_collaboration.py     the team's notes, threads and activity in the project's .sab/collaboration/
+  routes_history.py           the project's history: release -> session -> change -> comment, its search
   routes_annotations.py       annotations saved in the project's .sab/annotations/; Home's pinned documents
   routes_variables.py      the Variables page: this computer's variables, their sources and uses
   routes_environment.py    the Environment: everything the project holds, where each is used, its libraries
@@ -139,6 +140,7 @@ from swissarmybench.server import (
     routes_folders,
     routes_found_connections,
     routes_grids,
+    routes_history,
     routes_intellisense,
     routes_library,
     routes_lifecycle,
@@ -460,6 +462,7 @@ def create_app(
         # The project's collaboration: files a Pull or another window brought (looked at every few seconds).
         collaboration = asyncio.create_task(ctx.collaboration.run_forever())
         annotations = asyncio.create_task(ctx.annotations.run_forever())  # a teammate's notes
+        history = asyncio.create_task(ctx.history.run_forever())  # idle sessions end; a teammate's records
         # Who is here, the guard's look and a team folder's: every few seconds, off the loop.
         presence = asyncio.create_task(ctx.presence.run_forever())
         guard = asyncio.create_task(ctx.project_guard.run_forever())
@@ -478,6 +481,7 @@ def create_app(
         code_watch.cancel()
         collaboration.cancel()
         annotations.cancel()
+        history.cancel()
         for task in (presence, guard, team_look):
             task.cancel()
         ctx.presence.stop()  # this app's presence file taken away
@@ -579,6 +583,7 @@ def create_app(
                 *routes_changes.routes(ctx.changes),
                 *routes_collaboration.routes(ctx.collaboration),
                 *routes_annotations.routes(ctx.annotations, ctx.pins),
+                *routes_history.routes(ctx.history),
                 *routes_presence.routes(ctx.presence),
                 *routes_project_guard.routes(ctx.project_guard),
                 *routes_variables.routes(ctx.variables),

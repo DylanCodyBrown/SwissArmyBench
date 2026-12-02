@@ -311,7 +311,7 @@ def test_duckpq_is_one_file_that_imports_nothing_of_the_app() -> None:
 # The composition root and the command registry (craft review 2026-11-22, review B2): ceilings at their size
 # after their use cases went to the services and the commands to cli/commands_<area>.py. They only shrink:
 # lower one when a file gets shorter, and put new code in a service or an area's module, never here.
-SHRINKING = {"bootstrap.py": 1970, "cli/commands.py": 464}
+SHRINKING = {"bootstrap.py": 1968, "cli/commands.py": 462}
 
 
 @pytest.mark.parametrize("name", sorted(SHRINKING))

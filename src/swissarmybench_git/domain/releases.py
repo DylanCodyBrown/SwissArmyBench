@@ -5,7 +5,8 @@ the work (adapters/github.py) and these rules decide the numbers, what goes and 
 
   versions    1.2.3 (a tag v1.2.3): patch 1.2.4, minor 1.3.0, major 2.0.0; the first release 1.0.0, or 0.1.0
   what goes   the project folder as it is, minus .gitignore's patterns, the app's own (.sab/data/, local/ ...),
-              and these: .sab/versions/, .sab/presence/, .sab/queries/, sandbox/, .venv/; never a file over 50 MB
+              and these: .sab/versions/, .sab/presence/, .sab/queries/, .sab/history/, sandbox/, .venv/; never
+              a file over 50 MB
   a release   one commit "Release 1.3.0: <notes>" holding the whole project, the tag v1.3.0 on it, a GitHub
               Release with the notes; fast-forward only
   changes     between two releases' files (or the last one and here): added, changed, removed, with line counts
@@ -40,7 +41,7 @@ MAX_COUNTED_BYTES: int = 2 * 1024 * 1024  # a file larger than this is listed wi
 # The project guard's and presence's files (also in .sab/.gitignore, named here so they never go without it).
 LEFT_OUT_TEXT: str = (
     "/.sab/guard.json\n/.sab/guard/\n/.sab/pinned.json\n/.sab/.gitignore\n/.sab/versions/\n/.sab/presence/\n"
-    "/.sab/backup/\n/.sab/queries/\n/sandbox/\n.venv/\n"
+    "/.sab/backup/\n/.sab/queries/\n/.sab/history/\n/sandbox/\n.venv/\n"
 )
 LEFT_OUT_WORDS: tuple[str, ...] = (
     "what .gitignore leaves out",
@@ -49,6 +50,8 @@ LEFT_OUT_WORDS: tuple[str, ...] = (
     # The query history (2026-11-29): who ran which query here and when, the team's working record on its
     # folder, not part of a version (each run would make every release differ).
     ".sab/queries/ (the query history: the team's working record, not part of a version)",
+    # The project's history (2026-12-02): release -> session -> change -> comment, kept on the team folder.
+    ".sab/history/ (the project's history: the team's working record, not part of a version)",
     "sandbox/",
     ".venv/",
     "local/",

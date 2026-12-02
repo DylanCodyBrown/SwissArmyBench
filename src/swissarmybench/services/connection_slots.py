@@ -55,6 +55,7 @@ class Caller:
     kernel: str = ""
     priority: int = rules.INTERACTIVE
     source: dict[str, Any] = field(default_factory=dict)
+    name: str = ""  # the agent's own name (X-Agent-Name: its model's), for the project's history
 
 
 CURRENT: ContextVar[Caller | None] = ContextVar("sab_connection_caller", default=None)

@@ -32,6 +32,7 @@ from swissarmybench.adapters import code_files as code_file_disk
 from swissarmybench.adapters import datasets as table_reader
 from swissarmybench.adapters import environment as environment_files
 from swissarmybench.adapters import export as export_writer
+from swissarmybench.adapters import history as history_files
 from swissarmybench.adapters import sandbox as sandbox_disk
 from swissarmybench.adapters.api_export import ExportFolder
 from swissarmybench.adapters.apis import ApiFiles, ApiLibrary, SpecSource
@@ -42,7 +43,6 @@ from swissarmybench.adapters.beta_log import listen as listen_for_crashes
 from swissarmybench.adapters.blades import BladeStore
 from swissarmybench.adapters.call_stats import StatsFiles
 from swissarmybench.adapters.catalogs import CatalogStore
-from swissarmybench.adapters.changes import ChangeFiles
 from swissarmybench.adapters.claude import ClaudeFiles
 from swissarmybench.adapters.codegen import Verifier
 from swissarmybench.adapters.collaboration import CollaborationFiles, ProjectObjects, system_name
@@ -167,6 +167,7 @@ from swissarmybench.services.folders import Folders
 from swissarmybench.services.found_connections import FoundConnections
 from swissarmybench.services.grids import GridService
 from swissarmybench.services.grids import view_rows as grid_view_rows
+from swissarmybench.services.history import History, HistoryAlias
 from swissarmybench.services.hooks import Hooks, Seams
 from swissarmybench.services.inbox import Inbox
 from swissarmybench.services.intellisense import Intellisense
@@ -256,6 +257,7 @@ class Services:
     changes: ChangeLog
     collaboration: Collaboration
     annotations: Annotations
+    history: History
     pins: Pins
     presence: Presence
     project_guard: ProjectGuard
@@ -685,6 +687,7 @@ class Built:
     team: Team
     collaboration: Collaboration
     annotations: Annotations
+    history: History
     pins: Pins
     presence: Presence
     project_guard: ProjectGuard
@@ -903,8 +906,8 @@ def _workspace_and_beta(b: Built) -> None:
         return datetime.now(UTC).isoformat(timespec="seconds")
 
     b.call_stats = CallStats(StatsFiles(), project, stamp)
-    # The change log (Plans/changes.plan.md): each change raised on an audit entry, to .sab/changes.jsonl.
-    b.changes = ChangeLog(ChangeFiles(), project, stamp)
+    # The change log (Plans/changes.plan.md): each change raised on an audit entry, to the project's history.
+    b.changes = ChangeLog(project, stamp)
     b.ws = _workspace(
         b.settings, b.port, b.token, b.store, b.connection, b.live, b.workers, b.session_log, b.state_file,
         b.changes,
@@ -1276,7 +1279,9 @@ def _structures_and_apis(b: Built) -> None:
         b.catalog_loading,
         table_reader.table_to_arrow_stream,
         aliases=lambda: (
-            hooks.dataset_aliases() | ({sandbox_rules.NAME: b.sandbox_alias} if b.sandbox.folder() else {})
+            hooks.dataset_aliases()
+            | ({sandbox_rules.NAME: b.sandbox_alias} if b.sandbox.folder() else {})
+            | ({HistoryAlias.NAME: HistoryAlias(b.history)} if b.sab_projects.open_folder() else {})
         ),
     )
     datasets.connection_sql = b.connection_tables
@@ -1559,22 +1564,15 @@ def _sandbox_part(b: Built) -> None:
     b.explorer.register("sandbox", explorer_providers.sandbox_provider(sandbox.names_and_columns))
     # Every API's actions through api_adapter (Plans/api-adapter.plan.md): the library's and the local one's.
     b.actions = Actions(
-        ws,
-        b.api_explorer,
-        b.local_api,
-        ApiFiles(),
-        sandbox.folder,
-        b.approvals,
-        lambda: datetime.now(UTC).date().isoformat(),
-        hooks=b.hooks,
-        api_adapter=api_adapter,
+        ws, b.api_explorer, b.local_api, ApiFiles(), sandbox.folder, b.approvals,
+        lambda: datetime.now(UTC).date().isoformat(), hooks=b.hooks, api_adapter=api_adapter,
         adapter_text=lambda: Path(api_adapter.__file__).read_text(encoding="utf-8"),
         changed=b.code_files.touched,
         show=lambda path, at: b.workbench_window.ask(
             "file.openCell" if "cell" in at else "file.openAt", {"path": path, **at}, "app"
         ),
         stats=b.call_stats,
-    )
+    )  # fmt: skip
     b.local_api.learned = b.actions.local_learned  # Try it fills its form from the learned shape
 
 
@@ -1619,24 +1617,16 @@ def _editors_and_claude(b: Built) -> None:
     jedi_world = JediWorld()
     linters = Linters(run_text)
     b.intellisense = Intellisense(
-        ws,
-        kernel_intel.answer,
-        jedi_world,
-        ProjectModules(),
-        linters,
-        kernel_of=b.workbench.kernel_or_none,
+        ws, kernel_intel.answer, jedi_world, ProjectModules(), linters, kernel_of=b.workbench.kernel_or_none,
         project_folder=lambda: (sab_projects.state().get("project") or {}).get("folder"),
-        blades=lambda: b.blades.listing()["blades"],
-        variables=lambda: b.variables.listing()["variables"],
+        blades=lambda: b.blades.listing()["blades"], variables=lambda: b.variables.listing()["variables"],
         structures=lambda: sorted({str(f.get("name")) for f in b.structures.files()}),
         dialect_of=lambda name: next(
             (x.dialect for x in b.blade_store.all() if x.name.casefold() == name.casefold()), None
         ),
-        read_file=lambda path: b.documents.read(path)[0],
-        sandbox_clients=b.sandbox.mock_names,
-        sandbox_tables=b.sandbox.table_columns,
-        sandbox_mocks=b.sandbox.mock_dialects,
-    )
+        read_file=lambda path: b.documents.read(path)[0], sandbox_clients=b.sandbox.mock_names,
+        sandbox_tables=b.sandbox.table_columns, sandbox_mocks=b.sandbox.mock_dialects,
+    )  # fmt: skip
     b.script_ide = ScriptIde(
         ws,
         ScriptCode(run_text),
@@ -1716,22 +1706,16 @@ def _outline_dialogs_and_life(b: Built) -> None:
     # The project's outline, ARCHITECTURE.md: its two seams wired to the ERD's tables in the project
     # (services/relationship_scope.py) and the connection cards' portability (domain/portability.py).
     b.project_outline = ProjectOutline(
-        ws,
-        b.archive,
-        project=lambda: sab_projects.state().get("project"),
+        ws, b.archive, project=lambda: sab_projects.state().get("project"),
         mode=lambda: b.modes.active()["mode"],
         connections=lambda: b.connection_usage.overview()["connections"],
-        usage=b.connection_usage.usage,
-        table_cells=b.table_cells.listing,
-        origin_of=b.datasets.origins.get,
-        kernel_document=b.workbench.document_of,
-        relationships=b.models.current,
+        usage=b.connection_usage.usage, table_cells=b.table_cells.listing, origin_of=b.datasets.origins.get,
+        kernel_document=b.workbench.document_of, relationships=b.models.current,
         dashboards=lambda: saved_dashboards(b.dashboards),
-        run_settings=b.script_runs.settings,
-        app_pages=lambda path, text: b.hooks.app_pages(path, text),
+        run_settings=b.script_runs.settings, app_pages=lambda path, text: b.hooks.app_pages(path, text),
         scope_tables=b.project_tables.used,
         portability=CardPortability(lambda: b.connection_usage.overview()["connections"]),
-    )
+    )  # fmt: skip
     # The system's file dialog on the user's click, the picker's places and recent folders (dialogs.json).
     b.file_dialogs = FileDialogs(
         dialog_runner.DialogRunner(),
@@ -1905,6 +1889,19 @@ def _doors(b: Built) -> None:
     b.code_files.listeners.append(b.pins.wrote)
     b.live.listeners += [b.pins.heard, b.annotations.moved]  # a rename takes its pin and its notes along
     b.workbench_window.annotations = b.annotations  # workbench_window's comments, answered by the server
+    # The project's history (.sab/history/): the guard's writes and outside looks, the change log, queries
+    # that made a table, renames; [History] in SQL; its meaning model fetched once (state folder's models/).
+    b.history = h = History(
+        ws, CollaborationFiles(), guard, b.sab_projects.open_folder, folder, b.collaboration.me,
+        socket.gethostname(), b.approvals, known_secrets=b.variables.secret_values,
+        to_table=history_files.table, meaning=history_files.Meaning(b.state_dir if b.persist else None),
+    )  # fmt: skip
+    guard.listeners.append(h.wrote)
+    b.project_guard.outside_heard.append(h.outside)
+    b.live.listeners.append(h.moved)
+    b.query_history.listeners.append(h.ran)
+    b.sab_projects.opened.append(h.opened)
+    b.changes.history = h
     b.seams = _seams(b)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,
@@ -1962,6 +1959,7 @@ def _seams(b: Built) -> Seams:
         core_files=b.scaffold.export_core,
         project_guard=b.project_guard,
         presence=b.presence,
+        history=b.history,
     )
 
 

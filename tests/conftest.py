@@ -47,6 +47,8 @@ os.environ["SWISSARMYBENCH_SYSTEM_DIALOGS"] = "off"
 os.environ.setdefault("SWISSARMYBENCH_PROJECT_VENV", "off")
 # Missing packages never installed by a run here (server/blade_runner.py install_missing): its test asks.
 os.environ.setdefault("SWISSARMYBENCH_AUTO_INSTALL", "off")
+# The history's meaning model is never downloaded in the tests (a stand-in embedder where one is wanted).
+os.environ.setdefault("SWISSARMYBENCH_MEANING_MODEL", "off")
 
 PORT = 8765
 TOKEN = "test-token"

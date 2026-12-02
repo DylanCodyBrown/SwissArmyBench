@@ -47,6 +47,7 @@ from swissarmybench.domain.sab_files import GridEntry, Manifest, Source, TableEn
 from swissarmybench.domain.steps import ViewSettings, steps_from_json
 from swissarmybench.domain.table_cells import Origin
 from swissarmybench.services import background
+from swissarmybench.services.changes import raised
 from swissarmybench.services.charts import Cards
 from swissarmybench.services.connections import ConnectionService
 from swissarmybench.services.datasets import DatasetService
@@ -1173,8 +1174,11 @@ class SabProjects:
             )
         except OSError as error:
             raise Conflict(f"The setting could not be kept in {current.folder}: {error}") from None
+        was = (current.manifest.extra if current.manifest else {}).get(key)
         current.manifest = manifest
-        self.ws.audit.write(who, "project_setting", None, setting=key)
+        words = f"Changed the project's setting {key}"
+        change = raised("setting", key, {"value": was}, {"value": value}, words)
+        self.ws.audit.write(who, "project_setting", None, setting=key, **change)
         await self._changed()
         return self.state()
 

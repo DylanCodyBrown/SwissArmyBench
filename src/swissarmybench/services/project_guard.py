@@ -86,6 +86,9 @@ class ProjectGuard:
         self._every = every
         self._said: tuple[str | None, tuple[str, ...]] = (None, ())
         self._quiet = threading.Lock()  # held while another feature writes many files (held)
+        # Told of each look's files changed outside the app (the project's history: services/history.py
+        # outside), off the loop: (folder, the plan, the fingerprints the app last wrote or saw).
+        self.outside_heard: list[Callable[[str, rules.Plan, dict[str, Print]], None]] = []
 
     # ===== another feature's writes =====
 
@@ -157,6 +160,10 @@ class ProjectGuard:
             return None
         found, kept = await asyncio.to_thread(self._plan, folder, True)
         answer = await asyncio.to_thread(self._answer, folder, found, kept)
+        if found.outside:
+            for heard in list(self.outside_heard):
+                with contextlib.suppress(Exception):  # a listener never fails the look
+                    await asyncio.to_thread(heard, folder, found, kept)
         outside = tuple(found.outside)
         if (key(folder), outside) != (key(self._said[0] or ""), self._said[1]):
             self._said = (folder, outside)

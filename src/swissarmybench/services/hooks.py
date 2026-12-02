@@ -338,6 +338,15 @@ class PresenceSeam(Protocol):
     def others_in(self, folder: str) -> list[str]: ...
 
 
+class HistorySeam(Protocol):
+    """The project's history (services/history.py History): a release recorded (local, and GitHub's too), and
+    the notes to start from (the app's own summary of the unreleased changes)."""
+
+    def released(self, version: str, notes: str, who: str = "user", github: str = "") -> dict[str, Any]: ...
+
+    def draft(self) -> str: ...
+
+
 ProjectOpened = Callable[[str, Mapping[str, Any]], Awaitable[None]]
 ProjectSaved = Callable[[str], Awaitable[None]]
 
@@ -379,3 +388,4 @@ class Seams:
     core_files: Callable[[list[str]], Awaitable[dict[str, Any]]]
     project_guard: GuardSeam
     presence: PresenceSeam
+    history: HistorySeam

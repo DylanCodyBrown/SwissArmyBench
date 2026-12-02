@@ -114,7 +114,7 @@ exclude = ["src/swissarmybench_streamlit/widgets/", "examples/forms_recon/", "ex
 
 [[tool.mypy.overrides]]
 # These ship no type information.
-module = ["pyarrow", "pyarrow.*", "openpyxl", "openpyxl.*"]
+module = ["pyarrow", "pyarrow.*", "openpyxl", "openpyxl.*", "model2vec", "model2vec.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

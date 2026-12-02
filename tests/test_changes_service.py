@@ -1,7 +1,7 @@
 """The change log through the app (services/changes.py; Plans/changes.plan.md): a table's steps and columns, a
 table's data arriving again with other columns, a connection's settings, a variable by name, a notebook's
-cells; each one event the Session page shows too; .sab/changes.jsonl written as it happens with a project
-open; the agent's changes tool. Never a value. Made-up data only."""
+cells; each one event the Session page shows too; kept as it happens in the open project's history
+(.sab/history/changes/, 2026-12-02: the history is the log's one writer); the agent's changes tool. Never a value. Made-up data only."""
 
 from __future__ import annotations
 
@@ -19,6 +19,12 @@ from tests.test_connection_tables import sqlite_connection
 def ok(response: Any) -> Any:
     assert response.status_code == 200, response.text
     return response.json()
+
+
+def logged(project: Path) -> list[str]:
+    """The history's changes that carry a change log event (each its own file), in time order."""
+    found = sorted((project / ".sab" / "history" / "changes").glob("*.json"))
+    return [p.read_text(encoding="utf-8") for p in found if json.loads(p.read_text(encoding="utf-8")).get("log")]
 
 
 def last(client: TestClient, obj: str) -> Any:
@@ -42,8 +48,9 @@ def test_a_tables_steps_and_columns_and_its_data_again(client: TestClient, tmp_p
     assert again["diff"]["columns"]["added"] == ["segment"] and "Gold" not in json.dumps(again)
     history = ok(client.get("/changes", params={"action": "history", "object": "orders"}, headers=AGENT))
     assert len(history["changes"]) >= 3  # opened, its step, its new column
-    lines = (project / ".sab" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
-    assert len(lines) == len(history["changes"]) and all(json.loads(line)["at"] for line in lines)
+    lines = logged(project)
+    assert len(lines) == len(history["changes"]) and all(json.loads(line)["time"] for line in lines)
+    assert not (project / ".sab" / "changes.jsonl").exists()
     # The Session page reads the same events: Changes shows only the entries that changed something.
     session = ok(client.get("/session-log", params={"who": "agent", "changes": "1"}, headers=AUTH))
     assert session["entries"] and all(e.get("change") for e in session["entries"])
@@ -113,7 +120,7 @@ def test_a_project_opened_again_does_not_add_its_tables_again(client: TestClient
     ok(client.post("/project/save", json={}, headers=AUTH))
     first = last(client, "table:orders")
     assert first["words"] == "Added the table orders (2 columns)"
-    lines = (project / ".sab" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
+    lines = logged(project)
 
     def reopen() -> None:
         ok(client.post("/project/close", json={}, headers=AUTH))
@@ -121,7 +128,7 @@ def test_a_project_opened_again_does_not_add_its_tables_again(client: TestClient
 
     reopen()
     reopen()
-    again = (project / ".sab" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
+    again = logged(project)
     assert again == lines and last(client, "table:orders") == first
     # The Session page says the table opened, with no change beside it.
     session = ok(client.get("/session-log", params={"who": "user", "changes": "1"}, headers=AUTH))
