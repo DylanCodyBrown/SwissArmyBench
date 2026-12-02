@@ -189,8 +189,9 @@ def test_add_api_from_a_document_and_from_the_form(
 
 def test_open_a_structure_asks_for_a_file(browser: Browser, server: dict[str, Any], tmp_path: Any) -> None:
     """Open…: the system's dialog asked for a file (mode "file", the classic page's word; "open" was
-    refused with 400), none here, so the page's own picker opens and the file opens in its one editor, the
-    Scripts page's structure tab (2026-12-02). A file opened here by the agent says Open in Scripts, no Save."""
+    refused with 400), none here, so the page's own picker opens and the file opens in its one editor,
+    the Scripts page's structure tab (2026-12-02). A file opened here by the agent says Open in Scripts,
+    no Save."""
     made = tmp_path / "made_up_regions.json"
     made.write_text('{"regions": [{"name": "Westmarch", "stores": 3}]}', encoding="utf-8")
     page = open_page(browser, server, "structures")
@@ -202,7 +203,7 @@ def test_open_a_structure_asks_for_a_file(browser: Browser, server: dict[str, An
     page.wait_for_url("**/blazor/scripts?path=*")
     expect(page.locator(".structure-doc .sd-tree")).to_contain_text("regions")
     page.close()
-    # A file opened on the Structures page another way (the agent's structures_open) is read here, edited there.
+    # A file opened on the Structures page another way (the agent's structures_open): read here, edited there.
     opened = call(server, "POST", "/structures/open", {"path": str(made)})
     page = open_page(browser, server, f"structures?id={opened['id']}")
     toolbar = page.locator(".structures-toolbar")
