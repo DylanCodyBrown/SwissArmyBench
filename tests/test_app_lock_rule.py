@@ -60,4 +60,5 @@ def test_every_full_window_layer_is_a_known_kind() -> None:
                 selector = match.group(1).strip().splitlines()[-1].strip()
                 layers.add(selector.split(",")[0].split(" ")[0])
     # The Canvas and a History change's difference full screen are a view of their own, not a layer over one.
-    assert layers - FULL_WINDOW - {".tour-shade", ".canvas-full", ".tour", ".history-diff.full"} == set(), layers
+    views = {".tour-shade", ".canvas-full", ".tour", ".history-diff.full"}
+    assert layers - FULL_WINDOW - views == set(), layers

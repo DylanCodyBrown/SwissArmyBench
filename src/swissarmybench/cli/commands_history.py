@@ -53,8 +53,7 @@ def history(a: dict[str, Any]) -> Any:
     if action == "list":
         return api.call("GET", "/history")
     if action == "lines":
-        keys = ("path", "from", "to")
-        return api.call("GET", "/history/lines", params={k: a.get(k) for k in keys})
+        return api.call("GET", "/history/lines", params={k: a.get(k) for k in ("path", "from", "to")})
     if action == "search":
         keys = ("q", "mode", "release", "who", "kind", "file")
         return api.call("GET", "/history/search", params={k: a.get(k) for k in keys})

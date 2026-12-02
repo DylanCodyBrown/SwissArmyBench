@@ -17,7 +17,7 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>147 modules"]
+        domain["domain<br/>148 modules"]
         settings["settings<br/>1 module"]
         services["services<br/>103 modules"]
         adapters["adapters<br/>53 modules"]
@@ -99,7 +99,7 @@ flowchart TB
     server -->|10| root
     server -->|99| services
     server -->|3| settings
-    services -->|419| domain
+    services -->|420| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -128,10 +128,10 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 147 | 192 | 0 | 0.00 | 408 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 148 | 192 | 0 | 0.00 | 408 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 103 | 104 | 132 | 0.56 | 381 | 202 | 0.53 | 0.09 |
-| adapters | the driven edge: DuckDB, files, the keyring | 53 | 24 | 49 | 0.67 | 121 | 3 | 0.02 | 0.30 |
+| services | the use cases | 103 | 104 | 133 | 0.56 | 382 | 203 | 0.53 | 0.09 |
+| adapters | the driven edge: DuckDB, files, the keyring | 53 | 24 | 49 | 0.67 | 122 | 3 | 0.02 | 0.30 |
 | cli | the agent's commands | 43 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 27 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 17 | 18 | 0.51 | 4 | 0 | 0.00 | 0.49 |
@@ -155,7 +155,7 @@ low by design and its D says little; the measure bites for the components that h
 | `swissarmybench.domain.datasets` | 53 |
 | `swissarmybench.cli.api` | 48 |
 | `swissarmybench.domain.blades` | 45 |
-| `swissarmybench.adapters.atomic_files` | 41 |
+| `swissarmybench.adapters.atomic_files` | 42 |
 | `swissarmybench.cli.command_kit` | 39 |
 | `swissarmybench.domain.steps` | 31 |
 | `swissarmybench.domain.grids` | 28 |
