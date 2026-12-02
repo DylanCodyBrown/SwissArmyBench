@@ -45,14 +45,142 @@ export function reader(host, dotnet) {
     event.preventDefault();
     dotnet.invokeMethodAsync("Edit", Number(block.dataset.block)).catch(() => {});
   };
+  // Annotate… on the rendered text (2026-12-02): a right click on a selection inside the reader names its blocks'
+  // lines and the words selected (C# shows the menu; the server finds the words in the source past the marks).
+  const menu = (event) => {
+    const chosen = window.getSelection();
+    const words = chosen?.toString() ?? "";
+    if (host.dataset.annotate !== "true" || !chosen || chosen.rangeCount === 0 || words.trim().length === 0) return;
+    const range = chosen.getRangeAt(0);
+    const startNode = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+    const endNode = range.endContainer instanceof Element ? range.endContainer : range.endContainer.parentElement;
+    const first = startNode?.closest("[data-block]");
+    const last = endNode?.closest("[data-block]") ?? first;
+    if (!first || !host.contains(first) || !last || !host.contains(last)) return;
+    event.preventDefault();
+    dotnet.invokeMethodAsync("AnnotateAsk", Number(first.dataset.line), Number(last.dataset.end ?? last.dataset.line), words, event.clientX, event.clientY).catch(() => {});
+  };
+  // The pointer over a highlighted annotation: its notes told to C# (the hover); leaving them, after a moment, so
+  // the pointer can reach the hover itself.
+  let leaving = 0;
+  let over = "";
+  const hover = (event) => {
+    const mark = event.target instanceof Element ? event.target.closest("[data-annot-ids]") : null;
+    const ids = mark && host.contains(mark) ? mark.dataset.annotIds : "";
+    if (ids === over) return;
+    clearTimeout(leaving);
+    over = ids;
+    if (ids) {
+      const box = mark.getBoundingClientRect();
+      dotnet.invokeMethodAsync("MarkHover", ids.split(",").map(Number), event.clientX, box.bottom + 4).catch(() => {});
+    } else {
+      leaving = setTimeout(() => dotnet.invokeMethodAsync("MarkHover", [], 0, 0).catch(() => {}), 350);
+    }
+  };
   host.addEventListener("click", click);
   host.addEventListener("keydown", key);
+  host.addEventListener("contextmenu", menu);
+  host.addEventListener("mouseover", hover);
+  host.addEventListener("mouseleave", hover);
   return {
     stop: () => {
+      clearTimeout(leaving);
       host.removeEventListener("click", click);
       host.removeEventListener("keydown", key);
+      host.removeEventListener("contextmenu", menu);
+      host.removeEventListener("mouseover", hover);
+      host.removeEventListener("mouseleave", hover);
     },
   };
+}
+
+// What the rendered Markdown does not show (domain/annotations.py _HIDDEN, the same rule): a link's address, list,
+// quote and heading marks at a line's start, a task's box, emphasis and code marks, a table's pipes.
+const HIDDEN = /\]\([^)\n]*\)|^[ \t]*(?:[-*+][ \t]+(?:\[[ xX]\][ \t]+)?|\d+[.)][ \t]+(?:\[[ xX]\][ \t]+)?|>[ \t]?|#{1,6}[ \t]+)|[*_`~|[\]!]/gm;
+const plain = (text) => text.replace(HIDDEN, "").replace(/\s+/g, " ").trim();
+
+/** The text nodes of a block, their words joined as the reader reads them (each run of white space one space), and
+ *  each kept character's node and offset. */
+function wordsOf(block) {
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) => (node.parentElement?.closest("textarea, svg, .md-block-hint") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+  });
+  let text = "";
+  const where = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const value = node.nodeValue ?? "";
+    for (let i = 0; i < value.length; i++) {
+      const space = /\s/.test(value[i]);
+      if (space && (text.length === 0 || text.endsWith(" "))) continue;
+      text += space ? " " : value[i];
+      where.push([node, i]);
+    }
+  }
+  return { text, where };
+}
+
+/** One stretch of a block's text wrapped in marks (a mark a text node it crosses). */
+function wrap(where, from, to, ids) {
+  const pieces = new Map();
+  for (let i = from; i <= to; i++) {
+    const [node, at] = where[i];
+    const piece = pieces.get(node) ?? [at, at];
+    pieces.set(node, [Math.min(piece[0], at), Math.max(piece[1], at)]);
+  }
+  for (const [node, [start, end]] of pieces) {
+    const range = document.createRange();
+    range.setStart(node, start);
+    range.setEnd(node, end + 1);
+    const mark = document.createElement("mark");
+    mark.className = "md-annot";
+    mark.dataset.annotIds = ids;
+    range.surroundContents(mark);
+  }
+}
+
+/**
+ * The open annotations highlighted in the rendered Markdown (2026-12-02): each note's text found in the block its
+ * lines are in (past the Markdown's marks); not found, its whole block marked. Marks drawn before are taken away
+ * first (the reader draws again after an edit).
+ */
+export function marks(host, notes) {
+  if (!host) return;
+  for (const mark of host.querySelectorAll("mark.md-annot")) mark.replaceWith(...mark.childNodes);
+  for (const block of host.querySelectorAll("[data-block]")) {
+    block.classList.remove("md-annot-block");
+    delete block.dataset.annotIds;
+    for (const child of block.children) child.normalize();
+  }
+  for (const note of notes ?? []) {
+    const blocks = [...host.querySelectorAll("[data-block]")].filter((b) => Number(b.dataset.line) <= note.end && Number(b.dataset.end ?? b.dataset.line) >= note.line);
+    const wanted = plain(note.text ?? "");
+    let found = false;
+    for (const block of blocks) {
+      if (!wanted) break;
+      const { text, where } = wordsOf(block);
+      const at = text.indexOf(wanted);
+      if (at < 0) continue;
+      wrap(where, at, at + wanted.length - 1, String(note.id));
+      found = true;
+      break;
+    }
+    if (!found && blocks[0]) {
+      blocks[0].classList.add("md-annot-block");
+      blocks[0].dataset.annotIds = [blocks[0].dataset.annotIds, note.id].filter(Boolean).join(",");
+    }
+  }
+}
+
+/** A full-screen reader's Escape: told to C# unless an editor, a box or a menu has it (they use Escape themselves). */
+export function escapes(host, dotnet) {
+  const key = (event) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".monaco-editor, textarea, input, [role=dialog], [role=menu]")) return;
+    dotnet.invokeMethodAsync("Escape").catch(() => {});
+  };
+  document.addEventListener("keydown", key);
+  return { stop: () => document.removeEventListener("keydown", key) };
 }
 
 /** The block being edited: its box as tall as its text, the cursor in it. */

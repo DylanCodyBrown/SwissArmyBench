@@ -32,6 +32,7 @@ public partial class WorkbenchPage
         .. WindowCommands(),
         .. WorkbookCommands(),
         .. ReviewCommands(),
+        .. PinCommands(),
         .. TextCommands(),
         .. (IsNotebooks ? [] : new List<PaletteCommand> { new("find.scripts", "Find", "Search in scripts…", () => Toggle(() => _searching = true), "Ctrl+Shift+F") }),
     ];

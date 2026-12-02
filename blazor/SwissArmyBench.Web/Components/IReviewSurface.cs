@@ -21,4 +21,7 @@ public interface IReviewSurface
 
     /// <summary>The whole lines selected (the agent's note names lines).</summary>
     Task<ReviewPlace?> LinesAsync(int line, int end);
+
+    /// <summary>The editor's whole text as it is now (a new annotation is anchored on it).</summary>
+    Task<string> TextAsync();
 }

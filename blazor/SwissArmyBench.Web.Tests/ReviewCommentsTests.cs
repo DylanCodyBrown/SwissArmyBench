@@ -73,6 +73,7 @@ public sealed class ReviewCommentsTests : AppTestContext
         var note = await review.AddLinesAsync("cell 7", 4, 5, "first", byAgent: true);
 
         Assert.Equal(["first", "second"], review.Ordered(["cell 7", "cell 2"]).Select(c => c.Text));
+        Assert.NotNull(note);
         Assert.True(note.ByAgent);
         Assert.Equal("cell 7, lines 4-5", note.Where);
         Assert.Equal("for row in rows:\n    total += row", note.Code);
@@ -133,6 +134,8 @@ public sealed class ReviewCommentsTests : AppTestContext
         Assert.Equal([2], editor.Asked);
 
         panel.FindAll(".review-delete")[0].Click();
+        panel.WaitForAssertion(() => Assert.NotNull(Get<Dialogs>().Open)); // Delete… is asked first
+        Get<Dialogs>().Answer(string.Empty);
         panel.WaitForAssertion(() => Assert.Equal("1 annotation", panel.Find(".review-count").TextContent));
     }
 
@@ -145,7 +148,7 @@ public sealed class ReviewCommentsTests : AppTestContext
     }
 
     [Fact]
-    public async Task Send_to_agent_sends_every_comment_once_in_order_and_then_clears_them_Async()
+    public async Task Send_to_agent_on_a_file_outside_the_project_sends_every_comment_once_in_order_then_clears_them_Async()
     {
         _server.Answer("POST /agent/inbox/review", "{\"id\": 1, \"waiting\": 1, \"comments\": 2, \"masked\": 0}");
         var (review, editor) = await TwoCommentsAsync();
@@ -156,7 +159,7 @@ public sealed class ReviewCommentsTests : AppTestContext
         panel.WaitForAssertion(() => Assert.Empty(panel.FindAll(".review-panel")));
         Assert.Equal(0, review.Count);
         Assert.Empty(editor.Drawn); // nothing left drawn on the code
-        var (route, body) = Assert.Single(_server.Asked);
+        var (route, body) = Assert.Single(_server.Asked, a => a.Route.StartsWith("POST", StringComparison.Ordinal));
         Assert.Equal("POST /agent/inbox/review", route);
         var sent = JsonDocument.Parse(body).RootElement;
         Assert.Equal("scripts/load.py", sent.GetProperty("path").GetString());
@@ -167,6 +170,7 @@ public sealed class ReviewCommentsTests : AppTestContext
         Assert.Equal("Use sum() here.", comments[1].GetProperty("comment").GetString());
         Assert.Equal("user", comments[1].GetProperty("by").GetString());
         Assert.Contains("Sent 2 annotations to the agent", Services.GetRequiredService<Notes>().Shown.Single().Words);
+        Assert.Contains(_server.Asked, a => a.Route == "GET /annotations"); // asked: this file's notes are not the project's
     }
 
     [Fact]

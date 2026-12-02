@@ -102,18 +102,6 @@ const TEXT_SETTLES_MS = 150;
 const LINT_SETTLES_MS = 500;
 const INTEL_LANGUAGES = ["python", "sql", "msdax"];
 
-// Review comments (the owner, 2026-11-27): each editor's count of comments waiting, so the window asks before it
-// closes with comments that were never sent (they live in this page's memory only).
-const reviewCounts = new Map();
-window.addEventListener("beforeunload", (event) => {
-  let waiting = 0;
-  for (const count of reviewCounts.values()) waiting += count;
-  if (waiting === 0) return;
-  event.preventDefault();
-  event.returnValue = "";
-});
-// A comment's words as Monaco's hover shows them: plain text, never Markdown of the user's.
-const plainHover = (text) => text.replace(/[\\`*_{}\[\]()#+\-.!|<>~]/g, "\\$&").replace(/\n/g, "  \n");
 const REVIEW_CODE_MAX = 4000;
 
 // Each editor's model to its C# side (the context a request carries) and its last lint's problems.
@@ -622,12 +610,11 @@ export function create(host, dotnet, options) {
   const reviewLook = (text, agent) => ({
     className: agent ? "sab-comment sab-comment-agent" : "sab-comment",
     linesDecorationsClassName: agent ? "sab-comment-mark sab-comment-agent" : "sab-comment-mark",
-    hoverMessage: { value: `**${agent ? "The agent's note" : "Annotation"}**  \n${plainHover(text)}` },
     stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
   });
+  // How many are drawn, on the host (a test's way to see them); nothing is asked before a window closes any more:
+  // the annotations are saved with the project (2026-12-02).
   const reviewCounted = () => {
-    if (reviews.size > 0) reviewCounts.set(reviews, reviews.size);
-    else reviewCounts.delete(reviews);
     host.dataset.comments = String(reviews.size);
   };
   let reviewTimer = 0;
@@ -684,6 +671,23 @@ export function create(host, dotnet, options) {
       const found = reviewAt(e.target.position?.lineNumber ?? 0, null);
       if (found !== null) reviewAsk(found);
     });
+    // The pointer over annotated text: their ids told to C# (ReviewComments.Hover draws who, when and what);
+    // leaving them tells it too. A short settle keeps a sweep across the text quiet.
+    let hoverTimer = 0;
+    let hovered = "";
+    const hoverAt = (ids, x, y) => {
+      const key = ids.join(",");
+      if (key === hovered) return;
+      hovered = key;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => dotnet.invokeMethodAsync("CommentHover", ids, x, y).catch(() => {}), ids.length ? 250 : 400);
+    };
+    editor.onMouseMove((e) => {
+      const at = e.target.position;
+      const ids = at ? [...reviews.keys()].filter((id) => reviewRange(id)?.containsPosition(at)) : [];
+      hoverAt(ids, e.event.posx, e.event.posy + 12);
+    });
+    editor.onMouseLeave(() => hoverAt([], 0, 0));
     editor.onDidChangeModelContent(() => {
       if (reviews.size === 0) return;
       clearTimeout(reviewTimer);
@@ -889,7 +893,6 @@ export function create(host, dotnet, options) {
       clearTimeout(textTimer);
       clearTimeout(lintTimer);
       clearTimeout(reviewTimer);
-      reviewCounts.delete(reviews);
       resize?.disconnect();
       window.sabScreenEditors?.delete(onScreen);
       owners.delete(model);

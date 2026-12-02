@@ -1,0 +1,58 @@
+@* The notes on the annotated text the pointer is over (the owner, 2026-12-02: "when I hover over the annotation you
+   can see the comments left"): each one's author ("Claude Opus 5.5 · agent" for the agent's), when, its words,
+   Resolve (anyone's) and Delete… (its author's, asked first). One per document, drawn by its Annotations bar; it
+   stays while the pointer is on it. *@
+@using System.Globalization
+@inject Dialogs Dialogs
+
+@if (Review.Hovered.Count > 0)
+{
+    <div class="annotation-hover" role="tooltip" aria-label="Annotations"
+         style="left: min(@Px(Review.HoverX)px, calc(100vw - 340px)); top: min(@Px(Review.HoverY)px, calc(100vh - 220px));"
+         @onmouseenter="() => Review.HoverHeld = true" @onmouseleave="() => Review.Unhover(force: true)">
+        @foreach (var id in Review.Hovered)
+        {
+            @if (Review.Find(id) is { } note)
+            {
+                <div class="annotation-hover-note @(note.ByAgent ? "by-agent" : string.Empty)" @key="note.Id">
+                    <div class="annotation-hover-head">
+                        <Icon Name="@(note.ByAgent ? "agent" : "chat")" />
+                        <strong class="annotation-author">@note.Byline</strong>
+                        <span class="hint annotation-when">@WhenWords(note.When)</span>
+                    </div>
+                    <p class="annotation-words">@note.Text</p>
+                    <div class="annotation-hover-foot">
+                        <button type="button" class="btn small ghost annotation-resolve" @onclick="() => Review.ResolveAsync(note.Id)"><Icon Name="check" /> Resolve</button>
+                        @if (note.Deletable)
+                        {
+                            <button type="button" class="btn small ghost annotation-delete" @onclick="() => DeleteAsync(note)"><Icon Name="trash" /> Delete…</button>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ReviewComments Review { get; set; } = default!;
+
+    private static string Px(double value) => value.ToString("0", CultureInfo.InvariantCulture);
+
+    /// <summary>When it was written, in this computer's time: "2 Dec 10:15".</summary>
+    public static string WhenWords(string when) =>
+        DateTimeOffset.TryParse(when, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
+            ? at.ToLocalTime().ToString("d MMM HH:mm", CultureInfo.InvariantCulture)
+            : string.Empty;
+
+    private async Task DeleteAsync(ReviewComment note)
+    {
+        Review.HoverHeld = true;
+        if (await Dialogs.AskYesNoAsync("Delete annotation", $"Delete {note.Byline}'s annotation on {note.Where}? Everyone loses it.", "Delete", danger: true))
+        {
+            await Review.RemoveAsync(note.Id);
+        }
+        Review.Unhover(force: true);
+    }
+}

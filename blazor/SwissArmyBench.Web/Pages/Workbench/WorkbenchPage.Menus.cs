@@ -105,6 +105,20 @@ public partial class WorkbenchPage
         .Where(k => !_baseCellKinds.Contains(k))
         .Select(k => new MenuEntry($"{_languageWords.GetValueOrDefault(k, k)} (coming)", "code", () => Task.CompletedTask, "Coming: a later version runs these cells"));
 
+    /// <summary>A text document's "…" (Markdown, HTML, a diagram): a Markdown file of the project pinned to its Home or
+    /// unpinned, Rename…, its own window, Close.</summary>
+    private (string, IReadOnlyList<MenuEntry>) TextDocumentMenu(OpenDocument doc)
+    {
+        List<MenuEntry> entries = PinEntry(doc) is { } pin ? [pin, MenuEntry.Separator] : [];
+        entries.AddRange(
+        [
+            new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
+            new("Open in its own window", "popout", () => PopOutAsync(doc), doc.Path is null ? "Save it first: its own window opens its file" : null),
+            new("Close", "close", () => CloseAsync(doc.Key)),
+        ]);
+        return ("Document menu", entries);
+    }
+
     /// <summary>A group's "…": only what acts on the document in front (its Save and Save as… are the top bar's).</summary>
     private (string, IReadOnlyList<MenuEntry>) DocumentMenu(OpenDocument doc)
     {

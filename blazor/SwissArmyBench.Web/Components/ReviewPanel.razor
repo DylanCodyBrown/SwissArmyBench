@@ -1,27 +1,37 @@
-@* A document's Review comments (the owner, 2026-11-27): a slim bar over its code once it has one (the count, the
-   list folded out, Send to agent, Clear) and the list in the document's order, each a click to its lines with Edit
-   and Delete. Send to agent hands every comment over as one message and, once it went, clears them all: the file
-   was never touched. Logic in ReviewPanel.razor.cs. *@
+@* A document's Annotations bar (the owner, 2026-11-27; saved and shared since 2026-12-02, "One kind, saved"): a slim
+   bar over its text once it has one (the open count, the list folded out, Show resolved, Send to agent) and the list
+   in the document's order: each a click to its lines, its author ("· agent" for the agent's), when, its words, "its
+   text is gone" when that text went; Edit (the author's), Resolve or Reopen (anyone's), Delete… (the author's, asked
+   first). Send to agent hands the open ones over as one message and marks them sent: they stay until resolved. A
+   file outside the open project keeps its annotations on this page only (Clear). The hover over annotated text is
+   drawn here too. Logic in ReviewPanel.razor.cs. *@
 @implements IDisposable
 
-@if (Review.Count > 0 || _error is not null)
+@if (Review.Count > 0 || Review.ResolvedCount > 0 || _error is not null || Review.Error is not null)
 {
     <section class="review-panel" aria-label="Annotations">
         <div class="review-bar">
             <button type="button" class="btn small ghost review-fold" aria-expanded="@(_open ? "true" : "false")" title="@(_open ? "Hide the list" : "Show the list")" @onclick="() => _open = !_open">
                 <Icon Name="@(_open ? "collapse" : "expand")" /> <strong>Annotations</strong> <span class="review-count" role="status">@Review.CountWords</span>
             </button>
-            <span class="hint review-hint">Kept on this page only, never in the file.</span>
+            <span class="hint review-hint">@(Review.Kept ? "Saved with the project: everyone sees them." : "Kept on this page only: this file is not in the open project.")</span>
             <span class="review-grow"></span>
-            <button type="button" class="btn small ghost review-clear" disabled="@(_sending || Review.Count == 0)" @onclick="ClearAsync">Clear</button>
-            <button type="button" class="btn small primary review-send" disabled="@(_sending || Review.Count == 0)" title="Send every annotation on this document to the agent as one message, then clear them" @onclick="SendAsync">
+            @if (Review.ResolvedCount > 0)
+            {
+                <label class="review-show-resolved"><input type="checkbox" checked="@Review.ShowResolved" @onchange="ShowResolved" /> Show resolved (@Review.ResolvedCount)</label>
+            }
+            @if (!Review.Kept)
+            {
+                <button type="button" class="btn small ghost review-clear" disabled="@(_sending || Review.Count == 0)" @onclick="ClearAsync">Clear</button>
+            }
+            <button type="button" class="btn small primary review-send" disabled="@(_sending || Review.Count == 0)" title="Send the open annotations on this document to the agent as one message" @onclick="SendAsync">
                 <Icon Name="agent" /> @(_sending ? "Sending…" : "Send to agent")
             </button>
         </div>
-        @if (_error is { } error)
+        @if ((_error ?? Review.Error) is { } error)
         {
-            <div class="review-error" role="alert"><Icon Name="warning" /> <span>Not sent: @error The annotations are kept.</span>
-                <button type="button" class="btn small ghost icon" aria-label="Dismiss" title="Dismiss" @onclick="() => _error = null"><Icon Name="close" /></button>
+            <div class="review-error" role="alert"><Icon Name="warning" /> <span>@error</span>
+                <button type="button" class="btn small ghost icon" aria-label="Dismiss" title="Dismiss" @onclick="Dismiss"><Icon Name="close" /></button>
             </div>
         }
         @if (_open)
@@ -29,20 +39,36 @@
             <ol class="review-list">
                 @foreach (var comment in Review.Ordered(Parts?.Invoke()))
                 {
-                    <li class="review-item @(comment.ByAgent ? "by-agent" : string.Empty)" @key="comment.Id">
-                        <button type="button" class="review-go" title="Go to @comment.Where" @onclick="() => Review.ShowAsync(comment.Id)">
-                            <span class="review-where">@comment.Where</span>
-                            @if (comment.ByAgent)
+                    <li class="review-item @(comment.ByAgent ? "by-agent" : string.Empty) @(comment.Resolved ? "resolved" : string.Empty) @(comment.Gone ? "gone" : string.Empty)" @key="comment.Id">
+                        <button type="button" class="review-go" title="@(comment.Drawn ? $"Go to {comment.Where}" : comment.Where)" @onclick="() => Review.ShowAsync(comment.Id)">
+                            <span class="review-where">@(comment.Gone ? "its text is gone" : comment.Where)</span>
+                            @if (comment.Author.Length > 0)
                             {
-                                <span class="review-by"><Icon Name="agent" /> the agent's note</span>
+                                <span class="review-by">@if (comment.ByAgent) { <Icon Name="agent" /> }@comment.Byline · @AnnotationHover.WhenWords(comment.When)</span>
                             }
                             <span class="review-words">@comment.Text</span>
+                            @if (comment.Resolved)
+                            {
+                                <span class="review-state hint">Resolved@(comment.ResolvedBy.Length > 0 ? $" by {comment.ResolvedBy}" : string.Empty)</span>
+                            }
+                            else if (comment.Sent)
+                            {
+                                <span class="review-state hint">Sent to the agent</span>
+                            }
                         </button>
-                        <button type="button" class="btn small ghost icon review-edit" aria-label="@($"Edit the annotation on {comment.Where}")" title="Edit" @onclick="() => Review.EditAsync(comment.Id)"><Icon Name="edit" /></button>
-                        <button type="button" class="btn small ghost icon review-delete" aria-label="@($"Delete the annotation on {comment.Where}")" title="Delete" @onclick="() => Review.RemoveAsync(comment.Id)"><Icon Name="trash" /></button>
+                        @if (comment.Mine && comment.Drawn)
+                        {
+                            <button type="button" class="btn small ghost icon review-edit" aria-label="@($"Edit the annotation on {comment.Where}")" title="Edit" @onclick="() => Review.EditAsync(comment.Id)"><Icon Name="edit" /></button>
+                        }
+                        <button type="button" class="btn small ghost icon review-resolve" aria-label="@($"{(comment.Resolved ? "Reopen" : "Resolve")} the annotation on {comment.Where}")" title="@(comment.Resolved ? "Reopen" : "Resolve")" @onclick="() => Review.ResolveAsync(comment.Id, comment.Resolved)"><Icon Name="@(comment.Resolved ? "undo" : "check")" /></button>
+                        @if (comment.Deletable)
+                        {
+                            <button type="button" class="btn small ghost icon review-delete" aria-label="@($"Delete the annotation on {comment.Where}")" title="Delete…" @onclick="() => DeleteAsync(comment)"><Icon Name="trash" /></button>
+                        }
                     </li>
                 }
             </ol>
         }
     </section>
 }
+<AnnotationHover Review="Review" />

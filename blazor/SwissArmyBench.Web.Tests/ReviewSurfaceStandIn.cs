@@ -6,11 +6,15 @@ namespace SwissArmyBench.Web.Tests;
 public sealed class ReviewSurfaceStandIn : IReviewSurface
 {
     private readonly string[] _lines;
+    private readonly string _text;
 
     public ReviewSurfaceStandIn(string text)
     {
+        _text = text;
         _lines = text.Split('\n');
     }
+
+    public Task<string> TextAsync() => Task.FromResult(_text);
 
     public Dictionary<int, ReviewComment> Drawn { get; } = [];
 

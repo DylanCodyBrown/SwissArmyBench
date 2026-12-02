@@ -1,0 +1,53 @@
+@* A pinned document read and edited full screen (the owner, 2026-12-02: "we need to be able to read the full
+   markdown and edit on screen with minimal clutter and full screen"): a thin strip (its title, the Read / Split /
+   Source toggle, its open annotations, Pop out, Close) over the document, at a comfortable reading width in Read and
+   the full width in Split and Source. The Scripts page's own reader and editor (TextFileView: a block edited in
+   place, a task ticked, the whole source), saved the same way (only changed bytes; Reload or Keep mine over
+   another's change), and its annotations as everywhere (select, right-click, Annotate…; hover shows them). Escape
+   closes; the desktop app's window fills the screen meanwhile. Logic in PinnedReader.razor.cs. *@
+@using SwissArmyBench.Web.Pages.Workbench
+@using SwissArmyBench.Web.Pages.Workbench.Docs
+@implements IAsyncDisposable
+
+<div class="pin-reader view-@_view" role="dialog" aria-modal="true" aria-label="@Title" data-path="@Path">
+    <header class="pin-reader-strip">
+        <strong class="pin-reader-title" title="@Path">@Title</strong>
+        @if (_dirty)
+        {
+            <span class="pin-reader-dirty" title="Not saved yet (Ctrl+S)" aria-label="Not saved">●</span>
+        }
+        <PreviewToggle View="@_view" Preview="markdown" OnView="SetViewAsync" />
+        <button type="button" class="btn small ghost pin-reader-notes" title="The open annotations" @onclick="() => _panel?.Open()">
+            <Icon Name="chat" /> <span>@_review.CountWords</span>
+        </button>
+        <span class="pin-reader-grow"></span>
+        @if (_dirty)
+        {
+            <button type="button" class="btn small primary pin-reader-save" title="Ctrl+S" @onclick="() => SaveAsync()">Save</button>
+        }
+        <button type="button" class="btn small ghost pin-reader-pop" title="Open it in a window of its own" @onclick="PopOutAsync"><Icon Name="popout" /> Pop out</button>
+        <button type="button" class="btn small ghost icon pin-reader-close" aria-label="Close" title="Close (Escape)" @onclick="CloseAsync"><Icon Name="close" /></button>
+    </header>
+    @if (_elsewhere is { } why)
+    {
+        <div class="pin-reader-conflict" role="alert">
+            <Icon Name="warning" /> <span>@why</span>
+            <button type="button" class="btn small" @onclick="ReloadAsync">Reload</button>
+            <button type="button" class="btn small ghost" @onclick="KeepMineAsync">Keep mine</button>
+        </div>
+    }
+    <ErrorNote Error="_error" OnClose="() => _error = null" />
+    <div class="pin-reader-notes-bar"><ReviewPanel @ref="_panel" Review="_review" Path="@WholePath" /></div>
+    <div class="pin-reader-body">
+        @if (_text is null)
+        {
+            <Busy IsBusy="true" Words="Reading it…" />
+        }
+        else
+        {
+            <CascadingValue Value="_review" IsFixed="true">
+                <TextFileView @ref="_textView" Text="@_text" Path="@WholePath" View="@_view" OnTextChanged="Typed" OnEditedInPlace="EditedInPlaceAsync" OnPageKey="KeyAsync" />
+            </CascadingValue>
+        }
+    </div>
+</div>

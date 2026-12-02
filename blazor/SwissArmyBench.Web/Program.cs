@@ -101,6 +101,8 @@ public static class Program
         services.AddScoped<AccountingClient>();
         services.AddScoped<VariablesClient>();
         services.AddScoped<CollaborationClient>();
+        services.AddScoped<SwissArmyBench.Web.Api.Annotations.AnnotationsClient>();
+        services.AddScoped<PinsClient>();
     }
 
     private static void AddState(IServiceCollection services)
@@ -132,6 +134,7 @@ public static class Program
         services.AddScoped<ScreenState>();
         services.AddScoped<PopOuts>();
         services.AddScoped<CollaborationState>();
+        services.AddScoped<PinnedDocs>();
         services.AddScoped<EmojiCatalog>();
     }
 }

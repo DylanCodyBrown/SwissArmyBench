@@ -1,5 +1,7 @@
-/* Review comments on code (the owner, 2026-11-27): the commented range and its gutter mark in the editor, the small
-   box a comment is typed in, the tab's count and the document's Review comments bar and list. Theme tokens only. */
+/* Annotations (the owner, 2026-11-27; saved with the project and shared since 2026-12-02): the annotated range and
+   its gutter mark in the editor and in the rendered Markdown, the small box one is typed in, the hover with its
+   notes, the tab's count and the document's Annotations bar and list; Home's pinned cards and the full-screen
+   reader. Theme tokens only. */
 
 /* In the editor (Monaco decorations, interop/codeEditor.js). */
 .monaco-editor .sab-comment { background: var(--highlight); border-bottom: 1px solid var(--warn); }
@@ -82,3 +84,79 @@
 .review-where { flex: none; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .review-by { flex: none; display: inline-flex; align-items: center; gap: 3px; color: var(--agent); font-size: 11.5px; }
 .review-words { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.review-by { color: var(--muted); }
+.review-item.by-agent .review-by { color: var(--agent); }
+.review-state { flex: none; font-size: 11.5px; }
+.review-item.resolved .review-words, .review-item.gone .review-where { color: var(--muted); }
+.review-item.resolved .review-words { text-decoration: line-through; }
+.review-show-resolved { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+/* In the rendered Markdown (interop/documents.js marks): the annotated words, or the whole block when they moved. */
+.md-reader mark.md-annot { background: var(--highlight); color: inherit; border-bottom: 1px solid var(--warn); border-radius: 2px; cursor: help; }
+.md-reader .md-block.md-annot-block { box-shadow: inset 3px 0 0 var(--warn); }
+
+/* The notes on the annotated text the pointer is over. */
+.annotation-hover {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-height: 260px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--fg);
+  box-shadow: 0 6px 20px var(--shadow);
+  font-size: 12.5px;
+}
+.annotation-hover-note + .annotation-hover-note { padding-top: 8px; border-top: 1px solid var(--border); }
+.annotation-hover-head { display: flex; align-items: center; gap: 6px; }
+.annotation-hover-note.by-agent .annotation-author { color: var(--agent); }
+.annotation-when { margin-left: auto; font-size: 11.5px; }
+.annotation-words { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.annotation-hover-foot { display: flex; gap: 4px; }
+
+/* Home's pinned documents: a card each. */
+.summary-pins { padding: 0 24px 12px; }
+.summary-pins-head { display: flex; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 14px; font-weight: 600; }
+.summary-pins-how { margin: 0; font-size: 13px; }
+.pin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.pin-card { display: flex; flex-direction: column; min-height: 132px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.pin-card:hover { border-color: var(--border-strong); }
+.pin-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pin-card-body:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.pin-card-title { font-size: 14px; overflow-wrap: anywhere; }
+.pin-card-excerpt { color: var(--muted); font-size: 12.5px; white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pin-card-foot { display: flex; align-items: center; gap: 10px; padding: 4px 6px 6px 12px; font-size: 12px; }
+.pin-card-tasks, .pin-card-notes { display: inline-flex; align-items: center; gap: 3px; }
+.pin-card-changed { font-size: 11.5px; }
+.pin-card-grow { flex: 1 1 auto; }
+.pin-card.gone { border-style: dashed; }
+
+/* A pinned document full screen: a thin strip, then the document. */
+.pin-reader { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); }
+.pin-reader-strip { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.pin-reader-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.pin-reader-dirty { color: var(--warn); }
+.pin-reader-grow { flex: 1 1 auto; }
+.pin-reader-conflict { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: var(--highlight); border-bottom: 1px solid var(--warn); font-size: 12.5px; }
+.pin-reader-notes-bar { flex: none; }
+.pin-reader-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+.pin-reader-body > .wb-textfile { flex: 1 1 auto; min-height: 0; }
+.pin-reader.view-preview .pin-reader-body .wb-text-preview { width: 100%; max-width: 78ch; margin: 0 auto; padding: 16px 24px 48px; }

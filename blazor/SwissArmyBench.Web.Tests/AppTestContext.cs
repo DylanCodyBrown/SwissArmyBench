@@ -55,6 +55,9 @@ public abstract class AppTestContext : BunitContext
         Services.AddScoped<CollaborationState>();
         Services.AddScoped<Api.Workbench.AgentInboxClient>();
         Services.AddScoped<Api.QueryHistory.QueryHistoryClient>();
+        Services.AddScoped<Api.Annotations.AnnotationsClient>();
+        Services.AddScoped<PinsClient>();
+        Services.AddScoped<PinnedDocs>();
     }
 
     /// <summary>How many handlers an event of a service holds now (a field-like event's own delegate).</summary>
