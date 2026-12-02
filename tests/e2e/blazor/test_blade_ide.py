@@ -54,7 +54,7 @@ def test_new_blade_run_save_as_and_remove(browser: Browser, server: dict[str, An
     expect(item.locator("button[aria-label=Unpin]")).to_be_visible()
 
     ide.locator(".ide-bar button[aria-label=More]").click()
-    page.locator(".context-menu [role=menuitem]:has-text('Remove')").click()
+    page.locator(".context-menu [role=menuitem]:has-text('Delete…')").click()
     page.locator(".dialog-foot .btn.danger, .dialog-foot .btn.primary").last.click()
     expect(page.locator(".wb-tab", has_text="made_up_orders_two")).to_have_count(0)
     page.close()

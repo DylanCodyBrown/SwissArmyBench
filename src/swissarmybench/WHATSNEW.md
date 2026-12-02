@@ -1,5 +1,33 @@
 # What's new in Swiss Army Bench
 
+## 0.0.47 · 2026-12-02 00:00 UTC
+
+### New features
+- New and Open… sit in every page's top bar
+- Empty pages say what to do; buttons stay on top
+- One Save per document: the top bar's
+- Home's summary holds every project action
+- Private now sits beside Autosave on Home
+- Tables: New SQL file, Open a file, Paste data on top
+- Paste data now on the Tables page, not Projects
+- Every Save asks about keeping pasted rows
+- Delete… for what goes for good; Remove takes off a list
+- Notebook cards have a Delete button
+- API.py runs from Run API; the APIs page shows its state
+- Every Data Explorer result has Open
+- Structures: files open in their Scripts tab
+- APIs page links to the sandbox on Connections
+- Copy SQL name has one name on every page
+- One word each: Refresh, Try again, Show in Tables
+
+### Bug fixes
+- Fixed: Notebooks and Scripts menus repeated
+- Fixed: the Blades pane had three names, two places
+- Fixed: duplicate buttons on the Tables ribbon
+- Fixed: Paste data on Tables could never open
+- Fixed: Session's Launch Claude needed the status bar
+- Fixed: a catalog without a connection seemed a table
+
 ## 0.0.46 · 2026-12-01 19:40 UTC
 
 ### New features

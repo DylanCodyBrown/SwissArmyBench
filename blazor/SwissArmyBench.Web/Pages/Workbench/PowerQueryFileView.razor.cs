@@ -38,7 +38,7 @@ public partial class PowerQueryFileView
     [Parameter]
     public EventCallback<PowerQueryRun> OnBuilt { get; set; }
 
-    /// <summary>Open in Tables: one built table's tab on the Tables page.</summary>
+    /// <summary>Show in Tables: one built table's tab on the Tables page.</summary>
     [Parameter]
     public EventCallback<PowerQueryTable> OnOpenTable { get; set; }
 

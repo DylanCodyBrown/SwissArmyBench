@@ -169,8 +169,19 @@ public partial class DataExplorer : IDisposable
 
     private static string KindIcon(string kind) => _kinds.FirstOrDefault(k => k.Kind == kind).Icon ?? "data";
 
-    /// <summary>What each kind of result offers (the classic dataExplorer.ts actions).</summary>
+    /// <summary>What each kind of result offers: an API or an API's column first goes to its API, the same Open as the
+    /// Scripts and Notebooks pages' Data Explorer (ExplorerOpen, 2026-12-02); then the kind's own actions.</summary>
     private IReadOnlyList<ExplorerAction> Actions(SearchResult r)
+    {
+        var own = KindActions(r);
+        return r.Kind is "apis" or "columns" && ExplorerOpen.Of(r) is { Address: { } address } open
+            && own.All(a => a.Label != open.Label)
+            ? [new(open.Label, "link", () => GoAsync(address)), .. own]
+            : own;
+    }
+
+    /// <summary>Each kind's own actions (the classic dataExplorer.ts actions).</summary>
+    private IReadOnlyList<ExplorerAction> KindActions(SearchResult r)
     {
         switch (r.Kind)
         {

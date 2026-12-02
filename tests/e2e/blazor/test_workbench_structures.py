@@ -115,7 +115,7 @@ def test_the_tables_group_and_the_data_explorer(browser: Browser, server: dict[s
     explorer.locator(".wb-explorer-search").fill("orders")
     expect(explorer.locator(".wb-explorer-row", has_text="orders").first).to_be_visible()
     explorer.locator("button:has-text('Table')").click()
-    expect(page.locator(".context-menu")).to_contain_text("Open file…")
+    expect(page.locator(".context-menu")).to_contain_text("Open a file as a table…")
     page.keyboard.press("Escape")
     explorer.locator("button[aria-label='Close the Data Explorer']").click()
     expect(explorer).to_have_count(0)

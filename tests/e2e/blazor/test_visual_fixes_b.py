@@ -103,7 +103,7 @@ def test_run_file_shows_running_with_cancel_then_its_output_line(
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_other.py")
     page.locator(".wb-tab", has_text="made_up_quick.sql").click()
     expect(page.locator(".wb-sql-output .sql-status")).to_contain_text("in made_up_quick", timeout=60_000)
-    expect(page.locator(".wb-sql-output .wb-sql-open")).to_contain_text("Open in Tables")
+    expect(page.locator(".wb-sql-output .wb-sql-open")).to_contain_text("Show in Tables")
     page.close()
 
 

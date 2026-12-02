@@ -45,7 +45,7 @@ public partial class WorkbenchPage
         }
     }
 
-    /// <summary>A run built its table: said in the file's Output (with Open in Tables), and the Tables page brought
+    /// <summary>A run built its table: said in the file's Output (with Show in Tables), and the Tables page brought
     /// forward on it only while that file is still in front (the owner, 2026-11-29): a run that ends after the user
     /// moved on never takes them away.</summary>
     private async Task SqlBuiltAsync(OpenDocument doc, SqlRun built)

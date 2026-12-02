@@ -64,6 +64,37 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   the shared catalog is parsed only when it changed and written per few seconds of schemas. A failure is kept for
   the session with its kind and Retry, never tried again by itself; a window's sign-in never starts by itself.
   Measured in docs/verified.md (2026-12-01).
+- **One button for one thing (the owner, 2026-12-02: "I found two duplicate buttons today that were meant to do the
+  same thing", then, of the survey's 29 findings, "I agree with fixing all of this"; the survey and its screenshots
+  were in the session's scratchpad, docs/ideas.md has its open questions).** The rules it left:
+  - **Words.** "Delete…", asked first, when a file or a library item goes away for good (a connection, a key vault,
+    a folder extension, a blade; the owner: "yes delete is good"); "Remove" only for taking something off a list or a
+    view. "Refresh" to read again, "Try again" after a failure, "Show in Tables" for a table already open, "Copy SQL
+    name" everywhere a table's SQL name is copied ("Copy name" only for what is not one), "New SQL file" for a .sql
+    file (never New query), "Open a file as a table…".
+  - **The project's actions are Home's summary's**, the one place: Save, Autosave, Private, Copy project to…, Export
+    outline, Import…, Close project; the status bar keeps Save; the Tables page and the Workbench have none (the
+    Workbench's project name is a link to Home). Every Save goes through `State/ProjectSave` (Keep its rows asked once);
+    `Layout/ProjectSaveHost` draws it and answers another program's Open in the main window only.
+  - **Notebooks and Scripts:** the top bar holds the project's name, New, Open…, Save and Save as… (a document's ONE
+    Save: a blade's and a structure's too; none on a row, a menu or an inner bar) and "…" (splits, layouts, Data
+    Explorer, Commands…, Settings…); a group's "+" the New file types and Open…; a document's "…" only what acts on it.
+    API.py's Run API is the one Run of the local sandbox API: the Endpoints panel beside it has Try it and Stop, and
+    the APIs page shows its state with Open API.py. The Blades pane is the status bar's Blades, named Blades.
+  - **Data:** the Data Explorer (the Catalog page, the Scripts page's pane, Find data) is the one search and tree over
+    what holds data, every result with Open where it has a place (`Pages/Catalog/ExplorerOpen`, both views); a
+    connection's detail keeps its own tables; the Blades pane lists blades only (a catalog loaded with no connection is
+    a line of its own in a typed search). A JSON, YAML, XML or TOML file is edited in ONE place, its Scripts tab: the
+    Structures page is where an API's answer, a kernel's value and a paste land, its New structure and Open… go to
+    Scripts, and a file shown there another way says Open in Scripts. The project's sandbox panel is the Connections
+    page's (the APIs page has one line to it).
+  - **Tables:** its header has New SQL file, Open a file as a table… and Paste data…; the Table row has Steps (the
+    steps window) and no Filter, Rename, Group by, Relationships or View steps (the Column row keeps the first three).
+    The Key Finder (two tables) and the ERD's Find and Manage relationships (every table) are one family.
+  - **One way in each:** What's new is the status bar's version button (the update dialog links "Release notes on
+    GitHub"); Follow the agent is the Session page's switch; the beta switch and its export are the status bar's Beta
+    menu and Settings'; a connection's detail has crumbs and no Back; the Session page's empty log launches Claude
+    itself. Every control taken off a page kept its agent command.
 - **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
   is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
   never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
@@ -121,14 +152,14 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   in its extension's MODE (`new_files`) and made by that extension's own "new" path (services/hooks.py
   new_file_makers): Streamlit a widget and a canvas, Accounting a workbook design, a Power Apps code app a page.
   The front end draws whatever the list says and names no type. The agent: `workbench_file` new always names its
-  file (`to`); a call with no name is refused in one sentence; `types` follows the project. **The Scripts page with
-  no document open has no New script (the owner, 2026-12-01: "the new file button is the only button needed"), and
-  each card a button** ("each of those cards should have a delete button with a pop up that asks if we are sure"):
-  what it does is the server's word on GET /workbench/home's recent files (`delete`): `trash` (a file of the
-  user's own in the open project: the Files pane's Delete, asked first), `library` (the library's connection or key
-  vault in that file: the Connections page's Remove, asked first, "This cannot be undone"), else only Remove from
-  Recent (POST /workbench/recent/remove; the agent's `workbench_home remove`). The Notebooks page keeps its New
-  notebook.
+  file (`to`); a call with no name is refused in one sentence; `types` follows the project.
+  **New and Open… are every page's top bar's (the owner, 2026-12-02: "the new buttons should be consistent and in the top bar"):** always there, first, the same look (New
+  the accent button); an empty state never repeats them, it names them in words ("No connection yet: add one with Add
+  connection above."). The Notebooks and Scripts pages' cards each have a button (the owner, 2026-12-01: "each of
+  those cards should have a delete button with a pop up that asks if we are sure"): what it does is the server's word
+  on GET /workbench/home's recent files (`delete`): `trash` (Delete, asked first), `library` (Delete from the library:
+  the Connections page's, asked first, "This cannot be undone"), else only Remove from Recent (POST
+  /workbench/recent/remove; the agent's `workbench_home remove`).
 - **Project documentation (the owner, 2026-11-27: "The idea is the context documentation for a project can be
   created and edited").** A project's docs (Markdown, HTML, SVG, Mermaid diagrams, wherever they sit) are written
   and kept up to date inside the app, by the user and by the agent with the same commands. The Scripts page's
@@ -319,8 +350,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
 - **A blade's screen is an IDE (the owner, 2026-11-21: "this entire panel should be an ide, with small save,
   saves, cancel buttons at the top and a play button to execute with a realtime linter and output at the bottom
   to see the results. This is an IDE not a save form"; it reverses 2026-11-17's read-only code).** One slim bar
-  (Back, the name, the dirty dot, Save Ctrl+S, Save as…, Cancel, ▶ Run F5, Properties, "…": Show its file,
-  Export, Remove, Copy as your own), Monaco with the Workbench's intelligence, Properties (name, description,
+  (Back, the name, the dirty dot, Cancel, ▶ Run F5, Properties, "…": Show its file, Export, Delete…, Copy as your
+  own; its Save Ctrl+S and Save as… are the page's top bar's, 2026-12-02), Monaco with the Workbench's intelligence, Properties (name, description,
   tags, `table` checked live: GET /blades/table-name) closed until asked for, Output | Result | Problems folded
   until something runs (design principle 8.14; the Blazor CodeIde). **The code's bytes are the file's:** Save
   writes the code after the file's header (PUT /blades/{name} {code, stamp}; only when the bytes change; the

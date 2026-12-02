@@ -41,7 +41,7 @@ public partial class SqlFileView
     [Parameter]
     public EventCallback<SqlRun> OnBuilt { get; set; }
 
-    /// <summary>Open in Tables: the table's tab on the Tables page.</summary>
+    /// <summary>Show in Tables: the table's tab on the Tables page.</summary>
     [Parameter]
     public EventCallback<SqlRun> OnOpenTable { get; set; }
 

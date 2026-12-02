@@ -10371,3 +10371,13 @@ bit of dynamic SQL magic to speed it up and load one schema at a time." Decision
   explicit Refresh always did.
 - **Open:** a sign-in that waits for a person (a device code) and is not caught by the words `signs_in_interactively`
   looks for still waits its 600 s when asked; the owner's log shows one connection doing that at every start.
+
+## The interface simplification's open questions (2026-12-02)
+
+The owner had a survey of duplicate buttons and features made and said of its 29 findings "I agree with fixing all of
+this"; the rules it left are CLAUDE.md's "One button for one thing". Left open, for the owner:
+- The Catalog page's tree with no search typed lists only connections' catalogs; a catalog loaded with no connection
+  (`sab.load`, a PUT to /catalogs) shows only in a typed search. Listing it there is a server change (`browse`).
+- The palette's Follow the agent was the Settings page's and went with its Session box; it could be the Session page's.
+- Notebooks and Scripts on macOS are not tested by the release any more (the owner took macOS out of the release's
+  installer tests, 2026-12-01), so a Mac-only problem is found by a user first.

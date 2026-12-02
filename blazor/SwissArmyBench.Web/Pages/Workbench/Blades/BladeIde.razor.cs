@@ -267,14 +267,14 @@ public partial class BladeIde
         entries.Add(new("Export", "export", () => Js.InvokeVoidAsync("sab.download", $"/blades/{Uri.EscapeDataString(Name)}/export").AsTask()));
         if (_detail?.Removable == true)
         {
-            entries.Add(new("Remove", "trash", RemoveAsync));
+            entries.Add(new("Delete…", "trash", RemoveAsync));
         }
         _menu = new ShownMenu("More", entries, at.ClientX, at.ClientY + 4);
     }
 
     private async Task RemoveAsync()
     {
-        if (await Dialogs.AskYesNoAsync($"Remove {Name}?", "Its file and its saved secrets go.", "Remove", danger: true))
+        if (await Dialogs.AskYesNoAsync($"Delete {Name}?", "Its file and its saved secrets go. This cannot be undone.", "Delete", danger: true))
         {
             await GuardAsync(async () =>
             {
