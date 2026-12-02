@@ -1,10 +1,10 @@
-@* A connection's detail (the classic connectionsWindow.ts showDetail): the way back and the crumbs; its tools (its
+@* A connection's detail (the classic connectionsWindow.ts showDetail): the crumbs, the way back as on the forms
+   (the Back button beside them went, 2026-12-02); its tools (its
    colour, Open as table, Edit, Test, Import relationships, the Dataverse switch, Update to the new driver, Refresh
-   catalog, Copy for Python, Remove); what only works here; a Test's rows; its tables (ConnectionTables) above where
+   catalog, Copy for Python, Delete…); what only works here; a Test's rows; its tables (ConnectionTables) above where
    it is used; its configuration (never a password's value), Access, Queries and its calls this session. *@
 
 <div class="connection-detail-top">
-    <BackLink To="Connections" Href="connections" />
     <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <span>@Name</span></nav>
 </div>
 <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
@@ -51,7 +51,7 @@
                 }
                 @if (!ReadOnly)
                 {
-                    <button type="button" class="btn" @onclick="RemoveAsync"><Icon Name="trash" /> Remove</button>
+                    <button type="button" class="btn" @onclick="RemoveAsync"><Icon Name="trash" /> Delete…</button>
                 }
             </div>
         </Busy>
