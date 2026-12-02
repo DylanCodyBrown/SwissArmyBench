@@ -7,7 +7,6 @@ using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Api.Workbench;
 using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Pages.Home;
-using SwissArmyBench.Web.State;
 
 using Xunit;
 
