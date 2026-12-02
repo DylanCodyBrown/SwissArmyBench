@@ -29,6 +29,7 @@ public abstract class AppTestContext : BunitContext
         Services.AddScoped<SettingsClient>();
         Services.AddScoped<LiveUpdates>();
         Services.AddScoped<ProjectState>();
+        Services.AddScoped<ProjectSave>();
         Services.AddScoped<RailState>();
         Services.AddScoped<ThemeState>();
         Services.AddScoped<Notes>();

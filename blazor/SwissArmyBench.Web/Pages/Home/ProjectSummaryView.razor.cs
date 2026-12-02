@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
+using SwissArmyBench.Web.Api.Files;
 using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Api.Workbench;
 using SwissArmyBench.Web.Components;
@@ -41,6 +42,15 @@ public partial class ProjectSummaryView : IDisposable
 
     [Inject]
     private ProjectState Project { get; set; } = default!;
+
+    [Inject]
+    private ProjectSave Saving { get; set; } = default!;
+
+    [Inject]
+    private ApiClient Api { get; set; } = default!;
+
+    [Inject]
+    private FileChooser Files { get; set; } = default!;
 
     [Inject]
     private ProjectSetup Setup { get; set; } = default!;
@@ -114,16 +124,32 @@ public partial class ProjectSummaryView : IDisposable
 
     private void OnSetup() => _ = InvokeAsync(StateHasChanged);
 
-    private Task SaveAsync() => GuardAsync(async () =>
-    {
-        await Projects.SaveAsync();
-        await Project.RefreshAsync();
-    });
+    // Save the one way every Save takes: Keep its rows asked first (State/ProjectSave).
+    private Task SaveAsync() => Saving.SaveAsync();
 
     private Task AutosaveAsync(bool on) => GuardAsync(async () =>
     {
         await Projects.AutosaveAsync(on);
         await Project.RefreshAsync();
+    });
+
+    private Task PrivateAsync(bool on) => GuardAsync(async () =>
+    {
+        await Api.PostAsync("/project/private", new { on });
+        await Project.RefreshAsync();
+        await LoadAsync();
+    });
+
+    /// <summary>Copy project to…: the folder chosen, the kept rows asked about (data is sensitive).</summary>
+    private Task CopyAsync() => GuardAsync(async () =>
+    {
+        if (_summary?.Project is not { } project || await Files.ChooseAsync("save", $"Copy {project.Name} to", null, "project") is not { } target)
+        {
+            return;
+        }
+        var data = await Dialogs.AskYesNoAsync("Copy the rows kept in .sab/data too?", "With them, or without (data is sensitive).", "With them");
+        var done = await Api.PostAsync<System.Text.Json.JsonElement>("/project/copy", new { path = target, data });
+        await Notes.SayAsync($"Copied to {done.GetProperty("copied").GetString()}");
     });
 
     private Task CloseAsync() => GuardAsync(() => ProjectAsks.CloseAsync(Dialogs, Project, Projects));

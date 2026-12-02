@@ -32,8 +32,8 @@ public static class EverywhereCommands
         new("everywhere.new-project", "Project", "New project…", Home, NewProject),
         new("everywhere.open-project", "Project", "Open project…", Home, OpenProject),
         new("everywhere.close-project", "Project", "Close the project", Home, CloseProject),
-        new("everywhere.open-table", "Tables", "Open a file as a table…", Home, OpenTable),
-        new("everywhere.paste-data", "Tables", "Paste data as a table…", Home, PasteData),
+        new("everywhere.open-table", "Tables", "Open a file as a table…", Tables, OpenTable),
+        new("everywhere.paste-data", "Tables", "Paste data…", Tables, PasteData),
         new("everywhere.find-data", "Tables", "Find data…", Tables, "application.find-data", "Ctrl+K"),
     ];
 

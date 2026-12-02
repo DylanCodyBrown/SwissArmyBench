@@ -1,7 +1,7 @@
 @* Updates (the classic updates.ts): in the status bar (Corner), "Update available" while an update exists, "Updating to
    X…" while it runs, "Update failed" (its reason) after one failed; on Settings, the Updates section's one button,
    Click here to update, only while an update is available. Either asks first only when work would be lost (Update to
-   X: what closes, the unsaved documents, the kernels; What's new, Cancel, Update and restart). *@
+   X: what closes, the unsaved documents, the kernels; Release notes on GitHub, Cancel, Update and restart). *@
 @implements IDisposable
 @inject SettingsClient Settings
 @inject LiveUpdates Live
@@ -54,7 +54,7 @@ else if (_state is { Available: true })
         <Foot>
             @if (_state.Url is { } url)
             {
-                <button type="button" class="btn link" @onclick='() => Js.InvokeVoidAsync("open", url, "_blank", "noopener")'>What's new</button>
+                <button type="button" class="btn link" @onclick='() => Js.InvokeVoidAsync("open", url, "_blank", "noopener")'>Release notes on GitHub</button>
                 <span class="grow"></span>
             }
             <button type="button" class="btn" @onclick="() => _risk = null">Cancel</button>

@@ -8,9 +8,9 @@ using SwissArmyBench.Web.Pages.Grids.Open;
 namespace SwissArmyBench.Web.Pages.Grids;
 
 /// <summary>
-/// Tables coming in (the classic openFile.ts and openMenu.ts): Open file… (the app's file chooser, a real path; a
-/// workbook asks which sheets, each its own tab), a file dropped anywhere on the page (its bytes), Paste data, and
-/// the Tables list. A new grid arrives as a tab by itself (the server's grid_shown notice).
+/// Tables coming in (the classic openFile.ts and openMenu.ts): Open a file as a table… (the app's file chooser, a
+/// real path; a workbook asks which sheets, each its own tab), a file dropped anywhere on the page (its bytes), Paste
+/// data… (the header's, the palette's; Ctrl+V on the page too), and the Tables list. A new grid arrives as a tab by itself (the server's grid_shown notice).
 /// </summary>
 public partial class GridsPage
 {
@@ -48,12 +48,19 @@ public partial class GridsPage
         asked?.Answer.TrySetResult(chosen);
     }
 
-    /// <summary>Open file…: the chooser, then the file (each chosen sheet of a workbook) as a table.</summary>
+    /// <summary>Paste data…'s table landed: its name in the Pasted as box, as Ctrl+V's.</summary>
+    private Task PastedAsync(string name)
+    {
+        _pasted = name;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Open a file as a table…: the chooser, then the file (each chosen sheet of a workbook) as a table.</summary>
     private async Task OpenFileAsync()
     {
         try
         {
-            if (await Files.ChooseAsync("file", "Open file", null, "table") is not { } path)
+            if (await Files.ChooseAsync("file", "Open a file as a table", null, "table") is not { } path)
             {
                 return;
             }

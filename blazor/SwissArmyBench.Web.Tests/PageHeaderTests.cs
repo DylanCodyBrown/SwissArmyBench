@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Api.Workbench;
 using SwissArmyBench.Web.Components;
-using SwissArmyBench.Web.Pages.Grids;
 using SwissArmyBench.Web.Pages.Home;
 using SwissArmyBench.Web.State;
 
@@ -15,9 +14,8 @@ using Xunit;
 namespace SwissArmyBench.Web.Tests;
 
 /// <summary>One header, one main (the visual review's findings 11 and 26): the shared header's name on the left and
-/// actions on the right; the Tables page's header with the project's actions but no Close (closing the project is
-/// Home's project card's); Home's summary with one accent main action and the tour as a quiet link. Made-up
-/// project.</summary>
+/// actions on the right; Home's summary the one place for the project's actions (2026-12-02), with one accent main
+/// action and the tour as a quiet link. Made-up project.</summary>
 public sealed class PageHeaderTests : AppTestContext
 {
     private readonly CannedServer _server = new CannedServer()
@@ -40,16 +38,17 @@ public sealed class PageHeaderTests : AppTestContext
     }
 
     [Fact]
-    public async Task TheTablesHeaderHasTheProjectsActionsButNoCloseAsync()
+    public void HomesSummaryHoldsEveryProjectAction()
     {
-        await Get<ProjectState>().RefreshAsync();
-        var group = Render<ProjectGroup>();
+        var summary = new ProjectSummary(new SummaryProject("Made up store", "/made-up/store", "bi", "Analysis", "local", Dirty: true, Autosave: true, Private: true));
+        var view = Render<SummarySections>(p => p.Add(s => s.Summary, summary));
 
-        Assert.Equal("Tables", group.Find(".page-header-title").TextContent);
-        Assert.Contains("Made up store ●", group.Find(".project-name").TextContent);
-        var buttons = group.FindAll(".area-page-actions button").Select(b => b.TextContent.Trim()).ToList();
+        var buttons = view.FindAll(".summary-head button").Select(b => b.TextContent.Trim()).ToList();
         Assert.Contains("Save", buttons);
-        Assert.DoesNotContain(buttons, b => b.StartsWith("Close", StringComparison.Ordinal));
+        Assert.Contains("Copy project to…", buttons);
+        Assert.True(view.Find(".summary-head input[aria-label='Private']").HasAttribute("checked"));
+        Assert.Single(view.FindAll(".summary-head input[aria-label='Autosave']"));
+        Assert.Empty(view.FindAll(".whatsnew-btn")); // the status bar's version is the one way to What's new
     }
 
     [Fact]

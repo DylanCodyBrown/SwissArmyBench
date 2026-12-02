@@ -1,6 +1,6 @@
 @* Home (the owner, 2026-11-24): with a project open, its summary (ProjectSummaryView); with none, or at
    ?view=projects (its New project and Open project…), the projects page: the Project Explorer (the classic
-   projectsPage.ts and projectExplorer.ts) with New project, Open project…, Open a file…, What kind of project?, the
+   projectsPage.ts and projectExplorer.ts) with New project, Open project…, Open a file as a table…, What kind of project?, the
    filters and sort, and every project as a card (Local or Shared). Opening or making one there lands on its summary. *@
 @page "/"
 
@@ -18,8 +18,7 @@ else
         }
         <button type="button" class="btn primary" @onclick="() => _newOpen = true"><Icon Name="plus" /> New project</button>
         <button type="button" class="btn" @onclick="OpenProjectAsync"><Icon Name="folder" /> Open project…</button>
-        <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="file" /> Open a file…</button>
-        <button type="button" class="btn" @onclick="() => _pasting = true"><Icon Name="table" /> Paste data</button>
+        <button type="button" class="btn" @onclick="OpenFileAsync"><Icon Name="file" /> Open a file as a table…</button>
         <TourButton />
     </AreaHeader>
     <div class="area-page-body">
@@ -96,8 +95,4 @@ else
 @if (_newOpen && _listing is { } forNew)
 {
     <NewProjectDialog Listing="forNew" Type="_newType" OnDone="NewDoneAsync" />
-}
-@if (_pasting)
-{
-    <SwissArmyBench.Web.Pages.Grids.Open.PasteDataDialog OnClose="() => _pasting = false" OnPasted='n => Nav.NavigateTo($"tables?table={Uri.EscapeDataString(n)}")' />
 }

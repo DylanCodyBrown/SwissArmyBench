@@ -344,7 +344,7 @@ public partial class GridsPage
         var key = e.Key.ToLowerInvariant();
         if (key == "s" && !e.ShiftKey)
         {
-            await (_projectGroup?.SaveAsync() ?? Task.CompletedTask);
+            await ProjectSaving.SaveAsync();
             return;
         }
         if (await Js.InvokeAsync<bool>("sab.typing"))
@@ -361,7 +361,8 @@ public partial class GridsPage
         }
     }
 
-    private ProjectGroup? _projectGroup;
+    [Microsoft.AspNetCore.Components.Inject]
+    private State.ProjectSave ProjectSaving { get; set; } = default!;
 
     private Task RedoAsync() => ChangedAsync(() => Grids.RedoAsync(_active!));
 }

@@ -1,5 +1,5 @@
-"""Tables coming into the Blazor Grids page (the classic openFile.ts, openMenu.ts, renameTable.ts): Open file…
-by a typed path, a pasted table named for the time with its Pasted as box, and the Tables list (open and
+"""Tables coming into the Blazor Grids page (the classic openFile.ts, openMenu.ts, renameTable.ts): Open a file
+as a table… (the header's) by a typed path, a pasted table named for the time with its Pasted as box, and the Tables list (open and
 closed tables, Open, Remove asked first, the Python sessions)."""
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ def test_open_file_paste_and_the_tables_list(browser: Browser, server: dict[str,
     made_up = server["tmp"] / "made_up_regions.csv"
     made_up.write_text("region,target\nNorth,10\nSouth,20\n", encoding="utf-8")
     page = open_page(browser, server, "grids")
-    page.get_by_role("button", name="Open file…").click()
+    page.locator(".page-header").get_by_role("button", name="Open a file as a table…").click()
     # No system dialog in a test: the page's own picker.
     choose_path(page, made_up)
     expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("made_up_regions")

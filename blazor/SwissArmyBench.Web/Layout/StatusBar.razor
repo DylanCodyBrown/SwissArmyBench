@@ -3,8 +3,7 @@
 @implements IDisposable
 @inject ProjectState Project
 @inject LiveUpdates Live
-@inject ProjectsClient Projects
-@inject Notes Notes
+@inject ProjectSave Saving
 @inject GridStatus Grid
 @inject SettingsClient Settings
 @inject ProjectSetup Setup
@@ -20,7 +19,7 @@
             @if (open.Dirty)
             {
                 <span class="dirty-dot" aria-label="Unsaved changes">●</span>
-                <button type="button" class="btn small ghost" @onclick="SaveAsync">Save</button>
+                <button type="button" class="btn small ghost" @onclick="Saving.SaveAsync">Save</button>
             }
         </span>
     }
@@ -81,19 +80,6 @@
     }
 
     private void Redraw() => InvokeAsync(StateHasChanged);
-
-    private async Task SaveAsync()
-    {
-        try
-        {
-            await Projects.SaveAsync();
-            await Project.RefreshAsync();
-        }
-        catch (ApiException error)
-        {
-            Notes.Error(error);
-        }
-    }
 
     public void Dispose()
     {
