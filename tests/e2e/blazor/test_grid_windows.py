@@ -18,7 +18,7 @@ def test_steps_and_the_key_finder_open_in_their_own_windows(browser: Browser, se
     page = open_page(browser, server, f"tables?grid={grid}")
     expect(page.locator(".steps-strip")).to_contain_text("Keep distinct rows")
     with page.context.expect_page() as opened:
-        page.locator(".steps-strip").get_by_role("button", name="View steps").click()
+        page.locator(".ribbon [data-tool=steps]").click()
     steps = opened.value
     steps.wait_for_selector(".panel-window", timeout=60_000)
     # Opening the window never takes the page down (the visual review's first finding: a Window object's focus

@@ -63,7 +63,6 @@ public partial class GridsPage
             all.Add(new("steps.undo", "Steps", "Undo", UndoAsync, "Ctrl+Z", info.CanUndo ? null : "Nothing to undo"));
             all.Add(new("steps.redo", "Steps", "Redo", RedoAsync, "Ctrl+Y", info.CanRedo ? null : "Nothing to redo"));
             all.Add(new("steps.clear-the-steps", "Steps", "Clear the steps", ClearStepsAsync, WhyNot: info.Steps.Count > 0 ? null : "nothing to act on"));
-            all.Add(new("steps.view-steps", "Steps", "View steps", OpenStepsWindowAsync));
             var cell = SelectedCell;
             all.AddRange(CellEntries(cell ?? new GridPoint(0, string.Empty, 0, 0))
                 .Where(e => e != MenuEntry.Separator)

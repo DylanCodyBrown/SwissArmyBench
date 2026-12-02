@@ -107,10 +107,11 @@ def test_the_steps_panel_previews_and_undo_brings_a_step_back(
     page = open_page(browser, server, f"tables?grid={grid}")
     strip = page.locator(".steps-strip")
     expect(strip).to_contain_text("Keep the first 10 rows")
-    # View steps opens the steps in a window of their own (the classic ?panel=steps); a step's words
-    # preview it there.
+    # The Table row's Steps opens the steps in a window of their own (the classic ?panel=steps; the strip's View
+    # steps went, 2026-12-02); a step's words preview it there.
+    expect(page.locator("[data-tool=view-steps]")).to_have_count(0)
     with page.context.expect_page() as opened:
-        page.click("[data-tool=view-steps]")
+        page.click(".ribbon [data-tool=steps]")
     window = opened.value
     window.wait_for_selector(".panel-window", timeout=60_000)
     panel = window.locator(".dialog")

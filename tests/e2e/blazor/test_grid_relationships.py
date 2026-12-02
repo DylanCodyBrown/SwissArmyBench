@@ -1,5 +1,5 @@
-"""The Relationships window from the Blazor Grids ribbon (the classic relationshipsDialog.ts) on the made-up
-sample store: Find relationships, the joins in use managed (filter, select, Run off, Kind, Delete selected,
+"""The Relationships window from the ERD's Manage relationships (the classic relationshipsDialog.ts; the Tables
+page's More menu entry went 2026-12-02: the Key Finder there, this on the ERD) on the made-up sample store: Find relationships, the joins in use managed (filter, select, Run off, Kind, Delete selected,
 Undo), Save as a set…, the saved set's Check and Apply, Export."""
 
 from __future__ import annotations
@@ -12,11 +12,15 @@ from tests.e2e.blazor.conftest import call, open_page
 
 
 def test_the_relationships_window_finds_manages_and_saves(browser: Browser, server: dict[str, Any]) -> None:
-    made = call(server, "POST", "/samples/store", {})
-    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    page = open_page(browser, server, f"tables?grid={grid}")
+    call(server, "POST", "/samples/store", {})
+    page = open_page(browser, server, "tables")
     page.click(".ribbon-more")
-    page.click("[data-tool=relationships]")
+    expect(page.locator("[data-tool=relationships]")).to_have_count(0)
+    expect(page.locator("[data-tool=keyfinder]")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.close()
+    page = open_page(browser, server, "erd")
+    page.get_by_role("button", name="Manage relationships").click()
     window = page.locator(".dialog")
     expect(window).to_contain_text("Saved sets")
     expect(window).to_contain_text("No saved sets yet.")

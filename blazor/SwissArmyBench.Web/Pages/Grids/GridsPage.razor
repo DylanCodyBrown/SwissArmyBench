@@ -51,7 +51,7 @@
         <Ribbon Info="info" Selection="_selection" ConnectionLabel="@ConnectionLabel" ProfilesOn="_profilesOn" OnTool="RunToolAsync">
             <Steps>
                 <StepsStrip Info="info" OnToggle="ToggleStepAsync" OnDelete="DeleteStepAsync" OnEdit="EditStep" OnUndo="UndoAsync" OnRedo="RedoAsync"
-                            OnClear="ClearStepsAsync" OnViewSteps="OpenStepsWindowAsync" OnFailed="e => _error = e" />
+                            OnClear="ClearStepsAsync" OnFailed="e => _error = e" />
             </Steps>
             <Compare>
                 @if (SplitPair is { } pair)
@@ -155,9 +155,6 @@
             break;
         case "connection":
             <ConnectionDialog Table="@open.Dataset" OnSwapped="SwappedAsync" OnReview="Review" OnUndone="UndoActiveSwapAsync" OnClose="CloseDialog" />
-            break;
-        case "relationships":
-            <RelationshipsDialog Grid="@open.Grid" OnClose="CloseDialog" />
             break;
         case AddRow when SandboxOf(open.Dataset) is { } sandboxed:
             <AddRowDialog Table="sandboxed" OnClose="CloseDialog" />

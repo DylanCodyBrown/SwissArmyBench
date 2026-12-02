@@ -1,7 +1,7 @@
 @* The ribbon's Transformations row (the classic stepsStrip.ts): a table opened from a connection with fewer rows
    than it holds says so with Load all rows; each step in plain words (its switch, its words opening its editor, its
    × with Undo after), the failing step marked with its reason; Undo (Ctrl+Z) and Redo (Ctrl+Y) of the last step
-   change, Clear the steps, View steps (the steps and their code in a panel of their own). *@
+   change, Clear the steps (the steps and their code in a window of their own: the Table row's Steps). *@
 <div class="steps-strip" role="group" aria-label="Steps">
     @if (Opened is { } opened)
     {
@@ -31,7 +31,6 @@
     <button type="button" class="btn ghost icon small" data-tool="undo" aria-label="Undo" title="@(Info.CanUndo ? "Undo the last step change (Ctrl+Z)" : "Nothing to undo")" disabled="@(!Info.CanUndo)" @onclick="OnUndo"><Icon Name="back" /></button>
     <button type="button" class="btn ghost icon small" data-tool="redo" aria-label="Redo" title="@(Info.CanRedo ? "Redo (Ctrl+Y)" : "Nothing to redo")" disabled="@(!Info.CanRedo)" @onclick="OnRedo"><Icon Name="forward" /></button>
     <button type="button" class="btn ghost icon small" data-tool="clear-steps" aria-label="Clear the steps" title="Clear the steps" disabled="@(Info.Steps.Count == 0)" @onclick="OnClear"><Icon Name="trash" /></button>
-    <button type="button" class="btn ghost small" data-tool="view-steps" @onclick="OnViewSteps"><Icon Name="steps" /> View steps</button>
 </div>
 @if (Info.StepError is { } stepError)
 {
@@ -65,9 +64,6 @@
 
     [Parameter]
     public EventCallback OnClear { get; set; }
-
-    [Parameter]
-    public EventCallback OnViewSteps { get; set; }
 
     /// <summary>A refusal of Load all rows, for the page's error note.</summary>
     [Parameter]

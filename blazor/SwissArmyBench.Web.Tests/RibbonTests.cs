@@ -41,7 +41,7 @@ public sealed class RibbonTests : AppTestContext
 
         Assert.Equal("Select a column first.", Reason(ribbon, "col-sort-asc"));
         Assert.Equal("Select a column first.", Reason(ribbon, "col-filter"));
-        Assert.Null(Reason(ribbon, "filter"));
+        Assert.Empty(ribbon.FindAll("[data-tool=filter]")); // Filter is the Column row's alone (2026-12-02)
         // The row says what to do, not only the tooltips (the visual review's finding 14).
         Assert.Equal("Click a column header to use these", ribbon.Find(".ribbon-target.hint").TextContent);
     }
@@ -52,7 +52,7 @@ public sealed class RibbonTests : AppTestContext
         var ribbon = Ribbon();
 
         var shown = ribbon.FindAll("[data-row=table] .ribbon-btn").Select(b => b.GetAttribute("data-tool") ?? "more").ToArray();
-        Assert.Equal(["filter", "sort", "steps", "export", "code", "more"], shown);
+        Assert.Equal(["sort", "steps", "export", "code", "more"], shown);
         Assert.Equal("More", ribbon.Find(".ribbon-more .ribbon-label").TextContent);
 
         ribbon.Find(".ribbon-more").Click();
@@ -60,7 +60,12 @@ public sealed class RibbonTests : AppTestContext
         var more = ribbon.FindAll(".context-menu .menu-item[data-tool]").Select(b => b.GetAttribute("data-tool")).ToArray();
         Assert.Contains("keyfinder", more);
         Assert.Contains("connection", more);
+        // One button for one thing (2026-12-02): Filter, Rename and Group by are the Column row's; Relationships
+        // the ERD's.
         Assert.DoesNotContain("filter", more);
+        Assert.DoesNotContain("rename", more);
+        Assert.DoesNotContain("group_by", more);
+        Assert.DoesNotContain("relationships", more);
     }
 
     [Fact]
