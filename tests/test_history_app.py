@@ -150,3 +150,31 @@ def test_the_meaning_half_ranks_and_its_cache_follows_the_model(tmp_path: Path) 
     # The model not here and no download allowed: not ready, never a request.
     off = Meaning(tmp_path, mode="off")
     assert not off.ready() and not off.can_fetch() and off.fetch() == 0
+
+
+def test_a_search_never_crosses_projects(client: TestClient, tmp_path: Path) -> None:
+    first = _project(client, tmp_path)
+    _save(client, first / "tax.py", "vat_rate = 0.2\n")
+    assert ok(client.get("/history/search", params={"q": "vat_rate"}, headers=AUTH))["count"] == 1
+    ok(client.post("/project/close", json={"discard": True}, headers=AUTH))
+    second = tmp_path / "other"
+    ok(client.post("/project/new", json={"path": str(second)}, headers=AUTH))
+    found = ok(client.get("/history/search", params={"q": "vat_rate"}, headers=AUTH))
+    assert found["count"] == 0 and found["project"] == str(second)
+    # The first project's session ended when it closed: its file says when.
+    ended = [s for s in _records(first, "sessions") if s.get("ended")]
+    assert ended
+
+
+def test_hybrid_search_fuses_words_and_meaning(tmp_path: Path) -> None:
+    from swissarmybench.domain import history as h
+    from swissarmybench.domain import history_search as s
+
+    meaning = Meaning(tmp_path, embed=_standin)
+    texts = {"c1": "Edited tax.py: vat rate", "c2": "Edited load.py: orders loaded", "c3": "vat"}
+    words = s.ranked(s.Index.of(texts).scores("vat"))
+    near = s.ranked(s.best_of(texts, {}, meaning.scores("k", texts, "vat rate")))
+    fused = [i for i, _ in s.fuse(words, near)]
+    assert fused[0] in ("c1", "c3") and "c2" not in fused
+    assert {s.matched(i, words, near) for i in fused} <= {"both", "words", "meaning"}
+    assert h.UNRELEASED == "Unreleased"

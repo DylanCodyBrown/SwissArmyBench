@@ -476,7 +476,11 @@ class History:
                 known.add((rel, sha, gone))
 
     def moved(self, message: Mapping[str, Any]) -> None:
-        """A document renamed or moved in the open project (code_file_moved): a change."""
+        """A live notice: a document renamed or moved in the open project (code_file_moved) is a change; the
+        project closed or another opened (project_changed) ends the sessions of the one before."""
+        if message.get("type") == "project_changed":
+            self._closed_now()
+            return
         if message.get("type") != "code_file_moved" or not message.get("to"):
             return
         project = self._writable()
@@ -979,6 +983,16 @@ class History:
         if self._dirty:
             self._dirty = False
             await self.ws.live.broadcast({"type": "history_changed"})
+
+    def _closed_now(self) -> None:
+        """The open sessions' project is no longer the open one: they end now."""
+        project = self._writable()
+        with self._lock:
+            if self._folder and (not project or project_paths.key(project) != project_paths.key(self._folder)):
+                for key in list(self._open):
+                    self._end(self._folder, key, self._now())
+                self._folder = None
+                self._pending.clear()
 
     def _look_now(self) -> bool:
         """Sessions 2 hours idle end; a closed project's end; whether the folder's files moved (a

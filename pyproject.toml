@@ -50,6 +50,10 @@ server = [
     # libraries themselves are fetched once on first use, pinned and hash checked: never in the wheel).
     "pbixray==0.15.5",
     "pythonnet==3.0.5; sys_platform == 'win32'",
+    # The history's search by meaning (the owner, 2026-12-02: "Small local model"): model2vec's static embeddings
+    # (MIT). Its model (minishlab/potion-base-8M, pinned by revision, about 31 MB) is fetched once, on the first
+    # search that wants it, into the state folder's models/; with none here the search is by words only.
+    "model2vec==0.11.0",
 ]
 # Optional for the client: with pyarrow a push travels as Arrow and keeps its column types.
 client = ["pyarrow>=19"]

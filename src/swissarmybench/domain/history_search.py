@@ -27,7 +27,8 @@ from dataclasses import dataclass
 K = 60  # reciprocal rank fusion's constant (Cormack, Clarke and Büttcher, 2009): the one place it is set
 K1, B = 1.5, 0.75  # BM25's usual two
 DIFF_LINES = 40  # the first lines of a difference that go into a record's text
-MEANING_FLOOR = 0.3  # a cosine below this is no match by meaning
+MEANING_FLOOR = 0.12  # a cosine below this is no match by meaning (a small static model's are low: measured)
+MEANING_NEAR = 0.8  # and one below this share of the best match's is not near enough to count
 MEANING_MOST = 50  # the most changes the meaning half ranks
 MOST = 500  # the most results a search gives
 MODES = ("hybrid", "words", "meaning")
@@ -113,9 +114,10 @@ def best_of(
     out: dict[str, float] = {}
     for ident in change_ids:
         found = [scores[r] for r in (ident, *about.get(ident, ())) if r in scores]
-        if found and max(found) >= MEANING_FLOOR:
+        if found:
             out[ident] = max(found)
-    return out
+    best = max(out.values(), default=0.0)
+    return {i: v for i, v in out.items() if v >= max(MEANING_FLOOR, MEANING_NEAR * best)}
 
 
 def matched(ident: str, words: Iterable[str], meaning: Iterable[str]) -> str:

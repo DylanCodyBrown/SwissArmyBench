@@ -35,7 +35,7 @@ def test_session_shows_the_agents_work_live(browser: Browser, server: dict[str, 
     page = open_page(browser, server)
     call(server, "POST", "/samples/store")  # not the agent: the user's own
     page.click(".nav-rail-item[data-area=session]")
-    expect(page.locator("h1")).to_contain_text("Session")
+    expect(page.locator("h1")).to_contain_text("History")
     page.click("button:has-text('Me')")
     expect(page.locator(".session-log")).to_contain_text("Opened orders")
     page.click("button:has-text('Everyone')")
@@ -51,7 +51,7 @@ def test_an_empty_session_offers_launch_claude(browser: Browser, server: dict[st
     page = open_page(browser, server, "session")
     page.click("button:has-text('The agent')")
     expect(page.locator(".empty-state")).to_contain_text(
-        "What your agent opens, changes and makes this session shows here"
+        "What your agent opens, changes and makes this sitting shows here"
     )
     expect(page.locator(".empty-state").get_by_role("button", name="Launch Claude")).to_be_visible()
     page.close()

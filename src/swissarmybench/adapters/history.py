@@ -75,6 +75,7 @@ class Meaning:
         self._folder = Path(state_dir) / "models" if state_dir is not None else None
         self._embed = embed or (_standin if self._mode == "standin" else None)
         self._model: Any = None
+        self._kept: tuple[str | None, dict[str, tuple[str, Any]]] = (None, {})  # one project's vectors, in memory
         self._lock = threading.Lock()
         self.name = "standin" if embed is None and self._mode == "standin" else f"{MODEL}@{REVISION[:12]}"
         if embed is not None:
@@ -177,7 +178,8 @@ class Meaning:
     def embedded(self, key: str, records: Mapping[str, str]) -> int:
         """Every record's vector made where it is missing or its text changed (a batch at a time); how
         many."""
-        kept = self._load(key)
+        held: tuple[str | None, dict[str, tuple[str, Any]]] = getattr(self, "_kept", (None, {}))
+        kept = held[1] if held[0] == key else self._load(key)
         wanted = {
             i: hashlib.sha1(t.encode(), usedforsecurity=False).hexdigest()[:16] for i, t in records.items()
         }
@@ -199,8 +201,7 @@ class Meaning:
         import numpy as np
 
         self.embedded(key, records)
-        held: tuple[str | None, dict[str, tuple[str, Any]]] = getattr(self, "_kept", (None, {}))
-        kept = held[1] if held[0] == key else self._load(key)
+        kept: dict[str, tuple[str, Any]] = self._kept[1]
         ids = [i for i in records if i in kept]
         if not ids:
             return {}
