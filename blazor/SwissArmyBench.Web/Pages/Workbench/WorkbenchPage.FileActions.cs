@@ -57,7 +57,7 @@ public partial class WorkbenchPage
     }
 
     /// <summary>A landing card's button, as the server said what its file may do: Delete to the trash (the Files
-    /// pane's own Delete), Remove from the library (the Connections page's Remove), or Remove from Recent. The card
+    /// pane's own Delete), Delete from the library (the Connections page's), or Remove from Recent. The card
     /// goes once it is done; Cancel keeps it.</summary>
     private Task CardActionAsync(LandingCard card) => GuardAsync(async () =>
     {

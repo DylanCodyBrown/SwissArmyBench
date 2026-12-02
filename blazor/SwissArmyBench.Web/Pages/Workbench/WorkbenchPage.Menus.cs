@@ -1,21 +1,19 @@
-using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Projects;
-using SwissArmyBench.Web.Api.Settings;
 using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Pages.Workbench.Tabs;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
-// The page's menus (the classic workbenchBars.ts and workbenchPage.ts): the top bar's "…" and the project's, a group's
-// "+" New tab and a tab's right click, "+ Cell", and a document's "…"; and the project's actions they run.
+// The page's menus (the classic workbenchBars.ts and workbenchPage.ts): the top bar's "…", a group's "+" New tab and a
+// tab's right click, "+ Cell", and a document's "…"; and the project's actions the palette runs (the menus hold none:
+// Home's summary is their one place, the owner 2026-12-02).
 public partial class WorkbenchPage
 {
     private ExplorerAnswer? _newProject;
-    private bool _betaOn;
     private MouseEventArgs _lastClick = new();
 
     private bool CanSplit(OpenDocument? doc) => doc is not null && _layout.CanSplit(doc.Key);
@@ -24,11 +22,11 @@ public partial class WorkbenchPage
         new(side == SplitSide.Right ? "Split right" : "Split down", side == SplitSide.Right ? "splitRight" : "splitDown",
             () => SplitAsync(doc, side), CanSplit(doc) ? null : SplitWhy, keys);
 
-    /// <summary>The top bar's "…": what makes a document, opens one, splits the groups, and every command.</summary>
+    /// <summary>The top bar's "…": the layout and the page's commands only (the owner, 2026-12-02: one place for each
+    /// thing). A new document is the top bar's New and a group's "+"; a document's own actions its "…"; the project's
+    /// actions Home's summary.</summary>
     private (string, IReadOnlyList<MenuEntry>) TopMenu() => ("Workbench menu",
     [
-        .. NewEntries(),
-        MenuEntry.Separator,
         SplitEntry(Front, SplitSide.Right, "Ctrl+\\"),
         SplitEntry(Front, SplitSide.Down),
         MenuEntry.Separator,
@@ -38,21 +36,7 @@ public partial class WorkbenchPage
         MenuEntry.Separator,
         new("Commands…", "steps", () => ShowPalette(), Keys: "Ctrl+Shift+P"),
         new("Settings…", "cog", () => Go("settings")),
-        MenuEntry.Separator,
-        _betaOn ? new("Turn beta mode off", "exclude", () => GuardAsync(() => SetBetaAsync(false))) : new("Turn beta mode on", "check", () => GuardAsync(() => SetBetaAsync(true))),
-        new("Export beta log…", "export", () => GuardAsync(ExportBetaLogAsync)),
     ]);
-
-    private async Task SetBetaAsync(bool on) => _betaOn = (await SettingsApi.SetBetaAsync(on)).On;
-
-    private async Task ExportBetaLogAsync()
-    {
-        if (await Files.ChooseAsync("save", "Export beta log", null, "file", name: "beta-log.zip") is { } path)
-        {
-            await SettingsApi.ExportBetaLogAsync(path);
-            await Notes.SayAsync($"Saved to {path}");
-        }
-    }
 
     /// <summary>In this project…: the documents of the page's kind opened lately, each opened on its click.</summary>
     private async Task InThisProjectAsync(MouseEventArgs at)
@@ -70,14 +54,13 @@ public partial class WorkbenchPage
         await ShowMenuAsync(at, ("In this project", entries.Count > 0 ? entries : [new("Nothing opened lately", "more", () => Task.CompletedTask, "Nothing opened lately")]));
     }
 
-    /// <summary>What a group's "+" and the top bar's "…" make: the page's kind, the project's entries, Open.</summary>
+    /// <summary>What a group's "+" offers: the New file types (the top bar's New's own list), then Open… and the
+    /// two ways to bring a document in.</summary>
     private List<MenuEntry> NewEntries() =>
     [
         .. NewFileEntries(),
         .. CanvasEntries(),
         .. LanguageEntries(),
-        MenuEntry.Separator,
-        .. ProjectEntries(),
         MenuEntry.Separator,
         new("Open…", "folder", OpenAsync, Keys: "Ctrl+O"),
         new("In this project…", "more", () => InThisProjectAsync(_lastClick)),
@@ -85,8 +68,6 @@ public partial class WorkbenchPage
     ];
 
     private (string, IReadOnlyList<MenuEntry>) NewTabMenu() => ("New tab", NewEntries());
-
-    private (string, IReadOnlyList<MenuEntry>) ProjectMenu() => ("Project", ProjectEntries());
 
     /// <summary>A tab's right click: its moves, and Close.</summary>
     private (string, IReadOnlyList<MenuEntry>) TabMenu(int key)
@@ -96,30 +77,6 @@ public partial class WorkbenchPage
             ? Collaboration.Entry(CollaborationState.FileAnchor(path))
             : Collaboration.Entry(CollaborationState.FileAnchor(doc.Title), "Save it first: a note names a file of the project");
         return ("Tab menu", TabMenus.Entries(doc, SplitEntry(doc, SplitSide.Right), SplitEntry(doc, SplitSide.Down), () => RenameTabAsync(key), () => CloseAsync(key), collaborate));
-    }
-
-    /// <summary>The project's entries: New project…, Open project…, Export data.py, and with one open, Copy project
-    /// to…, Export outline and Close project.</summary>
-    private List<MenuEntry> ProjectEntries()
-    {
-        var open = Project.Current is not null;
-        List<MenuEntry> entries =
-        [
-            new("New project…", "plus", NewProjectAsync),
-            new("Open project…", "folder", () => GuardAsync(OpenProjectAsync)),
-            new("Export data.py", "export", () => GuardAsync(ExportDataAsync), open ? null : "No project is open"),
-        ];
-        if (open)
-        {
-            entries.AddRange(
-            [
-                MenuEntry.Separator,
-                new("Copy project to…", "copy", () => GuardAsync(CopyProjectAsync)),
-                new("Export outline", "outline", () => GuardAsync(ExportOutlineAsync)),
-                new("Close project", "close", () => GuardAsync(CloseProjectAsync)),
-            ]);
-        }
-        return entries;
     }
 
     /// <summary>"+ Cell": the kinds a notebook's cell can be.</summary>
@@ -148,7 +105,7 @@ public partial class WorkbenchPage
         .Where(k => !_baseCellKinds.Contains(k))
         .Select(k => new MenuEntry($"{_languageWords.GetValueOrDefault(k, k)} (coming)", "code", () => Task.CompletedTask, "Coming: a later version runs these cells"));
 
-    /// <summary>A group's "…": the rest of what the document in front does.</summary>
+    /// <summary>A group's "…": only what acts on the document in front (its Save and Save as… are the top bar's).</summary>
     private (string, IReadOnlyList<MenuEntry>) DocumentMenu(OpenDocument doc)
     {
         List<MenuEntry> entries = doc.IsNotebook
@@ -166,11 +123,6 @@ public partial class WorkbenchPage
         entries.AddRange(
         [
             MenuEntry.Separator,
-            new("Open…", "folder", OpenAsync, Keys: "Ctrl+O"),
-            new("In this project…", "more", () => InThisProjectAsync(_lastClick)),
-            new("Import…", "import", () => Toggle(() => _importKind = "documents"), Project.Current is null ? NoProject : null),
-            new("Save", "save", () => SaveAsync(doc), Keys: "Ctrl+S"),
-            new("Save as…", "save", () => SaveAsAsync(doc), Keys: "Ctrl+Shift+S"),
             new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
             .. ExportEntries(doc),
             MenuEntry.Separator,
@@ -201,9 +153,6 @@ public partial class WorkbenchPage
             new("Restart the project's Python session", "back", RestartAsync),
             new("Libraries…", "settings", () => Go("environment?at=libraries")),
         ];
-
-    [Inject]
-    private SettingsClient SettingsApi { get; set; } = default!;
 
     private Task Go(string address)
     {

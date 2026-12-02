@@ -136,19 +136,7 @@ public partial class WorkbenchPage
         Live.NoticeArrived += OnInlineNotice;
         Live.NoticeArrived += OnFileNotice;
         Live.NoticeArrived += OnPythonNotice;
-        await Task.WhenAll(LoadTreeAsync(), LoadConnectionsAsync(), LoadSqlConnectionsAsync(), LoadNewFileOptionsAsync(), LoadBetaAsync(), LoadInlineAsync(), LoadPythonsAsync(), LoadVaultsAsync());
-    }
-
-    private async Task LoadBetaAsync()
-    {
-        try
-        {
-            _betaOn = (await SettingsApi.BetaAsync()).On;
-        }
-        catch (ApiException)
-        {
-            _betaOn = false; // the menu offers to turn it on
-        }
+        await Task.WhenAll(LoadTreeAsync(), LoadConnectionsAsync(), LoadSqlConnectionsAsync(), LoadNewFileOptionsAsync(), LoadInlineAsync(), LoadPythonsAsync(), LoadVaultsAsync());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

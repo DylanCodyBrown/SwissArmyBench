@@ -1,6 +1,6 @@
 @* API.py's Endpoints panel on the Scripts page (the classic localApis.ts endpointsPane): one line (where it runs, the
-   agent's session writes with Stop, New endpoint…, Run or Stop) and each endpoint (its pattern, its data, Try it, Go to
-   line); with no API.py, one line. Live: local_api_changed, project_changed, file_changed. The Scripts page places it. *@
+   agent's session writes with Stop, New endpoint…, Stop while it runs: the document row's Run API starts it, the one
+   Run, the owner 2026-12-02) and each endpoint (its pattern, its data, Try it, Go to line); with no API.py, one line. Live: local_api_changed, project_changed, file_changed. The Scripts page places it. *@
 @implements IDisposable
 @using SwissArmyBench.Web.Api.LocalApi
 @inject LocalApiClient LocalApi
@@ -31,13 +31,9 @@
             }
             <span class="ide-bar-gap"></span>
             <button type="button" class="btn small ghost" @onclick="() => _wizard = true"><Icon Name="plus" /> New endpoint…</button>
-            @if (_state.Running is null)
+            @if (_state.Running is not null)
             {
-                <button type="button" class="btn small primary" @onclick='() => ActAsync("/local-api/run")'><Icon Name="play" /> Run</button>
-            }
-            else
-            {
-                <button type="button" class="btn small ghost" @onclick='() => ActAsync("/local-api/stop")'><Icon Name="stop" /> Stop</button>
+                <button type="button" class="btn small ghost local-api-stop" @onclick='() => ActAsync("/local-api/stop")'><Icon Name="stop" /> Stop</button>
             }
         </div>
         @if (_state.Endpoints is { Count: > 0 } endpoints)

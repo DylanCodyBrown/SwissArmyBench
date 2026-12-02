@@ -10,7 +10,8 @@ using Xunit;
 namespace SwissArmyBench.Web.Tests;
 
 /// <summary>API.py's Endpoints panel for the Scripts page, over a made-up project's local sandbox API: the line (Not
-/// running, New endpoint…, Run), each endpoint, Run sent; with no API.py, one line.</summary>
+/// running, New endpoint…; no Run: the document row's Run API is the one; Stop while it runs, sent), each endpoint
+/// with Try it; with no API.py, one line.</summary>
 public sealed class EndpointsPaneTests : AppTestContext
 {
     private const string State = """
@@ -29,16 +30,28 @@ public sealed class EndpointsPaneTests : AppTestContext
     }
 
     [Fact]
-    public void EachEndpointAndTheLineThatRunsIt()
+    public void EachEndpointAndNoRunOfItsOwn()
     {
-        _server.Answer("GET /local-api", State).Answer("POST /local-api/run", "{}");
+        _server.Answer("GET /local-api", State);
         var pane = Render<EndpointsPane>();
 
         pane.WaitForAssertion(() => Assert.Contains("Not running", pane.Find(".local-api-pane-bar").TextContent));
         Assert.Contains("New endpoint…", pane.Find(".local-api-pane-bar").TextContent);
         Assert.Contains("/orders", pane.Find(".local-api-endpoints").TextContent);
-        pane.Find(".local-api-pane-bar button.primary").Click();
-        pane.WaitForAssertion(() => Assert.Contains(_server.Asked, a => a.Route == "POST /local-api/run"));
+        Assert.DoesNotContain(pane.FindAll(".local-api-pane-bar button"), b => b.TextContent.Contains("Run", StringComparison.Ordinal));
+        Assert.Contains(pane.FindAll(".local-api-endpoint button"), b => b.TextContent == "Try it");
+    }
+
+    [Fact]
+    public void WhileItRunsStopIsSent()
+    {
+        var running = State.Replace("\"exists\": true,", "\"exists\": true, \"running\": {\"port\": 9, \"url\": \"http://127.0.0.1:9/api\", \"since\": \"10:00\"},", StringComparison.Ordinal);
+        _server.Answer("GET /local-api", running).Answer("POST /local-api/stop", "{}");
+        var pane = Render<EndpointsPane>();
+
+        pane.WaitForAssertion(() => Assert.Contains("Running on", pane.Find(".local-api-pane-bar").TextContent));
+        pane.Find(".local-api-stop").Click();
+        pane.WaitForAssertion(() => Assert.Contains(_server.Asked, a => a.Route == "POST /local-api/stop"));
     }
 
     [Fact]

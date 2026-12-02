@@ -24,7 +24,6 @@ public static class EverywhereCommands
     public static readonly IReadOnlyList<ElsewhereCommand> All =
     [
         new("everywhere.new-file", "File", "New file… (pick its type, then its name)", Scripts, "tabs.new-query", "Ctrl+N"),
-        new("everywhere.new-script", "File", "New script…", Scripts, "file.new"),
         new("everywhere.new-sql", "File", "New SQL file…", Scripts, "file.newSql"),
         new("everywhere.new-power-query", "File", "New Power Query file…", Scripts, "file.newPowerQuery"),
         new("everywhere.new-notebook", "File", "New notebook…", Notebooks, "file.new"),

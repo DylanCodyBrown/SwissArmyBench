@@ -7,9 +7,9 @@ using Xunit;
 
 namespace SwissArmyBench.Web.Tests;
 
-/// <summary>The Scripts page with no document open (the owner, 2026-12-01): no New script button (the top bar's
-/// New file is the one), and each card's button as the server said what its file may do: Delete to the trash,
-/// Remove from the library (a connection or a key vault), or Remove from Recent.</summary>
+/// <summary>The Scripts and Notebooks pages with no document open (the owner, 2026-12-01, 2026-12-02): no New or Open…
+/// button (the top bar's are the ones), and each card's button, on both pages, as the server said what its file may
+/// do: Delete to the trash, Delete from the library (a connection or a key vault), or Remove from Recent.</summary>
 public sealed class ScriptCardsTests : AppTestContext
 {
     private static readonly RecentFile _own = new() { Path = "/made/up/shop/scripts/tidy.py", Exists = true, Delete = LandingCard.Trash };
@@ -21,13 +21,17 @@ public sealed class ScriptCardsTests : AppTestContext
         Render<WorkbenchLanding>(p => p.Add(l => l.Page, page).Add(l => l.Recent, recent));
 
     [Fact]
-    public void The_scripts_page_has_no_new_script_button_with_cards_or_without()
+    public void Neither_page_draws_new_or_open_with_cards_or_without()
     {
-        Assert.DoesNotContain(Landing("scripts").FindAll("button"), b => b.TextContent.Contains("New script", StringComparison.Ordinal));
-        Assert.DoesNotContain(Landing("scripts", _other).FindAll("button"), b => b.TextContent.Contains("New", StringComparison.Ordinal));
+        foreach (var page in new[] { "scripts", "notebooks" })
+        {
+            Assert.Empty(Landing(page).FindAll("button"));
+            Assert.DoesNotContain(Landing(page, _other).FindAll("button"), b => b.TextContent.Contains("New", StringComparison.Ordinal));
+        }
+        // The empty state says in words where they are: the top bar's New (its words as the page names them) and Open….
         Assert.Contains("New file", Landing("scripts").Find(".empty-state").TextContent, StringComparison.Ordinal);
-        // The Notebooks page shares the component and keeps its New notebook (the owner's word was the Scripts page's).
-        Assert.Contains(Landing("notebooks").FindAll("button"), b => b.TextContent.Contains("New notebook", StringComparison.Ordinal));
+        var notebooks = Render<WorkbenchLanding>(p => p.Add(l => l.Page, "notebooks").Add(l => l.NewWords, "New notebook"));
+        Assert.Contains("New notebook, or open one from this computer with Open…, both above", notebooks.Find(".empty-state").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -35,10 +39,13 @@ public sealed class ScriptCardsTests : AppTestContext
     {
         var landing = Landing("scripts", _own, _connection, _vault, _other);
         var names = landing.FindAll(".wb-doc-card-action").Select(b => b.GetAttribute("aria-label"));
-        Assert.Equal(["Delete tidy.py", "Remove edp from your library", "Remove team_vault from your library", "Remove API.py from Recent"], names);
+        Assert.Equal(["Delete tidy.py", "Delete edp from your library", "Delete team_vault from your library", "Remove API.py from Recent"], names);
         // A button beside the card's link, never inside it: a click on it never opens the card.
         Assert.Empty(landing.FindAll("a .wb-doc-card-action"));
-        Assert.Empty(Landing("notebooks", new RecentFile { Path = "/made/up/a.ipynb", Exists = true }).FindAll(".wb-doc-card-action"));
+        // The Notebooks page's cards have the same button (2026-12-02).
+        var notebook = new RecentFile { Path = "/made/up/shop/sums.ipynb", Exists = true, Delete = LandingCard.Trash };
+        var other = new RecentFile { Path = "/made/up/elsewhere/a.ipynb", Exists = true };
+        Assert.Equal(["Delete sums.ipynb", "Remove a.ipynb from Recent"], Landing("notebooks", notebook, other).FindAll(".wb-doc-card-action").Select(b => b.GetAttribute("aria-label")));
     }
 
     [Fact]
@@ -55,10 +62,10 @@ public sealed class ScriptCardsTests : AppTestContext
     {
         Assert.Equal(("Delete tidy.py?", "tidy.py goes to the trash.", "Move to the trash"), LandingCard.Of(_own).Question);
         Assert.Equal(
-            ("Remove the edp connection?", "It is removed from your library, for every project, with its saved passwords. This cannot be undone.", "Remove"),
+            ("Delete the edp connection?", "It is deleted from your library, for every project, with its saved passwords. This cannot be undone.", "Delete"),
             LandingCard.Of(_connection).Question);
         var vault = LandingCard.Of(_vault).Question;
-        Assert.Equal("Remove the team_vault key vault?", vault?.Title);
+        Assert.Equal("Delete the team_vault key vault?", vault?.Title);
         Assert.Contains("Its variables stop being set.", vault?.Words, StringComparison.Ordinal);
         Assert.Null(LandingCard.Of(_other).Question); // Remove from Recent deletes nothing: no question
     }

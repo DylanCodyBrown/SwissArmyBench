@@ -7,6 +7,7 @@ list and F1's help."""
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from playwright.sync_api import Browser, expect
@@ -48,7 +49,8 @@ def test_a_structure_tab_beside_the_code(browser: Browser, server: dict[str, Any
 
     doc.locator(".sd-view-btn[data-view=both]").click()
     expect(doc.locator(".sd-text .monaco-editor")).to_be_visible()
-    doc.locator(".ide-bar button:has-text('Save')").first.click()
+    expect(doc.locator(".ide-bar button", has_text="Save")).to_have_count(0)  # the top bar's Save is its one
+    page.locator(".wb-top-save").click()
     expect(doc.locator(".dirty-dot")).to_have_count(0)
     assert len(json.loads(path.read_text())["orders"]) == 3
     page.close()
@@ -117,4 +119,14 @@ def test_the_tables_group_and_the_data_explorer(browser: Browser, server: dict[s
     page.keyboard.press("Escape")
     explorer.locator("button[aria-label='Close the Data Explorer']").click()
     expect(explorer).to_have_count(0)
+
+    # Every kind of result has its Open (2026-12-02): a column's opens its table on the Tables page; no Blade
+    # button (the status bar's Blades is the one Blades pane).
+    page.click(".wb-status button:has-text('Data Explorer')")
+    expect(explorer.locator("button", has_text="Blade")).to_have_count(0)
+    explorer.locator(".wb-explorer-search").fill("customer_id")
+    column = explorer.locator("section[data-kind=columns] .wb-explorer-open").first
+    expect(column).to_have_attribute("title", "Open its table")
+    column.click()
+    expect(page).to_have_url(re.compile(r"/blazor/tables\?grid="))
     page.close()

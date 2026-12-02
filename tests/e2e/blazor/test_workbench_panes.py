@@ -42,6 +42,8 @@ def test_api_py_shows_its_endpoints_beside_it(browser: Browser, server: dict[str
     page.locator(".wb-status .wb-mode-toggle-endpoints").click()
     side = page.locator("aside.wb-endpoints")
     expect(side.locator(".local-api-pane")).to_be_visible()
+    # One Run: the document row's Run API; the panel shows the state, with Stop while it runs.
+    expect(side.locator(".local-api-pane-bar button", has_text="Run")).to_have_count(0)
     side.get_by_role("button", name="Close").click()
     expect(side).to_have_count(0)
     call(server, "POST", "/project/close", {})

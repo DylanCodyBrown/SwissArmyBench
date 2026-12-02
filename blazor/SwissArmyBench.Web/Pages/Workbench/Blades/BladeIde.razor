@@ -1,6 +1,6 @@
 @* A blade's screen, an IDE (the classic bladeEditor.ts over codeIde.ts; the owner 2026-11-21): one slim bar (the
-   name, the unsaved dot, Save Ctrl+S, Save as…, Cancel, Run F5, Properties, "…": Show its file or Copy as your own,
-   Export, Remove), Monaco with the server's intelligence, Properties (the header's fields, checked live) closed until
+   name, the unsaved dot, Cancel, Run F5, Properties, "…": Show its file or Copy as your own, Export, Remove; its Save
+   Ctrl+S and Save as… are the page's top bar's, the document's one Save, the owner 2026-12-02), Monaco with the server's intelligence, Properties (the header's fields, checked live) closed until
    asked for, and Output | Result | Problems folded until something runs. An edit made outside is noticed (Reload,
    Keep mine). Logic in BladeIde.razor.cs and BladeIde.Run.cs. *@
 @implements IDisposable
@@ -22,8 +22,6 @@
         {
             <button type="button" class="btn small ghost ide-zoom" title="Code size: click for 100% (Ctrl+0)" @onclick="() => ZoomAsync(BaseFont)">@(_fontPx * 100 / BaseFont)%</button>
         }
-        <button type="button" class="btn small" title="Save (Ctrl+S)" disabled="@(!Dirty)" @onclick="SaveAsync"><Icon Name="save" /> Save</button>
-        <button type="button" class="btn small" @onclick="() => _savingAs = true">Save as…</button>
         <button type="button" class="btn small ghost" disabled="@(!Dirty)" @onclick="CancelAsync">Cancel</button>
         @if (Runnable)
         {

@@ -124,8 +124,6 @@ public sealed partial class LocalApiSection : IDisposable
         await Js.InvokeVoidAsync("sab.remember", PropsKey, _props ? "on" : "off");
     }
 
-    private Task ActAsync(string route) => GuardAsync(() => LocalApi.ActAsync(route));
-
     private Task StopAgentAsync() => GuardAsync(LocalApi.StopAgentWritesAsync);
 
     private Task SaveAsync(string key, string? value) =>

@@ -40,7 +40,9 @@ public partial class WorkbenchPage
 
     private List<PaletteCommand> FileCommands() =>
     [
-        new("file.new", "File", $"New {KindWord}… (its name first)", AskNewAsync),
+        // A notebook on the Notebooks page; on the Scripts page a Python file, named by its type as SQL and Power Query
+        // files are (the owner, 2026-12-02: one name for each kind of file; "New script…" went).
+        new("file.new", "File", IsNotebooks ? "New notebook… (its name first)" : "New Python file… (its name first)", AskNewAsync),
         new("file.newSql", "File", "New SQL file… (its name first)", () => AskNewAsync("sql"), WhyNot: IsNotebooks ? "SQL files are the Scripts page's" : null),
         new("file.newPowerQuery", "File", "New Power Query file… (its name first)", () => AskNewAsync("powerquery"), WhyNot: IsNotebooks ? "Power Query files are the Scripts page's" : null),
         new("file.editWorkbookQueries", "File", "Edit workbook queries… (an Excel workbook's Power Query as one file)", () => AskNewAsync("powerquery_workbook")),

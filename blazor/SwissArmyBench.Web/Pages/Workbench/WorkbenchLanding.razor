@@ -1,38 +1,19 @@
 @* The page with no document open (the classic workbenchLanding.ts): the page's documents (the project's, then the
-   recent ones of its kind) and Open…. On the Scripts page the top bar's New file is the one way to make a file (the
-   owner, 2026-12-01: "the new file button is the only button needed"), and each card has its button: Delete, Remove
-   from the library or Remove from Recent, as the server said (LandingCard). *@
+   recent ones of its kind). It draws no New and no Open…: they are the top bar's, always, as on every page (the owner,
+   2026-12-02: "the new buttons should be consistent and in the top bar"); the empty state says so in words. Each card
+   has its button, on both pages: Delete, Delete from the library or Remove from Recent, as the server said
+   (LandingCard). *@
 
 <div class="area-page-body wb-landing">
     @if (Documents.Count == 0)
     {
         <div class="empty-state">
-            @if (IsScripts)
-            {
-                <p>No script yet: make one with New file, or open one from this computer.</p>
-            }
-            else
-            {
-                <p>No notebook yet: start one, or open one from this computer.</p>
-            }
-            <div class="form-row">
-                @if (!IsScripts)
-                {
-                    <button type="button" class="btn primary" @onclick="OnNew"><Icon Name="plus" /> New notebook</button>
-                }
-                <button type="button" class="btn" @onclick="OnOpen"><Icon Name="folder" /> Open…</button>
-            </div>
+            <p>No @(IsScripts ? "script" : "notebook") yet: make one with @NewWords, or open one from this computer with Open…, both above.</p>
         </div>
     }
     else
     {
         <h2 class="wb-landing-section">Your @(IsScripts ? "scripts" : "notebooks")</h2>
-        @if (!IsScripts)
-        {
-            <div class="form-row">
-                <button type="button" class="btn primary" @onclick="OnNew"><Icon Name="plus" /> New notebook</button>
-            </div>
-        }
         <div class="card-grid">
             @foreach (var card in Documents)
             {
@@ -41,7 +22,7 @@
                         <span class="card-title"><Icon Name="@(IsScripts ? "code" : "notebook")" /> @card.Name</span>
                         <span class="card-meta">@card.Where</span>
                     </a>
-                    @if (IsScripts && card.HasAction)
+                    @if (card.HasAction)
                     {
                         var (label, icon) = card.Button;
                         <button type="button" class="btn ghost icon small wb-doc-card-action" aria-label="@label" title="@label" @onclick="() => OnCardAction.InvokeAsync(card)"><Icon Name="@icon" /></button>
@@ -62,14 +43,11 @@
     [Parameter]
     public IReadOnlyList<RecentFile> Recent { get; set; } = [];
 
-    /// <summary>New notebook (the Notebooks page's; the Scripts page makes files with its top bar's New file).</summary>
+    /// <summary>The top bar's New button's words, which the empty state names (New file, New notebook).</summary>
     [Parameter]
-    public EventCallback OnNew { get; set; }
+    public string NewWords { get; set; } = "New file";
 
-    [Parameter]
-    public EventCallback OnOpen { get; set; }
-
-    /// <summary>A card's button pressed (Delete, Remove from the library, Remove from Recent): the page asks and acts.</summary>
+    /// <summary>A card's button pressed (Delete, Delete from the library, Remove from Recent): the page asks and acts.</summary>
     [Parameter]
     public EventCallback<LandingCard> OnCardAction { get; set; }
 

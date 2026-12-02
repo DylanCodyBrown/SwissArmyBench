@@ -130,6 +130,9 @@ def test_the_api_cards_actions_and_the_local_api(
         local.locator("button:has-text('New local sandbox API…')").click()
         page.locator(".dialog[aria-label='New local sandbox API'] button:has-text('Make API.py')").click()
     expect(local.locator(".local-api-bar")).to_contain_text("Not running")
+    # Its state and Open API.py only: running it and Try it are beside its code (Run API, Endpoints).
+    expect(local.locator(".local-api-open")).to_have_text("Open API.py")
+    expect(local.locator(".local-api-bar button", has_text="Run")).to_have_count(0)
     local.locator("button[aria-label=Properties]").click()
     expect(local.locator("input[aria-label='Its base path']")).to_be_visible()
     local.locator("button[aria-label=More]").click()

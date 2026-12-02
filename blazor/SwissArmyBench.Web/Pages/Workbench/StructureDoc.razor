@@ -1,5 +1,6 @@
 @* A structure's tab beside the code (the classic structureDoc.ts, 2026-11-22): a JSON, YAML, XML or TOML file opened
-   on the Notebooks or Scripts page, an IDE: the bar (its name, the dirty dot, its format, Save, Save as…, Cancel,
+   on the Notebooks or Scripts page, an IDE: the bar (its name, the dirty dot, its format, Cancel (its Save and Save
+   as… are the page's top bar's, the document's one Save, the owner 2026-12-02),
    Tree | Text | Both, Format, "…": Open on the Structures page, Copy path, Copy as code), its text in Monaco
    editable at all times (the server's parse its realtime linter), the tree in its place or beside it kept in step
    (a node's right click: Copy path, Copy as code, Add key…, Duplicate, Move up and down, Delete), the search with
@@ -16,8 +17,6 @@
             <span class="dirty-dot" role="img" aria-label="Unsaved changes" title="Unsaved changes">●</span>
         }
         <span class="chip sd-format-chip">@FormatName</span>
-        <button type="button" class="btn small ghost ide-btn" title="Save (Ctrl+S)" @onclick="() => SaveAsync()"><Icon Name="save" /> Save</button>
-        <button type="button" class="btn small ghost ide-btn" @onclick="() => SaveAsAsync()">Save as…</button>
         <button type="button" class="btn small ghost ide-btn" disabled="@(_shown?.Path is null)" title="The file's own text again" @onclick="CancelAsync">Cancel</button>
         <span class="spacer"></span>
         <div class="segmented sd-views" role="group" aria-label="View">

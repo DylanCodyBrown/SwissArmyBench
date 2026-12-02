@@ -24,7 +24,6 @@ public partial class WorkbenchPage
     private List<MenuEntry> CanvasEntries() =>
     [
         .. _canvases.Contains("streamlit") && IsNotebooks ? [new MenuEntry("New canvas", "page", NewCanvasAsync)] : Array.Empty<MenuEntry>(),
-        .. _canvases.Contains("excel") && IsNotebooks ? [new MenuEntry("New Excel workbook", "excel", NewWorkbookAsync)] : Array.Empty<MenuEntry>(),
     ];
 
     // The Canvas in a window of its own (the classic opens /streamlit/canvas there): its landing offers New canvas.

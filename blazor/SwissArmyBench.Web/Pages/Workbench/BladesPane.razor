@@ -1,13 +1,14 @@
 @* The Blades pane (the classic catalogRail.ts on the Scripts page): your blades (pinned first) and the built-in
    starters by family, searched by name, words or a tag; a blade's name opens its IDE as a tab; Pin, Copy the
    sab.blade line, Insert (its line at the cursor), Copy as your own for a starter; New blade, and the Blades menu
-   (Import blades…, Import from a project…, Export every blade, Blade folders…). Logic in BladesPane.razor.cs. *@
+   (Import blades…, Import from a project…, Export every blade, Blade folders…). Named Blades wherever it is drawn
+   or named (the owner, 2026-12-02: one name for one pane). Logic in BladesPane.razor.cs. *@
 
 @implements IDisposable
 
 <aside class="side-pane blades-pane" aria-label="Blades">
     <div class="side-pane-head">
-        <strong>Connections and blades</strong>
+        <strong>Blades</strong>
         <span class="wb-grow"></span>
         <button type="button" class="btn ghost icon small" aria-label="New blade" title="New blade" @onclick="() => _new = true"><Icon Name="plus" /></button>
         <button type="button" class="btn ghost icon small" aria-label="Blades menu" title="Blades menu" aria-haspopup="menu" @onclick="ShowMenu"><Icon Name="more" /></button>

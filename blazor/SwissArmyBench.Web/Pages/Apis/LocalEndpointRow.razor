@@ -1,6 +1,7 @@
 @* One endpoint of API.py (the classic localApis.ts endpointRow and drawTry): its method and path, the pattern that
    made it, its words and the data it reads, Try it (its inputs from the server's made-up request, the body as JSON,
-   Send: the answer as a tree, a refusal as the one error note with Go to line) and Go to line. *@
+   Send: the answer as a tree, a refusal as the one error note with Go to line) and Go to line. Try it is beside the
+   code only (the Scripts page's Endpoints): the APIs page draws the row without it (Tryable false). *@
 @using SwissArmyBench.Web.Api.LocalApi
 @using SwissArmyBench.Web.Pages.Structures
 @inject LocalApiClient LocalApi
@@ -18,10 +19,13 @@
         {
             <span class="local-api-data">@d</span>
         }
-        <button type="button" class="btn small" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">Try it</button>
+        @if (Tryable)
+        {
+            <button type="button" class="btn small" aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open">Try it</button>
+        }
         <a class="btn small icon" aria-label="Go to line" title="@($"{Endpoint.Name}: API.py line {Endpoint.Line}")" href="@($"scripts?path={Uri.EscapeDataString(File)}&line={Endpoint.Line}")"><Icon Name="code" /></a>
     </div>
-    @if (_open)
+    @if (_open && Tryable)
     {
         <div class="local-api-try">
             <div class="local-api-fields">
@@ -68,6 +72,10 @@
 
     [Parameter]
     public string File { get; set; } = "API.py";
+
+    /// <summary>Try it is drawn: beside the code yes, on the APIs page no (it only shows the API's state).</summary>
+    [Parameter]
+    public bool Tryable { get; set; } = true;
 
     protected override void OnInitialized()
     {

@@ -174,7 +174,7 @@ terminal (it starts the app when it is not running).
   .sab folder keeps itself current a moment after each change; its switch is in the project's group of
   the Application row. A save that changes nothing changes no file. **Copy to…** (Ctrl+Shift+S) copies
   the whole folder somewhere new.
-- **Export outline** (the project's group, and the Workbench's project menu) writes **ARCHITECTURE.md**
+- **Export outline** (the project's group, and Home's summary) writes **ARCHITECTURE.md**
   at the project's top for someone joining it, then offers **Download**: the same eight sections in every
   project (overview and folder layout, data sources with how each signs in, the tables with their columns'
   names and types and an ER diagram, each table's steps as one DuckDB query, the lineage as a flowchart,
@@ -583,13 +583,15 @@ The diagram is fitted to the window as it is drawn, and follows the window's siz
 The Tables page's **Workbench** tab opens notebooks (`.ipynb`) and Python scripts (`.py`) in a window of
 their own, run in an IPython kernel on this computer.
 
-- **One row on top:** the document in front (a dot while it has unsaved changes), **Save**, **Save
-  as…**, **New** (the kind you are on: **New notebook**, **New script** or **New Streamlit app**),
-  **Open…**, and **…** (New notebook, New script, Open…, Recent, Split right, Split down, Commands).
-- **The Scripts page with nothing open** lists your scripts and recent files as cards. **New file** in the top
-  bar is the one way to make a script. Each card has one button, shown when you point at it: **Delete** (your own
-  script goes to the trash, after a question), **Remove** (a connection or key vault from your library, for every
-  project, after a question), or **Remove from Recent** (only off the list; the file stays).
+- **One row on top:** the project's name (a link to Home, where the project's own actions are), **New** (the
+  Scripts page's **New file**, the Notebooks page's **New notebook**), **Open…**, **Save**, **Save as…** and
+  **…** (Split right, Split down, the layouts, the Data Explorer, Commands…, Settings…). New and Open… are always
+  there, on every page the same way: an empty page only says where they are. Save and Save as… are the
+  document's one Save (a blade's and a structure's too).
+- **The Scripts and Notebooks pages with nothing open** list your documents and recent files as cards. Each card
+  has one button, shown when you point at it: **Delete** (your own file goes to the trash, after a question),
+  **Delete** from your library (a connection or key vault, for every project, after a question), or **Remove from
+  Recent** (only off the list; the file stays).
 - **A project has two kinds of notebook, each with its own icon and name:** its **data notebook**,
   data.ipynb (a notebook with a small table), where the tables are loaded and shaped, and its **app
   notebooks**, every other notebook in it (a notebook with a small page), where an app's pieces are
@@ -615,7 +617,10 @@ their own, run in an IPython kernel on this computer.
   a column: **Copy name**, **Insert** and **Show tables with this column** (every table that has it,
   in every connection: where a join may be); a variable: **Open in Variables**; a blade: **Insert its
   call**. Drag any result into a cell. **+ Table** opens a file, browses a connection's tables,
-  searches the catalog or adds a connection; **+ Blade** shows your saved blades and connections.
+  searches the catalog or adds a connection. In the Scripts and Notebooks pages' pane every result has
+  **Open** beside **Insert**: a table opens as a table, a column its table, a structure, an API, a
+  variable (in the Environment), a connection (its tables) and a blade (its tab) each where they live.
+  Your blades are the status bar's **Blades** pane.
   **Pop out** opens the **Data** page (below, under "Data: browse and find tables") in a window of its
   own (on another screen, say) with your search, and closes the pane here; its Insert still goes into the
   Workbench's selected cell, and a drag from it drops into a cell there. On the Tables page, **Ctrl+K**
@@ -629,8 +634,8 @@ their own, run in an IPython kernel on this computer.
   so do the Data Explorer's project files and the Recent and Move menus.
 - **Each group's row:** its tabs, then, for the group you are in, the document's controls: a
   notebook's **+ Cell** (Python, SQL, DAX, HTML, Streamlit, Markdown), **Run all** and **…**; a script's
-  **+ Cell**, **Run file** and **…** (Run statement, Open…, Recent, Save as…, Interrupt, Restart, the
-  Streamlit app, split, Close). **Run tables** appears there while a table's cell waits.
+  **Run file** and **…** (only what acts on that document: Run statement, Rename…, its exports, Interrupt,
+  Restart, split, its own window, Close). A group's **+** lists the New file types and **Open…**. **Run tables** appears there while a table's cell waits.
 - **The status bar** is for the document in front: its kernel (click for Interrupt and Restart; it
   says its state only while it is not ready), its environment, the cursor, and **Console** and
   **Variables**, which open the console under the groups and Variables on the right. Both start
@@ -1170,7 +1175,7 @@ columns appear as `table#1`, `col#3`.
 - **Leave a note:** right-click anything (a button, a cell, a tab, a block, a code editor) and choose
   **Leave a note…**. Say what is wrong and Save. The note keeps what you clicked and what you did just
   before. **Attach a picture of this window** is off: tick it only if the picture may show your data.
-- **Send it:** Settings, Beta, **Export beta log…** (or the Workbench's "…", or the Beta mark's menu)
+- **Send it:** Settings, Beta, **Export beta log…** (or the Beta mark's menu)
   saves one zip: **send this zip to Claude.**
 - **Beta mode** in Settings turns the log and the notes off or on, at once; it stays as you set it.
   **Clear the log** removes the log, notes and pictures. Text boxes keep their own right-click menu.
@@ -1180,7 +1185,7 @@ columns appear as `table#1`, `col#3`.
 **Blades** on the rail opens the Scripts page's **Blades** pane, below its files; a blade opens there as a tab. The old blades page's address (`/catalog`, `/catalog?blade=<name>`) goes there too. The pane's **…** holds **Import blades…** (you review each first), **Import from a project…**, **Export every blade** and **Blade folders…**. A connection's tables are on the **Connections** page (its tree) and in the **Data Explorer**; the blades page has no catalog panel.
 
 - **A blade** is any Python that reaches outside Python to load something: a table, an API, a vault, an analysis. Each blade is a `.blade.py` file in your library (or a blade folder), and its screen is an IDE where you write it. Press **New blade** and pick what it starts as (**A table (a DataFrame)**, **Any code**, **Secret blade**, **Snippet**, or an analysis): the file is made in the library's `blades/` folder and opens in the IDE. If you edit the file in your own editor instead, the IDE takes the change at once; with unsaved changes of yours it asks **Reload** or **Keep mine**. Connections are added on the Connections page. Then in any Python: `conn = sab.blade("Warehouse")`.
-- **The blade's IDE:** one slim bar at the top: **Back**, the name (a dot while something is unsaved), **Save** (Ctrl+S), **Save as…** (a new name, checked as you type), **Cancel** (back to the file; it asks first if you changed anything), **▶ Run** (F5 or Ctrl+Enter; **Stop** while it runs), **Properties**, and **…** (**Show its file**, **Export**, **Remove**). The editor completes names, shows signatures and help on hover, and underlines problems as you type (the Workbench's own, with Copilot's suggestions when that extension is on). **Run** runs the blade as Test does (its own Python, its passwords and vaults) with what is in the editor, saved or not: the panel at the bottom opens on **Output** (what it prints), then **Result** (a table with its row count and **Open as table**, or a value's text; a failure shows the error panel and marks the line). **Problems** lists what the checker found; click one to go to its line. **Properties** (closed until you open it) holds the **Name**, **Description**, **Tags** and **Its table is called**, written into the file's header. Save writes the file only when it changed. A starter is read-only: Save says so, with **Copy as your own**.
+- **The blade's IDE:** one slim bar at the top: **Back**, the name (a dot while something is unsaved), **Cancel** (back to the file; it asks first if you changed anything), **▶ Run** (F5 or Ctrl+Enter; **Stop** while it runs), **Properties**, and **…** (**Show its file**, **Export**, **Remove**). The editor completes names, shows signatures and help on hover, and underlines problems as you type (the Workbench's own, with Copilot's suggestions when that extension is on). **Run** runs the blade as Test does (its own Python, its passwords and vaults) with what is in the editor, saved or not: the panel at the bottom opens on **Output** (what it prints), then **Result** (a table with its row count and **Open as table**, or a value's text; a failure shows the error panel and marks the line). **Problems** lists what the checker found; click one to go to its line. **Properties** (closed until you open it) holds the **Name**, **Description**, **Tags** and **Its table is called**, written into the file's header. The page's top bar's **Save** (Ctrl+S) and **Save as…** (a new name, checked as you type) are the blade's. Save writes the file only when it changed. A starter is read-only: Save says so, with **Copy as your own**.
 - **Its table is called:** a blade whose result is a table (a function or code that makes a DataFrame) has a table name of its own, kept in its file (`table = "monthly_sales"`), so it travels with the library's Git repository. As you type, the line under it says **available**, or why not: **orders is already a table**, **Warehouse is a connection**, **monthly_sales is Monthly sales's table**, or **not a valid name** (1 to 64 letters, digits, `_` or `-`; not a word DuckDB's SQL keeps for itself). Save refuses a taken name with the same words. Left empty, the table is called what its code makes. In a notebook, `sab.blade(...)` makes its result (a function's, each time it is called) the variable of that name, so `%%sql SELECT * FROM monthly_sales` works, and the Variables panel and the Open list show it by that name; the Data Explorer lists it under that name too.
 - **Passwords** go in the code as `secret("password")`. Type the value on the blade's screen: it is kept in Windows Credential Manager (or macOS Keychain), never in the blade.
 - **Analysis blades** are your own analyses: the code is a function of the table's rows, `def analyze(df, columns): ...`, where `df` is the rows as the table shows them (a pandas DataFrame, its steps applied) and `columns` the columns you selected. Return markdown text, a table (a DataFrame), a figure (matplotlib, Plotly, Altair), or a list of them. It appears under **Your analyses** in the Analyze menu; it runs in the table server's own Python, in a process of its own, and its result shows in a window with **Send to Analyze**.
@@ -1197,7 +1202,7 @@ columns appear as `table#1`, `col#3`.
 ### Starter blades
 
 Every install has a pack of ready-made blades and snippets, **Starters** at the bottom of the blade
-list (the blades page, and **+ Blade** in the Workbench), one line a family: click a family to open it.
+list (the Scripts page's **Blades** pane), one line a family: click a family to open it.
 They are read-only and come with the app, so a new version brings new ones. **Copy as your own** (the
 copy button on its row, or on its page) makes it one of your blades, to change as you like; a new
 version never touches your copy.
@@ -1853,7 +1858,7 @@ linear `.ipynb`, for a scheduler that runs notebooks. The name starts as the doc
 
 **Accounting** is built in: a project whose deliverable is an Excel workbook, built by a Python automation you can run anywhere. The workflow is connection, data, then the workbook.
 
-- **New Accounting project…** (the Workbench's project menu) makes `data.ipynb`, `workbook.design.json` (the workbook's design: sheets and blocks, never data) and `workbook.py` (the automation). While it is open, **New Excel workbook** is offered, and the Blades page and Insert a snippet… show the Excel, Write and Files families first (**Show all** for the rest).
+- **New Accounting project…** (New project on Home) makes `data.ipynb`, `workbook.design.json` (the workbook's design: sheets and blocks, never data) and `workbook.py` (the automation). While it is open, the Notebooks page's **New file** offers **Workbook design**, and the Blades page and Insert a snippet… show the Excel, Write and Files families first (**Show all** for the rest).
 - **The Excel canvas** shows a sheet on the Tables page of cells. **+ Block** adds a title, text, a **table** (an open table, or a DuckDB query; its columns, number formats such as currency, percent or date, widths, a total row, a colour rule), a **pivot** (rows, columns, sums, counts or averages: a summary DuckDB computes, written as a formatted table, never an Excel pivot table) or a **chart** (Excel's own: column, bar, line, pie, or a combo of columns and lines, drawn from a table or a pivot). Drag a block to move it, drag its corner to size it; Properties edits the selected block, or the sheet's freeze panes and print setup when none is selected. Sheets are tabs.
 - **Play** builds the workbook from your open tables (each with its steps) and shows each sheet as Excel will; **Download** gives the .xlsx. **Export workbook.py** writes the automation beside the design: `python workbook.py` builds the same workbook from `data.py`, with only openpyxl and duckdb.
 - **Templates…** imports a workbook you already have (a cession statement, an invoice): its layout, formats, merged cells and named ranges are kept. Click a cell to bind it: to a column of the data, to text, to the statement's number or date, or to a table of lines that grows (the totals under it follow).
@@ -1981,16 +1986,17 @@ data.
    Warehouse's own SQL (joins, CTEs), `write("orders", rows, key=["order_id"], mode="merge")`, `tables()`. Here
    they read and write the sandbox's tables from Warehouse, never the real one; the exported API runs the same
    code against Warehouse itself.
-3. **Run** it (127.0.0.1, its own key): **Try it** on each endpoint; the request log under it; the change log
-   counts every row it inserted, updated or deleted. Try it's form starts from what the endpoint has
+3. **Run** it beside its code (127.0.0.1, its own key): open API.py on the Scripts page (the APIs page's **Open
+   API.py**), press **Run API** (F5), then the status bar's **Endpoints**: **Try it** on each endpoint, **Stop**
+   while it runs. The APIs page shows its state, its endpoints and the request log; the change log counts every
+   row it inserted, updated or deleted. Try it's form starts from what the endpoint has
    learned it is sent (its fields and their types, with made-up values): nothing you type there is kept.
    (Keep as its example is gone: the app never keeps a request's or an answer's values.)
    - **When an endpoint refuses**, Try it shows the error where you pressed Send: what happened, the line of
      API.py it happened on, **Go to line**, the answer itself behind Details. The request log says the same
      beside the status; **Output** under it is what API.py printed.
    - **Save API.py and try again:** the API starts again by itself, and an open Try it keeps what you typed.
-   - On the Scripts page API.py's main button is **Run API** (F5): the same Run. No table's cell is ever
-     written into API.py.
+   - No table's cell is ever written into API.py.
 4. **Reset** puts every sandbox table back to its baseline (a table's own Reset, that one alone); **Save
    checkpoint…** keeps a state to come back to.
 5. **On the canvas**, the API table, API form, API button and API metric widgets call it; their endpoint is picked
