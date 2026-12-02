@@ -10433,7 +10433,7 @@ Open questions for the owner:
   the Releases page keeps its own for a connected one (the same dialog and the same server call). One button for
   one thing would take the Releases page's away (or make it go to History); left as it was for now.
 - **model2vec is not "numpy only".** Its 0.11.0 needs tokenizers, safetensors, huggingface-hub, model2vec-rs, jinja2
-  and tqdm too (about 15 MB installed). The app fetches the model's three files itself (never through
+  and tqdm too. The app fetches the model's three files itself (never through
   huggingface-hub's own download) and loads them from the state folder. Keep it, or write the static model's
   tokenizer and mean of rows ourselves (numpy and the tokenizer.json) and drop the package?
 - **uv.lock** had not caught up with pbixray and pythonnet (2026-11-27); locking with model2vec added them too.
