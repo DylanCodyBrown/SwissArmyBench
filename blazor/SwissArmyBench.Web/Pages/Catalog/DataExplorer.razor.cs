@@ -191,7 +191,7 @@ public partial class DataExplorer : IDisposable
                 var sql = r.Source == "grid" ? r.Variable ?? r.Name : r.Sql ?? r.Name;
                 var opens = r.Source == "grid" || (r.Connection is not null && r.Place is not null);
                 List<ExplorerAction> table = opens ? [new("Open as table", "rows", () => OpenTableAsync(r)), new("Preview", "eye", () => PreviewAsync(r))] : [];
-                table.Add(new(r.Source == "grid" ? "Copy name" : "Copy SQL name", "copy", () => CopyAsync(sql, sql), sql));
+                table.Add(new("Copy SQL name", "copy", () => CopyAsync(sql, sql), sql));
                 var query = r.Source == "grid" ? r.Variable ?? r.Name : r.Sql;
                 if (query is not null)
                 {

@@ -35,7 +35,7 @@ public partial class EnvironmentView
             Table => [
                 new EnvAction("Open in Tables", () => OpenItemAsync(item), Primary: true),
                 insert,
-                copy,
+                new EnvAction("Copy SQL name", () => CopyAsync(item.Name, "Copied its SQL name.")),
                 .. open ? [rename, Keeping(item)] : Array.Empty<EnvAction>(),
                 .. open && item.Grids is { Count: > 0 } ? [new EnvAction("Make a sandbox variant…", () => Ask(() => _variantOf = item.Name))] : Array.Empty<EnvAction>(),
                 agent,

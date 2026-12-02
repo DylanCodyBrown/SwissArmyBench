@@ -917,7 +917,7 @@ The rail's **APIs** icon (after the ERD) is every API you added, from this compu
 
 - **Cards**: each API's title, base address, how it signs in (never a secret), its operations, its tables, its calls this session, and where it was read from and when. **Refresh** reads its document again and shows what changed (operations added, removed and changed, with their parameters and fields) before **Apply** writes it. **Check for changes** reads it each time the page opens (only an address you gave). **Rename**, **Copy folder**, **Delete** (the code that uses it is listed first).
 - **Search every API**: one box across every operation's name, method, path, text, tags, parameters and fields; the words are marked where they matched.
-- **The explorer**: an API's operations down the left, grouped by tag, each with its method and path, then its **Schemas**. The right side shows the chosen operation: its description, **Inputs** (each parameter's place, type, whether it is required, its default), its body's schema as a tree beside an example made from it, and **Outputs** (each status: its schema and an example). A table's SQL name has **Copy name for SQL**.
+- **The explorer**: an API's operations down the left, grouped by tag, each with its method and path, then its **Schemas**. The right side shows the chosen operation: its description, **Inputs** (each parameter's place, type, whether it is required, its default), its body's schema as a tree beside an example made from it, and **Outputs** (each status: its schema and an example). A table's SQL name has **Copy SQL name**.
 - **Author a call**: a screen of its own. The inputs come filled with defaults and examples; the body is a tree and its JSON side by side, checked against the schema as you edit (double-click a value or a key in the tree to change it). The sign-in is the API blade's, never shown. **Send** runs the call and opens the answer in **Structures**, with its status, time and headers. **Save as web call** keeps the inputs and body in its web call blade; tick **Return as table** (and where its rows are, `$.items`) to make it one of the API's tables. DuckDB turns the answer into the table: a list of records, an envelope (`data`, `value`, `items`...), or header and rows (`columns` and `rows`, Trino's `columns` with types, a header row first); a list inside a record stays a list column. **The DuckDB query** (under the call, and on its page once it is a table) is the conversion itself: change it and **Save the query**, or **Make it again** from the rows path. A list or struct column it leaves opens up with **Unnest this column** on the column's right-click menu on its table (a SQL step you can read).
 
 - **Older API connections** (added before APIs were blades) keep working and are listed under the cards; **Make into blades** makes one into this computer's library from the document it was made from (if Add API did not keep it, you pick the file). Nothing changes until you click it.
@@ -1038,7 +1038,7 @@ What you can do there:
 - **The viewer** beside the list (Ctrl+B folds it): **Used in** lists every place that uses the row, each a link
   that goes there: tabs, notebook and script cells by number, canvas widgets, API.py endpoints, analyses, the ERD,
   tables made from it.
-- **Open** (Enter or a double click), **Insert into code**, **Copy name**, **Rename…** (F2), **Keep with the
+- **Open** (Enter or a double click), **Insert into code**, **Copy SQL name** (a table's), **Rename…** (F2), **Keep with the
   project** (a table's rows saved in the project's `.sab/data/`, never shared in Git), **Make a sandbox variant…**,
   **Send to the agent**, **Remove…** (Delete). Removing a table closes it and its tabs; tick **Also delete it in
   Python** to delete its variable too. **Clear…** takes what you tick; kept tables, settings and libraries stay.
@@ -1133,7 +1133,7 @@ GROUP BY ALL
 - **Read once a session.** Each table read is kept until you Refresh: the **+** tab's line and a cell's
   output say how many rows were read, when, and the filters sent; the **+** tab's toast has **Refresh**.
 - **Getting the tables.** A connection's detail on the Connections page lists its datasets (or schemas)
-  and tables with a search: each table has **Open**, **Preview** and **Copy name**
+  and tables with a search: each table has **Open**, **Preview** and **Copy SQL name**
   (`[Finance Captive].Sales`, ready for SQL); a dataset has **Open all** (each its own tab), **Import its
   relationships** (Power BI) and **Query in a notebook** (a new `%%sql` cell). The Tables page's
   connections open the same list.

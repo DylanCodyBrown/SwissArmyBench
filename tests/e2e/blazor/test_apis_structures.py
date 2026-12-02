@@ -44,7 +44,7 @@ def test_an_api_explored_and_tried(browser: Browser, server: dict[str, Any], ord
     page.locator(".api-operation input[aria-label='Records path']").fill("$.items")
     page.locator(".api-operation button:has-text('Save as web call')").click()
     expect(page.locator(".note-corner")).to_contain_text("is a table")
-    expect(page.locator(".api-operation button:has-text('Copy name for SQL')")).to_be_visible()
+    expect(page.locator(".api-operation button:has-text('Copy SQL name')")).to_be_visible()
     page.locator(".api-conversion summary").click()
     page.locator(".api-conversion button:has-text('Make it again')").click()
     expect(page.locator(".note-corner")).to_contain_text("The query is made again from the settings.")

@@ -1,5 +1,5 @@
 @* A connection's tables as a tree with a search (the classic connectionTree.ts): a database's schemas or a Power BI
-   workspace's datasets, each with its tables; a schema listed but not read yet is read when it is opened. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy name
+   workspace's datasets, each with its tables; a schema listed but not read yet is read when it is opened. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy SQL name
    (how DuckDB SQL names it anywhere). A group: Open all (asked first), Import its relationships (Power BI), Query
    in a notebook. Logic in ConnectionTables.razor.cs. *@
 
@@ -70,7 +70,7 @@
                                                 <span class="conn-tree-actions">
                                                     <button type="button" class="btn small" @onclick="() => OpenAsync(table)"><Icon Name="rows" /> Open</button>
                                                     <button type="button" class="btn small line" @onclick="() => PreviewAsync(table)"><Icon Name="eye" /> Preview</button>
-                                                    <button type="button" class="btn small line" title="@table.Sql" @onclick="() => CopyAsync(table.Sql)"><Icon Name="copy" /> Copy name</button>
+                                                    <button type="button" class="btn small line" title="@table.Sql" @onclick="() => CopyAsync(table.Sql)"><Icon Name="copy" /> Copy SQL name</button>
                                                 </span>
                                             </div>
                                             <div class="conn-tree-preview">
