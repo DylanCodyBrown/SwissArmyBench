@@ -75,7 +75,8 @@ class Meaning:
         self._folder = Path(state_dir) / "models" if state_dir is not None else None
         self._embed = embed or (_standin if self._mode == "standin" else None)
         self._model: Any = None
-        self._kept: tuple[str | None, dict[str, tuple[str, Any]]] = (None, {})  # one project's vectors, in memory
+        # One project's vectors, kept in memory between searches.
+        self._kept: tuple[str | None, dict[str, tuple[str, Any]]] = (None, {})
         self._lock = threading.Lock()
         self.name = "standin" if embed is None and self._mode == "standin" else f"{MODEL}@{REVISION[:12]}"
         if embed is not None:

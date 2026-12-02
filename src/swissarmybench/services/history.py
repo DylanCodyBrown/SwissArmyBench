@@ -988,7 +988,9 @@ class History:
         """The open sessions' project is no longer the open one: they end now."""
         project = self._writable()
         with self._lock:
-            if self._folder and (not project or project_paths.key(project) != project_paths.key(self._folder)):
+            if self._folder and (
+                not project or project_paths.key(project) != project_paths.key(self._folder)
+            ):
                 for key in list(self._open):
                     self._end(self._folder, key, self._now())
                 self._folder = None

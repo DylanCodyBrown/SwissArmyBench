@@ -1,7 +1,7 @@
 """History in the browser (the Session page was; the owner, 2026-12-02): a made-up script edited twice is one
-session with its changes; a change opens beside the tree as a side by side diff, its added line green; a comment
-on it; a search finds the comment's words and the difference's, unfolding only that release, session and
-change with the word marked; a local release closes Unreleased and the next edit is Unreleased again."""
+session with its changes; a change opens beside the tree as a side by side diff, its added line green; a
+comment on it; a search finds the comment's words and the difference's, unfolding only that release, session
+and change with the word marked; a local release closes Unreleased and the next edit is Unreleased again."""
 
 from __future__ import annotations
 
