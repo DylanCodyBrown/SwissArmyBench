@@ -1,6 +1,6 @@
 """The footer's common marks (the classic appFooter.ts: the version, the zoom, Launch Claude, the credit) and
-the open project's actions, all on Home's summary (the owner, 2026-12-02: Save, Copy project to…, Export outline,
-Autosave, Private; the status bar keeps Save, the Tables page's header has none of them)."""
+the open project's actions, all on Home's summary (the owner, 2026-12-02: Save, Copy project to…, Export
+outline, Autosave, Private; the status bar keeps Save, the Tables page's header has none of them)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,8 @@ def test_the_footer_zooms_and_the_project_group_saves(browser: Browser, server: 
     page.keyboard.press("Control+0")
     expect(zoom).to_contain_text("100%")
 
-    # The Tables page's header: its own New SQL file, Open a file as a table… and Paste data…, no project action.
+    # The Tables page's header: its own New SQL file, Open a file as a table… and Paste data…, no project
+    # action.
     head = page.locator(".grids-page .page-header")
     expect(head.locator(".page-header-title")).to_have_text("Tables")
     expect(head.get_by_role("link", name="New SQL file")).to_be_visible()

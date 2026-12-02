@@ -1,6 +1,7 @@
 """What's New in the browser (Layout/WhatsNewHost.razor): a server whose computer last saw an older version
 opens the window by itself over the page, each release's New features and Bug fixes apart; closing it marks
-the version seen, so a reload stays closed; the status bar's version opens it again (Home's went, 2026-12-02)."""
+the version seen, so a reload stays closed; the status bar's version opens it again (Home's went,
+2026-12-02)."""
 
 from __future__ import annotations
 
@@ -55,7 +56,8 @@ def test_it_opens_after_an_update_closes_and_opens_again(browser: Browser, serve
     page.wait_for_timeout(500)
     expect(window).to_have_count(0)
 
-    # The status bar's version (the one way in, 2026-12-02): every release, the newest unfolded; Got it closes it.
+    # The status bar's version (the one way in, 2026-12-02): every release, the newest unfolded; Got it
+    # closes it.
     expect(page.get_by_role("button", name="What's new", exact=True)).to_have_count(0)  # Home's went
     page.locator(".status-bar .version-mark").click()
     expect(window).to_be_visible()

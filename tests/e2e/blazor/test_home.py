@@ -52,8 +52,8 @@ def test_new_project_from_the_dialog_then_its_card(browser: Browser, server: dic
 
 
 def test_open_a_file_opens_it_as_a_grid(browser: Browser, server: dict[str, Any]) -> None:
-    """Open a file as a table… asks the server's chooser in its file mode (no system dialog in a test: the app's own box
-    is the page's own picker), then the file opens on the Grids page."""
+    """Open a file as a table… asks the server's chooser in its file mode (no system dialog in a test: the
+    app's own box is the page's own picker), then the file opens on the Grids page."""
     made_up = server["tmp"] / "made_up_targets_home.csv"
     made_up.write_text("region,target\nNorth,10\nSouth,20\n", encoding="utf-8")
     page = open_page(browser, server, "")
@@ -66,7 +66,8 @@ def test_open_a_file_opens_it_as_a_grid(browser: Browser, server: dict[str, Any]
 
 def test_paste_data_and_a_cards_menu(browser: Browser, server: dict[str, Any]) -> None:
     """Paste data… (the Tables page's header, gone from the projects page: 2026-12-02; a pasted table opens at
-    once) and a project card's menu (the classic projectExplorer.ts: Open, Show in folder, Copy project to…, Rename, Remove from list, Delete…)."""
+    once) and a project card's menu (the classic projectExplorer.ts: Open, Show in folder, Copy project to…,
+    Rename, Remove from list, Delete…)."""
     call(server, "POST", "/project/new", {"name": "made_up_menu_shop"})
     page = open_page(browser, server, "?view=projects")
     card = page.locator(".explorer-card", has_text="made_up_menu_shop")

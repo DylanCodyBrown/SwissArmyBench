@@ -1,6 +1,7 @@
-"""The Relationships window from the ERD's Manage relationships (the classic relationshipsDialog.ts; the Tables
-page's More menu entry went 2026-12-02: the Key Finder there, this on the ERD) on the made-up sample store: Find relationships, the joins in use managed (filter, select, Run off, Kind, Delete selected,
-Undo), Save as a set…, the saved set's Check and Apply, Export."""
+"""The Relationships window from the ERD's Manage relationships (the classic relationshipsDialog.ts; the
+Tables page's More menu entry went 2026-12-02: the Key Finder there, this on the ERD) on the made-up sample
+store: Find relationships, the joins in use managed (filter, select, Run off, Kind, Delete selected, Undo),
+Save as a set…, the saved set's Check and Apply, Export."""
 
 from __future__ import annotations
 

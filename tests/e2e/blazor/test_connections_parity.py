@@ -90,7 +90,8 @@ def test_cards_and_a_cards_colour(browser: Browser, server: dict[str, Any]) -> N
     expect(page.locator("h1")).to_contain_text("Shop")
     # The crumbs are the way back, as on the forms (the Back button beside them went, 2026-12-02).
     expect(page.locator(".back-btn")).to_have_count(0)
-    expect(page.locator(".crumbs").get_by_role("link", name="Connections")).to_have_attribute("href", "connections")
+    crumb = page.locator(".crumbs").get_by_role("link", name="Connections")
+    expect(crumb).to_have_attribute("href", "connections")
     page.click('button[aria-label="Shop\'s colour"]')
     palette = page.locator(".conn-palette")
     expect(palette).to_be_visible()

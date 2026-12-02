@@ -1,5 +1,6 @@
 """The Blazor front end's Settings (the theme remembered by this browser; Follow the agent, kept on this
-computer, is the Session page's alone since 2026-12-02) and the Session page (the agent's entries live, the rail's count, Me and Both)."""
+computer, is the Session page's alone since 2026-12-02) and the Session page (the agent's entries live, the
+rail's count, Me and Both)."""
 
 from __future__ import annotations
 
