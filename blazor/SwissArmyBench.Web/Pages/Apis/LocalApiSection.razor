@@ -1,8 +1,10 @@
 @* The APIs page's Local sandbox APIs (the classic localApis.ts localApisSection): with no project, one line; with no
    API.py, New local sandbox API…; else one slim bar (its name, where it runs, the agent's session writes with Stop,
-   Run or Stop, Open API.py, Properties: target, base path, description; More: New endpoint…, Will this work for
-   real?, Export…), its problems with Go to line, each endpoint (its pattern, its data, Try it, Go to line), the
-   requests and the process's Output. Live: local_api_changed. Logic in LocalApiSection.razor.cs. *@
+   Open API.py, Properties: target, base path, description; More: New endpoint…, Will this work for real?, Export…),
+   its problems with Go to line, each endpoint (its pattern, its data, Go to line), the requests and the process's
+   Output. It shows the API's state only: running it and Try it are beside its code, API.py's Run API and Endpoints
+   on the Scripts page (the owner, 2026-12-02: one place to run it). Live: local_api_changed. Logic in
+   LocalApiSection.razor.cs. *@
 @using SwissArmyBench.Web.Api.LocalApi
 
 <section class="local-apis" aria-label="Local sandbox APIs">
@@ -36,15 +38,7 @@
                         <button type="button" class="btn small ghost" title="Stop: each of the agent's writes asks again" @onclick="StopAgentAsync"><Icon Name="stop" /> Stop</button></span>
                 }
                 <span class="ide-bar-gap"></span>
-                @if (state.Running is null)
-                {
-                    <button type="button" class="btn small primary ide-btn" @onclick='() => ActAsync("/local-api/run")'><Icon Name="play" /> Run</button>
-                }
-                else
-                {
-                    <button type="button" class="btn small ghost ide-btn" @onclick='() => ActAsync("/local-api/stop")'><Icon Name="stop" /> Stop</button>
-                }
-                <a class="btn small ghost ide-btn" href="@ScriptHref(1)"><Icon Name="code" /> Open API.py</a>
+                <a class="btn small primary ide-btn local-api-open" href="@ScriptHref(1)" title="Run it and try its endpoints beside its code"><Icon Name="code" /> Open API.py</a>
                 <button type="button" class="btn small ghost icon ide-btn" aria-label="Properties" title="Properties" aria-pressed="@(_props ? "true" : "false")" @onclick="PropsAsync"><Icon Name="properties" /></button>
                 <button type="button" class="btn small ghost icon ide-btn" aria-label="More" title="More" @onclick="e => _menu = (e.ClientX, e.ClientY)"><Icon Name="more" /></button>
             </div>
@@ -77,7 +71,7 @@
             <div class="local-api-endpoints" role="list">
                 @foreach (var e in endpoints)
                 {
-                    <LocalEndpointRow @key="@($"{e.Method} {e.Path}")" Endpoint="e" BasePath="@s.BasePath" File="@(state.File ?? "API.py")" />
+                    <LocalEndpointRow @key="@($"{e.Method} {e.Path}")" Endpoint="e" BasePath="@s.BasePath" File="@(state.File ?? "API.py")" Tryable="false" />
                 }
             </div>
         }
