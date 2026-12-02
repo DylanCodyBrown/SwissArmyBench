@@ -9,7 +9,7 @@ using Xunit;
 
 namespace SwissArmyBench.Web.Tests;
 
-/// <summary>The Session page (the visual review's findings 3 and 28): Everyone first and by default, so the person's
+/// <summary>History's live log of this sitting (the Session page was; the visual review's findings 3 and 28): Everyone first and by default, so the person's
 /// own work shows; Where names the page by its own name, linked, never the internal word. Made-up entries.</summary>
 public sealed class SessionPageTests : AppTestContext
 {
@@ -27,6 +27,8 @@ public sealed class SessionPageTests : AppTestContext
     {
         Services.AddScoped(_ => new HttpClient(_server) { BaseAddress = new Uri("http://127.0.0.1:9/") });
         Services.AddScoped<SessionLogClient>();
+        Services.AddScoped<SwissArmyBench.Web.Api.History.HistoryClient>();
+        Services.AddScoped<SwissArmyBench.Web.Api.Git.GitClient>();
     }
 
     [Fact]

@@ -325,8 +325,8 @@ def test_a_librarys_pin_update_install_and_removal_are_in_the_change_log(
     ok(client.post("/environment/remove", json={"kind": "library", "name": "pandas"}, headers=AUTH))
     assert last("pandas")["words"] == "Removed the library pandas"
     # The Session page's Changes shows them too, and the log is the project's file.
-    lines = (project / ".sab" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
-    assert sum('"library"' in line for line in lines) == 6
+    lines = [p.read_text(encoding="utf-8") for p in (project / ".sab" / "history" / "changes").glob("*.json")]
+    assert sum('"kind": "library"' in line for line in lines) == 6
 
 
 def test_the_agents_install_waits_for_allow(client: TestClient, project: Path) -> None:

@@ -54,7 +54,9 @@ public sealed class ReleasesTests : AppTestContext
         Assert.Equal("yours", page.Find(".release-card .release-base").TextContent);
         page.Find(".release-card .release-files-toggle").Click();
         Assert.Equal("notes.md", page.Find(".release-card .release-path").TextContent);
-        Assert.False(page.Find(".releases-new").HasAttribute("disabled"));
+        Assert.Empty(page.FindAll(".releases-new")); // History's Release a new version is the one (2026-12-02)
+        Assert.Equal("history", page.Find(".releases-history").GetAttribute("href"));
+        Assert.Contains("History's page", page.Find(".releases-where").TextContent);
     }
 
     [Fact]
@@ -69,7 +71,7 @@ public sealed class ReleasesTests : AppTestContext
         page.WaitForAssertion(() => Assert.Contains("rebase needed", page.Find(".releases-behind h2").TextContent));
         Assert.Contains("Rebase onto 1.2.0", page.Find(".releases-rebase").TextContent);
         Assert.Contains("you changed it too", page.Find(".releases-behind .release-marked").TextContent);
-        Assert.True(page.Find(".releases-new").HasAttribute("disabled"));
+        Assert.Contains("Rebase onto 1.2.0 first", page.Find(".releases-history").GetAttribute("title"));
         Assert.Contains("behind", page.Find(".releases-top").ClassList);
     }
 
@@ -81,7 +83,7 @@ public sealed class ReleasesTests : AppTestContext
         var page = Render<ReleasesPage>();
 
         page.WaitForAssertion(() => Assert.Contains("read-only copy of release 1.0.0", page.Find(".releases-copy").TextContent));
-        Assert.Empty(page.FindAll(".releases-new"));
+        Assert.Empty(page.FindAll(".releases-history"));
         Assert.Single(page.FindAll(".releases-copy-new"));
     }
 

@@ -1,0 +1,68 @@
+@* A change opened beside History's tree (the owner, 2026-12-02: "Opening opens a split side by side diff old and new
+   with highlighting"): the query history's Git-style side by side difference (Components/QueryHistory/QueryDiff:
+   old left and new right, the changed characters stronger, line numbers, unchanged stretches folded, Previous and
+   Next change, Inline), each side labelled with when and, after, who; a search's words marked on top. A data file or
+   one over 5 MB shows its fingerprints and sizes instead. Full screen; Escape closes. Restore, asked first. *@
+@using SwissArmyBench.Web.Api.History
+@using SwissArmyBench.Web.Components.QueryHistory
+
+<aside class="history-diff @(_full ? "full" : null)" aria-label="The change's difference" @onkeydown="KeyAsync">
+    <header class="history-diff-head">
+        <span class="history-diff-words">@View.Change.Words</span>
+        <span class="muted history-diff-where">@View.Release · @(View.Session?.Words ?? string.Empty)</span>
+        @if (View.Change.Restorable)
+        {
+            <button type="button" class="btn small history-restore" @onclick="() => _asking = true">Restore…</button>
+        }
+        <button type="button" class="btn ghost icon history-diff-full" aria-label="@(_full ? "Leave full screen" : "Full screen")" title="Full screen" @onclick="() => _full = !_full"><Icon Name="@(_full ? "restore" : "max")" /></button>
+        <button type="button" class="btn ghost icon history-diff-close" aria-label="Close the difference" @onclick="OnClose"><Icon Name="close" /></button>
+    </header>
+    @if (View.Fingerprints is { } prints)
+    {
+        <div class="history-fingerprints" role="group" aria-label="Fingerprints">
+            <div class="side-left"><strong>@HistoryClient.Labelled(View).Left.Label</strong><pre>@View.Sides.Left.Text</pre></div>
+            <div class="side-right"><strong>@HistoryClient.Labelled(View).Right.Label</strong><pre>@View.Sides.Right.Text</pre></div>
+            <p class="muted history-fingerprints-note">@(prints.TryGetValue("note", out var note) ? note.GetString() : string.Empty): no text to compare.</p>
+        </div>
+    }
+    else
+    {
+        <QueryDiff Diff="HistoryClient.Labelled(View)" Mark="@Mark" />
+    }
+</aside>
+@if (_asking)
+{
+    <AppDialog Title="Restore the file?" OnClose="() => _asking = false">
+        <ChildContent><p>@View.Change.Target is put back as it was before this change. The restore is a change of its own, so it can be undone the same way.</p></ChildContent>
+        <Foot>
+            <button type="button" class="btn" @onclick="() => _asking = false">Cancel</button>
+            <button type="button" class="btn primary history-restore-go" @onclick="RestoreAsync">Restore</button>
+        </Foot>
+    </AppDialog>
+}
+
+@code {
+    private bool _full;
+    private bool _asking;
+
+    [Parameter, EditorRequired]
+    public HistoryChangeView View { get; set; } = default!;
+
+    /// <summary>A search's words, marked in the difference (it opens at the first).</summary>
+    [Parameter]
+    public string Mark { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnRestore { get; set; }
+
+    private Task KeyAsync(KeyboardEventArgs e) => e.Key == "Escape" ? OnClose.InvokeAsync() : Task.CompletedTask;
+
+    private async Task RestoreAsync()
+    {
+        _asking = false;
+        await OnRestore.InvokeAsync(View.Change.Id);
+    }
+}

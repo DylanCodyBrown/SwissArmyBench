@@ -81,9 +81,11 @@ def releases_connect(a: dict[str, Any]) -> Any:
 
 @command(
     "releases_release",
-    "Release a new version to GitHub (on Allow). "
-    'Release the open project as it is: one commit "Release 1.3.0: <notes>", the tag v1.3.0, a GitHub '
-    "Release; refused while behind (rebase first) or when a file looks like it holds a secret; waits for Allow",
+    "Release a new version: History's one release (on Allow). "
+    "The same one action as History's Release a new version (the owner, 2026-12-02: \"History's only\"): the "
+    "version recorded in the project and its history; when the project is connected to GitHub, also one commit "
+    '"Release 1.3.0: <notes>", the tag v1.3.0 and a GitHub Release; refused while behind (rebase first) or when a '
+    "file looks like it holds a secret; waits for Allow",
     req("notes", "A line of notes: what this version changes."),
     opt("bump", "patch, minor or major (the first release: major 1.0.0 or minor 0.1.0)."),
 )

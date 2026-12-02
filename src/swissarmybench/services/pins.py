@@ -18,6 +18,7 @@ from typing import Any, Protocol
 from swissarmybench.domain import pins as rules
 from swissarmybench.domain import project_paths
 from swissarmybench.services.background import keep
+from swissarmybench.services.changes import raised
 from swissarmybench.services.workspace import Conflict, Refused, Workspace
 
 
@@ -137,7 +138,9 @@ class Pins:
         except rules.PinError as error:
             raise ValueError(str(error)) from None
         await self._write(after, who)
-        self.ws.audit.write(who, f"project_{action}", str(path))
+        said = {"pin": "Pinned", "unpin": "Unpinned", "move": "Moved on Home:"}[action]
+        change = raised("pin", str(path), {"pins": now}, {"pins": after}, f"{said} {path}")
+        self.ws.audit.write(who, f"project_{action}", str(path), **change)
         return await self.cards()
 
     async def _write(self, pins: list[str], who: str) -> None:

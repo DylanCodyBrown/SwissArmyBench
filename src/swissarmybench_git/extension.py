@@ -126,6 +126,7 @@ def routes(seams: Seams) -> list[Any]:
         today=lambda: date.today().isoformat(),
         others=seams.presence.others_in,  # who else is here: never this app's own presence file
         guard=seams.project_guard,  # a rebase's writes kept as versions, never said as made outside the app
+        history=seams.history,  # every release recorded in the project's history (local ones too)
     )
     seams.extension[ID] = service  # its own place on the record (tests)
     # The Collaboration panel's name: the GitHub login while signed in.

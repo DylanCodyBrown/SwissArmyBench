@@ -112,6 +112,8 @@ class QueryHistory:
         self._connections: Any = None
         self._sql_files: Any = None
         self._kernels: Any = None
+        # Told of each run kept in the open project (the project's history: a query that made a table).
+        self.listeners: list[Callable[[Entry], None]] = []
 
     def bind(self, datasets: Any, connections: Any, sql_files: Any, kernels: Any, projects: Any) -> None:
         self._store, self._origins = datasets.ws.store, datasets.origins
@@ -186,6 +188,9 @@ class QueryHistory:
         self._prune(project)
         if found.table:
             self._probes.pop(found.table.casefold(), None)
+        for listener in list(self.listeners) if project else []:
+            with contextlib.suppress(Exception):  # a listener never fails a query
+                listener(found)
         self._tell()
         return found
 

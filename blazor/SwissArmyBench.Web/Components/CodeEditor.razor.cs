@@ -114,6 +114,7 @@ public partial class CodeEditor
             var options = new { value = Value, language = Language, readOnly = ReadOnly, readOnlyMessage = ReadOnlyMessage, grow = Grow, minLines = MinLines, intel = Intel is not null, theme = Theme.Effective, ide = OnIde.HasDelegate, path = Path, breakpoints = OnGutter.HasDelegate, zoom = Zoom, inline = InlineDocument is null ? [] : Inline, menu = await MenuOptionsAsync(), comments = Review is not null, reviewNotes = ReviewNotes() };
             _editor = await _module.InvokeAsync<IJSObjectReference>("create", _host, _self, options);
             AttachReview();
+            await AttachLinesAsync();
             if (_focusWhenMade)
             {
                 await _editor.InvokeVoidAsync("focus");
@@ -307,6 +308,7 @@ public partial class CodeEditor
     {
         Theme.Changed -= OnThemeChanged;
         DetachReview();
+        DetachLines();
         if (_editor is not null)
         {
             try

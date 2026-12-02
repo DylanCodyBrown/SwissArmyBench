@@ -1,5 +1,28 @@
 # What's new in Swiss Army Bench
 
+## 0.0.49 · 2026-12-02 00:00 UTC
+
+### New features
+- Session is now History: every release's changes
+- One tree: release, session, change, comment
+- Every change kept with its difference
+- The app writes each change's line itself
+- Session titles and release notes summarized for you
+- Search the history by words and by meaning
+- A search opens the groups holding a match
+- Open a change: side by side, old and new
+- Comment on a release, a session or a change
+- Restore a file as it was before a change
+- Release a new version with no GitHub too
+- Release from History only; it sends to GitHub too
+- SQL reads [History].changes and its tables
+- The agent's history command; it states a purpose
+- Hover a line to see who last changed it, and why
+- Show who changed each line, tinted by session
+
+### Bug fixes
+- Fixed: the change log is written in one place
+
 ## 0.0.48 · 2026-12-02 05:07 UTC
 
 ### New features

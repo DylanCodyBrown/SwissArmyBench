@@ -99,7 +99,9 @@ def shot(page: Page, name: str) -> None:
 
 
 def release(page: Page, bump: str, notes: str, number: str) -> None:
-    page.locator(".releases-new").click()
+    """Released from History (the owner, 2026-12-02: "History's only"), then back on the Releases page."""
+    page.locator(".releases-history").click()
+    page.locator(".history-release").click()
     dialog = page.locator(".release-dialog")
     expect(dialog.locator(f".release-bump[data-bump={bump}] .release-bump-number")).to_have_text(number)
     dialog.locator(f".release-bump[data-bump={bump}] input").check()
@@ -108,6 +110,8 @@ def release(page: Page, bump: str, notes: str, number: str) -> None:
     expect(dialog.locator(".release-go")).to_have_text(f"Release {number}")
     dialog.locator(".release-go").click()
     expect(page.locator(".release-dialog")).to_have_count(0, timeout=30_000)
+    expect(page.locator(f".history-release-row[data-version='{number}']")).to_be_visible(timeout=30_000)
+    page.go_back()
     expect(page.locator(".release-card .release-version").first).to_have_text(number, timeout=30_000)
 
 
@@ -164,9 +168,8 @@ def test_connect_release_change_release_again_and_open_a_copy(
     expect(page.locator(".releases-diff .monaco-diff-editor")).to_be_visible(timeout=20_000)
     expect(page.locator(".releases-unreleased .release-counts")).to_contain_text("+1")
 
-    page.locator(".releases-new").click()
-    shot(page, "release-dialog-light.png")
-    page.locator(".release-dialog").get_by_role("button", name="Cancel").click()
+    expect(page.locator(".releases-new")).to_have_count(0)  # one Release a new version: History's
+    expect(page.locator(".releases-where")).to_contain_text("History's page")
     release(page, "minor", "Adds the second line", "1.1.0")
     assert sorted(hub.repos[REPO].tags) == ["v1.0.0", "v1.1.0"]
     cards = page.locator(".release-card")
@@ -181,8 +184,6 @@ def test_connect_release_change_release_again_and_open_a_copy(
         expect(dark.locator(".release-card")).to_have_count(2)
         dark.locator(".release-card").first.locator(".release-files-toggle").click()
         shot(dark, "releases-two-versions-dark.png")
-        dark.locator(".releases-new").click()
-        shot(dark, "release-dialog-dark.png")
         dark.close()
 
     page.locator('.release-card[data-version="1.0.0"] .release-open').click()

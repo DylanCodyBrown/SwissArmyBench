@@ -40,6 +40,7 @@ KINDS = (
     "setting",
     "variable",
     "library",
+    "pin",  # a document pinned to the project's Home (2026-12-02)
 )
 KIND_WORDS = {"api": "API", "canvas": "canvas page"}  # a kind as it is said (the others as they are)
 WHO = ("user", "agent", "app")

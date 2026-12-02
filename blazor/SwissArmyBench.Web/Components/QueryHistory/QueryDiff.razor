@@ -22,7 +22,7 @@
         <div class="query-diff-side side-left"><strong>@Diff.Left.Label</strong><span class="query-diff-when">@WhenWords(Diff.Left.When)</span></div>
         <div class="query-diff-side side-right"><strong>@Diff.Right.Label</strong><span class="query-diff-when">@WhenWords(Diff.Right.When)</span></div>
     </div>
-    <div class="query-diff-host"><DiffEditor @ref="_editor" Before="@Diff.Left.Text" After="@Diff.Right.Text" File="@Diff.File" Inline="_inline" Git="true" Label="@($"{Diff.Left.Label} beside {Diff.Right.Label}")" /></div>
+    <div class="query-diff-host"><DiffEditor @ref="_editor" Before="@Diff.Left.Text" After="@Diff.Right.Text" File="@Diff.File" Inline="_inline" Git="true" Mark="@Mark" Label="@($"{Diff.Left.Label} beside {Diff.Right.Label}")" /></div>
 </div>
 
 @code {
@@ -31,6 +31,10 @@
 
     [Parameter, EditorRequired]
     public HistoryDiff Diff { get; set; } = default!;
+
+    /// <summary>Words to mark on top of the diff's colours, the view opened at the first (a History search's).</summary>
+    [Parameter]
+    public string Mark { get; set; } = string.Empty;
 
     /// <summary>A side's time in words: "3 hours ago"; none: the file as it is now.</summary>
     public static string WhenWords(string? when) =>

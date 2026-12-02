@@ -1527,8 +1527,12 @@ def test_the_statistics_and_the_change_log_say_what_happened_never_a_value(app: 
     since = agent("changes", action="since", since="2020-01-01T00:00:00+00:00", n=500)["changes"]
     assert len(since) > 40 and {c["who"] for c in since} <= {"agent", "user", "app"}
     # Both files are the project's own, Git-ignored, and hold names, types and fingerprints: never a value.
-    log = (folder / ".sab" / "changes.jsonl").read_text(encoding="utf-8")
-    assert log.count("\n") >= len(since)
+    # The change log is the history's view (2026-12-02): its events are the history's changes' `log` parts.
+    events = [
+        json.loads(p.read_text(encoding="utf-8")) for p in (folder / ".sab/history/changes").glob("*.json")
+    ]
+    log = "\n".join(json.dumps(e["log"]) for e in events if e.get("log"))
+    assert log.count("\n") + 1 >= len(since)
     ignored = (folder / ".sab" / ".gitignore").read_text(encoding="utf-8")
     assert "stats.json" in ignored and "changes.jsonl" in ignored
     for text in (log, kept.read_text(encoding="utf-8")):

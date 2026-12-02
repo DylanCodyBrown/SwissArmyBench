@@ -1,0 +1,105 @@
+@* One row of History's tree: a release (its version, date, notes' first line, sessions), a session (who, when, how
+   long, its name or the app's title with the agent's purpose beside it, its changes), a change (its one line, kind,
+   file, how a search found it), a node's comments, or this sitting's live log. *@
+@using SwissArmyBench.Web.Api.History
+
+@switch (Row.Kind)
+{
+    case "release" when Row.Release is { } r:
+        <div class="history-row history-release-row @(Focused ? "focused" : null)" role="treeitem" aria-level="1" aria-expanded="@Expanded" data-key="@Row.Key" data-version="@r.Version" tabindex="@(Focused ? 0 : -1)" @onclick="OnToggle" @onkeydown="OnKey">
+            <Icon Name="@(Open ? "down" : "expand")" />
+            <span class="history-version">@r.Version</span>
+            @if (r.Time.Length > 0)
+            {
+                <span class="muted">@SessionPage.DayOf(r.Time)@(r.Who.Length > 0 ? $" · {r.Who}" : string.Empty)</span>
+            }
+            <span class="history-notes">@FirstLine(r.Notes)</span>
+            <span class="muted history-count">@Plural(r.Sessions?.Count ?? 0, "session") · @Plural(r.Changes, "change")</span>
+            @if (CommentCount > 0)
+            {
+                <span class="history-comment-count" title="Comments">@CommentCount</span>
+            }
+        </div>
+        break;
+    case "session" when Row.Session is { } s:
+        <div class="history-row history-session-row @(Focused ? "focused" : null) @(s.Open ? "live" : null)" role="treeitem" aria-level="2" aria-expanded="@Expanded" data-key="@Row.Key" data-session="@s.Id" tabindex="@(Focused ? 0 : -1)" @onclick="OnToggle" @onkeydown="OnKey">
+            <Icon Name="@(Open ? "down" : "expand")" />
+            <span class="history-who">@s.Who@(s.Agent ? " · agent" : string.Empty)</span>
+            <span class="muted">@SessionPage.DayOf(s.Started) · @SessionPage.Duration(s.Seconds)@(s.Open ? " · now" : string.Empty)</span>
+            <span class="history-title">@HistoryMarks.Marked(s.Words, Terms)</span>
+            @if (s.Purpose.Length > 0)
+            {
+                <span class="history-purpose" title="The agent's own words">“@s.Purpose”</span>
+            }
+            <span class="muted history-count">@Plural(s.Found?.Count ?? s.Changes, "change")</span>
+            @if (CommentCount > 0)
+            {
+                <span class="history-comment-count" title="Comments">@CommentCount</span>
+            }
+        </div>
+        break;
+    case "change" when Row.Change is { } c:
+        <div class="history-row history-change-row @(Focused ? "focused" : null) @(Matched ? "matched" : null)" role="treeitem" aria-level="3" aria-expanded="@Expanded" data-key="@Row.Key" data-change="@c.Id" tabindex="@(Focused ? 0 : -1)" @onclick="OnToggle" @onkeydown="OnKey">
+            <Icon Name="@(Open ? "down" : "expand")" />
+            <span class="history-kind">@(c.Action.Length > 0 ? c.Action : c.Kind)</span>
+            <span class="history-line">@HistoryMarks.Marked(c.Words, Terms)</span>
+            @if (c.Matched is { } how)
+            {
+                <span class="history-how" title="How the search found it">@(how == "both" ? "words and meaning" : how == "filters" ? "filters" : $"by {how}")</span>
+            }
+            @if (c.Comments > 0)
+            {
+                <span class="history-comment-count" title="Comments">@c.Comments</span>
+            }
+        </div>
+        break;
+    case "live":
+        <div class="history-row history-live-row" role="treeitem" aria-level="2" data-key="live">
+            @Live
+        </div>
+        break;
+    case "comments":
+        <div class="history-row history-comments-row" role="group" aria-level="@Row.Level" data-key="@Row.Key">
+            @Comments
+        </div>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public HistoryRow Row { get; set; } = default!;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public bool Focused { get; set; }
+
+    [Parameter]
+    public bool Matched { get; set; }
+
+    [Parameter]
+    public int CommentCount { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<string> Terms { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+
+    /// <summary>A key on the row (the tree's keyboard: arrows, Left and Right, Enter, Escape).</summary>
+    [Parameter]
+    public EventCallback<KeyboardEventArgs> OnKey { get; set; }
+
+    [Parameter]
+    public RenderFragment? Live { get; set; }
+
+    [Parameter]
+    public RenderFragment? Comments { get; set; }
+
+    private string Expanded => Open ? "true" : "false";
+
+    private static string FirstLine(string text) => text.Split('\n', 2)[0];
+
+    private static string Plural(int n, string word) => $"{n} {word}{(n == 1 ? string.Empty : "s")}";
+}

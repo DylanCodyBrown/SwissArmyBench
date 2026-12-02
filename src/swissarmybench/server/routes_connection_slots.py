@@ -49,7 +49,8 @@ class CallerAtTheDoor:
         headers = Headers(scope=scope)
         kernel = _short(headers.get("x-kernel"), 32)
         if headers.get("x-actor") == "agent":
-            caller = Caller(rules.AGENT, "The agent", kernel=kernel)
+            named = _short(headers.get("x-agent-name"), 60)
+            caller = Caller(rules.AGENT, "The agent", kernel=kernel, name=named)
         else:
             caller = Caller(client=_short(headers.get("x-sab-client"), 40), kernel=kernel)
         token = CURRENT.set(caller)

@@ -1,0 +1,106 @@
+@* The comments under a release, a session or a change (History's tree): who (the agent's model name, marked), when,
+   the words; Edit and Delete… the author's, Resolve and Reopen a person's; a box to add one. *@
+@using SwissArmyBench.Web.Api.History
+
+<div class="history-comments" aria-label="Comments">
+    @foreach (var comment in Comments)
+    {
+        <div class="history-comment @(comment.Status == "resolved" ? "resolved" : null)" data-id="@comment.Id">
+            <span class="history-comment-who">@comment.Author.Name@(comment.Agent ? " · agent" : string.Empty)</span>
+            <span class="muted history-comment-when">@When(comment.Time)@(comment.Edited.Length > 0 ? " · edited" : string.Empty)</span>
+            @if (_editing == comment.Id)
+            {
+                <input class="input history-comment-edit" aria-label="The comment's words" @bind="_draft" @bind:event="oninput" @onkeydown="e => EditKeyAsync(e, comment.Id)" />
+            }
+            else
+            {
+                <p class="history-comment-words">@HistoryMarks.Marked(comment.Words, Terms)</p>
+            }
+            <span class="history-comment-actions">
+                @if (comment.Mine)
+                {
+                    <button type="button" class="btn ghost small" @onclick="() => { _editing = comment.Id; _draft = comment.Words; }">Edit</button>
+                }
+                <button type="button" class="btn ghost small history-resolve" @onclick='() => OnResolve.InvokeAsync((comment.Id, comment.Status == "resolved"))'>@(comment.Status == "resolved" ? "Reopen" : "Resolve")</button>
+                @if (comment.Mine || comment.Agent)
+                {
+                    <button type="button" class="btn ghost small history-comment-delete" @onclick="() => _deleting = comment.Id">Delete…</button>
+                }
+            </span>
+        </div>
+    }
+    <div class="history-comment-new">
+        <input class="input history-comment-input" placeholder="Comment…" aria-label="A new comment" @bind="_words" @bind:event="oninput" @onkeydown="AddKeyAsync" />
+        <button type="button" class="btn small history-comment-add" disabled="@(_words.Trim().Length == 0)" @onclick="AddAsync">Comment</button>
+    </div>
+</div>
+@if (_deleting is { } gone)
+{
+    <AppDialog Title="Delete the comment?" OnClose="() => _deleting = null">
+        <ChildContent><p>The comment goes for good, for everyone on this project.</p></ChildContent>
+        <Foot>
+            <button type="button" class="btn" @onclick="() => _deleting = null">Cancel</button>
+            <button type="button" class="btn primary history-comment-delete-go" @onclick="() => DeleteAsync(gone)">Delete</button>
+        </Foot>
+    </AppDialog>
+}
+
+@code {
+    private string _words = string.Empty;
+    private string _draft = string.Empty;
+    private string? _editing;
+    private string? _deleting;
+
+    [Parameter]
+    public IReadOnlyList<HistoryComment> Comments { get; set; } = [];
+
+    /// <summary>A search's words, marked where they stand.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Terms { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<string> OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Id, string Words)> OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback<(string Id, bool Reopen)> OnResolve { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDelete { get; set; }
+
+    private static string When(string time) =>
+        DateTimeOffset.TryParse(time, out var at) ? TimeAgo.Words(at, DateTimeOffset.UtcNow) : time;
+
+    private async Task AddAsync()
+    {
+        var words = _words.Trim();
+        if (words.Length > 0)
+        {
+            _words = string.Empty;
+            await OnAdd.InvokeAsync(words);
+        }
+    }
+
+    private Task AddKeyAsync(KeyboardEventArgs e) => e.Key == "Enter" ? AddAsync() : Task.CompletedTask;
+
+    private async Task EditKeyAsync(KeyboardEventArgs e, string id)
+    {
+        if (e.Key == "Escape")
+        {
+            _editing = null;
+        }
+        else if (e.Key == "Enter" && _draft.Trim().Length > 0)
+        {
+            _editing = null;
+            await OnEdit.InvokeAsync((id, _draft.Trim()));
+        }
+    }
+
+    private async Task DeleteAsync(string id)
+    {
+        _deleting = null;
+        await OnDelete.InvokeAsync(id);
+    }
+}

@@ -84,9 +84,10 @@ def app_gates(a: dict[str, Any]) -> Any:
 
 @command(
     "app_session",
-    "The Session log: what changed this session. "
-    "The Session page's log: what you (and the user) made or changed this session, newest first, each "
-    "with its area and its object; and whether the user follows you (their switch, read-only to you)",
+    "History's live log of this sitting: what changed now. "
+    "The History page's live log of this sitting (it was the Session page, 2026-12-02): what you (and the user) "
+    "made or changed since the app started, newest first, each with its area and its object; and whether the "
+    "user follows you (their switch, read-only to you). The project's whole history: `history`",
     opt("who", "both (default: everyone), agent or user."),
     opt("limit", "Default 200.", "int"),
     opt("changes", "true: only the entries that changed something (the page's Changes).", "bool"),

@@ -96,6 +96,14 @@ class Guard(Protocol):
     def unpin(self, folder: str) -> bool: ...
 
 
+class History(Protocol):
+    """The base's project history (services/hooks.py HistorySeam)."""
+
+    def released(self, version: str, notes: str, who: str = "user", github: str = "") -> dict[str, Any]: ...
+
+    def draft(self) -> str: ...
+
+
 def _name(folder: str) -> str:
     return folder.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
 
@@ -111,6 +119,7 @@ class Releases:
         today: Callable[[], str],
         others: Callable[[str], list[str]] | None = None,
         guard: Guard | None = None,
+        history: History | None = None,
     ) -> None:
         self._sync = sync
         self._folders = folders
@@ -120,6 +129,7 @@ class Releases:
         self._today = today
         self._others = others or folders.present  # who else has the project open (the base's presence)
         self._guard = guard  # the base's project guard: it keeps each written file's version
+        self._history = history  # the base's project history: every release recorded there (2026-12-02)
         self._listed: dict[str, list[dict[str, Any]]] = {}  # repository -> its releases, as last read
         self._etags: dict[str, list[str]] = {}  # repository -> the Releases answer's ETag
         self._checked: dict[str, float] = {}  # repository -> when the look by itself last asked
@@ -390,7 +400,7 @@ class Releases:
             return out | {"connected": self._link(working) is not None}
         link = self._link(folder)
         if link is None:
-            return out | {"connected": False}
+            return out | {"connected": False} | self._local()
 
         def gather() -> dict[str, Any]:
             error = ""
@@ -426,6 +436,22 @@ class Releases:
             }
 
         return out | await asyncio.to_thread(gather)
+
+    def _local(self) -> dict[str, Any]:
+        """A project not connected releases here (the owner, 2026-12-02: "Yes, local releases too"): its
+        recorded version, the next numbers, the notes to start from."""
+        latest = words.parse(self._projects.setting("version"))
+        return {
+            "local": True,
+            "version": str(latest) if latest else None,
+            "recorded": self._projects.setting("version"),
+            "next": words.next_versions(latest),
+            "default": words.default_bump(latest),
+            "first": latest is None,
+            "draft": self._history.draft() if self._history is not None else "",
+            "releases": [],
+            "conflicts": [],
+        }
 
     async def mark(self, who: str = "user") -> dict[str, Any] | None:
         """The footer's dot: behind (a newer release than yours), else the unreleased changes; GitHub not asked."""
@@ -596,6 +622,9 @@ class Releases:
         """{"bump": patch | minor | major, "notes"}: the project as it is, released as the next version."""
         if not isinstance(body, dict):
             raise rules.SyncError('Send {"bump": "patch", "notes": "What changed"}.')
+        folder = self._need_folder()
+        if self._copy_of(folder) is None and self._link(folder) is None:
+            return await self._release_here(folder, body, who)
         folder, link = self._own("release")
         notes = words.check_notes(body.get("notes"))
         if words.is_behind(link.base, link.version):
@@ -623,8 +652,39 @@ class Releases:
             with contextlib.suppress(OSError):
                 self._guard.unpin(folder)
         self._sync.ws.audit.write(who, "releases_release", None, version=str(version), files=done["files"])
+        if self._history is not None:  # the history's release: the changes since the one before are its own
+            await asyncio.to_thread(
+                self._history.released, str(version), notes, who, str(done.get("url") or "")
+            )
         await self._said()
         return done | {"bump": bump}
+
+    async def _release_here(self, folder: str, body: dict[str, Any], who: str) -> dict[str, Any]:
+        """A release of a project not connected to GitHub: its version in .sab/project.json and the history's
+        record; nothing leaves the computer. The agent's on Allow."""
+        notes = words.check_notes(body.get("notes"))
+        bump, version = words.check_bump(body.get("bump"), words.parse(self._projects.setting("version")))
+        await self._sync._approvals.allowed(
+            who,
+            subject="History",
+            action="release a version",
+            detail=f"Release {_name(folder)} {version} here ({bump}): {notes}",
+            otherwise="nothing was released",
+        )
+        await self._projects.set_setting("version", str(version), who)
+        if self._history is not None:
+            await asyncio.to_thread(self._history.released, str(version), notes, who)
+        if self._guard is not None:
+            with contextlib.suppress(OSError):
+                self._guard.unpin(folder)
+        self._sync.ws.audit.write(who, "releases_release", None, version=str(version), files=0)
+        await self._said()
+        return {
+            "version": str(version),
+            "bump": bump,
+            "local": True,
+            "words": f"Released {version} here: the history's Unreleased changes are its own now.",
+        }
 
     def _moved(self, token: str, folder: str, link: rules.Link) -> None:
         """Refused while behind, after GitHub is asked again (someone released since the page looked), and while a

@@ -1,6 +1,6 @@
 # Swiss Army Bench: the index (read first; live picture: `app_context`)
 
-A local server on 127.0.0.1: the user's tables, live; DuckDB SQL transforms.
+A server on 127.0.0.1: the user's tables, live; DuckDB SQL transforms.
 A project is a folder; connections, APIs, vaults, blades, variables: the library.
 
 ## Start
@@ -9,7 +9,7 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 3. `steps_run_sql`: one DuckDB SELECT; `grid` is that table's view, other tables by name, a
    connection's as `[Finance].Sales` (`connections_tables`).
 4. `agent_events`: the user's next move; `agent_inbox`: sent to you.
-5. `project_outline`: the project for a newcomer; `changes`: what changed; `stats`: call times.
+5. `project_outline`: a newcomer's view; `history`: what changed; `stats`: timings.
 
 ## Tools by prefix
 | Prefix | Area | Key tools |
@@ -22,7 +22,7 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 | `steps_` | an open table's steps, SQL, code | `steps_add`, `steps_kinds`, `steps_python` |
 | `analyze_` | Analyze: analyses, board | `analyze_contracts`, `analyze_run`, `analyze_add` |
 | `key_finder_`, `relationships_`, `erd_` | keys, joins, the ERD | `key_finder_run`, `relationships_find`, `erd_draw` |
-| `compare_`, `stats_`, `changes_`, `collaboration_` | compare; stats; changes; notes | `changes` |
+| `compare_`, `stats_`, `history_`, `changes_`, `collaboration_` | compare, stats, history, notes | `history` |
 | `connections_`, `variables_` | connections; variables | `connections_list`, `variables_resolve` |
 | `library_`, `team_`, `sharing_` | library; team; sharing | `team_join`, `sharing_start` |
 | `apis_`, `actions_`; `sandbox_`, `api_` | APIs, any API call; local APIs | `actions`, `apis_call`; `sandbox`, `api` |
@@ -53,7 +53,7 @@ No prefix: `guide`, `commands`, `health`.
 
 ## More
 - `guide(topic=...)`: grids, analyze, relationships, connections, apis, structures, environment, blades,
-  workbench, streamlit, projects, library, sandbox, accounting, powerapps, powerbi, git, extensions, writing, privacy, collaboration; or
+  workbench, streamlit, projects, library, sandbox, accounting, powerapps, powerbi, git, extensions, writing, privacy, collaboration, history; or
   swissarmybench://guide/<topic>.
 - swissarmybench://analyze/contracts: each analysis's contract; then `analyze_run`.
 - `commands(match="word")`: each tool in full.

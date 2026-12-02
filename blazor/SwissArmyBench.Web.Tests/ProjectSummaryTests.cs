@@ -91,7 +91,7 @@ public sealed class ProjectSummaryTests : AppTestContext
 
         var recent = summary.Find("[data-section=recent]");
         Assert.Equal("tables?table=orders", recent.QuerySelector("a.summary-link")!.GetAttribute("href"));
-        Assert.Equal("session", recent.QuerySelector(".section-head a")!.GetAttribute("href"));
+        Assert.Equal("history", recent.QuerySelector(".section-head a")!.GetAttribute("href"));
         Assert.Empty(summary.FindAll("[data-section=deliverable]"));
     }
 

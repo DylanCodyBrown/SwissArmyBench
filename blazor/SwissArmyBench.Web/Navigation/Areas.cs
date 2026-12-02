@@ -4,7 +4,7 @@ namespace SwissArmyBench.Web.Navigation;
 /// The rail's areas in the order of the work (the classic rail.ts AREAS; domain/navigation.py holds the same): where
 /// the data comes from, getting and shaping it, building, presenting, then the log. Extensions and Settings sit at
 /// the bottom. Canvas and Widgets show only while a mode offers the Streamlit canvas; an extension's own areas
-/// (GET /app/areas) go before Session.
+/// (GET /app/areas) go before History.
 /// </summary>
 public static class Areas
 {
@@ -16,6 +16,9 @@ public static class Areas
 
     /// <summary>The Tables page's old address (Grids, renamed 2026-11-23): it still lands there, marked as Tables.</summary>
     public const string OldTablesRoute = "grids";
+
+    /// <summary>The Session page's old address (History, renamed 2026-12-02): it still lands there.</summary>
+    public const string OldSessionRoute = "session";
 
     public static readonly IReadOnlyList<RailArea> All =
     [
@@ -33,7 +36,8 @@ public static class Areas
         new(Canvas, "Canvas", "page", "canvas"),
         new(Widgets, "Widgets", "sliders", "widgets"),
         new("analyze", "Analyze", "sandbox", "analyze"),
-        new(Session, "Session", "session", "session"),
+        // History (the owner, 2026-12-02: "Change session page to history"): the area id stays session.
+        new(Session, "History", "history", "history"),
         new(Extensions, "My extensions", "extensions", "extensions"),
         new("settings", "Settings", "cog", "settings"),
     ];
@@ -48,6 +52,10 @@ public static class Areas
         if (first == OldTablesRoute)
         {
             return "grids";
+        }
+        if (first == OldSessionRoute)
+        {
+            return Session;
         }
         if (first == Structures.Route)
         {

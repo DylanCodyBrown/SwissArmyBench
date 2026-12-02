@@ -22,7 +22,6 @@ public partial class ReleasesPage
     private RebaseAnswer? _plan;
     private string? _asked;
     private string? _shownVersion;
-    private bool _releasing;
     private bool _handled;
 
     [Inject]
@@ -134,14 +133,6 @@ public partial class ReleasesPage
     private Task DisconnectAsync() => DoAsync(Git.DisconnectAsync);
 
     private Task CheckingAsync(ChangeEventArgs e) => DoAsync(() => Git.SetCheckingAsync(e.Value is true));
-
-    private async Task ReleasedAsync(ReleaseMade made)
-    {
-        _releasing = false;
-        _diff = null;
-        _ = Notes.SayAsync(made.Words);
-        await LoadAsync(true);
-    }
 
     private async Task RebaseAsync(bool dryRun, bool anyway = false)
     {

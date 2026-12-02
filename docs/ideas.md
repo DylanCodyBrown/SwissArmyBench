@@ -10410,3 +10410,34 @@ Open, for the owner:
 - Should resolved notes be pruned after a while, or kept for good like the Collaboration panel's threads?
 - Notebook cells: a note anchors on the cell's source by its number; a Markdown cell's rendered view has no Annotate…
   yet (its editor's source has).
+
+## The project's history: decisions and open questions (2026-12-02, branch history)
+
+Decisions taken (each said in the code where it lives):
+- **The change log's one writer is the history.** services/changes.py hands every event to services/history.py,
+  which keeps it as a change of its session; `changes` reads the history back (as_log_event). `.sab/changes.jsonl`
+  is no longer written; an older project's is read once into "Before the history". Why: two writers of one fact
+  would drift, and the history's one-file-a-record layout is what a team folder needs (an appended file is not).
+- **A notebook's or a script's parts** (the change log's "cells added cell 4") are said on the file change its save
+  just made (its `detail`), not as a change of their own: one save, one line.
+- **[History] is a dataset alias** like `[Sandbox]` (services/hooks.py DatasetAlias): four Arrow tables built off
+  the loop from the records and read whole; its words carry the files' version so a read after a change is fresh.
+- **BM25 is our own** (domain/history_search.py): DuckDB's `fts` extension is not in the wheel and would be a
+  download the locked DuckDB never makes. **Similarity is numpy's** (unit vectors, one matrix product).
+- **History is the Session page grown** (the owner's call), its area id `session` kept; the Releases page stays the
+  GitHub page (connect, behind, rebase, conflicts, open as a copy), and History's Release a new version is the one
+  for every project.
+
+Open questions for the owner:
+- **Two Release buttons for a connected project.** History's header has Release a new version for every project;
+  the Releases page keeps its own for a connected one (the same dialog and the same server call). One button for
+  one thing would take the Releases page's away (or make it go to History); left as it was for now.
+- **model2vec is not "numpy only".** Its 0.11.0 needs tokenizers, safetensors, huggingface-hub, model2vec-rs, jinja2
+  and tqdm too. The app fetches the model's three files itself (never through
+  huggingface-hub's own download) and loads them from the state folder. Keep it, or write the static model's
+  tokenizer and mean of rows ourselves (numpy and the tokenizer.json) and drop the package?
+- **uv.lock** had not caught up with pbixray and pythonnet (2026-11-27); locking with model2vec added them too.
+- **Outside changes found by two computers** at once each make a change of their own (the same file, the same
+  fingerprint): rare on a share, said here rather than deduplicated across computers.
+- **A restore needs the guard's version** (the last 10 of a file, none for a data file or one over 5 MB); the
+  history keeps the difference but not whole files, so an older change than that cannot be restored.

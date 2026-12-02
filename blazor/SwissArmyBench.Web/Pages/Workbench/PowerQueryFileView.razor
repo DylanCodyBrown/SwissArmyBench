@@ -13,7 +13,7 @@
         <WorkbookLinkLine Link="link" Busy="_running" OnReload="ReloadFromWorkbookAsync" OnKeepMine="KeepMineAsync" OnPreview="PreviewSaveAsync" OnAddPowerQuery="AddPowerQueryAsync" />
     }
     <div class="wb-script-editor">
-        <CodeEditor @ref="_editor" Value="@Text" Language="powerquery" Label="Power Query file" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" />
+        <CodeEditor HistoryPath="@Path" @ref="_editor" Value="@Text" Language="powerquery" Label="Power Query file" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" />
     </div>
     <section class="wb-console wb-sql-output wb-pq-output" aria-label="Output" hidden="@(_built is null && _failed is null && _sql is null && _saved is null && !_running)">
         <div class="wb-console-head">

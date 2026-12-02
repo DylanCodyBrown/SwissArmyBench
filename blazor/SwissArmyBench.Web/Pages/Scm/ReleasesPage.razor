@@ -2,8 +2,8 @@
    only not track progress"; chosen "Releases only", "Snapshot, tag, notes", "Open as a copy"): the open project's
    released versions newest first, each with its notes and what changed since the one before; the changes since its
    base; behind a newer release (rebase needed, with the files it changed and the ones you changed too: "Essentially
-   we can treat the file share as a checked out branch. And we need to know when rebase is needed"); one button,
-   Release a new version. Signed out: GitHub's sign-in; not connected: Connect to a GitHub repository. A read-only
+   we can treat the file share as a checked out branch. And we need to know when rebase is needed"); no button of its own:
+   History's Release a new version is the one (the owner, 2026-12-02: "History's only"). Signed out: GitHub's sign-in; not connected: Connect to a GitHub repository. A read-only
    copy says so. A file's difference in Monaco's diff editor. Logic in ReleasesPage.razor.cs. *@
 @page "/x-scm"
 @using SwissArmyBench.Web.Api.Git
@@ -13,8 +13,9 @@
     <AreaHeader Title="Releases" Icon="source-control">
         @if (CanRelease)
         {
-            <button type="button" class="btn primary releases-new" disabled="@(_status?.Behind is not null)" title="@(_status?.Behind is { } b ? $"Rebase onto {b.Version} first" : null)"
-                    @onclick="() => _releasing = true"><Icon Name="tag" /> Release a new version</button>
+            <a class="btn line releases-history" href="history" title="@(_status?.Behind is { } b ? $"Rebase onto {b.Version} first" : "Release a new version from History: it also goes to GitHub")">
+                <Icon Name="history" /> Release from History
+            </a>
         }
     </AreaHeader>
     <div class="area-page-body releases-page">
@@ -128,6 +129,7 @@
             }
             <section class="releases-unreleased" aria-label="Unreleased changes">
                 <h2>Unreleased changes</h2>
+                <p class="releases-where muted">Releasing is on <a href="history">History's page</a>: its Release a new version records the version there and sends it to GitHub as well.</p>
                 <p class="releases-unreleased-words">@_status.Unreleased?.Words</p>
                 @if (_status.Unreleased is { Count: > 0 } unreleased)
                 {
@@ -185,10 +187,6 @@
         }
     </div>
 </section>
-@if (_releasing && _status is { } shown)
-{
-    <ReleaseDialog Status="shown" OnClose="() => _releasing = false" OnReleased="ReleasedAsync" />
-}
 @if (_asked is { } question)
 {
     <AppDialog Title="Someone else has it open" OnClose="() => _asked = null">

@@ -22,6 +22,7 @@ from typing import Any
 from swissarmybench.adapters import atomic_files
 from swissarmybench.adapters.atomic_files import write_atomic
 from swissarmybench.domain import project_guard as rules
+from swissarmybench.domain.history import FileWrite
 from swissarmybench.domain.project_guard import Print
 
 MOST_FILES = 20_000  # a project's files looked at, at most
@@ -57,6 +58,10 @@ class GuardFiles:
         # a fingerprint file's whole path -> (size, mtime_ns, what it says)
         self._prints: dict[str, tuple[int, int, tuple[str, Print] | None]] = {}
         self._pinning: tuple[str, dict[str, set[str]]] | None = None  # a rebase's: its folder, the names kept
+        # The project's history (services/history.py wrote): told of each app write with its bytes before and
+        # after (a data file's or one over 5 MB: fingerprints only). A listener's failure never fails a write.
+        self.listeners: list[Callable[[FileWrite], None]] = []
+        self._held: dict[str, tuple[bool, bytes | None, str, int]] = {}  # a path: existed, bytes, sha, size
 
     # ===== the watcher =====
 
@@ -83,14 +88,34 @@ class GuardFiles:
     def before(self, path: Path) -> None:
         """An app write is about to replace this file: its bytes now kept as a version (when guarded)."""
         found = self._relative(path)
-        if found is None or not path.is_file():
+        if found is None:
+            return
+        if not path.is_file():
+            self._held[str(path)] = (False, None, "", 0)
             return
         root, rel = found
         try:
-            if rules.versioned(rel, path.stat().st_size):
-                self.keep_version(str(root), rel, path.read_bytes())
+            stat = path.stat()
+            if rules.versioned(rel, stat.st_size):
+                data = path.read_bytes()
+                self.keep_version(str(root), rel, data)
+                self._held[str(path)] = (True, data, _sha(data), len(data))
+            else:
+                cached = self._hashes.get(str(path))
+                same = cached is not None and cached[:2] == (stat.st_size, stat.st_mtime_ns)
+                self._held[str(path)] = (True, None, cached[2] if cached and same else "", stat.st_size)
         except OSError:
             return
+
+    def _tell(self, root: Path, rel: str, path: Path, after: bytes | None, sha: str, size: int) -> None:
+        existed, before, before_sha, was = self._held.pop(str(path), (True, None, "", 0))
+        kept = after if rules.versioned(rel, size) else None
+        write = FileWrite(str(root), rel, existed, before, before_sha, kept, sha, size, after is None, was)
+        for listener in list(self.listeners):
+            try:
+                listener(write)
+            except Exception:  # noqa: S112 (a listener never fails a write)
+                continue
 
     def after(self, path: Path, body: bytes | None) -> None:
         """An app wrote this file: the new bytes kept and fingerprinted."""
@@ -107,6 +132,7 @@ class GuardFiles:
             self.keep_version(str(root), rel, data)
         self._hashes[str(path)] = (stat.st_size, stat.st_mtime_ns, _sha(data))
         self.update(str(root), {rel: Print(_sha(data), stat.st_size, stat.st_mtime_ns)}, [])
+        self._tell(root, rel, path, data, _sha(data), len(data))
 
     def removed(self, path: Path) -> None:
         """An app took this file away: let go of its fingerprint (its last bytes were kept by `before`)."""
@@ -116,6 +142,7 @@ class GuardFiles:
         root, rel = found
         self._hashes.pop(str(path), None)
         self.update(str(root), {}, [rel])
+        self._tell(root, rel, path, None, "", 0)
 
     def keeps(self, folder: str, rel: str) -> bool:
         """Does an app write of this file keep its bytes before as a version (a guarded file of the open

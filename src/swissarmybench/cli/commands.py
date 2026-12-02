@@ -126,6 +126,7 @@ GUIDE_TOPICS: dict[str, str] = {
     "git": "Git (an extension): GitHub sync of the team library and shared projects, Source Control, the graph",
     "extensions": "Making an extension: the manifest, commands, routes, the rules, tests; folders planned",
     "collaboration": "Collaboration: the team's notes, threads, @ references, reactions and activity in a project",
+    "history": "The project's history: release, session, change, comment; one search (words and meaning); restore",
 }
 
 
@@ -191,6 +192,7 @@ from swissarmybench.cli import (  # noqa: E402, F401 (each registers its command
     commands_explorer,
     commands_extensions,
     commands_files,
+    commands_history,
     commands_key_finder,
     commands_library,
     commands_project,
@@ -243,6 +245,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("explorer", "Data Explorer: one search over connections, catalogs, open tables, variables, blades"),
     ("compare", "Compare (two tables side by side)"),
     ("stats", "Every call's statistics: times, sizes and outcomes per table, connection and endpoint; hints"),
+    ("history", "The project's history: release, session, change, comment; one search; restore"),
     ("changes", "The open project's change log: the last change to an object, its history, since a time"),
     ("collaboration", "Collaboration: the team's notes, threads, reactions and activity in the project"),
     ("app", "The page itself: snapshots"),
@@ -273,9 +276,8 @@ def _arrange() -> None:
 
 _arrange()
 
-# The old names, one release: a tang became a relationship set (the owner, 2026-11-17), so
-# relationships_*_tang is relationships_*_set. Accepted by the dispatcher (the `sab` command and an MCP call by
-# name) but not listed: the tool list carries the new names only.
+# The old names, one release (a tang became a relationship set, 2026-11-17): accepted by the dispatcher (the
+# `sab` command and an MCP call by name) but not listed: the tool list carries the new names only.
 OLD_NAMES: dict[str, str] = {
     "relationships_save_tang": "relationships_save_set",
     "relationships_export_tang": "relationships_export_set",
@@ -303,9 +305,6 @@ GONE_NAMES: dict[str, str] = {
 def current_name(name: str) -> str:
     """A command's name as it is now: an old one (relationships_save_tang) is its new one."""
     return OLD_NAMES.get(name, name)
-
-
-# ===== the catalog and the dispatcher =====
 
 
 def catalog(match: str | None = None) -> dict[str, Any]:

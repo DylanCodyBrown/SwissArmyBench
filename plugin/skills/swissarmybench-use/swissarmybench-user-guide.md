@@ -114,7 +114,7 @@ The page has these parts:
 
 ### Getting around
 
-- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**, **Apps**: the Streamlit canvas), presenting (**Analyze**), then the log (**Session**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
+- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**, **Apps**: the Streamlit canvas), presenting (**Analyze**), then the project's history (**History**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
   - **Every icon lands on a page**, in the tab you are in: Tables, Analyze and the ERD on the open tables' page; **Notebooks** and **Scripts** on their own pages, **Canvas** on its page and **Widgets** in a window of its own (your documents of that kind as cards, the open ones first; on Scripts and Notebooks, above them, each open table's **Transformations**: its name, its steps in plain words, and a click opens its read-only cell; **New** and **Open…** are in the Workbench's top bar); **Blades** on the Scripts page's Blades pane; **Connections** and **Settings** on pages of their own over whatever you were doing (your open tables and kernels stay as they were). A card opens its document, and Back comes back to the cards.
   - **Right-click** any icon (or Ctrl+click, or middle-click) for **Open in a new window**: for Notebooks, Scripts or Apps a Workbench window of its own, for another screen.
   - The rail is always there. The tabs along the top are only your open tables, and the Application row keeps the Tour and Zoom: Analyze, ERD, the Workbench, Settings, Connections and Blades are the rail's.
@@ -1178,16 +1178,58 @@ GROUP BY ALL
   in its head; typing `[` offers your connections, `[Finance Captive].` its datasets and tables. The
   kernel's own DataFrames join in by their names.
 
-## Session: what the agent made
+## History: every release's changes
 
-The rail's **Session** icon (after Connections) is this session's log of what the agent made or changed: an open table opened, a step added or removed, a card on Analyze, a relationship on the ERD, a connection or blade saved, a notebook's cell, an export (and your Allow), a project saved. Each line says when, what in plain words, and where (the area); click it to go to that thing (the table, the card, the relationship, the connection, the notebook at its cell). It fills in live as the agent works, newest first.
+The rail's **History** icon (it was Session) is the open project's history: **release → session → change →
+comment**, everything kept with the project in its `.sab/history/` folder (one small file a record, so teammates on
+a shared folder never write over each other). Nothing crosses projects: the heading says which project.
 
-- **The agent / Me / Both**: whose actions are listed (the agent's by default). Your choice is remembered in this browser.
-- **Changes**: only the lines that changed something, each with what changed under it in words ("orders: columns added segment; steps added 2 sort"): a table's steps, columns or source, a connection's settings, an API's answer, a widget, a canvas page, a notebook's cells, a variable. The same changes are kept with the project (`.sab/changes.jsonl`, not shared in Git, everything kept) for your agent to ask what changed last on anything (`changes`). Names and types only, never a value.
-- **Follow the agent** (a switch here, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a card opens Analyze scrolled to the card, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
-- **Never while you type**: if you are typing in a box, have a dialog open, or are reading Session, Settings or Connections, nothing moves; the move waits until you leave the box, and the Session icon shows a count of what arrived.
-- **Follow off**: nothing moves at all; the entries arrive on the Session page and the icon counts them until you open it.
-- Only names and counts are in the log (tables, columns, files, connections): never a cell value, a query's text or a password. It is kept in memory for this session; the audit log on disk is the full record. The agent can read the log (`app_session`) but cannot turn Follow on or off.
+**One tree that folds.** Each **release** folds to its version, date, the first line of its notes and its counts
+(**Unreleased** is on top: everything since the last release). Each **session** folds to who (you, a teammate, your
+agent by its model's name, or *Outside Swiss Army Bench* when a file was changed by another program), when, how
+long, and its title; the agent's own line about what it was doing shows beside the title in quotes. Each **change**
+folds to one line, written by the app itself: "Edited load.py: 3 lines added, 1 removed, in load_orders()", "Ran
+orders.sql, which made the table orders (1,204 rows)", "Saved the connection edp", "Pinned plan.md". Edits of one
+file within a minute are one change. A session starts when you open the project and ends when you close it or after
+two hours with nothing changed. Click a row (or use the arrow keys, Left and Right to fold, Enter to open) to unfold
+it; **Expand all** and **Collapse all** are at the top; what you leave open is remembered for the project in this
+browser. Rename your own session by its title's menu.
+
+**A change opens beside the tree** as a side by side difference: the old text on the left, the new on the right,
+removed lines red and added green with the changed characters stronger, line numbers on both sides, unchanged
+stretches folded, Previous and Next change, and an Inline switch. Each side says when (and who made the new one).
+Full screen and Escape to close. A data file or one over 5 MB keeps no text: its fingerprints and sizes show
+instead. **Restore…** puts the file back as it was before that change (asked first; the restore is a change of its
+own).
+
+**Who changed this line?** In the Scripts page's editors (a script, a .sql or .pq file, a Markdown file's source)
+point at the gutter beside a line: it says who last changed it (the agent by its model's name), when, the
+change's line, its session and its comments; click it to open that change in History. A document's **…** has
+**Show who changed each line**, which tints each line by its session (off until you turn it on). In the rendered
+Markdown, and a pinned document full screen, point at a block for its last change. A notebook's cells are left out.
+
+**Comments** sit under any release, session or change: yours, your teammates' and the agent's (signed with its
+model's name). Edit and delete your own; anyone resolves.
+
+**Search** (one box at the top) finds by the words and by their meaning: descriptions, differences, comments, file
+names, people and the agent's model names. The tree opens exactly the groups that hold a match and marks it; each
+result says *by words*, *by meaning* or *words and meaning*. **Show all** shows the rest folded; Escape (or clearing
+the box) puts the tree back as it was. The meaning model is a small file fetched once, the first time it is wanted
+(about 31 MB, from Hugging Face; nothing of yours is sent); until it is here the search says it is by keywords only.
+
+**Release a new version** (at the top) works on every project: patch, minor or major, with notes that start from
+the app's own summary of what changed (edit them). With no GitHub connection the version is recorded in the
+project and its history; connected (the Releases page), the same click also sends it to GitHub. It is the one
+place to release: the Releases page has no button of its own and points here.
+
+**This sitting's live log** sits at the top of Unreleased (it was the Session page): what you and the agent opened,
+changed and made since the app started, each line a link to the thing; **Everyone / Me / The agent** and **Changes**
+filter it; with nothing yet it offers Launch Claude.
+
+- **Follow the agent** (a switch at the top, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a card opens Analyze scrolled to the card, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
+- **Never while you type**: if you are typing in a box, have a dialog open, or are reading History, Settings or Connections, nothing moves; the move waits until you leave the box, and the History icon shows a count of what arrived.
+- **Follow off**: nothing moves at all; the entries arrive in History and the icon counts them until you open it.
+- Never a cell value, a row or a password in the history: a difference's lines that look like they hold a secret are masked. In SQL the history is four read-only tables: `SELECT * FROM [History].changes` (and `sessions`, `comments`, `releases`). The agent reads and searches it (`history`), says what it is about to do, comments, and restores only on your Allow; it cannot turn Follow on or off.
 
 ## What the agent may see
 

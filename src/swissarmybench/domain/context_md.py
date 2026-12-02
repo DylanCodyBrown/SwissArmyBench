@@ -23,6 +23,7 @@ import hashlib
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 from swissarmybench.domain import connection_kinds
 from swissarmybench.domain.catalogs import quote_identifier
@@ -273,6 +274,7 @@ class State:
     gates: tuple[str, ...] = ()  # the features the open project's type keeps closed (names); () all open
     gated_type: str = ""  # that type's name ("Power BI")
     index: str = ""  # mcp/index.md
+    history: Mapping[str, Any] = field(default_factory=dict)  # release, unreleased, agent_session (names)
     guide: Mapping[str, str] = field(default_factory=dict)  # topic -> its text
 
 
@@ -298,6 +300,15 @@ def _project(s: State) -> list[str]:
             f"- Gates: this {s.gated_type or 'project'} project keeps closed {', '.join(s.gates)} on the "
             "user's screens (your tools stay open; `app_gates` opens every feature)"
         )
+    if s.history:
+        release = s.history.get("release")
+        said = f"release {code(str(release))}" if release else "no release yet"
+        count = int(s.history.get("unreleased") or 0)
+        lines.append(f"- History: {said}; {count:,} change{'' if count == 1 else 's'} Unreleased (`history`)")
+        if s.history.get("agent_session"):
+            lines.append(f"- Your open session's purpose: {code(str(s.history['agent_session']))}")
+        else:
+            lines.append('- Say what you are about to do: `history` action=purpose purpose="..."')
     return lines
 
 

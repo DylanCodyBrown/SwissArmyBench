@@ -15,6 +15,9 @@ public partial class WorkbenchPage
     [Inject]
     private ScreenState Screen { get; set; } = default!;
 
+    [Inject]
+    private LineHistory LineSwitch { get; set; } = default!;
+
     /// <summary>The page drew: the document in front as a note's objects, and the screen state told to look again.</summary>
     private void ShowFront()
     {
@@ -60,6 +63,7 @@ public partial class WorkbenchPage
             .Select(pane => pane.Name)
             .ToList(),
         ["session"] = Session.Words,
+        ["line_history"] = LineSwitch.Show,
         ["script"] = Front is { IsNotebook: false, IsBlade: false, IsStructure: false, IsWorkbook: false } script
             ? new Dictionary<string, object?> { ["language"] = script.IsSql ? "sql" : script.IsPowerQuery ? "powerquery" : script.TextKind?.Language ?? "python", ["running"] = script.SqlView?.Running ?? script.PowerQueryView?.Running ?? Session.Busy, ["workbook"] = script.PowerQueryView?.Workbook }
             : null,

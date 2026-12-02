@@ -128,6 +128,10 @@ NOT_COMMANDS = {
     "/annotations/edit": "a note's words are its author's, a person's: never the agent's (403)",
     "/annotations/resolve": "resolve and reopen are a person's: never the agent's (403)",
     "/annotations/sent": "the user's Send to agent marks what it sent: never the agent's own",
+    # The project's history (the owner, 2026-12-02): resolving a comment and naming a session are a
+    # person's (403); the agent comments, edits and deletes its own, and gives its own session a purpose.
+    "/history/comments/resolve": "resolve and reopen are a person's: never the agent's (403)",
+    "/history/sessions/name": "a person names their own session; the agent gives its own a purpose",
     # The golden rule (the owner, 2026-11-14): whatever the user can do, the agent can do through the
     # MCP. What is left here is not a user action, or would let the agent approve itself or read a
     # password's value.

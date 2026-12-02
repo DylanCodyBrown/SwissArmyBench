@@ -5,19 +5,23 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
+using SwissArmyBench.Web.Api.Git;
+using SwissArmyBench.Web.Api.History;
 using SwissArmyBench.Web.Api.SessionLog;
 using SwissArmyBench.Web.Navigation;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Session;
 
+/// <summary>History (it was the Session page): this part is this sitting's live log, Follow the agent and the
+/// page's frame; SessionPage.History.cs is the tree.</summary>
 public partial class SessionPage : IDisposable
 {
     /// <summary>Everyone first and by default (the owner, 2026-11-29: the person's own work was hidden under The
     /// agent); the choice is remembered in this browser.</summary>
     internal const string Everyone = "both";
 
-    private readonly (string Value, string Label)[] _whose = [(Everyone, "Everyone"), ("user", "Me"), ("agent", "The agent")];
+    internal static readonly (string Value, string Label)[] Whose = [(Everyone, "Everyone"), ("user", "Me"), ("agent", "The agent")];
 
     private List<SessionEntry>? _entries;
     private Exception? _error;
@@ -29,31 +33,46 @@ public partial class SessionPage : IDisposable
     private SessionLogClient SessionLog { get; set; } = default!;
 
     [Inject]
+    private HistoryClient History { get; set; } = default!;
+
+    [Inject]
+    private GitClient Git { get; set; } = default!;
+
+    [Inject]
     private LiveUpdates Live { get; set; } = default!;
 
     [Inject]
     private RailState RailState { get; set; } = default!;
 
     [Inject]
+    private Notes Notes { get; set; } = default!;
+
+    [Inject]
+    private ScreenState Screen { get; set; } = default!;
+
+    [Inject]
     private IJSRuntime Js { get; set; } = default!;
+
+    private string Heading => _view.Tree?.Project is { Length: > 0 } folder ? $"History · {ProjectName(folder)}" : "History";
 
     protected override async Task OnInitializedAsync()
     {
-        await Js.InvokeVoidAsync("sab.setTitle", "Session");
+        await Js.InvokeVoidAsync("sab.setTitle", "History");
         _who = await Js.InvokeAsync<string?>("sab.recall", "sessionWho") ?? Everyone;
         Live.NoticeArrived += OnNotice;
+        Screen.Show(this, ScreenPart);
         RailState.SessionSeen();
+        await LogAsync();
         await LoadAsync();
     }
 
-    private async Task LoadAsync()
+    private async Task LogAsync()
     {
         try
         {
             var answer = await SessionLog.ListingAsync(_who, _changesOnly);
             _entries = [.. answer.Entries];
             _follow = answer.Follow;
-            _error = null;
         }
         catch (ApiException error)
         {
@@ -66,13 +85,13 @@ public partial class SessionPage : IDisposable
     {
         _who = who;
         await Js.InvokeVoidAsync("sab.remember", "sessionWho", who);
-        await LoadAsync();
+        await LogAsync();
     }
 
-    private Task ChangesAsync(ChangeEventArgs e)
+    private Task ChangesAsync(bool on)
     {
-        _changesOnly = e.Value is true;
-        return LoadAsync();
+        _changesOnly = on;
+        return LogAsync();
     }
 
     private async Task FollowAsync(ChangeEventArgs e)
@@ -91,6 +110,22 @@ public partial class SessionPage : IDisposable
     internal static string TimeOf(string time) =>
         DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when) ? when.ToLocalTime().ToString("HH:mm:ss") : time;
 
+    /// <summary>A release's or a session's day and time, in this computer's own time.</summary>
+    internal static string DayOf(string time) =>
+        DateTimeOffset.TryParse(time, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when)
+            ? when.ToLocalTime().ToString("d MMM, HH:mm", CultureInfo.CurrentCulture)
+            : time;
+
+    /// <summary>How long a session lasted: "4 min", "2 h 10 min".</summary>
+    internal static string Duration(int seconds) => seconds switch
+    {
+        < 60 => "under a minute",
+        < 3600 => $"{seconds / 60} min",
+        _ => $"{seconds / 3600} h {seconds % 3600 / 60} min",
+    };
+
+    private static string ProjectName(string folder) => folder.Replace('\\', '/').TrimEnd('/').Split('/')[^1];
+
     /// <summary>Where an entry's link goes in this front end: its area's page, with the object named.</summary>
     internal static string? LinkOf(SessionEntry entry) => entry.Area switch
     {
@@ -102,11 +137,11 @@ public partial class SessionPage : IDisposable
         _ => null,
     };
 
-    private string EmptyWords => _who switch
+    internal static string EmptyWords(string who) => who switch
     {
-        "user" => "What you open, change and make this session shows here, each line a link back to it.",
-        "agent" => "What your agent opens, changes and makes this session shows here, each line a link back to it.",
-        _ => "What you and your agent open, change and make this session shows here, each line a link back to it.",
+        "user" => "What you open, change and make this sitting shows here, each line a link back to it.",
+        "agent" => "What your agent opens, changes and makes this sitting shows here, each line a link back to it.",
+        _ => "What you and your agent open, change and make this sitting shows here, each line a link back to it.",
     };
 
     /// <summary>The page an entry's area is, by its own name (the rail's), never the internal word ("grids" is
@@ -146,6 +181,15 @@ public partial class SessionPage : IDisposable
             _entries.Insert(0, entry);
             RailState.SessionSeen();
         }
+        else if (notice.Type is "history_changed" or "project_changed" or "releases_changed")
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await ReloadAsync();
+                StateHasChanged();
+            });
+            return;
+        }
         _ = InvokeAsync(StateHasChanged);
     }
 
@@ -155,6 +199,8 @@ public partial class SessionPage : IDisposable
     public void Dispose()
     {
         Live.NoticeArrived -= OnNotice;
+        Screen.Hide(this);
+        _typing?.Dispose();
         GC.SuppressFinalize(this);
     }
 }

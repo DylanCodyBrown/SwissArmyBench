@@ -58,6 +58,7 @@ SAME: dict[str, str] = {
     "catalog": "data",  # 2026-11-21: the Data Catalog is the Catalog
     "variables": "environment",  # 2026-11-22: the settings are the Environment's Settings and secrets tab
     "grids": "tables",  # 2026-11-23: the Grids page is the Tables page
+    "history": "session",  # 2026-12-02: the Session page is History (its area id stays session)
 }
 # The code areas: each may open in a Workbench window of its own (the owner's "external tab").
 CODE: tuple[str, ...] = ("notebooks", "scripts")
