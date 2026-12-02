@@ -33,7 +33,7 @@ public partial class EnvironmentView
         return item.Kind switch
         {
             Table => [
-                new EnvAction("Open in Tables", () => OpenItemAsync(item), Primary: true),
+                new EnvAction("Show in Tables", () => OpenItemAsync(item), Primary: true),
                 insert,
                 copy,
                 .. open ? [rename, Keeping(item)] : Array.Empty<EnvAction>(),

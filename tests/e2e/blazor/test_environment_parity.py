@@ -41,7 +41,7 @@ def test_the_environments_tabs_search_and_rows(browser: Browser, server: dict[st
     row = page.locator(".env-row[data-name=orders]").first
     row.locator(".env-more").click()
     menu = page.locator(".context-menu[aria-label='Actions for orders']")
-    expect(menu).to_contain_text("Open in Tables")
+    expect(menu).to_contain_text("Show in Tables")
     menu.locator("[role=menuitem]", has_text="Copy name").click()
     note(page, "Copied its name.")
     row.click()

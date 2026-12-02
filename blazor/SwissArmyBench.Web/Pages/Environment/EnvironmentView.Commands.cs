@@ -5,7 +5,7 @@ using SwissArmyBench.Web.State;
 namespace SwissArmyBench.Web.Pages.Environment;
 
 // The Environment page's commands in the one palette (Ctrl+Shift+P): each tab by its words, the search, Clear…, Add a
-// setting… and Install a library…, Read again. The Workbench's pane is part of its page, whose own commands stand.
+// setting… and Install a library…, Refresh. The Workbench's pane is part of its page, whose own commands stand.
 public partial class EnvironmentView
 {
     [Inject]
@@ -43,7 +43,7 @@ public partial class EnvironmentView
             _installing = true;
             StateHasChanged();
         })),
-        new("environment.read", "Environment", "Read the Environment again", () => InvokeAsync(async () =>
+        new("environment.read", "Environment", "Refresh the Environment", () => InvokeAsync(async () =>
         {
             await LoadAsync();
             StateHasChanged();

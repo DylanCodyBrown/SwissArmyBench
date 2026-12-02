@@ -1,6 +1,6 @@
 @* Launch Claude in the status bar, and on the Session page's empty log (the classic claudeLaunch.ts launchButton and launchClaude): the one found starts;
    both found, a menu (Claude Code in a terminal, Claude Desktop); none, what to install (each command with Copy, the
-   setup's link, Choose its file…, Look again); Desktop's settings asked once (Add Swiss Army Bench to Claude Desktop?)
+   setup's link, Choose its file…, Try again); Desktop's settings asked once (Add Swiss Army Bench to Claude Desktop?)
    or named (Where does this Claude Desktop keep its settings?). The user's click only: the agent cannot launch. *@
 @inject SettingsClient Settings
 @inject FileChooser Files
@@ -43,7 +43,7 @@
         </ChildContent>
         <Foot>
             <button type="button" class="btn" @onclick="() => ChooseItsFileAsync(first)"><Icon Name="folder" /> Choose its file…</button>
-            <button type="button" class="btn primary" @onclick="LookAgainAsync"><Icon Name="reset" /> Look again</button>
+            <button type="button" class="btn primary" @onclick="LookAgainAsync"><Icon Name="reset" /> Try again</button>
         </Foot>
     </AppDialog>
 }

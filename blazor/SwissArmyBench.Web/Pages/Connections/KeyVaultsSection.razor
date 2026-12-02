@@ -1,6 +1,6 @@
 @* The key vaults on the Connections page (the owner, 2026-11-23: "Vault connections should be on the connections
    page"), under the connections' cards: a card per vault (its name, kind, the variables it gives; a click opens its
-   detail), a vault whose names are from an earlier read with Read again. A vault is added from Add connection's Key
+   detail), a vault whose names are from an earlier read with Refresh. A vault is added from Add connection's Key
    vaults group. Live: drawn again on a connection's change. *@
 @inject EnvironmentClient Environment
 @implements IDisposable
@@ -30,7 +30,7 @@
                             <p class="variables-vault-stale" title="@stale.Error">
                                 <Icon Name="warning" />
                                 <span>@(stale.ReadAt is { } at && DateTimeOffset.TryParse(at, out var when) ? $"Names from {when.ToLocalTime():g}" : "Not read")</span>
-                                <Busy IsBusy="_reading == vault.Name" Words="Reading…"><button type="button" class="link" @onclick="() => ReadAgainAsync(vault.Name)">Read again</button></Busy>
+                                <Busy IsBusy="_reading == vault.Name" Words="Reading…"><button type="button" class="link" @onclick="() => ReadAgainAsync(vault.Name)">Refresh</button></Busy>
                             </p>
                         }
                     </li>

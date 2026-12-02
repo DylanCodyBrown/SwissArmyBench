@@ -1,5 +1,5 @@
 @* A connection's Access section (the classic connectionAccess.ts): what each app registration that signs it in
-   reaches, when and where that was checked, Check again. Hidden when no registration signs it in. *@
+   reaches, when and where that was checked, Refresh. Hidden when no registration signs it in. *@
 @implements IDisposable
 @inject ConnectionsClient Connections
 @inject LiveUpdates Live
@@ -34,7 +34,7 @@
                     }
                 </ul>
                 <Busy IsBusy="_checking == by.Registration" Words="Checking…">
-                    <button type="button" class="btn small" @onclick="() => CheckAsync(by.Registration)"><Icon Name="play" /> Check again</button>
+                    <button type="button" class="btn small" @onclick="() => CheckAsync(by.Registration)"><Icon Name="reset" /> Refresh</button>
                 </Busy>
                 @if (_failed == by.Registration)
                 {

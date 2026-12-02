@@ -1,6 +1,6 @@
 @* Set up this computer's checklist (the classic library.ts setupChecklist): the heading and its words, the key vaults
    (what each gives, its fix), the values to type once (Save; Enter), the connections (a password moved to a vault:
-   the vault, the secret's name, Move to a vault), the shared projects; Check again. Read again on a library,
+   the vault, the secret's name, Move to a vault), the shared projects; Refresh. Read again on a library,
    variables or blades notice. *@
 @implements IDisposable
 @inject SettingsClient Settings
@@ -79,7 +79,7 @@
                 }
             </ul>
         }
-        <div class="row"><button type="button" class="btn small line" @onclick="() => DrawAsync(true)"><Icon Name="reset" /> Check again</button></div>
+        <div class="row"><button type="button" class="btn small line" @onclick="() => DrawAsync(true)"><Icon Name="reset" /> Refresh</button></div>
     }
 </Busy>
 
