@@ -57,8 +57,8 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
     expect(page.locator(".wb-landing button", has_text="New script")).to_have_count(0)
     page.click(".files-pane .wb-codex-new")
     cancelled(page, "New Python script")
-    # The palette's New script and New SQL file.
-    for words, title in (("New script", "New Python script"), ("New SQL file", "New SQL file")):
+    # The palette's New Python file and New SQL file (its New script… went, 2026-12-02: one name a kind).
+    for words, title in (("New Python file", "New Python script"), ("New SQL file", "New SQL file")):
         page.keyboard.press("Control+Shift+P")
         palette = page.get_by_role("dialog", name="Command palette")
         palette.locator("input").fill(words)
