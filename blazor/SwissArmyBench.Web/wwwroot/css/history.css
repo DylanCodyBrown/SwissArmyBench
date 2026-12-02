@@ -1,0 +1,53 @@
+/* History (the Session page was; 2026-12-02): the project's one collapsible tree, release -> session -> change ->
+   comment, a search's matches marked, and a change's side by side difference beside it (the query history's
+   QueryDiff, its colours the theme's --diff-* tokens). Every colour a token. */
+
+.history-page .area-page-actions { flex-wrap: wrap; gap: 6px; }
+.history-search { min-width: 220px; }
+.history-body { display: flex; gap: 12px; min-height: 0; flex: 1; overflow: hidden; }
+.history-tree { flex: 1 1 auto; min-width: 280px; overflow: auto; padding-bottom: 24px; }
+.history-body.with-diff .history-tree { flex: 0 0 40%; }
+.history-found { margin: 0 0 6px; color: var(--muted); }
+
+.history-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 8px; border-radius: 4px; }
+.history-row[role="treeitem"] { cursor: pointer; }
+.history-row[role="treeitem"]:hover { background: var(--row-hover); }
+.history-row.focused, .history-row[role="treeitem"]:focus { outline: var(--focus-width) solid var(--focus); outline-offset: -2px; }
+.history-row[aria-level="2"] { padding-left: 24px; }
+.history-row[aria-level="3"] { padding-left: 44px; }
+.history-row[aria-level="4"] { padding-left: 64px; }
+.history-release-row { font-weight: 600; border-top: 1px solid var(--border); margin-top: 4px; }
+.history-version { min-width: 6em; }
+.history-notes { font-weight: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.history-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-purpose { color: var(--agent); font-style: italic; }
+.history-who { font-weight: 600; }
+.history-session-row.live .history-who::after { content: " ●"; color: var(--ok); }
+.history-kind { color: var(--muted); min-width: 5em; font-size: 0.85em; }
+.history-line { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-change-row.matched { background: var(--accent-soft); }
+.history-how { font-size: 0.8em; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 0 6px; }
+.history-count { white-space: nowrap; }
+.history-comment-count { font-size: 0.8em; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0 6px; }
+.history-comment-count::before { content: "💬 "; }
+mark.history-match, .history-match { background: var(--highlight); color: inherit; border-radius: 2px; }
+
+.history-comments-row { display: block; }
+.history-comments { display: flex; flex-direction: column; gap: 4px; }
+.history-comment { display: grid; grid-template-columns: auto auto 1fr auto; gap: 6px; align-items: baseline; }
+.history-comment.resolved { opacity: 0.6; }
+.history-comment-words { grid-column: 1 / -2; margin: 0; }
+.history-comment-new { display: flex; gap: 6px; }
+.history-comment-input { flex: 1; max-width: 520px; }
+.history-live-row { display: block; }
+.history-sitting-filters { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+
+.history-diff { flex: 1 1 60%; display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--border); padding-left: 12px; }
+.history-diff.full { position: fixed; inset: 0; z-index: 40; background: var(--bg); padding: 12px; border: 0; }
+.history-diff-head { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.history-diff-words { font-weight: 600; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-diff .query-diff { flex: 1; min-height: 360px; }
+.history-fingerprints { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.history-fingerprints .side-left pre { background: var(--diff-removed-line); padding: 8px; }
+.history-fingerprints .side-right pre { background: var(--diff-added-line); padding: 8px; }
+.history-fingerprints-note { grid-column: 1 / -1; }

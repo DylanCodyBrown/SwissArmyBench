@@ -1,70 +1,67 @@
-@* The Session page (the classic sessionPage.ts): this session's log, newest first and live; Everyone / Me / The agent
-   (Everyone by default, the choice remembered);
-   Changes only; Follow the agent; each entry a link to its place. Names and counts only. *@
+@* History (the owner, 2026-12-02: "Change session page to history"; it was the Session page, its address /session
+   still lands here): the open project's one collapsible tree, release -> session -> change -> comment ("It should
+   be collapsible based on the groupings I gave you. And open up those groupings when the search finds something").
+   This sitting's live log at the top of Unreleased; one search box (words and meaning) that opens exactly the
+   branches holding a match, marks it and says how it was found; a change opened beside the tree as the query
+   history's side by side diff; Expand all, Collapse all, Follow the agent, Release a new version. Keyboard: the
+   arrows move, Left and Right fold and unfold, Enter opens a change, Escape clears the search. Logic in
+   SessionPage.razor.cs (the live log) and SessionPage.History.cs (the tree). *@
+@page "/history"
 @page "/session"
+@implements IDisposable
 
-<section class="area-page">
-    <AreaHeader Title="Session" Icon="session">
-        <div class="form-grid" role="radiogroup" aria-label="Whose">
-            @foreach (var (value, label) in _whose)
+<section class="area-page history-page">
+    <AreaHeader Title="@Heading" Icon="history">
+        <input class="input history-search" type="search" placeholder="Search this project's history" aria-label="Search the history"
+               value="@_query" @oninput="QueryAsync" @onkeydown="SearchKeyAsync" />
+        <select class="input history-mode" aria-label="Search by" value="@_mode" @onchange="ModeAsync">
+            <option value="hybrid">Words and meaning</option>
+            <option value="words">Words</option>
+            <option value="meaning">Meaning</option>
+        </select>
+        @if (_view.Searching)
+        {
+            <label class="check history-show-all"><input type="checkbox" checked="@_view.ShowAll" @onchange="ShowAllAsync" /> Show all</label>
+        }
+        <button type="button" class="btn small history-expand" @onclick="ExpandAllAsync">Expand all</button>
+        <button type="button" class="btn small history-collapse" @onclick="CollapseAllAsync">Collapse all</button>
+        <label class="check"><input type="checkbox" role="switch" checked="@_follow" @onchange="FollowAsync" /> Follow the agent</label>
+        @if (_release is { Project: not null, Copy: null } status && (status.Local || status is { SignedIn: true, Connected: true }))
+        {
+            <button type="button" class="btn primary history-release" @onclick="() => _releasing = true"><Icon Name="tag" /> Release a new version</button>
+        }
+    </AreaHeader>
+    <div class="area-page-body history-body @(_shown is not null ? "with-diff" : null)">
+        <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
+        @if (_view.Found is { } found)
+        {
+            <p class="history-found" role="status">@FoundWords(found)@(found.Note.Length > 0 ? $" {found.Note}" : string.Empty)</p>
+        }
+        <div class="history-tree" role="tree" aria-label="The project's history">
+            @if (_view.Tree?.Project is null && !_view.Searching)
             {
-                <button type="button" class="btn small" aria-pressed="@(_who == value ? "true" : "false")" @onclick="() => WhoAsync(value)">@label</button>
+                <p class="muted history-no-project">No project is open: its history is kept with it. What changed since the app started is here.</p>
+                <SittingLog Entries="_entries" Who="@_who" ChangesOnly="_changesOnly" OnWho="WhoAsync" OnChangesOnly="ChangesAsync" />
+            }
+            @foreach (var row in _view.Rows(_view.Tree?.Project is not null))
+            {
+                <HistoryRowView @key="row.Key" Row="row" Open="_view.IsOpen(row.Key)" Focused="_focus == row.Key" Matched="_matched.Contains(row.Change?.Id ?? string.Empty)"
+                                CommentCount="CommentCount(row.Key)" Terms="_terms" OnToggle="() => ToggleAsync(row)" OnKey="TreeKeyAsync">
+                    <Live><SittingLog Entries="_entries" Who="@_who" ChangesOnly="_changesOnly" OnWho="WhoAsync" OnChangesOnly="ChangesAsync" /></Live>
+                    <Comments>
+                        <HistoryComments Comments="CommentsOf(row.Parent)" Terms="_terms" OnAdd="w => CommentAsync(row, w)" OnEdit="e => EditCommentAsync(row, e)"
+                                         OnResolve="e => ResolveCommentAsync(row, e)" OnDelete="id => DeleteCommentAsync(row, id)" />
+                    </Comments>
+                </HistoryRowView>
             }
         </div>
-        <label class="check"><input type="checkbox" checked="@_changesOnly" @onchange="ChangesAsync" /> Changes</label>
-        <label class="check"><input type="checkbox" role="switch" checked="@_follow" @onchange="FollowAsync" /> Follow the agent</label>
-    </AreaHeader>
-    <div class="area-page-body">
-        <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
-        <Busy IsBusy="_entries is null" Words="Loading the session…">
-            @if (_entries is { Count: 0 })
-            {
-                <div class="empty-state">
-                    <Icon Name="session" />
-                    <p>@EmptyWords</p>
-                    @* The launch itself, not a click on the status bar's button (which did nothing where none was drawn). *@
-                    <SwissArmyBench.Web.Pages.Settings.ClaudeLaunch Primary="true" />
-                </div>
-            }
-            else if (_entries is { } entries)
-            {
-                <table class="rows session-log">
-                    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th></tr></thead>
-                    <tbody>
-                        @foreach (var entry in entries)
-                        {
-                            <tr data-id="@entry.Id">
-                                <td class="muted">@TimeOf(entry.Time)</td>
-                                <td>@(entry.Actor == "agent" ? "Agent" : "You")</td>
-                                <td>
-                                    @if (LinkOf(entry) is { } link)
-                                    {
-                                        <a href="@link" class="session-link" title="@($"Go to it ({WhereOf(entry.Area)})")">@entry.What</a>
-                                    }
-                                    else
-                                    {
-                                        @entry.What
-                                    }
-                                    @if (entry.Change is { } change)
-                                    {
-                                        <div class="muted">@change</div>
-                                    }
-                                </td>
-                                <td class="session-where">
-                                    @if (PageOf(entry.Area) is { } pageLink)
-                                    {
-                                        <a href="@pageLink">@WhereOf(entry.Area)</a>
-                                    }
-                                    else
-                                    {
-                                        <span class="muted">@WhereOf(entry.Area)</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-        </Busy>
+        @if (_shown is { } shown)
+        {
+            <HistoryDiffPanel View="shown" Mark="@(_view.Searching ? _query : string.Empty)" OnClose="CloseChange" OnRestore="RestoreAsync" />
+        }
     </div>
 </section>
+@if (_releasing && _release is { } releaseStatus)
+{
+    <SwissArmyBench.Web.Pages.Scm.ReleaseDialog Status="releaseStatus" OnClose="() => _releasing = false" OnReleased="ReleasedAsync" />
+}

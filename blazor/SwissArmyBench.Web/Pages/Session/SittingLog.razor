@@ -1,0 +1,81 @@
+@* This sitting's live log (it was the Session page; the owner, 2026-12-02: "Change session page to history"): what
+   you and your agent opened, changed and made since the app started, newest first and live; Everyone / Me / The
+   agent; Changes only; each entry a link to its place. Names and counts only. History draws it at the top of
+   Unreleased; with nothing yet, it launches Claude. *@
+@using SwissArmyBench.Web.Api.SessionLog
+
+<div class="history-sitting">
+    <div class="history-sitting-filters">
+        <div class="form-grid" role="radiogroup" aria-label="Whose">
+            @foreach (var (value, label) in SessionPage.Whose)
+            {
+                <button type="button" class="btn small" aria-pressed="@(Who == value ? "true" : "false")" @onclick="() => OnWho.InvokeAsync(value)">@label</button>
+            }
+        </div>
+        <label class="check"><input type="checkbox" checked="@ChangesOnly" @onchange="e => OnChangesOnly.InvokeAsync(e.Value is true)" /> Changes</label>
+    </div>
+    @if (Entries is { Count: 0 })
+    {
+        <div class="empty-state">
+            <Icon Name="history" />
+            <p>@SessionPage.EmptyWords(Who)</p>
+            <SwissArmyBench.Web.Pages.Settings.ClaudeLaunch Primary="true" />
+        </div>
+    }
+    else if (Entries is { } entries)
+    {
+        <table class="rows session-log">
+            <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th></tr></thead>
+            <tbody>
+                @foreach (var entry in entries)
+                {
+                    <tr data-id="@entry.Id">
+                        <td class="muted">@SessionPage.TimeOf(entry.Time)</td>
+                        <td>@(entry.Actor == "agent" ? "Agent" : "You")</td>
+                        <td>
+                            @if (SessionPage.LinkOf(entry) is { } link)
+                            {
+                                <a href="@link" class="session-link" title="@($"Go to it ({SessionPage.WhereOf(entry.Area)})")">@entry.What</a>
+                            }
+                            else
+                            {
+                                @entry.What
+                            }
+                            @if (entry.Change is { } change)
+                            {
+                                <div class="muted">@change</div>
+                            }
+                        </td>
+                        <td class="session-where">
+                            @if (SessionPage.PageOf(entry.Area) is { } pageLink)
+                            {
+                                <a href="@pageLink">@SessionPage.WhereOf(entry.Area)</a>
+                            }
+                            else
+                            {
+                                <span class="muted">@SessionPage.WhereOf(entry.Area)</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<SessionEntry>? Entries { get; set; }
+
+    [Parameter]
+    public string Who { get; set; } = SessionPage.Everyone;
+
+    [Parameter]
+    public bool ChangesOnly { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnWho { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnChangesOnly { get; set; }
+}

@@ -47,4 +47,10 @@ public sealed record ReleasesStatus
     public string? Top { get; init; }
 
     public string? Error { get; init; }
+
+    /// <summary>A project not connected to GitHub releases here: its version and the history's record only.</summary>
+    public bool Local { get; init; }
+
+    /// <summary>The notes to start from: the app's own summary of the unreleased changes (the person edits them).</summary>
+    public string? Draft { get; init; }
 }

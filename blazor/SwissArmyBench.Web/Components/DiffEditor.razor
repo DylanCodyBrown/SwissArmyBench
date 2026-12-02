@@ -13,6 +13,7 @@
     private IJSObjectReference? _viewer;
     private (string Before, string After, string File)? _shown;
     private bool _inline;
+    private string _marked = string.Empty;
 
     [Parameter]
     public string Before { get; set; } = string.Empty;
@@ -35,6 +36,10 @@
     [Parameter]
     public bool Git { get; set; }
 
+    /// <summary>Words marked on top of the diff's colours (case ignored), the first one scrolled into view.</summary>
+    [Parameter]
+    public string Mark { get; set; } = string.Empty;
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
@@ -51,6 +56,12 @@
         {
             _shown = (Before, After, File);
             await _viewer.InvokeVoidAsync("show", Before, After, File);
+            _marked = string.Empty;
+        }
+        if (_marked != Mark)
+        {
+            _marked = Mark;
+            await _viewer.InvokeVoidAsync("mark", Mark);
         }
         if (_inline != Inline)
         {

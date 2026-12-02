@@ -966,8 +966,31 @@ export function createDiff(host, options) {
     models.forEach((m) => m.dispose());
     models = made;
   };
+  // A search's words marked on top of the diff's colours (History, 2026-12-02), the first one in view.
+  let marks = [];
+  const mark = (words) => {
+    marks.forEach(([editor, ids]) => editor.deltaDecorations(ids, []));
+    marks = [];
+    const terms = (words ?? "").toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    if (!terms.length) return;
+    let first = null;
+    for (const editor of [viewer.getModifiedEditor(), viewer.getOriginalEditor()]) {
+      const model = editor.getModel();
+      if (!model) continue;
+      const found = [];
+      for (const term of terms) {
+        for (const match of model.findMatches(term, false, false, false, null, false)) {
+          found.push({ range: match.range, options: { inlineClassName: "history-match" } });
+          if (!first) first = [editor, match.range];
+        }
+      }
+      marks.push([editor, editor.deltaDecorations([], found)]);
+    }
+    if (first) first[0].revealRangeInCenter(first[1]);
+  };
   return {
     show,
+    mark,
     next: () => viewer.goToDiff("next"),
     previous: () => viewer.goToDiff("previous"),
     setInline: (on) => viewer.updateOptions({ renderSideBySide: !on }),
