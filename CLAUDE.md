@@ -528,7 +528,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   again off the loop when its changes change; a person may rename their own session. **One search** (domain/
   history_search.py): BM25 over each change's words, difference, file, comments, session names and people,
   written here (DuckDB's fts extension is a download), fused by reciprocal rank (k = 60) with meaning: model2vec
-  (the owner's approval of the one package) and minishlab/potion-base-8M pinned by revision, fetched ONCE into the
+  (the owner's approval of the one package; it brings tokenizers, safetensors, huggingface-hub, model2vec-rs,
+  jinja2 and tqdm with it, the owner, 2026-12-02: "Keep model2vec as is") and minishlab/potion-base-8M pinned by revision, fetched ONCE into the
   state folder's `models/` on the first search that wants it, its vectors in `models/vectors/<project>.npz` (never in
   the project; made again when missing or the model changes; a new record's made as it is first searched; numpy's
   cosine); with no model it says "Searching by keywords only" and never waits. Each result says words, meaning or
@@ -547,7 +548,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   agent", a search's words marked on top and the first in view; a data file's fingerprints and sizes instead; a
   thing that is not a file its description by name before and after), full screen, Escape closes; **Restore**
   puts the file back as it was before a change (the guard's kept version, asked first, itself a change; the
-  agent's on Allow). **Release a new version** works on every project (History's header): with no GitHub
+  agent's on Allow). **Release a new version** works on every project (History's header, the ONE place to release:
+  the Releases page has none, `releases_release` is the same action): with no GitHub
   connection it records the version in `.sab/project.json` and the history; connected, the same click also makes
   GitHub's commit, tag and Release as one action; its notes start from the summary and the person edits them.
   `.sab/history/` is left out of a GitHub release (releases.py LEFT_OUT), the team's working record on its folder.
@@ -809,7 +811,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   a new private one) on the user's Connect (the agent's on Allow; no file moves; the link in `sync.json`). The page
   lists the released versions newest first (version, date, who, notes, the files added, changed and removed since
   the one before with line counts, a file's difference in Monaco's diff editor), the changes since the base ("4
-  files changed since 1.2.0"), and one button, **Release a new version**: patch, minor or major with each next
+  files changed since 1.2.0"), and NO release button of its own (the owner, 2026-12-02: "History's only"): History's
+  **Release a new version** is the one place, and the Releases page says so in words with a link there (Release
+  from History); `releases_release` runs the same one action. It offers patch, minor or major with each next
   number (the first 1.0.0, or 0.1.0), a line of notes (required); one click writes `version` and `base` into
   `.sab/project.json`, then commits the whole project as ONE commit "Release 1.3.0: <notes>" through the Git Data
   API (a whole tree, no base), tags it `v1.3.0`, makes a GitHub Release with the notes and moves the branch

@@ -14,6 +14,7 @@
 - Comment on a release, a session or a change
 - Restore a file as it was before a change
 - Release a new version with no GitHub too
+- Release from History only; it sends to GitHub too
 - SQL reads [History].changes and its tables
 - The agent's history command; it states a purpose
 - Hover a line to see who last changed it, and why

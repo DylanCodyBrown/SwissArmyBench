@@ -1219,7 +1219,8 @@ the box) puts the tree back as it was. The meaning model is a small file fetched
 
 **Release a new version** (at the top) works on every project: patch, minor or major, with notes that start from
 the app's own summary of what changed (edit them). With no GitHub connection the version is recorded in the
-project and its history; connected (the Releases page), the same click also sends it to GitHub.
+project and its history; connected (the Releases page), the same click also sends it to GitHub. It is the one
+place to release: the Releases page has no button of its own and points here.
 
 **This sitting's live log** sits at the top of Unreleased (it was the Session page): what you and the agent opened,
 changed and made since the app started, each line a link to the thing; **Everyone / Me / The agent** and **Changes**

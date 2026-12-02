@@ -25,8 +25,9 @@ new project to change it." (409).
   `check=false` turns the look off (waits for Allow).
 - `releases_connect(repository | create)`: point the project at a repository, or a new private one; empty: none.
   No file moves. Waits for Allow.
-- `releases_release(notes, bump?)`: the whole project as one commit "Release 1.3.0: <notes>", tagged v1.3.0, a
-  GitHub Release. `bump`: patch, minor or major (the first: major 1.0.0 or minor 0.1.0). What never goes:
+- `releases_release(notes, bump?)`: History's one release (2026-12-02: the Releases page has no button of its
+  own): the version recorded in the project and its history and, when connected, the whole project as one commit
+  "Release 1.3.0: <notes>", tagged v1.3.0, a GitHub Release. `bump`: patch, minor or major (the first: major 1.0.0 or minor 0.1.0). What never goes:
   .gitignore's files, `.sab/data/`, `.sab/guard/`, `.sab/pinned.json`, `.sab/.gitignore`, `.sab/versions/`, `.sab/presence/`,
   `.sab/backup/`, `sandbox/`, `.venv/`,
   `local/`, files over 50 MB. Refused while behind ("Rebase onto 1.4.0 first"), while a conflict waits, or when a

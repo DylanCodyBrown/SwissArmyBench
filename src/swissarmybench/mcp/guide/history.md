@@ -16,7 +16,8 @@ and a file over 5 MB keep a fingerprint and a size; a difference's lines that lo
   within a minute are one change), a table's steps, a connection saved, a pin, a project setting, a query that
   made a table (its query history entry linked), and everything the change log records (`changes` is its view).
   Each change's line is the app's: "Edited load.py: 3 lines added, 1 removed, in load_orders()".
-- A **release**: Release a new version (`releases_release`) works on any project: with no GitHub connection it
+- A **release**: Release a new version (History's, the one place; `releases_release` is the same action) works on
+  any project: with no GitHub connection it
   records the version here and in `.sab/project.json`; connected, it also makes GitHub's commit, tag and
   Release, as one action. The changes since the release before are its own; later ones are Unreleased.
 - **Comments** on a release, a session or a change, from people and from you (signed with your model's name).
