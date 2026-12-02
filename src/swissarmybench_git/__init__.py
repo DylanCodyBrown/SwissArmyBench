@@ -6,4 +6,4 @@ in the app's one wheel, always on; what it adds is declared in extension.py, whi
 (swissarmybench/extensions.py BUILT_IN). At the app's version.
 """
 
-__version__: str = "0.0.47"
+__version__: str = "0.0.48"

@@ -1,6 +1,6 @@
 # What's new in Swiss Army Bench
 
-## 0.0.48 · 2026-12-02 00:00 UTC
+## 0.0.48 · 2026-12-02 05:07 UTC
 
 ### New features
 - Pin Markdown files to the project's Home as cards
