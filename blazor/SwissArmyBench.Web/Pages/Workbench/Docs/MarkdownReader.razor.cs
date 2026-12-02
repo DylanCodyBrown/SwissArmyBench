@@ -60,6 +60,7 @@ public partial class MarkdownReader
 
     protected override async Task OnParametersSetAsync()
     {
+        Follow();
         if (Text != _readFor)
         {
             await ReadAsync(Text);
@@ -110,6 +111,7 @@ public partial class MarkdownReader
             await _module.InvokeVoidAsync("editing", _box);
         }
         await _module.InvokeVoidAsync("highlight", _host);
+        await MarkAsync();
     }
 
     /// <summary>A block clicked (or Enter on it): its source text in place.</summary>
@@ -267,6 +269,7 @@ public partial class MarkdownReader
 
     public async ValueTask DisposeAsync()
     {
+        Unfollow();
         try
         {
             if (_clicks is not null)

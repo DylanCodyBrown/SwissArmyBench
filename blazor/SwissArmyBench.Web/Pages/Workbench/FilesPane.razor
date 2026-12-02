@@ -65,7 +65,7 @@
                                 <a class="files-item @(Same(full) ? "current" : string.Empty)" role="treeitem" href="@(file.Item is null ? AddressOf(full) : null)"
                                    @onclick='e => file.Item is null ? Task.CompletedTask : OnAction.InvokeAsync((file, "open-item"))' @onclick:preventDefault="file.Item is not null" data-path="@file.Path"
                                    title="@(file.MadeFrom is { } from ? $"{file.Path}: made from {from}" : file.Path)" aria-current="@(Same(full) ? "page" : null)"
-                                   @oncontextmenu="e => MenuAsync(e, file)" @oncontextmenu:preventDefault="Own(file)" @onkeydown="e => KeyAsync(e, file)">
+                                   @oncontextmenu="e => MenuAsync(e, file)" @oncontextmenu:preventDefault="HasMenu(file)" @onkeydown="e => KeyAsync(e, file)">
                                     <Icon Name="@(full.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebook" : full.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) ? "sql" : PowerQueryFileView.IsFile(full) ? "powerquery" : "code")" />
                                     <span class="wb-codex-name">@(Page == "scripts" && file.Module is { } module ? module : file.Name)</span>
                                     @if (file.Edited)

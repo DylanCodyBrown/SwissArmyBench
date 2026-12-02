@@ -1,10 +1,10 @@
-"""Review comments on code (the owner, 2026-11-27: "highlight a part by draging mouse over that section
-right click then make a comment, then a send to agent button to send all comments to and agent then reset the
-file so no comments are retained"), in the browser on a made-up script: drag over lines, right-click,
-Comment…, type; a second one on the cursor's line by its key; Save writes none of them; a send that fails
-keeps them; Send to agent gives agent_inbox both in order with their lines and code, the editor is left with
-none and the file's bytes are as before. Then the comments following an edit, the question before a tab
-closes, the agent's own note and the screen state's count; and every kind of editor taking one."""
+"""Annotations on code (the owner, 2026-11-27; saved with the project and shared since 2026-12-02: "One
+kind, saved"), in the browser on a made-up script: drag over lines, right-click, Annotate…, type; a second
+one on the cursor's line by its key; each a small file in the project's .sab/annotations/, the script's
+bytes untouched; hovering one shows who wrote it, when and what; a send that fails keeps them; Send to agent
+gives agent_inbox the open ones in order and marks them sent (they stay until resolved); Resolve hides one.
+Then the annotations following an edit, the agent's own note signed with its model's name, a tab closing
+with nothing asked; and every kind of editor taking one."""
 
 from __future__ import annotations
 
@@ -89,7 +89,7 @@ def comment_by_menu(page: Page, first: str, last: str, words: str) -> None:
 
 
 def agent(server: dict[str, Any], command: str, args: dict[str, Any]) -> Any:
-    """workbench_window as the agent calls it."""
+    """workbench_window as the agent calls it (its MCP client named in X-Agent-Name)."""
     request = urllib.request.Request(
         f"http://127.0.0.1:{server['port']}/workbench/window",
         data=json.dumps({"command": command, "args": args, "page": "scripts"}).encode(),
@@ -98,13 +98,14 @@ def agent(server: dict[str, Any], command: str, args: dict[str, Any]) -> Any:
             "Authorization": f"Bearer {server['token']}",
             "Content-Type": "application/json",
             "X-Actor": "agent",
+            "X-Agent-Name": "made-up-client 1.0",
         },
     )
     with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 (127.0.0.1)
         return json.loads(response.read())["result"]
 
 
-def test_two_comments_are_sent_in_one_go_and_the_file_is_untouched(
+def test_two_annotations_are_saved_sent_in_one_go_and_the_file_is_untouched(
     browser: Browser, server: dict[str, Any]
 ) -> None:
     made = script(server, "made_up_review")
@@ -134,11 +135,19 @@ def test_two_comments_are_sent_in_one_go_and_the_file_is_untouched(
     expect(page.locator(".review-where")).to_have_text(["line 2", "lines 6-7"])  # in the file's order
     expect(page.locator(".review-words")).to_have_text(["Is this import used?", "Use sum() here."])
 
-    # Hovering the commented code shows the comment.
+    # Each is a small file of the project's own: the script's bytes never change.
+    saved = made.parent.parent / ".sab" / "annotations"
+    assert len(list(saved.glob("*.toml"))) == 2 and made.read_bytes() == before
+
+    # Hovering the annotated code shows who wrote it, when and what.
     hovered = line(page, "for row in rows:")
     page.mouse.move(hovered["x"] + 40, hovered["y"] + hovered["height"] / 2)
-    expect(page.locator(".monaco-hover-content").first).to_contain_text("Annotation")
-    expect(page.locator(".monaco-hover-content").first).to_contain_text("Use sum")
+    page.mouse.move(hovered["x"] + 44, hovered["y"] + hovered["height"] / 2)
+    hover = page.locator(".annotation-hover")
+    expect(hover.locator(".annotation-words")).to_have_text("Use sum() here.")
+    expect(hover.locator(".annotation-author")).not_to_be_empty()
+    expect(hover.locator(".annotation-when")).not_to_be_empty()
+    page.mouse.move(5, 5)
 
     # A click in the list goes to its lines; Edit opens its words again.
     page.locator(".review-go").nth(1).click()
@@ -160,11 +169,11 @@ def test_two_comments_are_sent_in_one_go_and_the_file_is_untouched(
         page.wait_for_timeout(250)
     assert counted()
 
-    # The agent reads the comments that wait; it cannot send them.
-    waiting = agent(server, "comments", {})
-    assert [(c["where"], c["comment"], c["by"]) for c in waiting["comments"]] == [
-        ("line 2", "Is this import used?", "user"),
-        ("lines 6-7", "Use sum(rows) here.", "user"),
+    # The agent reads the project's annotations on the file; it cannot send them.
+    waiting = agent(server, "comments", {"path": str(made)})
+    assert [(n["line"], n["words"], n["agent"]) for n in waiting["notes"]] == [
+        (2, "Is this import used?", False),
+        (6, "Use sum(rows) here.", False),
     ]
     with pytest.raises(urllib.error.HTTPError) as refused:
         agent(server, "review.send", {})
@@ -185,13 +194,11 @@ def test_two_comments_are_sent_in_one_go_and_the_file_is_untouched(
     assert call(server, "GET", "/agent/inbox")["items"] == []
     page.unroute("**/agent/inbox/review")
 
-    # Send to agent: both, as one message; then the editor holds no comment.
+    # Send to agent: both, as one message; they are marked sent and stay until resolved.
     page.get_by_role("button", name="Send to agent").click()
-    expect(page.locator(".review-panel")).to_have_count(0)
-    expect(page.locator(".wb-tab-comments")).to_have_count(0)
-    expect(page.locator(".wb-script-editor .sab-comment")).to_have_count(0)
-    expect(page.locator(".wb-script-editor .sab-comment-mark")).to_have_count(0)
     expect(page.locator(".note-corner")).to_contain_text("Sent 2 annotations to the agent")
+    expect(page.locator(".review-state")).to_have_text(["Sent to the agent", "Sent to the agent"])
+    expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_text("2")
 
     items = call(server, "GET", "/agent/inbox?take=1")["items"]  # what agent_inbox reads
     assert len(items) == 1 and items[0]["kind"] == "review"
@@ -203,13 +210,18 @@ def test_two_comments_are_sent_in_one_go_and_the_file_is_untouched(
     code = text.index("for row in rows:\n    total += row")
     assert second < code < text.index("Annotation: Use sum(rows) here.")
 
-    # The file on disk is byte for byte what it was.
+    # Resolve hides one (Show resolved lists it again); the file on disk is byte for byte what it was.
+    page.locator(".review-resolve").first.click()
+    expect(page.locator(".review-item")).to_have_count(1)
+    expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_text("1")
+    page.locator(".review-show-resolved input").check()
+    expect(page.locator(".review-item.resolved")).to_have_count(1)
     assert made.read_bytes() == before
-    assert agent(server, "comments", {})["comments"] == []
+    assert len(agent(server, "comments", {"path": str(made)})["notes"]) == 1
     page.close()
 
 
-def test_comments_follow_edits_and_a_tab_asks_before_it_throws_them_away(
+def test_annotations_follow_edits_the_agent_signs_its_own_and_a_tab_closes_freely(
     browser: Browser, server: dict[str, Any]
 ) -> None:
     made = script(server, "made_up_review_edits")
@@ -224,29 +236,42 @@ def test_comments_follow_edits_and_a_tab_asks_before_it_throws_them_away(
     page.keyboard.type("# one\n# two\n")
     expect(page.locator(".review-where")).to_have_text("lines 8-9")
 
-    # The agent leaves a note of its own on a line: marked as the agent's, and it takes it back.
-    noted = agent(server, "comments.add", {"line": 4, "comment": "This import is not used."})
+    # The agent leaves a note of its own on a line of the file, signed with its model's name.
+    noted = agent(
+        server,
+        "comments.add",
+        {"path": str(made), "line": 2, "comment": "This import is not used.", "as": "Claude Opus 5.5"},
+    )
+    assert noted["author"]["name"] == "Claude Opus 5.5" and noted["agent"]
     expect(page.locator(".review-item.by-agent .review-words")).to_have_text("This import is not used.")
+    expect(page.locator(".review-item.by-agent .review-by")).to_contain_text("Claude Opus 5.5 · agent")
     expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_text("2")
     expect(page.locator(".wb-script-editor .sab-comment-agent").first).to_be_visible()
-    theirs = next(c for c in noted["comments"] if c["by"] == "user")
+    theirs = next(n for n in agent(server, "comments", {"path": str(made)})["notes"] if not n["agent"])
     with pytest.raises(urllib.error.HTTPError):
-        agent(server, "comments.remove", {"id": theirs["id"]})  # the user's comment is the user's
-    agent(server, "comments.remove", {"id": noted["made"]})
+        agent(
+            server, "comments.remove", {"id": theirs["id"], "as": "Claude Opus 5.5"}
+        )  # a person's is theirs
+    agent(server, "comments.remove", {"id": noted["id"], "as": "Claude Opus 5.5"})
     expect(page.locator(".review-item")).to_have_count(1)
 
-    # Closing the tab asks first: the comments live only on this page.
-    page.locator(".wb-tab.active .tab-close").click()
-    asked = page.locator(".dialog", has_text="1 annotation not yet sent to the agent")
-    expect(asked).to_contain_text("changes that are not saved and")  # one question for both
-    asked.get_by_role("button", name="Cancel").click()
-    expect(page.locator(".review-item")).to_have_count(1)
-
-    # Delete from the list: none left, the bar goes.
+    # Delete… from the list is asked first; then none left, the bar goes.
     page.locator(".review-delete").click()
+    page.locator(".dialog", has_text="Everyone loses it").get_by_role("button", name="Delete").click()
     expect(page.locator(".review-panel")).to_have_count(0)
     expect(page.locator(".wb-script-editor .sab-comment")).to_have_count(0)
-    assert made.read_bytes() == CODE.encode()  # never saved: what was typed and commented stayed on the page
+
+    # A tab closes asking only about its unsaved text: the annotations are the project's, nothing is lost.
+    comment_by_menu(page, "for row in rows:", "total += row", "Still here after closing?")
+    page.locator(".wb-tab.active .tab-close").click()
+    asked = page.locator(".dialog")
+    expect(asked).to_contain_text("changes that are not saved")
+    expect(asked).not_to_contain_text("annotation")
+    asked.get_by_role("button", name="Close", exact=True).last.click()
+    assert made.read_bytes() == CODE.encode()  # never saved: what was typed stayed on the page
+    assert [n["words"] for n in agent(server, "comments", {"path": str(made)})["notes"]] == [
+        "Still here after closing?"
+    ]
     page.close()
 
 
@@ -260,7 +285,7 @@ def comment_by_key(page: Page, editor: str, words: str) -> None:
     expect(box).to_have_count(0)
 
 
-def test_every_editor_of_the_pages_takes_a_comment(browser: Browser, server: dict[str, Any]) -> None:
+def test_every_editor_of_the_pages_takes_an_annotation(browser: Browser, server: dict[str, Any]) -> None:
     """A .sql file, a Markdown file, a blade's IDE and a notebook's cell (its comment names its cell)."""
     made = script(server, "made_up_review_kinds")
     call(server, "GET", "/agent/inbox?take=1")
@@ -274,7 +299,9 @@ def test_every_editor_of_the_pages_takes_a_comment(browser: Browser, server: dic
     comment_by_key(page, ".wb-sql", "Name the column.")
     expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_text("1")
     page.get_by_role("button", name="Send to agent").click()
-    expect(page.locator(".wb-tab-comments")).to_have_count(0)
+    expect(page.locator(".review-state")).to_have_text(
+        "Sent to the agent"
+    )  # the project's: kept until resolved
     page.close()
 
     # A Markdown file opens read; its Source view is the editor that takes an annotation.
@@ -283,7 +310,7 @@ def test_every_editor_of_the_pages_takes_a_comment(browser: Browser, server: dic
     expect(page.locator(".wb-text-source .view-lines")).to_contain_text("Made-up notes")
     comment_by_key(page, ".wb-text-source", "A better heading?")
     page.get_by_role("button", name="Send to agent").click()
-    expect(page.locator(".wb-tab-comments")).to_have_count(0)
+    expect(page.locator(".review-state")).to_have_text("Sent to the agent")
 
     # A blade's IDE.
     page.click(".wb-status button:has-text('Blades')")
@@ -297,8 +324,9 @@ def test_every_editor_of_the_pages_takes_a_comment(browser: Browser, server: dic
     comment_by_key(page, ".blade-ide .ide-editor", "Why three rows?")
     expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_text("1")
     expect(ide.locator(".sab-comment-mark").first).to_be_visible()
+    expect(page.locator(".review-hint", has_text="Kept on this page only")).to_be_visible()  # a library blade
     page.get_by_role("button", name="Send to agent").click()
-    expect(page.locator(".wb-tab-comments")).to_have_count(0)
+    expect(page.locator(".wb-tab.active .wb-tab-comments")).to_have_count(0)
     call(server, "DELETE", "/blades/made_up_reviewed")
     page.close()
 

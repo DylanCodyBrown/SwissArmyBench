@@ -111,6 +111,16 @@ def refusal_words(payload: bytes) -> str:
     return text
 
 
+# The agent's own name for what it writes (an annotation's signature): its MCP client's name and version
+# from MCP's initialize, set by the MCP server (mcp/server.py); the agent's own `as` argument wins.
+agent_name: str | None = None
+
+
+def _agent_headers() -> dict[str, str]:
+    said = " ".join((agent_name or "").split())[:60]
+    return {"X-Agent-Name": said} if said and said.isascii() else {}
+
+
 def call(
     method: str,
     path: str,
@@ -128,7 +138,7 @@ def call(
         "Authorization": f"Bearer {info['token']}",
         "Content-Type": "text/plain" if isinstance(body, str) else "application/json",
         "X-Actor": "agent",
-    }
+    } | _agent_headers()
     status, _, payload = _http(info, method, target, headers, data, timeout)
     # A 3xx is not an answer either: the server redirects a path with a trailing slash (an empty id).
     if status >= 300:
@@ -163,7 +173,7 @@ def fetch_bytes(
         "Authorization": f"Bearer {info['token']}",
         "Content-Type": "application/json",
         "X-Actor": "agent",
-    }
+    } | _agent_headers()
     status, fields, payload = _http(info, method, path, headers, data, timeout)
     if status >= 300:
         raise CommandError(f"{status}: {refusal_words(payload)}")

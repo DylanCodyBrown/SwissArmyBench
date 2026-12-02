@@ -118,6 +118,16 @@ NOT_COMMANDS = {
     # (403 for the agent, who reads the waiting ones with workbench_window comments and the sent batch with
     # agent_inbox).
     "/agent/inbox/review": "the user's send of their annotations to the agent: never the agent's own",
+    # Annotations saved and shared (the owner, 2026-12-02): the agent reads and adds through
+    # workbench_window's "comments" and "comments.add" and deletes its own with "comments.remove", answered by
+    # the server
+    # (services/workbench_window.py ANNOTATIONS); resolve, edit and the send's mark are the user's own (403).
+    "/annotations": "workbench_window comments and comments.add, answered by the server",
+    "/annotations/delete": "workbench_window comments.remove: the agent's own notes only",
+    "/annotations/counts": "each document's open notes for the pages: project_pins and app_screen say them",
+    "/annotations/edit": "a note's words are its author's, a person's: never the agent's (403)",
+    "/annotations/resolve": "resolve and reopen are a person's: never the agent's (403)",
+    "/annotations/sent": "the user's Send to agent marks what it sent: never the agent's own",
     # The golden rule (the owner, 2026-11-14): whatever the user can do, the agent can do through the
     # MCP. What is left here is not a user action, or would let the agent approve itself or read a
     # password's value.

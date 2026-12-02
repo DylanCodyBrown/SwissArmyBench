@@ -3,9 +3,10 @@ using Microsoft.JSInterop;
 
 namespace SwissArmyBench.Web.Components;
 
-// Review comments on this editor's code (the owner, 2026-11-27): select, right-click, Comment… (Ctrl+Alt+M). The
-// document's comments (ReviewComments, handed down by the page that holds the document) are drawn here as Monaco
-// decorations, never as text; the small box to type one opens at the selection (ReviewCommentBox).
+// Annotations on this editor's text (the owner, 2026-11-27; saved and shared since 2026-12-02): select, right-click,
+// Annotate… (Ctrl+Alt+M). The document's annotations (ReviewComments, handed down by the page that holds the
+// document) are drawn here as Monaco decorations, never as text; the small box to type one opens at the selection
+// (ReviewCommentBox); the pointer over one tells ReviewComments, whose Annotations bar draws the hover.
 public partial class CodeEditor : IReviewSurface
 {
     private ReviewAsked? _asked;
@@ -41,6 +42,18 @@ public partial class CodeEditor : IReviewSurface
     [JSInvokable]
     public void CommentsMoved(List<ReviewPlace> places) => Review?.Moved(places);
 
+    /// <summary>The pointer over annotations (their ids; none: it left them), where on the window.</summary>
+    [JSInvokable]
+    public void CommentHover(List<int> ids, double x, double y)
+    {
+        if (ids.Count == 0)
+        {
+            Review?.Unhover();
+            return;
+        }
+        Review?.Hover(ids, x, y);
+    }
+
     private async Task CommentSavedAsync(string text)
     {
         if (_asked is not { } asked || Review is null)
@@ -55,8 +68,11 @@ public partial class CodeEditor : IReviewSurface
         else
         {
             var made = await Review.AddAsync(ReviewPart, new ReviewPlace(0, asked.Line, asked.Column, asked.End, asked.EndColumn, string.Empty), text);
-            Review.Moved(await PlacesAsync()); // its code, read where it was drawn
-            await ShowAsync(made.Id);
+            if (made is not null)
+            {
+                Review.Moved(await PlacesAsync()); // its code, read where it was drawn
+                await ShowAsync(made.Id);
+            }
         }
     }
 

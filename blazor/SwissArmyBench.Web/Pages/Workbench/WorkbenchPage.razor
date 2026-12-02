@@ -343,6 +343,10 @@
             else if (doc.CodeFile is not null || doc.IsStructure || doc.IsText)
             {
                 <SwissArmyBench.Web.Pages.Workbench.Docs.TextFileBar Doc="doc" OnView="v => SetTextViewAsync(doc, v)" OnPicture="f => SavePictureAsync(doc, f)" />
+                @if (doc.IsText)
+                {
+                    <button type="button" class="btn small ghost icon wb-more" aria-label="Document menu" title="More" aria-haspopup="menu" @onclick="e => ShowMenuAsync(e, TextDocumentMenu(doc))"><Icon Name="more" /></button>
+                }
             }
             else if (doc.IsBlade)
             {

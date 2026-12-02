@@ -84,3 +84,21 @@ class FileDialogs:
                     found.append({"name": folder, "path": folder, "kind": "recent"})
                     shown.add(folder)
         return found
+
+
+def picker_places(
+    system: Callable[[], list[dict[str, str]]],
+    is_folder: Callable[[str], bool],
+    projects: Callable[[], str],
+    library: Callable[[], str],
+) -> Callable[[], list[dict[str, str]]]:
+    """The page's own picker's quick places: the system's, then the projects folder and the library."""
+
+    def places() -> list[dict[str, str]]:
+        found = system()
+        for name, kind, folder in (("Projects", "projects", projects()), ("Library", "library", library())):
+            if is_folder(folder):
+                found.append({"name": name, "path": folder, "kind": kind})
+        return found
+
+    return places

@@ -7,6 +7,7 @@
     @if (_summary is { Project: not null } summary)
     {
         <div class="project-presence"><PresenceLine /></div>
+        <PinnedDocuments />
         <SummarySections Summary="summary"
                          Installing="@InstallingWords"
                          OnSave="SaveAsync"

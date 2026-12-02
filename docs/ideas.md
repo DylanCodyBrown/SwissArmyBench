@@ -10381,3 +10381,32 @@ this"; the rules it left are CLAUDE.md's "One button for one thing". Left open, 
 - The palette's Follow the agent was the Settings page's and went with its Session box; it could be the Session page's.
 - Notebooks and Scripts on macOS are not tested by the release any more (the owner took macOS out of the release's
   installer tests, 2026-12-01), so a Mac-only problem is found by a user first.
+
+## Pinned documents and saved annotations: decisions and open questions (2026-12-02, branch pinned-docs)
+
+Decided while building (the owner's words were "One kind, saved", "Anyone, shared", then cards that pop out and
+the agent signing with its model name):
+- **The agent's annotation commands stay `workbench_window`'s** "comments", "comments.add" and "comments.remove",
+  now answered by the server (services/workbench_window.py ANNOTATIONS: no window needed, and the request's actor is
+  the agent, so its note is signed and marked as the agent's). No new command: the tool list grew by one
+  (`project_pins`), 94,844 characters of the 100,000. `comments` and `comments.add` now need `path`.
+- **The agent deletes its own notes** (comments.remove), and a person may delete an agent's note; resolve, reopen and
+  edit are a person's only. A teammate's note is its author's to delete.
+- **A file outside the open project** (a loose script, a library blade, a notebook in the Workbench folder) keeps its
+  annotations on the page only, as before (Clear; a send clears them): `.sab/annotations/` is a project's.
+- **The anchor is re-made only when the file is read**: a note whose own text is edited goes "its text is gone" at the
+  next read instead of following the new words (the editor's decoration follows while the tab is open; a save does not
+  rewrite the note's file, so two computers never write one file). Columns are counted in characters (Python), Monaco
+  in UTF-16 units: a line with an emoji before the note places it a column off.
+- **Pop out** of a pinned document opens the Scripts page's tab of its file in its own window (the one pop-out's
+  `doc:<path>`), not the full-screen reader itself.
+- **"Last changed by"** on a card is known for this app's own saves this session (the user, the agent by its MCP
+  client's name, or the `as` of its last annotation is not used there) and a teammate's recent save (presence); after
+  a restart only the time is said.
+
+Open, for the owner:
+- Should a note follow its text when that text is edited (an event that moves its anchor on Save), at the cost of
+  one more small file per save that touches a note?
+- Should resolved notes be pruned after a while, or kept for good like the Collaboration panel's threads?
+- Notebook cells: a note anchors on the cell's source by its number; a Markdown cell's rendered view has no Annotate…
+  yet (its editor's source has).

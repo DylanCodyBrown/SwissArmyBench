@@ -1,5 +1,22 @@
 # What's new in Swiss Army Bench
 
+## 0.0.48 · 2026-12-02 00:00 UTC
+
+### New features
+- Pin Markdown files to the project's Home as cards
+- A pinned card opens full screen to read and edit
+- Cards show tasks done, annotations and who changed it
+- Annotations are saved with the project and shared
+- Hover an annotation to see who wrote it and when
+- Annotate selected text in rendered Markdown
+- Resolve an annotation; Show resolved lists it again
+- The agent signs its notes with its model name
+- The agent pins with project_pins
+
+### Bug fixes
+- Fixed: Send to agent no longer throws annotations away
+- Fixed: closing a tab no longer asks about annotations
+
 ## 0.0.47 · 2026-12-02 03:09 UTC
 
 ### New features

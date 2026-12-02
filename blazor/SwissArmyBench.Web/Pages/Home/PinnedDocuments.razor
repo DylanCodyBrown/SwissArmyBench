@@ -1,0 +1,67 @@
+@* The project's pinned Markdown documents on Home (the owner, 2026-12-02: "pin markdown files in the project ... a
+   project plan or a data model context file or a to do list ... and keep up with work"; then "it could be a card that
+   pops out"): a card each, in the pinned order: its title, a few lines of plain text, a to-do list's tasks done, its
+   open annotations, when it changed and by whom. A click reads and edits it full screen (PinnedReader); its "…" has
+   Open, Open in Scripts, Unpin, Move left and Move right. A gone file's card says so, with Unpin. With nothing pinned,
+   the words say how (no button: pinning is a file's own menu). Logic in PinnedDocuments.razor.cs. *@
+@implements IDisposable
+
+<section class="summary-pins" aria-label="Pinned documents">
+    <h2 class="summary-pins-head"><Icon Name="pin" /> Pinned</h2>
+    @if (Pins.Cards.Count == 0)
+    {
+        @if (Pins.Loaded)
+        {
+            <p class="hint summary-pins-how">@Pins.How</p>
+        }
+    }
+    else
+    {
+        <div class="pin-cards">
+            @foreach (var card in Pins.Cards)
+            {
+                <article class="pin-card @(card.Gone ? "gone" : string.Empty)" @key="card.Path" data-path="@card.Path">
+                    @if (card.Gone)
+                    {
+                        <div class="pin-card-body">
+                            <strong class="pin-card-title">@card.Title</strong>
+                            <p class="hint pin-card-gone">@card.Words</p>
+                        </div>
+                        <div class="pin-card-foot">
+                            <button type="button" class="btn small ghost pin-unpin" @onclick="() => Pins.UnpinAsync(card.Path)"><Icon Name="pin" /> Unpin</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <button type="button" class="pin-card-body" title="Read and edit it full screen" @onclick="() => Open(card.Path)">
+                            <strong class="pin-card-title">@card.Title</strong>
+                            <span class="pin-card-excerpt">@card.Excerpt</span>
+                        </button>
+                        <div class="pin-card-foot">
+                            @if (card.Tasks is { } tasks)
+                            {
+                                <span class="pin-card-tasks" title="Its to-do list"><Icon Name="check" /> @tasks.Words</span>
+                            }
+                            @if (card.Annotations > 0)
+                            {
+                                <span class="pin-card-notes" title="Open annotations"><Icon Name="chat" /> @card.Annotations</span>
+                            }
+                            <span class="hint pin-card-changed">@ChangedWords(card)</span>
+                            <span class="pin-card-grow"></span>
+                            <button type="button" class="btn small ghost icon pin-card-more" aria-label="@($"{card.Title} menu")" title="More" aria-haspopup="menu" @onclick="e => Menu(e, card)"><Icon Name="more" /></button>
+                        </div>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@if (_menu is { } menu)
+{
+    <ContextMenu Title="@menu.Title" X="menu.X" Y="menu.Y" OnClose="() => _menu = null" Entries="menu.Entries" />
+}
+@if (Pins.Reading is { } reading)
+{
+    <PinnedReader @key="reading" Path="@reading" OnClose="Close" />
+}

@@ -235,6 +235,36 @@ terminal (it starts the app when it is not running).
   `project_close`, `project_table_fix`, `project_autosave`, `project_documents`,
   `project_import`. Show in folder and Delete are yours only.
 
+### Pinned documents
+
+Pin a project plan, a data model's notes or a to-do list to the project's Home. Any Markdown file of the
+project pins from its right click in the Scripts page's Files pane, its tab's **…**, or the palette (**Pin to
+project home**; **Unpin from project home** takes it off). The pins are the project's: everyone who opens it
+sees the same cards, in the same order.
+
+- **Home's cards:** each pinned file's title (its first heading), a few lines of it, a to-do list's **4 of 9
+  done**, its open annotations, and when it changed and by whom. A card's **…**: Open, Open in Scripts, Move
+  left, Move right, Unpin. A file that went away keeps its card, which says so, with Unpin.
+- **Click a card** and it fills the screen: a thin strip (its title, **Read / Split / Source**, its annotations,
+  **Pop out**, Close) and the document. Click a block to edit it in place (Escape or a click away saves it),
+  tick a task box, or write in Source (Ctrl+S). If someone else changes the file meanwhile, it shows their
+  change at once, or asks **Reload** or **Keep mine** when you have changes of your own. Escape closes it.
+
+### Annotations
+
+Select text in any editor of the Notebooks and Scripts pages, or in a Markdown file's rendered view (its Read
+view, or a pinned document full screen), right-click, **Annotate…** (Ctrl+Alt+M), and type a note. Notes are
+saved with the project (never in the file itself) and everyone on the project sees them.
+
+- The annotated text is highlighted; **hover it** to see each note's author, when, and what it says, with
+  **Resolve** and **Delete…** (Delete is the author's; anyone may delete the agent's notes).
+- The **Annotations** bar over the document lists them in order: a click goes to the text; Edit (yours),
+  Resolve or Reopen, Delete…; **Show resolved** lists the resolved ones too. When the text a note was on has
+  gone, the note says "its text is gone" and stays until someone resolves or deletes it.
+- **Send to agent** gives the agent the open notes as one message and marks them sent; they stay until resolved.
+- The agent's own notes carry its model's name ("Claude Opus 5.5 · agent").
+- A file outside the open project keeps its notes on the page only, as before (Clear).
+
 ### Tables: open, closed and in Python
 
 The ≡ button beside + opens **Tables**. **Open tables** are the ones with a tab. **Closed tables** are still in memory after their tabs were closed: **Open** puts the table itself back as a tab (the same table, not a copy). **Python sessions** lists the tables in your running notebooks and scripts, with Open and Reload. The line under the title says how much of the data budget is in use; the bin removes a table from memory.

@@ -529,7 +529,8 @@ def workbench_problems(a: dict[str, Any]) -> Any:
     "Do what the user does in the open Workbench window: any command of its palette (Ctrl+Shift+P). "
     'command "documents" says what is open (its tab groups too); "commands" lists every command and its '
     'args; e.g. "cell.insertBelow" {"kind": "code", "source": "..."}, "run.cell", "view.focus", "doc.show", '
-    '"group.splitRight", "group.moveTab" {"group": 1}, "data.goToTable" {"table": "orders"}',
+    '"group.splitRight", "group.moveTab" {"group": 1}, "data.goToTable" {"table": "orders"}; annotations: '
+    '"comments" {path}, "comments.add" {path, line, comment, as: your own model name}',
     req("command", 'A command\'s id, such as "documents", "commands", "run.statement" or "cell.delete".'),
     opt(
         "args",

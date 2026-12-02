@@ -22,7 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from swissarmybench.domain import code_tree, markdown_blocks, project_paths, workbook_queries
+from swissarmybench.domain import code_tree, markdown_blocks, pins, project_paths, workbook_queries
 from swissarmybench.domain import connection_usage as usage_rules
 from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import project_scope as rules
@@ -122,6 +122,7 @@ class ProjectScope:
         if current is None:
             return []
         out: list[dict[str, Any]] = []
+        pinned = {p.casefold() for p in pins.read(self._projects.setting(pins.KEY))}
         for relative in code_tree.docs(f[0] for f in self._files.files(current.folder)):
             title = ""
             if relative.lower().endswith(".md"):
@@ -130,7 +131,10 @@ class ProjectScope:
                     title = markdown_blocks.title(head.decode("utf-8", "replace"))
                 except OSError:
                     title = ""
-            out.append({"path": relative, "title": title, "full": rules.inside(current.folder, relative)})
+            whole = rules.inside(current.folder, relative)
+            out.append(
+                {"path": relative, "title": title, "full": whole, "pinned": relative.casefold() in pinned}
+            )
         return out
 
     # ===== the explorer of the Notebooks and Scripts pages (domain/code_tree.py) =====

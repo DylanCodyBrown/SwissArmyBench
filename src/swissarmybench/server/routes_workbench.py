@@ -52,6 +52,7 @@ from starlette.routing import BaseRoute, Route
 from swissarmybench.domain import workbench_pages
 from swissarmybench.server.http import (
     actor,
+    agent_name,
     error_as,
     json_lines,
     json_response,
@@ -120,7 +121,9 @@ def routes(
         if not isinstance(body, dict):
             raise ValueError('Send {"command": "...", "args": {...}}.')
         try:
-            result = await window.ask(body.get("command"), body.get("args"), actor(request), body.get("page"))
+            result = await window.ask(
+                body.get("command"), body.get("args"), actor(request), body.get("page"), agent_name(request)
+            )
         except WindowRefused as error:
             return error_as(error, 409)
         except WindowUnanswered as error:

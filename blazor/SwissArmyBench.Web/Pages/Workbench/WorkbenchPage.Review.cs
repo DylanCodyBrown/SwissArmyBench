@@ -1,17 +1,45 @@
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Components;
+
+using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
-// Review comments on the open documents (the owner, 2026-11-27): each document's own (OpenDocument.Review, drawn by
-// its editors and its ReviewPanel); here the tab's count following them, the question before a tab with unsent
-// comments closes, the palette's commands, and the agent's part: it reads the comments waiting ("comments"), leaves
-// notes of its own on lines ("comments.add", marked as the agent's) and takes its own back ("comments.remove");
-// sending and clearing are the user's only.
+// Annotations on the open documents (the owner, 2026-11-27; saved with the project and shared since 2026-12-02): each
+// document's own (OpenDocument.Review, drawn by its editors and its ReviewPanel); here the tab's count following them
+// and the palette's commands. A tab closes without asking about them: nothing is lost any more. The agent's
+// "comments", "comments.add" and "comments.remove" are answered by the server (services/workbench_window.py), signed
+// with its model's name; a window asked them answers what it shows, and the send is the user's only.
 public partial class WorkbenchPage
 {
     private const string OnlyTheUserSends = "Only the user sends annotations (Send to agent on the document): what they send reaches you through agent_inbox.";
+    private const string TheServerAnswers = "Annotations are the project's: workbench_window \"comments.add\" and \"comments.remove\" with a path are answered by the app's server.";
+
+    private const string NotPinnable = "Only a Markdown file of the open project is pinned to its Home";
+
+    /// <summary>The project's pinned documents (a Markdown document's "…" and the palette pin or unpin it).</summary>
+    [Inject]
+    private PinnedDocs Pins { get; set; } = default!;
+
+    /// <summary>Pin to project home, or Unpin from project home, for a Markdown file of the open project.</summary>
+    private MenuEntry? PinEntry(OpenDocument doc) => doc.Path is { } path && Pins.RelativeOf(path) is not null
+        ? Pins.IsPinned(path)
+            ? new("Unpin from project home", "pin", () => Pins.UnpinAsync(path))
+            : new("Pin to project home", "pin", () => Pins.PinAsync(path))
+        : null;
+
+    private List<PaletteCommand> PinCommands()
+    {
+        var why = Front?.Path is { } path && Pins.RelativeOf(path) is not null ? null : NotPinnable;
+        var pinned = why is null && Pins.IsPinned(Front!.Path);
+        return
+        [
+            new("doc.pin", "Documents", "Pin to project home", () => Pins.PinAsync(Front!.Path!), WhyNot: why ?? (pinned ? "It is pinned" : null)),
+            new("doc.unpin", "Documents", "Unpin from project home", () => Pins.UnpinAsync(Front!.Path!), WhyNot: why ?? (pinned ? null : "It is not pinned")),
+        ];
+    }
 
     private void ReviewChanged()
     {
@@ -19,48 +47,27 @@ public partial class WorkbenchPage
         StateHasChanged();
     }
 
-    /// <summary>A tab about to close: unsent review comments are asked about first (they live only here), in one
-    /// question with its unsaved changes when it has both.</summary>
-    private async Task<bool> ReviewMayGoAsync(OpenDocument doc)
-    {
-        if (doc.Review.Count == 0)
-        {
-            return true;
-        }
-        var unsaved = doc.Dirty ? "changes that are not saved and " : string.Empty;
-        return await Dialogs.AskYesNoAsync("Close", $"{doc.Title} has {unsaved}{doc.Review.CountWords} not yet sent to the agent. Close it and throw them away?", "Close", danger: true);
-    }
-
     private List<PaletteCommand> ReviewCommands()
     {
-        var none = Front is null ? NoDocument : Front.Review.Count == 0 ? "This document has no annotations" : null;
+        var none = Front is null ? NoDocument : Front.Review.Count == 0 ? "This document has no open annotations" : null;
+        var clear = none ?? (Front!.Review.Kept ? "Saved with the project: resolve them instead" : null);
         return
         [
             new("review.comment", "Annotations", "Annotate the selection…", () => Front is { } doc ? doc.Review.AskAsync(ReviewPartInFront(doc)) : Task.CompletedTask, "Ctrl+Alt+M", NeedsDocument),
             new("review.send", "Annotations", "Send the annotations to the agent", () => Front?.ReviewPanel?.SendAsync() ?? Task.CompletedTask, WhyNot: none),
-            new("review.clear", "Annotations", "Clear the annotations", () => Front?.ReviewPanel?.ClearAsync() ?? Task.CompletedTask, WhyNot: none),
+            new("review.clear", "Annotations", "Clear the annotations", () => Front?.ReviewPanel?.ClearAsync() ?? Task.CompletedTask, WhyNot: clear),
         ];
     }
 
     private static string ReviewPartInFront(OpenDocument doc) => doc.NotebookView?.Selected is { } cell ? $"cell {cell.Number}" : string.Empty;
 
-    private async Task<CommandAnswer?> ReviewAnswerAsync(string command, JsonElement args)
+    private Task<CommandAnswer?> ReviewAnswerAsync(string command, JsonElement args) => command switch
     {
-        switch (command)
-        {
-            case "comments":
-                return ReviewAt(ReviewDocument(args), null);
-            case "comments.add":
-                return await ReviewAddAsync(ReviewDocument(args), args);
-            case "comments.remove":
-                return await ReviewRemoveAsync(ReviewDocument(args), args);
-            case "review.send":
-            case "review.clear":
-                throw new InvalidOperationException(OnlyTheUserSends);
-            default:
-                return null;
-        }
-    }
+        "comments" => Task.FromResult<CommandAnswer?>(ReviewAt(ReviewDocument(args))),
+        "comments.add" or "comments.remove" => throw new InvalidOperationException(TheServerAnswers),
+        "review.send" or "review.clear" => throw new InvalidOperationException(OnlyTheUserSends),
+        _ => Task.FromResult<CommandAnswer?>(null),
+    };
 
     // {"path"}: the open document of that path; none named: the one in front.
     private OpenDocument ReviewDocument(JsonElement args)
@@ -72,47 +79,15 @@ public partial class WorkbenchPage
         return found ?? throw new InvalidOperationException(path is { Length: > 0 } ? $"{path} is not open on this page: \"documents\" lists what is." : NoDocument);
     }
 
-    private CommandAnswer ReviewAt(OpenDocument doc, object? made) => new(
+    private static CommandAnswer ReviewAt(OpenDocument doc) => new(
         new
         {
             document = doc.ReviewPath,
-            made,
             comments = doc.Review.Ordered(doc.ReviewParts())
-                .Select(c => new { id = c.Id, where = c.Where, line = c.Line, end = c.End, part = c.Part, comment = c.Text, by = c.ByAgent ? "agent" : "user" })
+                .Select(c => new { id = c.Key, where = c.Where, line = c.Line, end = c.End, part = c.Part, comment = c.Text, by = c.Byline, status = c.Resolved ? "resolved" : "open" })
                 .ToList(),
         },
         doc.Path,
         doc.Title,
         null);
-
-    // {"line", "end", "comment", "cell"}: the agent's note on whole lines, marked as the agent's.
-    private async Task<CommandAnswer?> ReviewAddAsync(OpenDocument doc, JsonElement args)
-    {
-        if (NumberOf(args, "line") is not { } line || line < 1)
-        {
-            throw new InvalidOperationException("line is the first line the note covers, from 1.");
-        }
-        if (TextOf(args, "comment") is not { } words || words.Trim().Length == 0)
-        {
-            throw new InvalidOperationException("comment is what the note says.");
-        }
-        var part = NumberOf(args, "cell") is { } cell ? $"cell {cell}" : string.Empty;
-        var made = await doc.Review.AddLinesAsync(part, line, Math.Max(NumberOf(args, "end") ?? line, line), words, byAgent: true);
-        return ReviewAt(doc, made.Id);
-    }
-
-    // {"id"}: one of the agent's own notes taken back; the user's comments are the user's.
-    private async Task<CommandAnswer?> ReviewRemoveAsync(OpenDocument doc, JsonElement args)
-    {
-        if (NumberOf(args, "id") is not { } id || doc.Review.Find(id) is not { } found)
-        {
-            throw new InvalidOperationException("id is one of this document's annotations: \"comments\" lists them.");
-        }
-        if (!found.ByAgent)
-        {
-            throw new InvalidOperationException("That annotation is the user's: you take back only notes of your own.");
-        }
-        await doc.Review.RemoveAsync(id);
-        return ReviewAt(doc, null);
-    }
 }

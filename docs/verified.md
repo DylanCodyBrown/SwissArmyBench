@@ -7374,3 +7374,42 @@ entry finders themselves (pkgutil.get_importer), a namespace's folders kept as a
 still fails lets the run go on and tells the beta log its kind; a bare KeyError reaching a route is a sentence with
 the key as its detail. Only Windows with azure-identity and azure-keyvault-secrets installed can show the owner's
 own page clear again.
+
+
+## Pinned documents and saved annotations (2026-12-02, branch pinned-docs)
+
+The owner's "pin markdown files in the project ... to the project home page" (cards that open full screen) and
+"Collaborators can annotate markdown file ... when I hover over the annotation you can see the comments left" ("One
+kind, saved"; the agent signing with its model name). Checked here, on Linux, against the Release build (compiled
+ahead of time):
+
+- **The anchor** (domain/annotations.py; tests/test_annotations.py): a note placed again after lines are added above
+  it (line 3 to line 6, its column kept); of two places with the same words, the one whose text around it still
+  matches wins, the line only breaking a tie; a note whose words went says "its text is gone" and keeps its words;
+  a selection of rendered Markdown (`The **north** region is \`late\``) anchors on its source past the marks, and one
+  that cannot be found anchors on its whole block. The note's and the event's files are byte-stable (written,
+  read, written again: the same bytes).
+- **Through the app** (tests/test_annotations_app.py): a note is one file, an edit of its words an event file of its
+  own (the note's bytes untouched); resolved notes are listed only on asking; the agent's `as` signs its note
+  ("Claude Opus 5.5"), else the `X-Agent-Name` its MCP server sends ("claude-code 2.1.0", from MCP's initialize:
+  `client_name`), else "The agent"; a name with markup or over 60 characters is refused in one sentence; the agent
+  is refused resolve, edit, Send to agent's mark and a person's note's delete (403), and deletes its own; a person
+  deletes an agent's. workbench_window's comments are answered by the server with no page open. Pins: cards in
+  order with "1 of 2 done", a plain excerpt, the open annotations; Move left; a rename (`/workbench/rename`) takes
+  the pin and the notes along; a gone file's card says so; a pin another computer wrote into project.json is seen
+  and kept by the next Save.
+- **In the browser** (tests/e2e/blazor/test_pinned_documents.py, test_review_comments.py): a made-up plan.md pinned
+  from its tab's "…", its card on Home, read full screen, a block edited in place (only its characters written),
+  "south region" selected in the rendered text, right-clicked, Annotate…: highlighted, the hover saying "Avery Lin"
+  and the words; a second browser context (the teammate) sees the card, the highlight and the hover; the agent's
+  task tick (`/workbench/markdown` as the agent) shows in both open readers at once and the card names
+  "made-up-client 1.0"; a note file another computer wrote into `.sab/annotations/` is highlighted within the 3 s
+  look; Resolve hides the note in both windows; Escape closes the reader. `app_screen` says "pinned document
+  docs/plan.md open full screen". On the Scripts page: two notes saved, the script's bytes untouched, the hover,
+  Send to agent marks them sent and keeps them, Resolve and Show resolved, the agent's note signed, a tab closing
+  with no question about its notes, a library blade's notes kept on the page only.
+- **The tool list**: 472 tools, 94,844 characters (under its 100,000 ceiling); bootstrap.py 1,970 lines (its ceiling
+  lowered from 1,974: the Data Explorer's open tables and the picker's places moved to their services).
+
+Not checked here: the desktop app's own full screen (shell.js sab.fullScreen; the browser's Fullscreen API was asked
+and may refuse without a gesture, the overlay covers the window either way), and Windows or macOS.

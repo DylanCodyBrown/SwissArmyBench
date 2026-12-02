@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 
 using SwissArmyBench.Web.Api.Workbench;
 using SwissArmyBench.Web.Components;
+using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
@@ -22,6 +23,10 @@ public partial class FilesPane
 
     [Parameter, EditorRequired]
     public string Page { get; set; } = "scripts";
+
+    /// <summary>The project's pinned documents: a Markdown file's right click pins or unpins it.</summary>
+    [Inject]
+    private PinnedDocs Pins { get; set; } = default!;
 
     [Parameter]
     public CodeTree? Tree { get; set; }
@@ -43,6 +48,8 @@ public partial class FilesPane
     /// <summary>A file action (its file, or null for a new package in scripts/), for the page.</summary>
     [Parameter]
     public EventCallback<(TreeFile? File, string Action)> OnAction { get; set; }
+
+    protected override Task OnInitializedAsync() => Pins.Loaded ? Task.CompletedTask : Pins.RefreshAsync();
 
     private (string Title, string One) Words => Page == "scripts" ? ("Scripts", "script") : ("Notebooks", "notebook");
 
@@ -88,11 +95,26 @@ public partial class FilesPane
     private static string AddressOf(string path) =>
         $"{(path.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebooks" : "scripts")}?path={Uri.EscapeDataString(path)}";
 
-    private Task MenuAsync(MouseEventArgs at, TreeFile file)
+    /// <summary>A Markdown file of the project's own: its right click pins it to the project's Home, or unpins it.</summary>
+    private bool Pinnable(TreeFile file) => !file.ReadOnly && !file.Library && Pins.RelativeOf(file.Path) is not null;
+
+    private bool HasMenu(TreeFile file) => Own(file) || Pinnable(file);
+
+    private MenuEntry PinEntry(TreeFile file) => Pins.IsPinned(file.Path)
+        ? new("Unpin from project home", "pin", () => Pins.UnpinAsync(file.Path))
+        : new("Pin to project home", "pin", () => Pins.PinAsync(file.Path));
+
+    private async Task MenuAsync(MouseEventArgs at, TreeFile file)
     {
+        if (Pinnable(file))
+        {
+            await Pins.RefreshAsync();
+            _menu = new ShownMenu($"{file.Name} actions", [PinEntry(file)], at.ClientX, at.ClientY);
+            return;
+        }
         if (!Own(file))
         {
-            return Task.CompletedTask;
+            return;
         }
         Func<Task> act(string action) => () => OnAction.InvokeAsync((file, action));
         List<MenuEntry> entries = IsSql(file)
@@ -108,7 +130,6 @@ public partial class FilesPane
             entries.AddRange([MenuEntry.Separator, new("Rename package…", "edit", act(RenamePackage)), new("New package here…", "folder", act(NewPackageHere)), new("Delete package", "trash", act(DeletePackage))]);
         }
         _menu = new ShownMenu($"{file.Name} actions", entries, at.ClientX, at.ClientY);
-        return Task.CompletedTask;
     }
 
     private Task KeyAsync(KeyboardEventArgs e, TreeFile file) => !Own(file)

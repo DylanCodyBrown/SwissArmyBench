@@ -3,12 +3,13 @@
    renderer (Components/MarkdownText: what a notebook's Markdown cell and the Collaboration panel use), a ```mermaid
    block as its diagram. With Editable (the Read view) a click on a block turns it into its source text in place;
    Escape or a click away draws it again, written back into only that block's characters. A task box ticks in the
-   file; a link to another file of the project opens it; pictures beside the file are shown. Logic in
-   MarkdownReader.razor.cs. *@
+   file; a link to another file of the project opens it; pictures beside the file are shown. Annotations (saved with
+   the project, 2026-12-02): the open ones highlighted on their text, hovering one shows its notes, and a selection's
+   right click has Annotate… (MarkdownReader.Annotate.cs). Logic in MarkdownReader.razor.cs. *@
 @using SwissArmyBench.Web.Api.Workbench
 @implements IAsyncDisposable
 
-<div class="md-reader note-body-host" @ref="_host" data-editable="@(Editable ? "true" : "false")" data-blocks="@_blocks.Count" aria-label="@Label" role="document">
+<div class="md-reader note-body-host" @ref="_host" data-editable="@(Editable ? "true" : "false")" data-annotate="@(Annotatable ? "true" : "false")" data-blocks="@_blocks.Count" aria-label="@Label" role="document">
     @if (_problem is not null)
     {
         <p class="wb-preview-error" role="alert">@_problem</p>
@@ -17,7 +18,7 @@
     {
         if (_editing == block.Index)
         {
-            <div class="md-block md-block-editing kind-@block.Kind" data-block="@block.Index" data-line="@block.Line" @key="@($"edit-{block.Index}")">
+            <div class="md-block md-block-editing kind-@block.Kind" data-block="@block.Index" data-line="@block.Line" data-end="@EndOf(block)" @key="@($"edit-{block.Index}")">
                 <textarea class="md-block-edit" @ref="_box" aria-label="@($"Block {block.Index + 1}: its Markdown")" spellcheck="false" rows="@(block.Lines + 1)"
                           @bind="_draft" @bind:event="oninput" @onkeydown="KeyAsync" @onblur="CommitAsync"></textarea>
                 <span class="hint md-block-hint">Escape or click away to finish</span>
@@ -25,7 +26,7 @@
         }
         else
         {
-            <div class="md-block kind-@block.Kind" data-block="@block.Index" data-line="@block.Line" tabindex="@(Editable ? "0" : null)" @key="@($"{block.Index}-{block.Text.GetHashCode()}")"
+            <div class="md-block kind-@block.Kind" data-block="@block.Index" data-line="@block.Line" data-end="@EndOf(block)" tabindex="@(Editable ? "0" : null)" @key="@($"{block.Index}-{block.Text.GetHashCode()}")"
                  title="@(Editable ? "Click to edit this block" : null)">
                 @if (block.Kind == "diagram")
                 {
@@ -47,3 +48,11 @@
         <p class="hint md-empty">The file is empty: switch to Source to write it.</p>
     }
 </div>
+@if (_annotateMenu is { } menu)
+{
+    <ContextMenu Title="Selection" X="menu.X" Y="menu.Y" OnClose="() => _annotateMenu = null" Entries="AnnotateEntries" />
+}
+@if (_asking is { } asking)
+{
+    <ReviewCommentBox Where="@asking.Where" X="asking.X" Y="asking.Y" OnSave="AnnotatedAsync" OnCancel="() => _asking = null" />
+}

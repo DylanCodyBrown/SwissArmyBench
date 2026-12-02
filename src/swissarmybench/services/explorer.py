@@ -21,7 +21,7 @@ Names only: no provider answers a value, a row or a secret.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -290,6 +290,22 @@ class OpenTable:
     columns: list[tuple[str, str]]  # (name, type)
     grid: str | None
     origin: Origin
+
+
+def open_tables_of(
+    tables: Callable[[], Iterable[Any]], grids: Any, origin: Callable[[str], Any]
+) -> Callable[[], list[OpenTable]]:
+    """Every open table with its first grid and where it came from (the grids provider's source)."""
+
+    def open_tables() -> list[OpenTable]:
+        out = []
+        for info in tables():
+            shown = grids.for_dataset(info.name)
+            first, columns = (shown[0].id if shown else None), [(c.name, c.type) for c in info.columns]
+            out.append(OpenTable(info.name, info.row_count, columns, first, origin(info.name)))
+        return out
+
+    return open_tables
 
 
 def shared_catalog_provider(
