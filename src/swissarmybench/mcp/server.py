@@ -26,12 +26,13 @@ import json
 import keyword
 from typing import Annotated, Any
 
-from mcp.server.mcpserver import Image, MCPServer
+from mcp.server.mcpserver import Context, Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.resources import TextResource
 from mcp.types import Annotations
 from pydantic import Field
 
+from swissarmybench.cli import api as app_api
 from swissarmybench.cli.api import CommandError
 from swissarmybench.cli.commands import (
     DATA_NOTE,
@@ -185,13 +186,35 @@ def _signature(cmd: Command) -> inspect.Signature:
                 annotation=kind,
             )
         )
+    params.append(
+        inspect.Parameter(
+            CONTEXT_ARG, inspect.Parameter.KEYWORD_ONLY, default=None, annotation=Context | None
+        )
+    )
     return inspect.Signature(params, return_annotation=Any if cmd.image else str)
+
+
+CONTEXT_ARG = "sab_mcp_context"  # the library's request context, never a tool argument
+
+
+def client_name(ctx: Any) -> str | None:
+    """The MCP client's name and version from its initialize (clientInfo): the agent's name when it gives
+    none of its own (an annotation's signature). None when the client said none."""
+    try:
+        info = ctx.session.client_params.client_info
+    except (AttributeError, ValueError):  # no context (a call outside a request), or a client that said none
+        return None
+    name = " ".join(str(getattr(info, "title", None) or getattr(info, "name", "") or "").split())
+    version = " ".join(str(getattr(info, "version", "") or "").split())
+    said = f"{name} {version}".strip() if name else ""
+    return said[:60] or None
 
 
 def _make_tool(cmd: Command) -> Any:
     names = {_parameter(a.name): a.name for a in cmd.args}
 
     def run(**kwargs: Any) -> Any:
+        app_api.agent_name = client_name(kwargs.pop(CONTEXT_ARG, None))
         given = {names.get(k, k): v for k, v in kwargs.items() if v is not None}
         try:
             if _calls is not None:

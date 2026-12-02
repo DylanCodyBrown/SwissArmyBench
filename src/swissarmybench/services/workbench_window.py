@@ -31,6 +31,10 @@ Answer = asyncio.Future[Any]
 # The commands that only ask, with their answer when no Notebooks or Scripts page is open (a refusal there
 # is noise: the Catalog page asks where Insert would go each time it opens).
 _WITH_NO_PAGE: dict[str, dict[str, Any]] = {"explorer.target": {"document": None, "cell": None}}
+# The annotations' commands (saved and shared since 2026-12-02): answered by the server from the project's
+# .sab/annotations/, never by a window, so they work with no page open and sign the agent's notes.
+ANNOTATIONS = ("comments", "comments.add", "comments.remove")
+NO_PATH = 'path names the document (a file of the open project; the command "documents" lists the open ones).'
 
 
 class WindowRefused(Exception):
@@ -46,8 +50,26 @@ class WorkbenchWindow:
         self.ws = ws
         self.answer_seconds = answer_seconds
         self._pending: dict[str, Answer] = {}
+        self.annotations: Any = None  # services/annotations.py Annotations (set at wiring)
 
-    async def ask(self, command: object, args: object, who: str, page: object = None) -> Any:
+    async def _annotate(self, command: str, args: dict[str, Any], who: str, agent: str | None) -> Any:
+        """comments: the document's notes ({path, resolved?}); comments.add: a note on whole lines ({path,
+        line, end?, cell?, comment, as?}: signed with the agent's own model name); comments.remove: one of the
+        agent's own notes ({id})."""
+        if not isinstance(args.get("path"), str) and command != "comments.remove":
+            raise ValueError(NO_PATH)
+        if command == "comments":
+            return await self.annotations.listing({"path": args["path"], "resolved": args.get("resolved")})
+        if command == "comments.add":
+            body = {k: args.get(k) for k in ("path", "cell", "line", "end", "as")} | {
+                "words": args.get("comment")
+            }
+            return await self.annotations.add(body, who, agent)
+        return await self.annotations.delete({"id": args.get("id"), "as": args.get("as")}, who, agent)
+
+    async def ask(
+        self, command: object, args: object, who: str, page: object = None, agent: str | None = None
+    ) -> Any:
         """Have the Workbench window run `command` with `args`; its result. `page` (notebooks or scripts):
         that page's window; without it, the page of args.path's file, else the window last used."""
         if not isinstance(command, str) or not _COMMAND.match(command):
@@ -58,6 +80,8 @@ class WorkbenchWindow:
             args = {}
         if not isinstance(args, dict):
             raise ValueError("args is an object of the command's arguments.")
+        if command in ANNOTATIONS and who == "agent" and self.annotations is not None:
+            return await self._annotate(command, args, who, agent)
         to = workbench_pages.page_for_command(page, args, command)
         if not self.ws.live.workbench_open(to) and command in _WITH_NO_PAGE:
             return dict(_WITH_NO_PAGE[command])  # a question with an answer when no page is open

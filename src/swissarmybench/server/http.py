@@ -338,4 +338,31 @@ def client_of(request: Request) -> str:
 
 def actor(request: Request) -> str:
     """Who made the request, for the audit log: the MCP launcher marks itself as the agent."""
-    return "agent" if request.headers.get("x-actor") == "agent" else "user"
+    if request.headers.get("x-actor") == "agent":
+        _heard_agent(request.headers.get("x-agent-name"))
+        return "agent"
+    return "user"
+
+
+_agent_named: list[str] = []  # the agent's own name as its last request gave it (one, in memory only)
+
+
+def _heard_agent(name: str | None) -> None:
+    said = " ".join((name or "").split())[:60]
+    if said:
+        _agent_named[:] = [said]
+
+
+def agent_name(request: Request) -> str | None:
+    """The agent's own name its MCP server sends (`X-Agent-Name`: its client's name and version from MCP's
+    initialize); None for a person's request or none given. Checked where it is used
+    (domain/annotations.py)."""
+    if request.headers.get("x-actor") != "agent":
+        return None
+    said = request.headers.get("x-agent-name")
+    return said.strip() if said and said.strip() else None
+
+
+def last_agent_name() -> str:
+    """The agent's name as its last request said it, for what it changed (a pinned card's "by")."""
+    return _agent_named[0] if _agent_named else "The agent"

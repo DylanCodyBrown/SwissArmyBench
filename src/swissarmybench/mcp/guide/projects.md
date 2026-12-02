@@ -58,6 +58,13 @@ or added outside Swiss Army Bench is said in one line. A release opened as a cop
   too, and then waits for the user's Allow.
 - `project_close(discard?)`: its tables, the Analyze board and relationships close; the folder stays.
 - Nothing runs code on open: a table made by a notebook comes back when that notebook runs.
+- Pinned documents (the owner, 2026-12-02): `project_pins` lists the project's pinned Markdown files as Home's
+  cards (title, a few lines, "4 of 9 done" for a to-do list, open annotations, when it changed and by whom);
+  `action` pin, unpin or move (`to` "left", "right" or a place) with `path` relative to the project. The pins
+  are `.sab/project.json`'s `pins`, shared with everyone and carried by a release; a rename takes its pin along.
+  The user clicks a card to read and edit it full screen; edit a pinned file like any Markdown file
+  (`workbench_file` blocks and edit_block, `workbench_save`): an open reader shows your edit at once, and the
+  card names you by your MCP client's name.
 - A project of a newer format opens read-only: say so; it cannot be saved here.
 
 ## Everything is the project's own

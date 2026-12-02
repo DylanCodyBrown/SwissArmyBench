@@ -60,6 +60,7 @@ from swissarmybench.adapters.intellisense import JediWorld, Linters, ProjectModu
 from swissarmybench.adapters.library import LibraryFolder
 from swissarmybench.adapters.live_updates import LiveUpdates
 from swissarmybench.adapters.local_api import LocalApiFiles
+from swissarmybench.adapters.pins import PinFiles
 from swissarmybench.adapters.presence import PresenceFiles
 from swissarmybench.adapters.project_explorer import ExplorerFiles, ExplorerSettings
 from swissarmybench.adapters.project_guard import GuardFiles
@@ -127,6 +128,7 @@ from swissarmybench.services.actions import Actions
 from swissarmybench.services.agent import AgentService, Approvals, ExportTickets
 from swissarmybench.services.analysis import Analysis
 from swissarmybench.services.analyze import Analyze
+from swissarmybench.services.annotations import Annotations
 from swissarmybench.services.api_explorer import Explorer as ApiExplorer
 from swissarmybench.services.api_export import ApiExport
 from swissarmybench.services.apis import Apis
@@ -156,10 +158,10 @@ from swissarmybench.services.datasets import ConnectionTables, DatasetService
 from swissarmybench.services.debugger import Debugger, DebugKernel
 from swissarmybench.services.desktop import Desktop
 from swissarmybench.services.environment import Environment, sources_from
-from swissarmybench.services.explorer import BrowseSources, Explorer, OpenTable
+from swissarmybench.services.explorer import BrowseSources, Explorer
 from swissarmybench.services.export import Exports
 from swissarmybench.services.extensions import Extensions
-from swissarmybench.services.file_dialogs import FileDialogs
+from swissarmybench.services.file_dialogs import FileDialogs, picker_places
 from swissarmybench.services.file_watch import FileWatch
 from swissarmybench.services.folders import Folders
 from swissarmybench.services.found_connections import FoundConnections
@@ -175,6 +177,7 @@ from swissarmybench.services.lineage import Lineage
 from swissarmybench.services.local_api import LocalApi
 from swissarmybench.services.modes import Modes
 from swissarmybench.services.navigation import Navigation
+from swissarmybench.services.pins import Pins
 from swissarmybench.services.presence import Presence
 from swissarmybench.services.processes import ProcessRegistry, Sessions
 from swissarmybench.services.profile import Profiles
@@ -252,6 +255,8 @@ class Services:
     call_stats: CallStats
     changes: ChangeLog
     collaboration: Collaboration
+    annotations: Annotations
+    pins: Pins
     presence: Presence
     project_guard: ProjectGuard
     apis: Apis
@@ -526,17 +531,8 @@ def _explorer(
             lambda: connections.listing()["connections"], catalogs, catalog_loading.state
         ),
     )
-
-    def open_tables() -> list[OpenTable]:
-        out = []
-        for info in store.all():
-            grids = ws.grids.for_dataset(info.name)
-            first, columns = (grids[0].id if grids else None), [(c.name, c.type) for c in info.columns]
-            out.append(OpenTable(info.name, info.row_count, columns, first, datasets.origins.get(info.name)))
-        return out
-
     p = explorer_providers
-    explorer.register("grids", p.grids_provider(open_tables))
+    explorer.register("grids", p.grids_provider(p.open_tables_of(store.all, ws.grids, datasets.origins.get)))
     shared = p.shared_catalog_provider(
         lambda: list(shared_catalog.tables()), catalogs.loaded_names, shared_catalog.here_names
     )
@@ -688,6 +684,8 @@ class Built:
     extensions: Extensions
     team: Team
     collaboration: Collaboration
+    annotations: Annotations
+    pins: Pins
     presence: Presence
     project_guard: ProjectGuard
     sharing: Sharing
@@ -1713,18 +1711,6 @@ def _editors_and_claude(b: Built) -> None:
 # ----- the project's outline, the file dialogs, the server's life, the analyses -----
 
 
-def _picker_places(b: Built) -> list[dict[str, str]]:
-    """The page's own picker's quick places: the system's, then the projects folder and the library."""
-    found = folder_places()
-    for name, kind, folder in (
-        ("Projects", "projects", b.project_explorer.folder()),
-        ("Library", "library", str(b.library_folder.root)),
-    ):
-        if is_folder(folder):
-            found.append({"name": name, "path": folder, "kind": kind})
-    return found
-
-
 def _outline_dialogs_and_life(b: Built) -> None:
     ws, settings, sab_projects = b.ws, b.settings, b.sab_projects
     # The project's outline, ARCHITECTURE.md: its two seams wired to the ERD's tables in the project
@@ -1750,7 +1736,9 @@ def _outline_dialogs_and_life(b: Built) -> None:
     b.file_dialogs = FileDialogs(
         dialog_runner.DialogRunner(),
         JsonFile(b.state_file("dialogs.json")),
-        partial(_picker_places, b),
+        picker_places(
+            folder_places, is_folder, b.project_explorer.folder, lambda: str(b.library_folder.root)
+        ),
         is_folder,
     )
     # The server's life follows the app's windows: the open project saved first (Autosave), else it waits.
@@ -1909,6 +1897,14 @@ def _doors(b: Built) -> None:
     b.project_guard = ProjectGuard(ws, guard, folder, b.approvals, b.presence.saved_by)
     b.code_files.saved_by = b.presence.saved_by
     b.code_files.listeners.append(b.presence.wrote)
+    # Annotations, saved and shared (.sab/annotations/), and Home's pinned documents (project.json's pins).
+    b.annotations = Annotations(
+        ws, CollaborationFiles(), b.sab_projects.open_folder, folder, b.collaboration.me
+    )
+    b.pins = Pins(ws, b.sab_projects, PinFiles(), b.annotations.counts_now, b.presence.saved_by, me)
+    b.code_files.listeners.append(b.pins.wrote)
+    b.live.listeners += [b.pins.heard, b.annotations.moved]  # a rename takes its pin and its notes along
+    b.workbench_window.annotations = b.annotations  # workbench_window's comments, answered by the server
     b.seams = _seams(b)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,

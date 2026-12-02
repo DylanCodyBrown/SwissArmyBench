@@ -47,6 +47,24 @@ def project_new(a: dict[str, Any]) -> Any:
     return api.call("POST", "/project/new", {k: a[k] for k in keys if a.get(k) is not None})
 
 
+@command(
+    "project_pins",
+    "Home's pinned Markdown documents: list, pin, unpin, move. "
+    "Each pinned document is a card on the project's Home (title, a few lines, tasks done, open annotations, "
+    "who changed it last), read and edited full screen; the pins are the project's, shared with everyone",
+    opt("action", "list (default), pin, unpin or move."),
+    opt("path", "The Markdown file (.md), relative to the project."),
+    opt("to", 'move: "left", "right" or a place from 0.', "any"),
+)
+def project_pins(a: dict[str, Any]) -> Any:
+    action = a.get("action") or "list"
+    if action == "list":
+        return api.call("GET", "/project/pins")
+    return api.call(
+        "POST", "/project/pins", {k: a[k] for k in ("action", "path", "to") if a.get(k) is not None}
+    )
+
+
 @command("project_autosave", "Autosave on or off for the open project", req("on", "true or false.", "bool"))
 def project_autosave(a: dict[str, Any]) -> Any:
     return api.call("POST", "/project/autosave", {"on": a["on"]})

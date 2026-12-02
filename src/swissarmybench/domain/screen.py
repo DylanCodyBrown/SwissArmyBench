@@ -144,7 +144,13 @@ PARTS: dict[str, dict[str, Any]] = {
     "settings": {"section": NAME, "sections": NAMES},
     # The Queries window: its tab (now or history), the History tab's filters and how many runs it lists.
     "queries": {"tab": NAME, "filters": NAMES, "connection": NAME, "entries": COUNT, "diff": FLAG},
-    "home": {"view": NAME},
+    # Home: its view, the pinned documents' cards (2026-12-02: names and counts, never their text) and the one
+    # read full screen now (its path, title, view and open annotations).
+    "home": {
+        "view": NAME,
+        "pinned": Many({"path": NAME, "title": NAME, "annotations": COUNT, "gone": FLAG}),
+        "reading": {"path": NAME, "title": NAME, "view": NAME, "annotations": COUNT, "dirty": FLAG},
+    },
 }
 
 # One window's report: what every page says the same way, then the parts.
@@ -431,7 +437,10 @@ def shows(state: dict[str, Any]) -> str:
         view = f", {tab['view']} view" if tab.get("view") else ""
         said.append(f"{tab.get('kind') or 'document'} {tab.get('path') or tab.get('title')}{dirty}{view}")
         if tab.get("comments"):
-            said.append(f"{tab['comments']} annotation{'s' if tab['comments'] != 1 else ''} waiting")
+            said.append(f"{tab['comments']} open annotation{'s' if tab['comments'] != 1 else ''}")
+    reading = state.get("home", {}).get("reading", {})
+    if reading.get("path"):
+        said.append(f"pinned document {reading['path']} open full screen")
     if "cursor" in state:
         said.append(f"cursor at line {state['cursor'].get('line', 0)}")
     if state.get("notebook", {}).get("focused"):

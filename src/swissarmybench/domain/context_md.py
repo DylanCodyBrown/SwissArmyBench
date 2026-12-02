@@ -253,6 +253,7 @@ class DocumentFacts:
     kind: str  # notebook, script, app; doc: a documentation file (Markdown, HTML, a diagram)
     path: str  # in the project's folder
     title: str = ""  # a doc's title (its first heading): never its text
+    pinned: bool = False  # pinned to the project's Home (a card there)
 
 
 @dataclass(frozen=True)
@@ -459,7 +460,9 @@ def _documents(s: State, trims: set[str]) -> list[str]:
     # The project's documentation, by path and title only (in the order given: README.md first): the agent
     # opens the ones it needs (`workbench_open`), their text is never here.
     docs = [
-        f"- {code(d.path)}: doc" + (f", {code(d.title)}" if d.title else "")
+        f"- {code(d.path)}: doc"
+        + (f", {code(d.title)}" if d.title else "")
+        + (", pinned" if d.pinned else "")
         for d in s.documents
         if d.kind == "doc"
     ]
@@ -467,7 +470,7 @@ def _documents(s: State, trims: set[str]) -> list[str]:
         out += [
             "",
             "Documentation (path and title only; read one with `workbench_open`, edit a Markdown block with "
-            "`workbench_file` blocks and edit_block):",
+            "`workbench_file` blocks and edit_block; pinned: a card on the project's Home, `project_pins`):",
             *_cut(docs, "lists" in trims, "`project_documents`"),
         ]
     return out or ["None."]

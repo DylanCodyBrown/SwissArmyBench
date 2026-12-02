@@ -58,6 +58,7 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_call_stats.py     every call's statistics: the agent's views, the pages' figures
   routes_changes.py        the open project's change log: last, history, since, search
   routes_collaboration.py     the team's notes, threads and activity in the project's .sab/collaboration/
+  routes_annotations.py       annotations saved in the project's .sab/annotations/; Home's pinned documents
   routes_variables.py      the Variables page: this computer's variables, their sources and uses
   routes_environment.py    the Environment: everything the project holds, where each is used, its libraries
   routes_project_python.py what the open project needs, found as it opens and installed at once
@@ -110,6 +111,7 @@ from swissarmybench.server import (
     routes_agent,
     routes_analysis,
     routes_analyze,
+    routes_annotations,
     routes_api_explorer,
     routes_apis,
     routes_app_lock,
@@ -180,7 +182,7 @@ from swissarmybench.server import (
 )
 from swissarmybench.server.beta_requests import BetaRequests, Traffic
 from swissarmybench.server.frontend_pages import OldAddresses
-from swissarmybench.server.http import guarded
+from swissarmybench.server.http import guarded, last_agent_name
 from swissarmybench.server.loop_watch import LoopWatch
 from swissarmybench.server.routes_connection_slots import CallerAtTheDoor
 from swissarmybench.server.security import (
@@ -309,6 +311,7 @@ def create_app(
     """Build the app for a server listening on 127.0.0.1:`port` that accepts `token`."""
     ctx = bootstrap(port, token, settings, on_shutdown, audit_log)
     settings, workers = ctx.settings, ctx.workers
+    ctx.pins.agent_name = last_agent_name  # a pinned card's "by" names the agent as it names itself
     # The pages' cookie (security.py): a secret of this start's own, never the token, in memory only.
     session_secret = secrets.token_urlsafe(32)
     # Each extension that is on: its live pages' secret paths (the guard lets them through, the route checks
@@ -456,6 +459,7 @@ def create_app(
         code_watch = asyncio.create_task(ctx.code_files.run_forever())  # a code file changed anywhere
         # The project's collaboration: files a Pull or another window brought (looked at every few seconds).
         collaboration = asyncio.create_task(ctx.collaboration.run_forever())
+        annotations = asyncio.create_task(ctx.annotations.run_forever())  # a teammate's notes
         # Who is here, the guard's look and a team folder's: every few seconds, off the loop.
         presence = asyncio.create_task(ctx.presence.run_forever())
         guard = asyncio.create_task(ctx.project_guard.run_forever())
@@ -473,6 +477,7 @@ def create_app(
         watch.cancel()
         code_watch.cancel()
         collaboration.cancel()
+        annotations.cancel()
         for task in (presence, guard, team_look):
             task.cancel()
         ctx.presence.stop()  # this app's presence file taken away
@@ -573,6 +578,7 @@ def create_app(
                 *routes_call_stats.routes(ctx.call_stats),
                 *routes_changes.routes(ctx.changes),
                 *routes_collaboration.routes(ctx.collaboration),
+                *routes_annotations.routes(ctx.annotations, ctx.pins),
                 *routes_presence.routes(ctx.presence),
                 *routes_project_guard.routes(ctx.project_guard),
                 *routes_variables.routes(ctx.variables),

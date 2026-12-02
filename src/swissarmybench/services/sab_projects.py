@@ -1135,6 +1135,17 @@ class SabProjects:
         current = self.current
         return current.manifest.extra.get(key) if current and current.manifest else None
 
+    def adopt_setting(self, key: str, value: Any) -> None:
+        """A field another computer wrote into the open project's .sab/project.json (a teammate's pin on a
+        team folder): taken into the project as it is open here, writing nothing; the next Save keeps it."""
+        current = self.current
+        if current is None or current.manifest is None or key in {"name", "format", "tables", "type"}:
+            return
+        extra = {k: v for k, v in current.manifest.extra.items() if k != key} | (
+            {key: value} if value is not None else {}
+        )
+        current.manifest = replace(current.manifest, extra=extra)
+
     async def set_setting(self, key: str, value: Any, who: str = "user") -> dict[str, Any]:
         """Keep `key` in the open project's .sab/project.json at once (None removes it); written only when its
         bytes change. The caller asks for Allow where the agent needs it."""

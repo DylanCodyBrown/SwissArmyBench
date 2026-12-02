@@ -47,16 +47,22 @@ page, and SQL is written only on the Scripts page).
   "explorer.popOut" opens the Catalog page (the one place to browse tables) in a window of its own.
 - `workbench_window(command, args)`: any palette command. "documents" says what is open and how the
   groups are arranged; "commands" lists them all (cells, running, splitting, moving tabs, the Data Explorer).
-- Annotations (the owner, 2026-11-27): the user selects code, right-clicks, Annotate… (Ctrl+Alt+M, the top of
-  the menu), on any editor of a tab; annotations live on the page only, never in the file. `workbench_window`
-  "comments" {path?} lists the ones waiting on an open document (default the one in front); "comments.add"
-  {line, end?, comment, cell?, path?} leaves a note of your own on whole lines (marked as the agent's: use it to
-  point the user at code); "comments.remove" {id} takes one of yours back (these names kept the older word).
-  Only the user sends (Send to agent): the whole document's annotations then arrive as ONE `agent_inbox` item of
-  kind `review` ("Annotations on <path>: N annotations", each with its lines, the selected code and
-  "Annotation: ..."; a known secret's value masked; at most 50 annotations and 20,000 characters a send), and
-  the page clears them. Work through every annotation as one task; the line numbers are the editor's as it
-  stood. `app_screen` gives each tab's count (`comments`), never the words.
+- Annotations (the owner, 2026-11-27; saved and shared since 2026-12-02: "One kind, saved"): the user selects
+  text, right-clicks, Annotate… (Ctrl+Alt+M, the top of the menu), on any editor of a tab and in a Markdown
+  file's rendered view (the Scripts page's Read view and a pinned document full screen). Each note is kept with
+  the project in `.sab/annotations/` (one small file a note and an event), shown to every collaborator, placed
+  again by its selected text whenever the file is read ("its text is gone" when that text went: still listed).
+  `workbench_window` (answered by the server, no window needed): "comments" {path, resolved?} lists a document's
+  notes (words, author, time, open or resolved, where it is now); "comments.add" {path, line, end?, comment,
+  cell?, as} leaves a note of your own on whole lines, signed with `as`: GIVE YOUR OWN MODEL NAME there (such
+  as "Claude Opus 5.5"; one line of plain text, 60 characters at most; without it your MCP client's name, else
+  "The agent"), marked as the agent's; "comments.remove" {id} deletes one of your own notes (these names kept the
+  older word). Resolve, reopen, edit and a person's note's Delete are the user's: refused to you. Send to agent
+  is the user's: the document's OPEN notes arrive as ONE `agent_inbox` item of kind `review` ("Annotations on
+  <path>: N annotations", each with its lines, the selected text and "Annotation: ..."; a known secret's value
+  masked; at most 50 annotations and 20,000 characters a send), marked sent but kept open until someone
+  resolves them. Work through every annotation as one task. `app_screen` gives each tab's count of open notes
+  (`comments`), never the words.
 - `workbench_pop_out` moves the front document (unsaved text, kernel) to a window of its own;
   `workbench_move_back` brings it back.
 - Getting around: "nav.home" brings the home window (the Tables page) forward; "nav.back" and "nav.forward"
