@@ -1202,6 +1202,12 @@ Full screen and Escape to close. A data file or one over 5 MB keeps no text: its
 instead. **Restore…** puts the file back as it was before that change (asked first; the restore is a change of its
 own).
 
+**Who changed this line?** In the Scripts page's editors (a script, a .sql or .pq file, a Markdown file's source)
+point at the gutter beside a line: it says who last changed it (the agent by its model's name), when, the
+change's line, its session and its comments; click it to open that change in History. A document's **…** has
+**Show who changed each line**, which tints each line by its session (off until you turn it on). In the rendered
+Markdown, and a pinned document full screen, point at a block for its last change. A notebook's cells are left out.
+
 **Comments** sit under any release, session or change: yours, your teammates' and the agent's (signed with its
 model's name). Edit and delete your own; anyone resolves.
 

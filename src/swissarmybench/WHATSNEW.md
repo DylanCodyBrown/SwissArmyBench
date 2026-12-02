@@ -16,6 +16,8 @@
 - Release a new version with no GitHub too
 - SQL reads [History].changes and its tables
 - The agent's history command; it states a purpose
+- Hover a line to see who last changed it, and why
+- Show who changed each line, tinted by session
 
 ### Bug fixes
 - Fixed: the change log is written in one place

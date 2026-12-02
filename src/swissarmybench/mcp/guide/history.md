@@ -30,6 +30,8 @@ and a file over 5 MB keep a fingerprint and a size; a difference's lines that lo
   rank), words, or meaning. Filters: `release`, `who` (a name, or agent), `kind`, `file`. The answer is grouped
   release -> session -> change; each result says `matched`: words, meaning or both. When the meaning model is
   not downloaded yet the answer's `note` says "Searching by keywords only".
+- `history(action="lines", path="scripts/load.py", from=10, to=40)`: who last changed each line, in which change
+  and session, and when (made once a change, from the history's own differences; never git).
 - In SQL: `[History].changes`, `[History].sessions`, `[History].comments`, `[History].releases` (read-only;
   `steps_run_sql`, a .sql file, a `%%sql` cell).
 

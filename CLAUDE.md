@@ -554,8 +554,20 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   **The agent:** `history` (list, search with `mode` hybrid, words or meaning, release, session, change, comment,
   comment_edit and comment_delete of its own, purpose, restore on Allow); `app_session` keeps its name for the live
   log; `app_screen` says History's open groups and its match count; context.md the current release, the Unreleased
-  count and the agent's open session's purpose (names only); `guide(topic="history")`. Measured in
-  docs/verified.md (2026-12-02).
+  count and the agent's open session's purpose (names only); `guide(topic="history")`. **Each line's last change**
+  (the owner, 2026-12-02, of Scion's blame as derived data: "Yes add it"; domain/history_lines.py): every text
+  file's line map (each line's last change id) is made from the history's own differences, never by git: once a
+  change, from the map before it (or the one before its last when an edit merged since), in the look off the loop;
+  a rename carries it, a delete clears it, a line older than the history is "Before the history" and an outside
+  edit the "Outside Swiss Army Bench" session's. Derived data: the state folder's `models/lines/<project>.json`,
+  never in the project, made again from `.sab/history/` when missing. Every Notebooks and Scripts editor of a
+  project's file (a script, a .sql or .pq file, a Markdown file's source; a notebook's cells are left out: its
+  file's lines are its JSON) shows it in the gutter's hover (who, the agent's model name marked, when, the change's
+  line, its session's title, its comments; Components/CodeEditor.Lines), a click or its link opening the change
+  in History with the tree unfolded to it (`history?change=<id>`); a document's "…" has **Show who changed each
+  line** (State/LineHistory, off by default) that tints each line by its session; the rendered Markdown's blocks
+  and the pinned reader say a block's last change on hover. The agent: `history` action=lines {path, from, to};
+  `app_screen`'s `line_history`. Measured in docs/verified.md (2026-12-02).
 - **Annotations, saved and shared (the owner, 2026-11-27: "any script to have an option to highlight a part by
   draging mouse over that section right click then make a comment, then a send to agent button"; "let's call it
   annotate instead"; then 2026-12-02: "Collaborators can annotate markdown file by highlighting and right clicking
@@ -1378,6 +1390,8 @@ src/swissarmybench/
                          fusion (K = 60), the meaning half's best_of (near the best match), how a result matched
     history_summary.py   the ONE summary algorithm: group, weigh, TF-IDF terms, maximal marginal relevance, fixed
                          sentences; a session's title and summary, a release's starting notes
+    history_lines.py     each line's last change: a change's unified difference applied to a file's line map
+                         (apply_diff), a file's map from its changes (a rename carries it), signature, ranges
     session_log.py       History's live log of this sitting (the Session page's): each audit entry's words, area and object (a grid, a card, a
                          relationship, a connection, a cell), names and counts only; the filter; Follow; a change's
                          words beside its entry (`change`), the `changed` entry of its own
@@ -1581,7 +1595,8 @@ src/swissarmybench/
                          summary off the loop; a teammate's records said as `history_changed`), listing, session,
                          change, release, search (words and meaning fused; the model fetched once in the
                          background), comments, name, purpose, restore (on Allow), released, draft, facts
-                         (context.md), the tables (HistoryAlias: [History] in SQL)
+                         (context.md), the tables (HistoryAlias: [History] in SQL), lines (each line's last
+                         change, from the line maps kept in the state folder, brought up to date in the look)
     annotations.py       annotations saved and shared (2026-12-02): listing (a document's notes placed on its file as
                          it is now, off the loop), counts, add (an editor's selection, the rendered Markdown's, or the
                          agent's whole lines, signed with its model's name), edit, resolve and reopen, delete, sent
@@ -1928,7 +1943,7 @@ src/swissarmybench/
                          fetched once (minishlab/potion-base-8M at its pinned revision, into the state folder's
                          models/; SWISSARMYBENCH_MEANING_MODEL off or standin in the tests), each record's vector
                          kept in models/vectors/<project>.npz (by its text's hash; another model: made again),
-                         numpy's cosine
+                         numpy's cosine; LineCache (each project's line maps, models/lines/<project>.json)
     collaboration.py     .sab/collaboration/'s files (read, written atomically only when the bytes change, stamped for
                          the look) and the project's objects as `@` finds them and a reference checks them (there or
                          gone, at which line)

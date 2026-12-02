@@ -7478,5 +7478,16 @@ scripts' (0.30), "money conversion" the currency scripts' (0.26, beside tax.py's
 finds tax.py's `vat_rate` change by both halves. A match by meaning is one at least 0.12 and within 80% of the best
 (the small static model's cosines are low: a fixed 0.3 floor found nothing for "salary").
 
+**Each line's last change** (domain/history_lines.py; tests/test_history_rules.py, tests/test_history_app.py,
+tests/e2e/blazor/test_history.py): lines moved by an insert above and edited keep their change; a line deleted then
+added again is its new change's; an outside edit's lines are that change's and the lines past what the history
+knows are "Before the history"; a rename carries the map; the map from the records equals the map the cache
+held (taken away, made again, the same); in the browser two sessions edit different lines of a made-up script,
+hovering line 2's gutter says "Claude Opus 5.5 · agent" and "Edited totals.py", line 1's "Avery Lin", the tint is
+off by default, and a click opens the change in History with its row focused. Measured on the same 2,000-change
+project: every file's map made from nothing 16 ms (the longest history there, 19 changes, 0.5 ms); a made-up file
+of 500 changes, 300 lines, 12.4 ms; one new change's update 3.7 ms; a hover's answer 8.6 ms from the cache (65 ms
+for the first after a start, its records read cold; the look keeps them warm).
+
 **Not checked here**: a real team folder on a share with two computers (two computers' records are separate files
 by name, checked as rules); real Excel or GitHub (the GitHub half of a release as before, tests/test_releases.py).
