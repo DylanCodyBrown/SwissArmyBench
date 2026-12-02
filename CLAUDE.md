@@ -177,6 +177,26 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   the preview says so. Mermaid (.mmd, .mermaid; a mistake shows Mermaid's message and its line, never a blank;
   the drawing saved beside the file as SVG or PNG on the user's click) and Vega or Vega-Lite specs (.vl.json,
   .vg.json) use the bundled renderers. No new package. PlantUML is out (it needs Java or an outside server).
+  **Pinned documents (the owner, 2026-12-02: "I want a way to pin markdown files in the project. This pins them to
+  the project home page ... This is how we can pin a project plan or a data model context file or a to do list to a
+  project and keep up with work"; asked, "Anyone, shared"; then "They don't have to be tabs either ... it could be a
+  card that pops out").** Any Markdown file of the open project is pinned from its right click in the Scripts
+  page's Files pane, its tab's "…" or the palette (Pin to project home, Unpin from project home); the pins are
+  `.sab/project.json`'s `pins` (paths relative to the project, in order; written at once, only when they change,
+  read from the file each time so a teammate's pin shows; shared, carried by a release; a rename takes its pin
+  along). Home's summary has a card each (domain/pins.py, services/pins.py, Pages/Home/PinnedDocuments): its title
+  (its first heading, else its name), a few lines of plain text, a to-do list's "4 of 9 done", its open
+  annotations, when it changed and by whom where known (a teammate's save, this app's by the user or the agent
+  under its own name); its "…" has Open, Open in Scripts, Move left, Move right and Unpin; a gone file's card says
+  so with Unpin; with none pinned, words say how. A click reads and edits it FULL SCREEN (Pages/Home/PinnedReader,
+  the app's window filling the screen through shell.js sab.fullScreen): a thin strip (title, Read / Split / Source,
+  its open annotations, Pop out by the one pop-out's `doc:<path>`, which opens the Scripts page's tab of the file in
+  its own window, and Close; Escape closes), the document at a reading width in Read and full width in Split and
+  Source, the Scripts page's own reader and editor (TextFileView: a block in place, a task ticked, the source;
+  saved the same way, Reload or Keep mine over another's change), its annotations as everywhere, an edit made
+  anywhere (the agent's `workbench_file` blocks or edit_block) shown at once. The agent: `project_pins` (list, pin,
+  unpin, move); `app_screen` names the cards and the one open full screen; context.md's Documents marks a pinned
+  doc ", pinned" (path and title only).
   **ARCHITECTURE.md stays the app's generated outline:** one edited by hand since the app wrote it is kept and
   said, replaced only on the user's word (`.sab/outline.json`: the hash of what the app last wrote).
 - **SQL is written only on the Scripts page (the owner, 2026-11-24: "sql authorship will have one place in scripts
@@ -467,26 +487,45 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   /media (Linux), and folders the app knows; 3 deep, 10 s, no link followed, nothing read but a marker. The agent:
   `team_join(folder)`, `team_start(folder, name, copy)`, `team_find`, `projects_guard` (status with presence,
   keep, restore: another project's on Allow, diff).
-- **Annotations on code (the owner, 2026-11-27: "any script to have an option to highlight a part by draging
-  mouse over that section right click then make a comment, then a send to agent button to send all comments to and
-  agent then reset the file so no comments are retained"; then, 2026-11-27: "Comment should at the top of the menu.
-  And let's call it annotate instead").** Every word a person or the agent reads says annotation (Annotate…, the
-  Annotations bar, "3 annotations", the message's "Annotations on <path>" and "Annotation:"). Internal names kept
-  the old word: the C# and Python types and files (ReviewComments, domain/review_comments.py), CSS classes, the
-  route `POST /agent/inbox/review`, the inbox kind `review`, workbench_window's "comments", "comments.add" and
-  "comments.remove" with their JSON keys, the screen state's `comments`. In every editor of a Notebooks or Scripts
-  tab (a script, a .sql file, a structure's text, Markdown and text, a blade's IDE, a code app's file, a
-  notebook's cells): select, right-click, **Annotate…** at the very top of the menu (Ctrl+Alt+M; nothing
-  selected: the cursor's line). An annotation is a Monaco decoration and a record in the page's memory
-  (OpenDocument.Review), NEVER text of the file: Save cannot write one, and it follows edits. The range is
-  highlighted with a mark in the gutter, hovering shows it, the tab shows the count, and the document's
-  Annotations bar lists them in order (go to, Edit, Delete). **Send to agent** sends them all as ONE inbox item
-  (the path, then each one's lines, selected code and words; a known secret's value masked; 50 annotations and
-  20,000 characters a send, stated when it bites) and, once it went, clears every one; a failed send keeps them
-  and says why. A tab or window with unsent annotations asks before it closes. The agent reads the waiting ones
-  and leaves notes of its own on lines, marked as the agent's (`workbench_window` "comments", "comments.add",
-  "comments.remove"); sending and clearing are the user's only (tests/test_cli.py NOT_COMMANDS); `app_screen`
-  gives each tab's count, never the words.
+- **Annotations, saved and shared (the owner, 2026-11-27: "any script to have an option to highlight a part by
+  draging mouse over that section right click then make a comment, then a send to agent button"; "let's call it
+  annotate instead"; then 2026-12-02: "Collaborators can annotate markdown file by highlighting and right clicking
+  and when I hover over the annotation you can see the comments left", asked, "One kind, saved"; and "of course the
+  agent can pin them, edit them or annotate them as well using its model name").** It replaces 2026-11-27's
+  memory-only, send-then-clear annotations everywhere. Every word a person or the agent reads says annotation
+  (Annotate…, the Annotations bar, "3 annotations", "Annotations on <path>" and "Annotation:"). Internal names
+  kept the old word: the C# types and files (ReviewComments, ReviewPanel, domain/review_comments.py for the send's
+  message), CSS classes, the route `POST /agent/inbox/review`, the inbox kind `review`, workbench_window's
+  "comments", "comments.add" and "comments.remove" with their JSON keys, the screen state's `comments`. **Where:**
+  every editor of a Notebooks or Scripts tab (a script, a .sql file, a structure's text, Markdown and text, a
+  blade's IDE, a code app's file, a notebook's cells): select, right-click, **Annotate…** at the very top of the menu
+  (Ctrl+Alt+M; nothing selected: the cursor's line); and the rendered Markdown (the Scripts page's Read view, a
+  pinned document full screen): select, right-click, Annotate…, anchored on the source text the selection came
+  from. **Kept** in the open project's `.sab/annotations/` (domain/annotations.py, services/annotations.py), laid
+  out like `.sab/collaboration/`: one small byte-stable TOML file a note (`<UTC time>-<author>-<id>.toml`: its
+  document relative to the project, a notebook's cell by its number, its anchor, its words, its author, when) and
+  one an event (`_events/`: edit, resolve, reopen, delete, sent, move), so two computers never write one file and a
+  Git merge never conflicts; shared in Git, never ignored, and carried by a release as `.sab/collaboration/` is.
+  NEVER text of the file: Save cannot write one. **The anchor follows edits:** the selected text, 40 characters
+  before and after it, and its lines; whenever the file is read the note is placed again by finding that text, each
+  place scored by how much of the text around it still matches, the lines only breaking a tie; a note whose text
+  went says "its text is gone" (still listed, resolvable and deletable, never dropped); while a document is open
+  its editor's decoration follows the typing; a rename takes the notes along. **Shown:** the range highlighted with
+  a gutter mark (in the rendered Markdown the words, else their block), hovering shows the notes on it (author,
+  "Claude Opus 5.5 · agent" for the agent's, when, words, Resolve, Delete…), the tab counts the open ones, and the
+  document's Annotations bar lists them in order (go to, Edit: the author's, Resolve or Reopen: anyone's, Delete…:
+  the author's, asked first; Show resolved). A teammate's note arrives by itself (the folder looked at every 3 s,
+  off the loop: `annotations_changed`). **Send to agent** sends the open ones as ONE inbox item (the path, each
+  one's lines, selected text and words; a known secret's value masked; 50 annotations and 20,000 characters a send)
+  and marks them sent: they stay until someone resolves them. A file outside the open project keeps its
+  annotations on the page only, as before (Clear, cleared by a send). A tab no longer asks before it closes.
+  **The agent** reads and adds through `workbench_window` "comments" {path} and "comments.add" {path, line, end?,
+  cell?, comment, as}, answered by the server with no page open; its note is signed with its MODEL NAME: its own
+  `as` (one line of plain text, 60 characters at most, no markup), else its MCP client's name and version from MCP's
+  initialize (mcp/server.py sends it as `X-Agent-Name`), else "The agent", and marked as the agent's. It deletes
+  only its own ("comments.remove"); resolve, reopen, edit and the send are the user's (403; tests/test_cli.py
+  NOT_COMMANDS). Delete is the author's: a person's note its person's, an agent's that agent's or any person's.
+  `app_screen` gives each tab's count of open notes, never the words.
 - **The original plan:** [Plans/swissarmybench-build-plan.md](Plans/swissarmybench-build-plan.md).
   Follow its section 0 working agreements: typed Python, tests first for semantics, ask before
   adding a dependency the plan doesn't list. Milestone 9 (the agent running code) was the owner's
@@ -556,6 +595,10 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   reaction or resolve, pasted pictures beside them (5 MB at most); only what people write, names, words and
   references, never a row or a value; shared in Git, never ignored) on the user's post, reply, edit, delete, react,
   resolve, pin and channel, and the agent's collaboration_post (its only write there),
+  `.sab/annotations/` (annotations, the owner 2026-12-02: one small file per note and per event: a document's path,
+  the text selected, the words, a name, times; never a row or a value; shared in Git, never ignored) on anyone's
+  Annotate…, edit, resolve, delete and Send to agent, and the agent's own notes and their delete; `.sab/project.json`'s
+  `pins` at once on a pin, an unpin, a move or a rename,
   `.sab/guard/` (each guarded file's path, sha256, size and time, a file each; never contents), `.sab/versions/`
   (the last versions of each file the app wrote or first saw: 10 a file, 50 MB a project; a rebase's pinned in
   `.sab/pinned.json` until the next release) and `.sab/presence/` (who has the project open: a name, a computer,
@@ -1159,6 +1202,16 @@ src/swissarmybench/
                          comment's lines, fenced code and words, a known secret's value masked (mask), the caps
                          (MAX_COMMENTS 50, MAX_MESSAGE 20,000; code past its share cut and said), the agent's own
                          notes marked
+    annotations.py       annotations saved and shared (the owner, 2026-12-02): .sab/annotations/'s files (a note's
+                         <UTC time>-<author>-<id>.toml; _events/ an edit, resolve, reopen, delete, sent or move each),
+                         byte-stable; the anchor (the text, 40 characters each side, its lines: anchor_at, anchor_in,
+                         from_rendered: a rendered Markdown selection found past the marks, else its block), place
+                         (the text found again, scored by the text around it, the lines a tie's break; None: "its text
+                         is gone"), fold, listed, the agent's name (agent_name: one plain line, 60 characters) and
+                         person, who may resolve (anyone but the agent), delete (the author's; an agent's: it or a
+                         person) and edit (the author's)
+    pins.py              pinned documents (2026-12-02): project.json's `pins` read, pin, unpin, move, renamed (a pin
+                         follows its file or folder); a card's facts (title, plain excerpt, tasks done of all, gone)
     dictionary.py        Data mode: data.ipynb's data dictionary (plain-word types, descriptions kept in
                          data.ipynb's metadata and written into data.py, where each column comes from)
     updates.py           versions (PEP 440), PyPI's and GitHub's release lists, which is offered, the
@@ -1429,6 +1482,14 @@ src/swissarmybench/
                          page's objects first, people, the rest), pictures, the profile; news (opened: a project's new
                          messages said once, `collaboration_news`); a look every few seconds off the loop (a Pull's
                          files, another window's), `collaboration_changed` and `collaboration_unread`
+    annotations.py       annotations saved and shared (2026-12-02): listing (a document's notes placed on its file as
+                         it is now, off the loop), counts, add (an editor's selection, the rendered Markdown's, or the
+                         agent's whole lines, signed with its model's name), edit, resolve and reopen, delete, sent
+                         (Send to agent's mark), moved (a renamed document's notes follow), the look every 3 s
+                         (`annotations_changed`); workbench_window's comments call it (services/workbench_window.py)
+    pins.py              Home's pinned documents (2026-12-02): cards (read off the loop; a teammate's pins from the file
+                         taken in), change (pin, unpin, move: project.json written at once), who changed a pinned file
+                         (wrote: the user, the agent by its name; presence: a teammate), a rename followed
     connection_usage.py  the Connections page: the cards (status, calls), a connection's references (the
                          documents: recent, open, the project's: one seam), configuration (never a value),
                          and its calls this session (the app's runs, a Workbench kernel's report; memory only)
@@ -1767,6 +1828,7 @@ src/swissarmybench/
     collaboration.py     .sab/collaboration/'s files (read, written atomically only when the bytes change, stamped for
                          the look) and the project's objects as `@` finds them and a reference checks them (there or
                          gone, at which line)
+    pins.py              a pinned file's text and time, project.json's `pins` as on disk now
     query_history.py     the open project's .sab/queries/ (a file a run, written whole), a script's fingerprint, when
                          a file, a folder or a Delta table last changed
     m_files.py           a Power BI dataset's queries read from its file: a .pbit's DataModelSchema, a .pbip's
@@ -1887,7 +1949,7 @@ src/swissarmybench/
                          explorer, library, project_python,
                          shared_catalog, team, found_connections, script_ide, sql_files, debugger, sharing, actions,
                          call_stats, changes, collaboration, screen, pop_outs, project_guard, presence,
-                         query_history). Every route serves
+                         query_history, annotations: the annotations and Home's pins). Every route serves
                          the agent too (the golden rule) but answering approvals, /blades/{name}/python and a
                          project's Show in folder and Delete. routes_pop_outs.py: /pop-outs (app_navigate's pop). routes_screen.py: GET /screen and /screen/{window}
                          (app_screen); the windows report over their live socket (/ws, app.py), never by a route
@@ -2017,7 +2079,7 @@ src/swissarmybench/
                          agent), main.py (the `sab` terminal command; `sab pack new` runs here, no server)
   mcp/index.md, guide/   the agent's index (read first: the resource swissarmybench://index, and `guide` with no
                          arguments) and the guide's topics (swissarmybench://guide/<topic>, guide(topic=...))
-  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (471, their list under 100,000 characters: the base's 377 and every built-in feature's).
+  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (472, their list under 100,000 characters: the base's 378 and every built-in feature's).
                          It holds no logic; add a command in cli/commands.py and it appears
 blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; blazor/README.md has its layout, checks
                          and what each page does): SwissArmyBench.Web/ (Program.cs the composition root; Api/<Area>/
@@ -2028,9 +2090,12 @@ blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; 
                          page in front shows, set by each page); Layout/ScreenReporter with State/ScreenState and
                          interop/screen.js (what the window shows, told to the server for the agent's app_screen: a
                          page's Show and Touch, sent over the live socket only when it changed, four a second at
-                         most); Components/ReviewComments (a document's review comments, memory only), CodeEditor.Review,
-                         ReviewCommentBox and ReviewPanel with interop/codeEditor.js's comments layer and
-                         css/review.css (Annotate… on a selection, Send to agent, then cleared);
+                         most); Components/ReviewComments (a document's annotations: the project's, read and written
+                         through Api/Annotations, else the page's own), CodeEditor.Review, ReviewCommentBox,
+                         AnnotationHover (who, when, what; Resolve, Delete…) and ReviewPanel (the Annotations bar)
+                         with interop/codeEditor.js's comments layer, documents.js's marks in the rendered Markdown
+                         and css/review.css; State/PinnedDocs with Pages/Home/PinnedDocuments (Home's cards) and
+                         PinnedReader (a pinned document full screen);
                          Components/ the shared parts: ErrorNote, Busy, AppDialog,
                          Icon and IconSet, AgGrid, CodeEditor, FilePicker...; Pages/Workbench/Ide/ the ONE New file
                          dialog and its list; Pages/Workbench/Docs/ a text document's parts (TextFiles, the
