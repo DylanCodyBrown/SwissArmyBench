@@ -53,6 +53,9 @@ public partial class StructuresPage
     [Inject]
     private IJSRuntime Js { get; set; } = default!;
 
+    [Inject]
+    private NavigationManager Nav { get; set; } = default!;
+
     /// <summary>A structure to bring to the front (?id=).</summary>
     [SupplyParameterFromQuery(Name = "id")]
     public string? IdParameter { get; set; }
@@ -68,7 +71,8 @@ public partial class StructuresPage
         _front = IdParameter ?? _front;
         if (PathParameter is { } path)
         {
-            await GuardAsync(async () => _front = (await Structures.OpenShownAsync(path)).Id);
+            OpenInScripts(path, replace: true);
+            return;
         }
         await LoadAsync();
         await Js.InvokeVoidAsync("sab.setTitle", "Structures");
@@ -180,16 +184,18 @@ public partial class StructuresPage
     // server, opened there as a structure's tab). There is no untitled structure.
     private const string NewAddress = "scripts?new=json";
 
+    // A file is edited in one place, its Scripts tab (2026-12-02): Open…, a card and ?path= go there.
     private async Task OpenFileAsync()
     {
         var path = await Files.ChooseAsync("file", "Open a structure", null, "structure", [".json", ".yaml", ".yml", ".xml", ".toml"]);
         if (path is not null)
         {
-            await OpenPathAsync(path);
+            OpenInScripts(path);
         }
     }
 
-    private Task OpenPathAsync(string path) => GuardAsync(async () => await GoAsync((await Structures.OpenShownAsync(path)).Id));
+    private void OpenInScripts(string path, bool replace = false) =>
+        Nav.NavigateTo($"scripts?path={Uri.EscapeDataString(path)}", replace: replace);
 
     private async Task PastedAsync(string? id)
     {

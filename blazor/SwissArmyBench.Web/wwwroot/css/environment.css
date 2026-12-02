@@ -953,10 +953,6 @@
   align-items: flex-start;
   gap: 10px;
 }
-.structures-empty-actions {
-  display: flex;
-  gap: 8px;
-}
 .structures-field {
   display: grid;
   grid-template-columns: 120px 1fr;
