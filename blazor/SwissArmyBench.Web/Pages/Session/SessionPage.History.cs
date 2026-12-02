@@ -28,6 +28,48 @@ public partial class SessionPage
     private bool _releasing;
     private Timer? _typing;
 
+    private string? _revealed;
+
+    /// <summary>A change to open at once, the tree unfolded to it (an editor's line: Open in History).</summary>
+    [SupplyParameterFromQuery(Name = "change")]
+    public string? ChangeQuery { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ChangeQuery is { Length: > 0 } id && id != _revealed && _view.Tree is not null)
+        {
+            _revealed = id;
+            await RevealChangeAsync(id);
+        }
+    }
+
+    /// <summary>The change shown beside the tree, its release and session unfolded down to it.</summary>
+    private async Task RevealChangeAsync(string id)
+    {
+        try
+        {
+            var view = await History.ChangeAsync(id);
+            if (_view.Tree?.Releases.FirstOrDefault(r => r.Version == view.Release) is { } release)
+            {
+                _view.Opened.Add(HistoryView.ReleaseKey(release));
+                if (release.Sessions?.FirstOrDefault(s => s.Id == view.Change.Session) is { } session)
+                {
+                    _view.Opened.Add(HistoryView.SessionKey(session, release));
+                    await ReadSessionAsync(session, release);
+                }
+            }
+            _shown = view;
+            _focus = HistoryView.ChangeKey(view.Change);
+            _view.Opened.Add(_focus);
+            _view.Comments[_focus] = view.Comments;
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+        Report();
+    }
+
     private string RememberKey => $"history.open:{_view.Tree?.Project ?? string.Empty}";
 
     private async Task LoadAsync()
@@ -164,124 +206,6 @@ public partial class SessionPage
     private int CommentCount(string key) => _view.Comments.GetValueOrDefault(key)?.Count ?? 0;
 
     private IReadOnlyList<HistoryComment> CommentsOf(string key) => _view.Comments.GetValueOrDefault(key) ?? [];
-
-    // ===== comments =====
-
-    private static (string On, string Target) Target(HistoryRow row) => row switch
-    {
-        { Change: { } change } => ("change", change.Id),
-        { Session: { } session } => ("session", session.Id),
-        { Release: { } release } => ("release", release.Id),
-        _ => ("release", string.Empty),
-    };
-
-    private async Task CommentDoneAsync(HistoryRow row, Func<Task> work)
-    {
-        try
-        {
-            await work();
-            await RefreshCommentsAsync(row);
-        }
-        catch (ApiException error)
-        {
-            _error = error;
-        }
-    }
-
-    private async Task RefreshCommentsAsync(HistoryRow row)
-    {
-        var (on, target) = Target(row);
-        _view.Comments[row.Parent] = on switch
-        {
-            "change" => (await History.ChangeAsync(target)).Comments,
-            "session" => (await History.SessionAsync(target, null)).Comments,
-            _ => (await History.ReleaseAsync(row.Release is { Id.Length: > 0 } r ? r.Version : string.Empty)).Comments,
-        };
-    }
-
-    private Task CommentAsync(HistoryRow row, string words) =>
-        CommentDoneAsync(row, () => History.CommentAsync(Target(row).On, Target(row).Target, words));
-
-    private Task EditCommentAsync(HistoryRow row, (string Id, string Words) edit) =>
-        CommentDoneAsync(row, () => History.EditCommentAsync(edit.Id, edit.Words));
-
-    private Task ResolveCommentAsync(HistoryRow row, (string Id, bool Reopen) resolve) =>
-        CommentDoneAsync(row, () => History.ResolveCommentAsync(resolve.Id, resolve.Reopen));
-
-    private Task DeleteCommentAsync(HistoryRow row, string id) => CommentDoneAsync(row, () => History.DeleteCommentAsync(id));
-
-    // ===== the search =====
-
-    private void QueryAsync(ChangeEventArgs e)
-    {
-        _query = e.Value?.ToString() ?? string.Empty;
-        _typing?.Dispose();
-        _typing = new Timer(_ => InvokeAsync(async () =>
-        {
-            await SearchAsync();
-            StateHasChanged();
-        }), null, TypingPause, Timeout.Infinite);
-    }
-
-    private async Task SearchKeyAsync(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            _typing?.Dispose();
-            await SearchAsync();
-        }
-        else if (e.Key == "Escape")
-        {
-            await ClearSearchAsync();
-        }
-    }
-
-    private async Task SearchAsync()
-    {
-        if (_query.Trim().Length == 0)
-        {
-            await ClearSearchAsync();
-            return;
-        }
-        try
-        {
-            var found = await History.SearchAsync(_query.Trim(), _mode);
-            _view.Search(found);
-            _terms = HistoryMarks.Terms(_query);
-            _matched = _view.Matched();
-            _error = null;
-        }
-        catch (ApiException error)
-        {
-            _error = error;
-        }
-        Report();
-    }
-
-    private async Task ClearSearchAsync()
-    {
-        _query = string.Empty;
-        _terms = [];
-        _matched = [];
-        _view.ClearSearch();
-        await ReadOpenedAsync();
-        Report();
-    }
-
-    private Task ModeAsync(ChangeEventArgs e)
-    {
-        _mode = e.Value?.ToString() ?? "hybrid";
-        return _query.Trim().Length > 0 ? SearchAsync() : Task.CompletedTask;
-    }
-
-    private async Task ShowAllAsync(ChangeEventArgs e)
-    {
-        _view.ShowAll = e.Value is true;
-        await ReadOpenedAsync();
-    }
-
-    private static string FoundWords(HistorySearch found) =>
-        found.Count == 0 ? "Nothing in this project's history matches." : $"{found.Count} {(found.Count == 1 ? "change matches" : "changes match")}.";
 
     private async Task ExpandAllAsync()
     {

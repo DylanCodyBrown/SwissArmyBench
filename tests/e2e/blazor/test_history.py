@@ -77,3 +77,61 @@ def test_edit_comment_search_and_release_here(browser: Browser, server: dict[str
     call(server, "POST", "/workbench/save", {"path": str(script), "text": edited + "# done\n", "force": True})
     expect(unreleased).to_contain_text(re.compile(r"1 change\b"))
     page.close()
+
+
+def _as_agent(server: dict[str, Any], path: str, body: dict[str, Any]) -> Any:
+    import json
+    import urllib.request
+
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{server['port']}{path}",
+        data=json.dumps(body).encode(),
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {server['token']}",
+            "Content-Type": "application/json",
+            "X-Actor": "agent",
+            "X-Agent-Name": "Claude Opus 5.5",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=60) as answer:  # noqa: S310 (127.0.0.1)
+        return json.loads(answer.read())
+
+
+def test_hovering_a_line_says_who_last_changed_it(browser: Browser, server: dict[str, Any]) -> None:
+    folder = server["tmp"] / "projects" / "made_up_lines"
+    call(server, "POST", "/project/new", {"path": str(folder)})
+    call(server, "PUT", "/collaboration/profile", {"name": "Avery Lin"})
+    script = folder / "totals.py"
+    call(
+        server,
+        "POST",
+        "/workbench/save",
+        {"path": str(script), "text": "a = 1\nb = 2\nc = 3\n", "force": True},
+    )
+    _as_agent(server, "/history/purpose", {"purpose": "Fix the b total"})
+    _as_agent(
+        server, "/workbench/save", {"path": str(script), "text": "a = 1\nb = 20\nc = 3\n", "force": True}
+    )
+
+    page = open_page(browser, server, f"scripts?path={script}")
+    expect(page.locator(".wb-script-editor .view-lines")).to_contain_text("b = 20")
+    marks = page.locator(".wb-script-editor .sab-blame-quiet")
+    expect(marks).to_have_count(3)
+    tops = sorted(range(3), key=lambda i: marks.nth(i).bounding_box()["y"])  # type: ignore[index]
+    marks.nth(tops[1]).hover()
+    hover = page.locator(".monaco-hover:visible")
+    expect(hover).to_contain_text("Claude Opus 5.5 · agent")
+    expect(hover).to_contain_text("Edited totals.py")
+    page.mouse.move(0, 0)
+    marks.nth(tops[0]).hover()
+    expect(page.locator(".monaco-hover:visible")).to_contain_text("Avery Lin")
+    # The switch tints each line by its session (off by default).
+    page.mouse.move(0, 0)
+    expect(page.locator(".wb-script-editor .sab-blame")).to_have_count(0)
+    # A click on the agent's line opens its change in History, the tree unfolded to it.
+    marks.nth(tops[1]).click()
+    expect(page).to_have_url(re.compile(r"/history\?change="))
+    expect(page.locator(".history-diff .history-diff-words")).to_contain_text("Edited totals.py")
+    expect(page.locator(".history-change-row.focused")).to_be_visible()
+    page.close()

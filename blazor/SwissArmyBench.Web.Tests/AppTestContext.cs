@@ -58,6 +58,8 @@ public abstract class AppTestContext : BunitContext
         Services.AddScoped<Api.Annotations.AnnotationsClient>();
         Services.AddScoped<PinsClient>();
         Services.AddScoped<PinnedDocs>();
+        Services.AddScoped<Api.History.HistoryClient>();
+        Services.AddScoped<LineHistory>();
     }
 
     /// <summary>How many handlers an event of a service holds now (a field-like event's own delegate).</summary>

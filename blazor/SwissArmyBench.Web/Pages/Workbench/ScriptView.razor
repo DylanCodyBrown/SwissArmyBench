@@ -6,7 +6,7 @@
 <ErrorNote Error="_error" OnClose="() => _error = null" />
 <div class="wb-script">
     <div class="wb-script-editor">
-        <CodeEditor @ref="_editor" Value="@Text" Language="python" Label="Script" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" OnIde="OnIde" OnGutter="GutterAsync"
+        <CodeEditor HistoryPath="@Path" @ref="_editor" Value="@Text" Language="python" Label="Script" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" OnIde="OnIde" OnGutter="GutterAsync"
                     Inline="Inline" InlineDocument="InlineDocument" AgentWhere="@DocumentName" MenuActions="_lineageMenu" OnMenuAction="MenuActionAsync" />
     </div>
     <ScriptHtmlCells Cells="HtmlCells" OnGoTo="RevealCellAsync" OnRun="RunHtmlAsync" />

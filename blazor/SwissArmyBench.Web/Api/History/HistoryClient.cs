@@ -25,6 +25,9 @@ public sealed class HistoryClient
     public Task<HistoryReleaseView> ReleaseAsync(string version) =>
         _api.GetAsync<HistoryReleaseView>($"/history/releases/{ApiClient.Part(version.Length == 0 ? "unreleased" : version)}");
 
+    /// <summary>A file's lines, each run with its last change (the history's cache: quick).</summary>
+    public Task<HistoryLines> LinesAsync(string path) => _api.GetAsync<HistoryLines>($"/history/lines?path={ApiClient.Part(path)}");
+
     public Task<HistorySearch> SearchAsync(string words, string mode = "hybrid") =>
         _api.GetAsync<HistorySearch>($"/history/search?q={ApiClient.Part(words)}&mode={ApiClient.Part(mode)}");
 

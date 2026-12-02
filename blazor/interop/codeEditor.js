@@ -413,6 +413,23 @@ function modelAt(path, value, language) {
   return monaco.editor.createModel(value, language, uri);
 }
 
+/** Each line's last change, as the gutter's hover says it (names as Markdown code; the link opens it in History). */
+const BLAME_TARGETS = new Map();
+let blameCommand = null;
+function blameWords(r) {
+  const who = r.agent ? `${r.who} · agent` : r.who;
+  const when = r.when ? new Date(r.when).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const comments = r.comments ? ` · ${r.comments} comment${r.comments === 1 ? "" : "s"}` : "";
+  if (!blameCommand) {
+    blameCommand = monaco.editor.registerCommand("sab.openHistoryChange", (_accessor, id) => {
+      BLAME_TARGETS.get(id)?.invokeMethodAsync("OpenHistoryChange", id).catch(() => {});
+    });
+  }
+  const link = r.change ? `\n\n[Open in History](command:sab.openHistoryChange?${encodeURIComponent(JSON.stringify([r.change]))})` : "";
+  const escape = (text) => String(text ?? "").replace(/[\\`*_{}\[\]()#+\-.!<>|]/g, "\\$&");
+  return `**${escape(who)}**${when ? ` · ${escape(when)}` : ""}\n\n${escape(r.words)}\n\nSession: ${escape(r.title)}${comments}${link}`;
+}
+
 export function create(host, dotnet, options) {
   registerIntel();
   const language = LANGUAGES[options.language] ?? options.language ?? "plaintext";
@@ -734,6 +751,38 @@ export function create(host, dotnet, options) {
     });
   }
 
+  // Each line's last change (History, 2026-12-02): the gutter's hover says who, when, the change's line, the
+  // session's title and the comments; a click (or the hover's link) opens the change in History. "Show who changed
+  // each line" (off by default) also tints each line by its session.
+  const blame = editor.createDecorationsCollection([]);
+  let blameRanges = [];
+  editor.onMouseDown((e) => {
+    if (!blameRanges.length || e.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return;
+    const line = e.target.position?.lineNumber;
+    const found = blameRanges.find((r) => line >= r.from && line <= r.to);
+    if (found?.change) dotnet.invokeMethodAsync("OpenHistoryChange", found.change).catch(() => {});
+  });
+  const setBlame = (ranges, show) => {
+    blameRanges = ranges ?? [];
+    if (blameRanges.length) editor.updateOptions({ glyphMargin: true });
+    const sessions = [...new Set(blameRanges.map((r) => r.session ?? ""))];
+    blame.set(
+      blameRanges.map((r) => {
+        const tint = `sab-blame-${sessions.indexOf(r.session ?? "") % 8}`;
+        if (r.change) BLAME_TARGETS.set(r.change, dotnet);
+        return {
+          range: new monaco.Range(r.from, 1, r.to, 1),
+          options: {
+            isWholeLine: true,
+            className: show ? `sab-blame ${tint}` : undefined,
+            glyphMarginClassName: show ? `sab-blame-mark ${tint}` : "sab-blame-quiet",
+            glyphMarginHoverMessage: { value: blameWords(r), isTrusted: true },
+          },
+        };
+      }),
+    );
+  };
+
   return {
     /** Review comments: one drawn ({id, line, column, end, endColumn, text, agent}), its words changed, one or
      *  all taken away, each one's place and code as the edits left it, one shown, the box asked for. */
@@ -884,6 +933,7 @@ export function create(host, dotnet, options) {
       editor.focus();
     },
     focus: () => editor.focus(),
+    setBlame,
     revealLine: (line) => {
       editor.revealLineInCenter(line);
       editor.setPosition({ lineNumber: line, column: 1 });

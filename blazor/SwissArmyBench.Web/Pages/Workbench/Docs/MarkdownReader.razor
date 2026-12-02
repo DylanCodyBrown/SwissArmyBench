@@ -27,7 +27,7 @@
         else
         {
             <div class="md-block kind-@block.Kind" data-block="@block.Index" data-line="@block.Line" data-end="@EndOf(block)" tabindex="@(Editable ? "0" : null)" @key="@($"{block.Index}-{block.Text.GetHashCode()}")"
-                 title="@(Editable ? "Click to edit this block" : null)">
+                 title="@(LastChangeOf(block) is { } changed ? (Editable ? $"{changed}. Click to edit this block" : changed) : Editable ? "Click to edit this block" : null)">
                 @if (block.Kind == "diagram")
                 {
                     <DiagramPreview Text="@FencedCode(block.Text)" />

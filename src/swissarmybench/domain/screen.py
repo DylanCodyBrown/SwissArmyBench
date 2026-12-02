@@ -182,6 +182,7 @@ WINDOW: dict[str, Any] = {
     "cursor": {"line": COUNT, "column": COUNT},
     "selection": {"from_line": COUNT, "to_line": COUNT},
     "panes": NAMES,
+    "line_history": FLAG,  # Show who changed each line (2026-12-02): the editors' lines tinted by session
     "dialogs": NAMES,
     "menus": NAMES,
     "errors": Many(SENTENCE),

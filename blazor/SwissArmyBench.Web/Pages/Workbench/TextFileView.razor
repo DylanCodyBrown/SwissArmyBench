@@ -14,7 +14,7 @@
         @if (Shown != TextFiles.Preview)
         {
             <div class="wb-script-editor wb-text-source" @ref="_source">
-                <CodeEditor Value="@Text" Language="@(Kind?.Language ?? "plaintext")" Label="@(Path is { } named ? FilePaths.Name(named) : "Text file")" OnChange="TypedAsync" OnKey="KeyAsync" />
+                <CodeEditor HistoryPath="@Path" Value="@Text" Language="@(Kind?.Language ?? "plaintext")" Label="@(Path is { } named ? FilePaths.Name(named) : "Text file")" OnChange="TypedAsync" OnKey="KeyAsync" />
             </div>
         }
         @if (Shown != TextFiles.Source && Kind is { HasPreview: true } kind)

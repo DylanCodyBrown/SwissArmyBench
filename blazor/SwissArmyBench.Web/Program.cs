@@ -63,6 +63,7 @@ public static class Program
         services.AddScoped<ProjectsClient>();
         services.AddScoped<SessionLogClient>();
         services.AddScoped<SwissArmyBench.Web.Api.History.HistoryClient>();
+        services.AddScoped<LineHistory>();
         services.AddScoped<FileChooser>();
         services.AddScoped<RelationshipsClient>();
         services.AddScoped<CatalogClient>();

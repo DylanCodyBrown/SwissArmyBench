@@ -51,3 +51,12 @@ mark.history-match, .history-match { background: var(--highlight); color: inheri
 .history-fingerprints .side-left pre { background: var(--diff-removed-line); padding: 8px; }
 .history-fingerprints .side-right pre { background: var(--diff-added-line); padding: 8px; }
 .history-fingerprints-note { grid-column: 1 / -1; }
+
+/* Each line's last change in the editors (per-line history): the gutter's hover always; "Show who changed each
+   line" tints each line by its session and marks the gutter in the session's colour. */
+.sab-blame-quiet { cursor: pointer; }
+.sab-blame-mark { cursor: pointer; border-left: 3px solid currentColor; margin-left: 4px; }
+.sab-blame-0 { color: var(--cat-1); } .sab-blame-1 { color: var(--cat-2); } .sab-blame-2 { color: var(--cat-3); }
+.sab-blame-3 { color: var(--cat-4); } .sab-blame-4 { color: var(--cat-5); } .sab-blame-5 { color: var(--cat-6); }
+.sab-blame-6 { color: var(--cat-7); } .sab-blame-7 { color: var(--cat-8); }
+.sab-blame { background: color-mix(in srgb, currentColor 9%, transparent); }

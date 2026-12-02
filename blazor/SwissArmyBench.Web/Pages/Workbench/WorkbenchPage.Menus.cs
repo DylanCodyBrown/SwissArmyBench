@@ -112,6 +112,7 @@ public partial class WorkbenchPage
         List<MenuEntry> entries = PinEntry(doc) is { } pin ? [pin, MenuEntry.Separator] : [];
         entries.AddRange(
         [
+            LinesEntry(),
             new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
             new("Open in its own window", "popout", () => PopOutAsync(doc), doc.Path is null ? "Save it first: its own window opens its file" : null),
             new("Close", "close", () => CloseAsync(doc.Key)),
@@ -137,6 +138,7 @@ public partial class WorkbenchPage
         entries.AddRange(
         [
             MenuEntry.Separator,
+            doc.IsNotebook ? MenuEntry.Separator : LinesEntry(),
             new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
             .. ExportEntries(doc),
             MenuEntry.Separator,
@@ -150,6 +152,15 @@ public partial class WorkbenchPage
         ]);
         return ("Document menu", entries);
     }
+
+    /// <summary>"Show who changed each line" (off by default): every editor's lines tinted by the session that last
+    /// changed them (the gutter's hover says who and why either way). A notebook's cells are left out.</summary>
+    private MenuEntry LinesEntry() =>
+        new(LineSwitch.Show ? "Hide who changed each line" : "Show who changed each line", "history", () =>
+        {
+            LineSwitch.Toggle();
+            return Task.CompletedTask;
+        });
 
     /// <summary>A notebook's or a script's exports (a SQL or Power Query file has none: its run is its tables).</summary>
     private List<MenuEntry> ExportEntries(OpenDocument doc) => doc.IsQueryFile ? [] :

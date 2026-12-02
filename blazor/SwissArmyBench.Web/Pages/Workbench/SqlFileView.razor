@@ -7,7 +7,7 @@
 
 <div class="wb-script wb-sql">
     <div class="wb-script-editor">
-        <CodeEditor @ref="_editor" Value="@Text" Language="sql" Label="SQL file" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" />
+        <CodeEditor HistoryPath="@Path" @ref="_editor" Value="@Text" Language="sql" Label="SQL file" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" />
     </div>
     <section class="wb-console wb-sql-output" aria-label="Output" hidden="@(_built is null && _failed is null && !_running)">
         <div class="wb-console-head">

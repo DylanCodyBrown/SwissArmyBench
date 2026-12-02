@@ -64,6 +64,7 @@ public partial class MarkdownReader
         if (Text != _readFor)
         {
             await ReadAsync(Text);
+            await ReadLinesAsync();
         }
     }
 
@@ -270,6 +271,7 @@ public partial class MarkdownReader
     public async ValueTask DisposeAsync()
     {
         Unfollow();
+        UnfollowLines();
         try
         {
             if (_clicks is not null)
