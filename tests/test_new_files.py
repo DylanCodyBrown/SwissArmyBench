@@ -18,6 +18,7 @@ import pytest
 import sqlglot
 from starlette.testclient import TestClient
 
+from swissarmybench.adapters.structure_files import Codecs
 from swissarmybench.cli import commands
 from swissarmybench.domain import new_files as rules
 from swissarmybench.domain import notebooks, sql_files, structures, workbench_pages
@@ -85,7 +86,7 @@ def test_the_structure_starters_load_as_empty_documents() -> None:
 def test_the_yaml_starter_loads_with_pyyaml() -> None:
     yaml = pytest.importorskip("yaml")
     assert yaml.safe_load(rules.yaml_starter()) == {}
-    structures.parse(rules.starter(of("yaml"), "settings.yaml"), "yaml")
+    assert Codecs().parse(rules.starter(of("yaml"), "settings.yaml"), "yaml") == {}  # the adapter reads YAML
 
 
 def test_markdown_text_and_a_notebook() -> None:
