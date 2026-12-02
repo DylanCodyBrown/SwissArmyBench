@@ -331,6 +331,19 @@ public partial class SessionPage
         await Js.InvokeVoidAsync("sab.focus", $".history-tree [data-key='{_focus}']");
     }
 
+    private async Task NameAsync(HistorySession session, string name)
+    {
+        try
+        {
+            await History.NameSessionAsync(session.Id, name);
+            await ReloadAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error;
+        }
+    }
+
     // ===== restore, release =====
 
     private async Task RestoreAsync(string change)

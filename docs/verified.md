@@ -7413,3 +7413,70 @@ ahead of time):
 
 Not checked here: the desktop app's own full screen (shell.js sab.fullScreen; the browser's Fullscreen API was asked
 and may refuse without a gesture, the overlay covers the window either way), and Windows or macOS.
+
+## The project's history (2026-12-02, branch history)
+
+The owner's words: "Every company has been moving away from git in substantial ways and pretty much treating it as
+release mechanism instead of change tracking. This app should follow", then the grouping "release -> agent or human
+session -> changes -> comments", the hybrid search, "Change session page to history", the collapsible tree, the
+app's own descriptions by "some summary algorithm", and the side by side diff.
+
+**What was checked**
+- **The rules** (tests/test_history_rules.py): each record's file byte-stable (read and written again, the same
+  bytes) and named by its time, its author and its id (two computers never write one file); edits of one file
+  within a minute merge, from the latest edit, and a later one, another file or another session does not; a
+  session ends after 2 hours with no change, at its last change; a release takes the changes before it and the next
+  is Unreleased; a difference's secret-looking lines masked (a known value, `password = "..."`, a long token; a
+  `${NAME}` or `os.environ[...]` left); the side by side sides keep the file's line numbers (blank unchanged
+  stretches Monaco folds); every change's line written by the app (in `load_orders()`, a Markdown heading, a data
+  file's note, a query's table and rows, a rename); a data file's two sides its fingerprints and sizes; BM25 and
+  the snake_case and camelCase split; the reciprocal rank fusion's order on a fixed set; the four tables' rows.
+- **The summary algorithm** (tests/test_history_summary.py): a fixed set of made-up changes gives exactly its title
+  ("orders, load.py, tax.py and 1 more file: raw_orders, amount, main"), its summary and its release notes; the
+  same changes shuffled give the same words; one 5,000-line paste weighs less than four small edits; a word in every
+  change of the project is never chosen; two groups about the same file and terms do not both take a place; the
+  agent's purpose shows beside the app's title, never instead, and a person's name wins.
+- **Through the app** (tests/test_history_app.py): a script saved three times in a minute is ONE change of ONE
+  session; the change log is the history's view (no `.sab/changes.jsonl` written); comments by a person and by the
+  agent signed with its model's name, the agent refused a person's edit and every resolve (403); a search finds a
+  comment's words and a difference's, grouped, and says "Searching by keywords only" with no model; a local release
+  (no GitHub) closes Unreleased, writes `version` into `.sab/project.json`, and the next edit is Unreleased; the
+  agent's purpose names its session; its Restore refused without the user's Allow, the user's own restores the file
+  and is itself a change; `SELECT ... FROM [History].changes` and `[History].sessions`; a search in a second
+  project never finds the first's changes, whose session ended as it closed; the meaning cache made again when the
+  model changes, and the model never fetched with SWISSARMYBENCH_MEANING_MODEL=off.
+- **The page** (bUnit HistoryPageTests: Unreleased and the open session unfolded, the rest folded, a release's
+  notes' first line; Expand all and Collapse all; a search unfolding only its branch, marked, "by words", Escape
+  putting the tree back; a change's labels "Before, HH:mm" and "After, HH:mm, Claude Opus 5.5 · agent", a data file's
+  fingerprints with no diff) and the browser (tests/e2e/blazor/test_history.py, the Release build): a made-up script
+  saved twice is one session's "Made load.py"; opened, its diff beside the tree with "reconcile_ledger" on the right
+  and the added line's background coloured; a comment on it; a search for the comment's word marks one change and
+  one for the difference's word leaves one release, one session and one change open with the word marked in the
+  diff; Escape clears; Release a new version with its notes started from the summary; the next edit is Unreleased.
+- **The change log's tests** read the history's change files now (test_changes_service, test_environment,
+  test_field_service_app); every other test as before.
+
+**Measured** (a made-up project, 2,000 changes of 200 typical scripts by 40 sessions, a third the agent's; this
+container, 4 cores, Python 3.12; tools in the session's scratchpad):
+
+| What | Measured |
+|---|---|
+| Files on disk | 2,040 JSON files (2,000 changes, 40 sessions), 1.67 MB |
+| Writing a change (its difference, its words, its file) | 0.8 ms each, on the writer's thread |
+| Reading every record, cold | 51 ms (off the loop; then only a changed file is parsed again) |
+| `[History].changes` built (2,000 rows as Arrow) | 307 ms (off the loop; again only when the files change) |
+| The tree (GET /history) | 58 ms |
+| A search by words: first (the BM25 index built) / again | 179 ms / 20 ms |
+| The meaning model's download | 30,920,628 bytes (config.json, model.safetensors, tokenizer.json), 1.3 s here |
+| The first embedding of all 2,000 records | 0.4 s (with the model loaded; loading it 0.45 s) |
+| A new record's embedding | 6 ms |
+| A hybrid search (BM25 and the model, fused) | 23 ms |
+
+Made-up queries where meaning finds what words alone miss (no word of the query is in any record): "salary" finds
+the payroll scripts' changes (cosine 0.17 against nothing above 0.15 elsewhere), "storage location" the warehouse
+scripts' (0.30), "money conversion" the currency scripts' (0.26, beside tax.py's 0.27). "sales tax percentage"
+finds tax.py's `vat_rate` change by both halves. A match by meaning is one at least 0.12 and within 80% of the best
+(the small static model's cosines are low: a fixed 0.3 floor found nothing for "salary").
+
+**Not checked here**: a real team folder on a share with two computers (two computers' records are separate files
+by name, checked as rules); real Excel or GitHub (the GitHub half of a release as before, tests/test_releases.py).

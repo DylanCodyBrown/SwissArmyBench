@@ -92,9 +92,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
     steps window) and no Filter, Rename, Group by, Relationships or View steps (the Column row keeps the first three).
     The Key Finder (two tables) and the ERD's Find and Manage relationships (every table) are one family.
   - **One way in each:** What's new is the status bar's version button (the update dialog links "Release notes on
-    GitHub"); Follow the agent is the Session page's switch; the beta switch and its export are the status bar's Beta
-    menu and Settings'; a connection's detail has crumbs and no Back; the Session page's empty log launches Claude
-    itself. Every control taken off a page kept its agent command.
+    GitHub"); Follow the agent is History's switch (the Session page was, 2026-12-02); the beta switch and its export
+    are the status bar's Beta menu and Settings'; a connection's detail has crumbs and no Back; History's empty live
+    log launches Claude itself. Every control taken off a page kept its agent command.
 - **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
   is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
   never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
@@ -487,6 +487,75 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   /media (Linux), and folders the app knows; 3 deep, 10 s, no link followed, nothing read but a marker. The agent:
   `team_join(folder)`, `team_start(folder, name, copy)`, `team_find`, `projects_guard` (status with presence,
   keep, restore: another project's on Allow, diff).
+- **The project's history: release -> session -> change -> comment (the owner, 2026-12-02: "Every company has been
+  moving away from git in substantial ways and pretty much treating it as release mechanism instead of change
+  tracking. This app should follow." / "The power move is to make each set of changes part of a searchable history
+  so agents and humans can search a release, search its changes, see comments from human and agent about individual
+  changes. The grouping is release -> agent or human session -> changes -> comments"; asked: "Yes, local releases
+  too", "Everything", "Close or 2 hours idle", "Keep everything"; then "Change session page to history", "It should
+  be collapsible based on the groupings I gave you", "A semantic search keyword hybrid would be the power move. For
+  each project as the top level of course" ("Small local model", "This project only"), "We should not rely on
+  agents to add those history descriptions", "That should be some summary algorithm" and "Opening opens a split
+  side by side diff old and new with highlighting").** The project is the top: nothing crosses projects.
+  **Kept** in the open project's `.sab/history/` (domain/history.py, services/history.py), laid out like
+  `.sab/collaboration/`, one small byte-stable JSON file a record named by its time, its author and its id, so two
+  computers never write one file (only the computer whose session made a record writes it again: a session's end or
+  title, a change's next edit within its minute): `sessions/` (a person's sitting, from the project's open to its
+  close or 2 hours with no change; the agent's, from its first change, signed with its model's name, its optional
+  one-line purpose beside the app's title, never in its place; "Outside Swiss Army Bench", what the guard found
+  changed outside the app; "Before the history", an older project's `.sab/changes.jsonl` read once), `changes/`
+  (a file edited, made, renamed, deleted or restored with its unified difference, edits of one file within a minute
+  one change; a table's steps, a connection, a pin, a project setting and everything the change log knows; a query
+  that made a table, its query history entry linked), `comments/` (and `comments/_events/`: edit, resolve, reopen,
+  delete; who may do what as the annotations: resolve a person's, edit and delete the author's) and `releases/`.
+  Every change of a session belongs to the first release made after it; the rest are Unreleased. Never a row, a
+  value or a secret: a data file or one over 5 MB keeps a fingerprint and a size only, and a difference's lines that
+  look like secrets are masked (a known secret's value, `password = ...`, a bearer token, a long key). Filled from
+  what already happens: the guard's watcher (adapters/project_guard.py `listeners`: every app write's bytes before
+  and after, the agent's by its request's X-Actor and X-Agent-Name), the guard's look (`outside_heard`), the change
+  log (its ONE writer now: services/changes.py hands every event here and `changes` reads the history back), the
+  query history (`listeners`), a rename's notice. **Every line is the app's own** (no model, no agent needed): a
+  change's ("Edited load.py: 3 lines added, 1 removed, in load_orders()", the Session words for a table's steps or a
+  connection, "Ran orders.sql, which made the table orders (1,204 rows)"), and a session's title and summary and a
+  release's starting notes from ONE summary algorithm (domain/history_summary.py, deterministic, the same changes
+  in any order give the same words): 1. group the changes by what they touched (a file and its function, class or
+  heading; a table with the query that made it; a connection; a setting; a pin); 2. weigh each group (lines,
+  capped at 200 a change at 0.01 each; 1 a change; 3 for something new; 1.5 for something gone; 0.25 for a query
+  run again; a person's and the agent's alike); 3. pick the terms that stand out by TF-IDF against the project's
+  whole history (keywords and short words left out); 4. choose the heaviest groups by maximal marginal relevance
+  (3 for a title, 4 for a summary, 7 for a release), the rest rolled up ("and 4 more files"); 5. write with fixed
+  sentences, one phrase a kind. A session's title and summary are stored in its record (search finds them) and made
+  again off the loop when its changes change; a person may rename their own session. **One search** (domain/
+  history_search.py): BM25 over each change's words, difference, file, comments, session names and people,
+  written here (DuckDB's fts extension is a download), fused by reciprocal rank (k = 60) with meaning: model2vec
+  (the owner's approval of the one package) and minishlab/potion-base-8M pinned by revision, fetched ONCE into the
+  state folder's `models/` on the first search that wants it, its vectors in `models/vectors/<project>.npz` (never in
+  the project; made again when missing or the model changes; a new record's made as it is first searched; numpy's
+  cosine); with no model it says "Searching by keywords only" and never waits. Each result says words, meaning or
+  both; the answer stays grouped. **In SQL** `[History].changes`, `sessions`, `comments`, `releases`: read-only, a
+  dataset alias like `[Sandbox]` (services/history.py HistoryAlias), rebuilt from the files when they change, off the
+  loop. **The page** is History, the rail's Session become it (its address `history`; `session`, Go to Session and
+  `app_navigate session` land there; its area id, files and classes keep the old word: Pages/Session): ONE
+  collapsible tree (a release folds to its version, date, notes' first line and counts; a session to who, when, how
+  long, its title and the agent's purpose; a change to its one line; comments under each, counted while folded);
+  Unreleased and the session open now unfolded by default, what is open remembered per project in this browser;
+  Expand all and Collapse all; a search unfolds exactly the branches holding a match, marks it, and clearing it puts
+  the tree back (Show all draws the rest folded); arrows, Left and Right, Enter, Escape. This sitting's live log
+  (the Session page's: Everyone / Me / The agent, Changes, Follow the agent, the empty state that launches Claude)
+  sits at the top of Unreleased. A change opens beside the tree in the query history's ONE Git-style diff
+  (Components/QueryHistory/QueryDiff: each side labelled "Before, 14:02" and "After, 14:03, Claude Opus 5.5 ·
+  agent", a search's words marked on top and the first in view; a data file's fingerprints and sizes instead; a
+  thing that is not a file its description by name before and after), full screen, Escape closes; **Restore**
+  puts the file back as it was before a change (the guard's kept version, asked first, itself a change; the
+  agent's on Allow). **Release a new version** works on every project (History's header): with no GitHub
+  connection it records the version in `.sab/project.json` and the history; connected, the same click also makes
+  GitHub's commit, tag and Release as one action; its notes start from the summary and the person edits them.
+  `.sab/history/` is left out of a GitHub release (releases.py LEFT_OUT), the team's working record on its folder.
+  **The agent:** `history` (list, search with `mode` hybrid, words or meaning, release, session, change, comment,
+  comment_edit and comment_delete of its own, purpose, restore on Allow); `app_session` keeps its name for the live
+  log; `app_screen` says History's open groups and its match count; context.md the current release, the Unreleased
+  count and the agent's open session's purpose (names only); `guide(topic="history")`. Measured in
+  docs/verified.md (2026-12-02).
 - **Annotations, saved and shared (the owner, 2026-11-27: "any script to have an option to highlight a part by
   draging mouse over that section right click then make a comment, then a send to agent button"; "let's call it
   annotate instead"; then 2026-12-02: "Collaborators can annotate markdown file by highlighting and right clicking
@@ -586,8 +655,13 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   its properties part and the two elements that name them; the agent's into a workbook outside the open project on the user's Allow) and
   one backup copy of that workbook before the first such write (`.sab/backup/<date>/` in the open project, its
   own .gitignore ignoring all of it, else `<name>.backup.xlsx` beside the workbook),
-  `.sab/stats.json` (the calls' running figures: names, times, sizes) and `.sab/changes.jsonl` (the change log: names,
-  types, fingerprints), both Git-ignored and never a value (Plans/stats.plan.md, Plans/changes.plan.md, 2026-11-22),
+  `.sab/stats.json` (the calls' running figures: names, times, sizes; Git-ignored, never a value; Plans/stats.plan.md,
+  2026-11-22), an older project's `.sab/changes.jsonl` read once into its history and never written again,
+  `.sab/history/` (the project's history, the owner 2026-12-02: one small JSON file a session, change, comment,
+  comment event or release: names, times, counts, a text file's unified difference with secret-looking lines masked,
+  a data file's or a large file's fingerprint and size only, never a row or a value; shared on a team folder, left
+  out of a GitHub release) as things happen, the state folder's `models/` (the meaning model, fetched once) and
+  `models/vectors/` (each project's records' vectors, derived from `.sab/history/`, rebuilt when missing),
   `.sab/queries/` (the query history, the owner 2026-11-29: one small file a query run, its SQL as written, names,
   times and counts, never a row or a value; the last 1,000; shared on a team folder, left out of a release and
   ignored by Git),
@@ -652,7 +726,11 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   **Otherwise one request leaves the computer, by the owner's call (2026-11-16):** the update check, PyPI's JSON for
   `swissarmybench` (then GitHub's latest release), 15 s after start and every 30 minutes, carrying nothing but
   itself; its on/off is a hidden setting (`update.json`, the agent's `app_update_check on`), and Settings shows only
-  **Click here to update**, only while an update is available (the owner, 2026-11-19). The desktop app's and updates' small state
+  **Click here to update**, only while an update is available (the owner, 2026-11-19). **And the history's meaning
+  model, once (the owner, 2026-12-02: "Small local model"):** on the first search that wants it, three GETs of
+  Hugging Face's public files of minishlab/potion-base-8M at its pinned revision (config.json, model.safetensors,
+  tokenizer.json, about 31 MB) into the state folder's `models/`, carrying nothing of the user's; never again
+  (SWISSARMYBENCH_MEANING_MODEL=off: never; with no network the search is by words, said in one line). The desktop app's and updates' small state
   files: `desktop.json` (the app's process id and its 127.0.0.1 channel's port and key, owner-only), `desktop/`
   (its Qt WebEngine profile: cookies, local storage, cache; `windows.json`, each kind of window's place),
   `update_failed.json` (read once, then gone); `follow.json` (Follow the agent on or off); `rail.json` (the rail's names on or off); `library.json` (the library folder's path, when Settings moved it); `dialogs.json` (the file picker's recent folders per kind of pick: paths only); `profile.json` (the Collaboration panel's name set in Settings: a name only); `collaboration_read.json` (each project's threads read up to when, this computer's unread marks); `whats_new.json` (What's New's version last seen here: the version only).
@@ -723,7 +801,10 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   number (the first 1.0.0, or 0.1.0), a line of notes (required); one click writes `version` and `base` into
   `.sab/project.json`, then commits the whole project as ONE commit "Release 1.3.0: <notes>" through the Git Data
   API (a whole tree, no base), tags it `v1.3.0`, makes a GitHub Release with the notes and moves the branch
-  fast-forward only (the agent's on Allow). What never goes: .gitignore's files, `local/`, `.sab/data/`,
+  fast-forward only (the agent's on Allow). **A release with no GitHub (the owner, 2026-12-02: "Yes, local releases
+  too"):** History's Release a new version on a project not connected records the version in `.sab/project.json`
+  and the project's history only (`releases_release` answers `local`); connected, the history's record is part of
+  the same one action. What never goes: `.sab/history/`, .gitignore's files, `local/`, `.sab/data/`,
   `.sab/guard/` (and an older `.sab/guard.json`), `.sab/pinned.json`, `.sab/.gitignore`, `.sab/versions/`,
   `.sab/presence/`, `.sab/backup/`, `sandbox/`, `.venv/`, `<name>.theirs`, files over 50 MB; a
   file that looks like it holds a secret stops it, named. **The model:** the project folder (on the team file share)
@@ -1287,7 +1368,17 @@ src/swissarmybench/
     project_summary.py   Home's summary of the open project (the owner, 2026-11-24): its tables with rows (the
                          store's), its documents with the page each opens on (data.ipynb and API.py first, made
                          files left out), the connections it uses with their status and colour, the counts
-    session_log.py       the Session page's log: each audit entry's words, area and object (a grid, a card, a
+    history.py           the project's history (the owner, 2026-12-02): the records (Session, Change, Release,
+                         Comment and its events) as byte-stable JSON in .sab/history/'s folders, a file's unified
+                         difference (secrets masked; the common start and end set aside first), its two sides at
+                         their line numbers, the function, class or heading it is in (sections), every change's
+                         line, a minute's edits merged, the 2-hour idle end, release_of and the tree, comments folded
+                         and who may change them, search's texts, filters and groups, the four tables' rows
+    history_search.py    the history's one search: tokens (snake_case and camelCase split), BM25, reciprocal rank
+                         fusion (K = 60), the meaning half's best_of (near the best match), how a result matched
+    history_summary.py   the ONE summary algorithm: group, weigh, TF-IDF terms, maximal marginal relevance, fixed
+                         sentences; a session's title and summary, a release's starting notes
+    session_log.py       History's live log of this sitting (the Session page's): each audit entry's words, area and object (a grid, a card, a
                          relationship, a connection, a cell), names and counts only; the filter; Follow; a change's
                          words beside its entry (`change`), the `changed` entry of its own
     call_stats.py        every call's statistics (Plans/stats.plan.md): one record from the adapter's facts, a
@@ -1296,7 +1387,8 @@ src/swissarmybench/
                          errors, typical sizes); .sab/stats.json's text; hints in words; the stats tool's views
     changes.py           the change log (Plans/changes.plan.md): one change (the object, a difference by name, types
                          the only thing shown, words, fingerprints before and after; never a value), a notebook's or
-                         a script's parts (document_shape), .sab/changes.jsonl's lines, last, history, since, search
+                         a script's parts (document_shape), an older project's .sab/changes.jsonl read, last,
+                         history, since, search (its events are the project's history's since 2026-12-02)
     collaboration.py     the Collaboration panel's rules (the owner, 2026-11-25): .sab/collaboration/'s files (a thread's
                          thread.toml; a message's <UTC time>-<author>-<id>.md, TOML front matter between +++ lines then
                          its Markdown; _events/ a reaction, resolve or pin each; _channels/; an older _activity/ never
@@ -1471,7 +1563,7 @@ src/swissarmybench/
                          (Actions says its own; observe hears the rest); the last 3,000 calls in memory, the open
                          project's figures in .sab/stats.json (a few seconds after calls settle, only on change)
     changes.py           the change log: raised (a change on the audit entry a service writes: `change=`), the log
-                         that hears it (stamped, appended to the open project's .sab/changes.jsonl, else memory), a
+                         that hears it (stamped, handed to the project's history, its one writer, else memory), a
                          connection's settings and sign-in as it names them; settled (something new to the
                          session that the open project's log already has in the same shape says nothing: a
                          project opened again reads its tables again); the changes tool's views
@@ -1482,6 +1574,14 @@ src/swissarmybench/
                          page's objects first, people, the rest), pictures, the profile; news (opened: a project's new
                          messages said once, `collaboration_news`); a look every few seconds off the loop (a Pull's
                          files, another window's), `collaboration_changed` and `collaboration_unread`
+    history.py           the project's history (2026-12-02): wrote (the guard's watcher: a change of the request's
+                         session, a minute's edits merged), logged (the change log's events), outside (the guard's
+                         look), moved (a rename; a project closed ends its sessions), ran (a query that made a
+                         table), opened and the look (sessions started, ended after 2 hours idle, titled again by the
+                         summary off the loop; a teammate's records said as `history_changed`), listing, session,
+                         change, release, search (words and meaning fused; the model fetched once in the
+                         background), comments, name, purpose, restore (on Allow), released, draft, facts
+                         (context.md), the tables (HistoryAlias: [History] in SQL)
     annotations.py       annotations saved and shared (2026-12-02): listing (a document's notes placed on its file as
                          it is now, off the loop), counts, add (an editor's selection, the rendered Markdown's, or the
                          agent's whole lines, signed with its model's name), edit, resolve and reopen, delete, sent
@@ -1824,7 +1924,11 @@ src/swissarmybench/
                          pairs), table(answer) (records through adapter). Version 1.0.2. One file; it only
                          grows; no function over 80 lines; its ceiling 3,000 lines, the owner's to raise
     call_stats.py        the open project's .sab/stats.json read, and written atomically only when it changes
-    changes.py           the open project's .sab/changes.jsonl read, and one line appended per change
+    history.py           the history's edge: its records as Arrow tables (table), and Meaning: the small model
+                         fetched once (minishlab/potion-base-8M at its pinned revision, into the state folder's
+                         models/; SWISSARMYBENCH_MEANING_MODEL off or standin in the tests), each record's vector
+                         kept in models/vectors/<project>.npz (by its text's hash; another model: made again),
+                         numpy's cosine
     collaboration.py     .sab/collaboration/'s files (read, written atomically only when the bytes change, stamped for
                          the look) and the project's objects as `@` finds them and a reference checks them (there or
                          gone, at which line)
@@ -1871,7 +1975,8 @@ src/swissarmybench/
                          /proc/mounts; SWISSARMYBENCH_FIND_HOME and _SYSTEM: a stand-in computer for tests)
     project_guard.py     the guard's files (GuardFiles: the walk by os.scandir, a file hashed only when its size or
                          time moved; .sab/guard/'s files, each read again only when it moved, an older guard.json
-                         converted once; the versions, pinning and unpin; the atomic writes' watcher)
+                         converted once; the versions, pinning and unpin; the atomic writes' watcher, which also
+                         tells `listeners` each write's bytes before and after: the project's history)
     presence.py          .sab/presence/'s files (listed, read, this app's written and removed)
     scaffold.py          the project scaffold's made files read, written atomically (only changed bytes), removed
     sandbox.py           a project's sandbox file (move_old: an older .sab/sandbox/ copied to sandbox/, checked file
@@ -1941,7 +2046,7 @@ src/swissarmybench/
                          handler wrappers: with_body, with_actor, answered, json_lines (a run streamed as JSON
                          lines); guarded (app.py): every route's handler under safely once, no route its own
     routes_*.py          one per feature: read the request, call the use case, shape the answer
-                         (datasets, grids, analysis, analyze, regression, timeseries, tieout, agent, cards, catalog, blades, relationships,
+                         (history, datasets, grids, analysis, analyze, regression, timeseries, tieout, agent, cards, catalog, blades, relationships,
                          processes, snapshots, connections, apis, folders, workbench, table_cells, lineage,
                          projects, project_scope, project_outline, project_summary, navigation, script_runs, session_log,
                          structures, api_explorer, intellisense, sab_projects, project_explorer,
@@ -2079,7 +2184,7 @@ src/swissarmybench/
                          agent), main.py (the `sab` terminal command; `sab pack new` runs here, no server)
   mcp/index.md, guide/   the agent's index (read first: the resource swissarmybench://index, and `guide` with no
                          arguments) and the guide's topics (swissarmybench://guide/<topic>, guide(topic=...))
-  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (472, their list under 100,000 characters: the base's 378 and every built-in feature's).
+  mcp/server.py          the stdio MCP server: one typed tool per command, generated from the registry (473, their list under 100,000 characters: the base's 379 and every built-in feature's).
                          It holds no logic; add a command in cli/commands.py and it appears
 blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; blazor/README.md has its layout, checks
                          and what each page does): SwissArmyBench.Web/ (Program.cs the composition root; Api/<Area>/

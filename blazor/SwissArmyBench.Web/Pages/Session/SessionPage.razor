@@ -49,6 +49,10 @@
                                 CommentCount="CommentCount(row.Key)" Terms="_terms" OnToggle="() => ToggleAsync(row)" OnKey="TreeKeyAsync">
                     <Live><SittingLog Entries="_entries" Who="@_who" ChangesOnly="_changesOnly" OnWho="WhoAsync" OnChangesOnly="ChangesAsync" /></Live>
                     <Comments>
+                        @if (row is { Kind: "comments", Change: null, Session: { Kind: "person" } named })
+                        {
+                            <SessionName Session="named" OnName="n => NameAsync(named, n)" />
+                        }
                         <HistoryComments Comments="CommentsOf(row.Parent)" Terms="_terms" OnAdd="w => CommentAsync(row, w)" OnEdit="e => EditCommentAsync(row, e)"
                                          OnResolve="e => ResolveCommentAsync(row, e)" OnDelete="id => DeleteCommentAsync(row, id)" />
                     </Comments>

@@ -1,0 +1,42 @@
+@* A person names their own session (History): Rename… opens a box with its name or the app's title; Enter keeps
+   it, Escape leaves it. The server refuses another's session in one sentence. *@
+@using SwissArmyBench.Web.Api.History
+
+<div class="history-session-name">
+    @if (_editing)
+    {
+        <input class="input history-session-name-input" aria-label="The session's name" maxlength="120" @bind="_name" @bind:event="oninput" @onkeydown="KeyAsync" />
+    }
+    else
+    {
+        <button type="button" class="btn ghost small history-session-rename" @onclick="() => { _editing = true; _name = Session.Name.Length > 0 ? Session.Name : Session.Title; }">Rename…</button>
+    }
+    @if (Session.Summary.Length > 0)
+    {
+        <p class="muted history-session-summary">@Session.Summary</p>
+    }
+</div>
+
+@code {
+    private bool _editing;
+    private string _name = string.Empty;
+
+    [Parameter, EditorRequired]
+    public HistorySession Session { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<string> OnName { get; set; }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+        {
+            _editing = false;
+        }
+        else if (e.Key == "Enter" && _name.Trim().Length > 0)
+        {
+            _editing = false;
+            await OnName.InvokeAsync(_name.Trim());
+        }
+    }
+}
