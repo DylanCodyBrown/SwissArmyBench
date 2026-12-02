@@ -88,13 +88,13 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
     expect(page.locator(".wb-tab")).to_have_count(0)
     page.close()
 
-    # The Tables page: the "+" and the palette's New query go to the Scripts page's dialog for a SQL file.
+    # The Tables page: the "+" and the palette's New SQL file go to the Scripts page's dialog for a SQL file.
     page = open_page(browser, server, "tables")
-    page.click("a.new-tab[aria-label='New query']")
+    page.click("a.new-tab[aria-label='New SQL file']")
     cancelled(page, "New SQL file")
     expect(page.locator(".wb-tab")).to_have_count(0)
     page.close()
-    page = open_page(browser, server, "scripts?new=sql")  # what Ctrl+T, Ctrl+N and New query open
+    page = open_page(browser, server, "scripts?new=sql")  # what Ctrl+T, Ctrl+N and New SQL file open
     cancelled(page, "New SQL file")
     page.close()
 

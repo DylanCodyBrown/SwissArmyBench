@@ -1,6 +1,7 @@
 """What's New in the browser (Layout/WhatsNewHost.razor): a server whose computer last saw an older version
 opens the window by itself over the page, each release's New features and Bug fixes apart; closing it marks
-the version seen, so a reload stays closed; Home's What's new and the status bar's version open it again."""
+the version seen, so a reload stays closed; the status bar's version opens it again (Home's went,
+2026-12-02)."""
 
 from __future__ import annotations
 
@@ -55,15 +56,17 @@ def test_it_opens_after_an_update_closes_and_opens_again(browser: Browser, serve
     page.wait_for_timeout(500)
     expect(window).to_have_count(0)
 
-    # Home's What's new: every release, the newest unfolded; Got it closes it.
-    page.get_by_role("button", name="What's new").click()
+    # The status bar's version (the one way in, 2026-12-02): every release, the newest unfolded; Got it
+    # closes it.
+    expect(page.get_by_role("button", name="What's new", exact=True)).to_have_count(0)  # Home's went
+    page.locator(".status-bar .version-mark").click()
     expect(window).to_be_visible()
     every = call(server, "GET", "/whats-new?all=1")["releases"]
     expect(window.locator("details.whatsnew-release")).to_have_count(len(every))
     window.get_by_role("button", name="Got it").click()
     expect(window).to_have_count(0)
 
-    # The status bar's version opens it too; a click outside closes it.
+    # Again; a click outside closes it.
     page.locator(".status-bar .version-mark").click()
     expect(window).to_be_visible()
     page.mouse.click(8, 8)

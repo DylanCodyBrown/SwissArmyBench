@@ -18,7 +18,7 @@
                 <ErrorNote Words="@_failed" />
                 @if (_tree.State?.Retry == true)
                 {
-                    <button type="button" class="btn small line" @onclick="RetryAsync"><Icon Name="reset" /> Retry</button>
+                    <button type="button" class="btn small line" @onclick="RetryAsync"><Icon Name="reset" /> Try again</button>
                 }
             }
             else if (Shown().ToList() is { Count: > 0 } groups)

@@ -48,7 +48,7 @@ public partial class GridTabs
     [Parameter]
     public IReadOnlyList<string>? Split { get; set; }
 
-    /// <summary>Buttons after the tabs (Open file…, Tables).</summary>
+    /// <summary>Buttons after the tabs (Pop out this table, Tables).</summary>
     [Parameter]
     public RenderFragment? Extra { get; set; }
 

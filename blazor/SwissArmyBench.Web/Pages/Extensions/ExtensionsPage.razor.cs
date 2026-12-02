@@ -63,7 +63,7 @@ public partial class ExtensionsPage
         return $"Adds the {ext.ProjectName ?? ext.ProjectType} project type{(named.Count > 0 ? $": {string.Join(", ", named)}" : string.Empty)}";
     }
 
-    /// <summary>Remove a folder extension: the server asks first (its question), then its folder goes to the trash.</summary>
+    /// <summary>Delete… a folder extension: the server asks first (its question), then its folder goes to the trash.</summary>
     private async Task RemoveAsync(ExtensionInfo ext, bool confirmed)
     {
         _said.Remove(ext.Id);

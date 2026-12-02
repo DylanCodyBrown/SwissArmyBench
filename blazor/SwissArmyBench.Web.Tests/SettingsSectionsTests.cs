@@ -32,7 +32,7 @@ public sealed class SettingsSectionsTests : AppTestContext
     {
         var page = Render<SettingsPage>();
 
-        Assert.Equal(["Theme", "Team", "Collaboration", "Session", "Claude", "Beta", "Connect an agent"], Lines(page));
+        Assert.Equal(["Theme", "Team", "Collaboration", "Claude", "Beta", "Connect an agent"], Lines(page));
         Assert.Equal("true", page.Find(".settings-nav-item.current").GetAttribute("aria-current"));
         Assert.Equal("Theme", page.Find(".settings-nav-item.current").TextContent.Trim());
         // The boxes follow the list's order in the one column.

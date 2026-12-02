@@ -1,8 +1,8 @@
 @* The My extensions page (the owner, 2026-11-29: "Rename it 'My extensions'"; its address and area id stay
    extensions): New extension… in its heading; a card for each thing the server lists (its name, status:
    Built in or Installed (folder); its version, what it does and adds, the project type it adds, a folder's path,
-   its error, its note, its own panel); a folder extension's Install <packages>, Load again, Remove (asked first)
-   and Show its folder. What is built in has nothing to install or remove. Logic in ExtensionsPage.razor.cs. *@
+   its error, its note, its own panel); a folder extension's Install <packages>, Load again, Delete… (asked first: its folder to the trash)
+   and Show its folder. What is built in has nothing to install or delete. Logic in ExtensionsPage.razor.cs. *@
 @page "/extensions"
 @using SwissArmyBench.Web.Api.Extensions
 @implements IDisposable
@@ -15,11 +15,11 @@
         <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
         @if (_list is { } listed && listed.Extensions.All(e => e.Source != "folder"))
         {
-            @* No extension of the user's own yet: one sentence, one button (the owner, 2026-11-29). *@
+            @* No extension of the user's own yet: one sentence (the owner, 2026-11-29); the button is the header's alone
+               (2026-12-02). *@
             <div class="empty-state extensions-none">
                 <Icon Name="extensions" />
-                <p>An extension of your own is a folder in your library that adds a page, a route and an agent command to the app.</p>
-                <button type="button" class="btn primary" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button>
+                <p>An extension of your own is a folder in your library that adds a page, a route and an agent command to the app. None yet: make one with New extension… above.</p>
             </div>
         }
         <div class="extension-cards">
@@ -82,11 +82,11 @@
 }
 @if (_asking is { } asking)
 {
-    <AppDialog Title="@($"Remove {asking.Ext.Name}")" OnClose="() => _asking = null">
+    <AppDialog Title="@($"Delete {asking.Ext.Name}")" OnClose="() => _asking = null">
         <ChildContent><p>@asking.Question</p></ChildContent>
         <Foot>
             <button type="button" class="btn" @onclick="() => _asking = null">Cancel</button>
-            <button type="button" class="btn danger" @onclick="ConfirmedAsync">Remove @asking.Ext.Name</button>
+            <button type="button" class="btn danger" @onclick="ConfirmedAsync">Delete @asking.Ext.Name</button>
         </Foot>
     </AppDialog>
 }
@@ -105,7 +105,7 @@
             {
                 <Busy IsBusy="_busy == ext.Id" Words="Loading…"><button type="button" class="btn extension-load" @onclick="() => LoadAgainAsync(ext)"><Icon Name="reset" /> Load again</button></Busy>
             }
-            <button type="button" class="btn extension-remove" @onclick="() => RemoveAsync(ext, false)"><Icon Name="trash" /> Remove</button>
+            <button type="button" class="btn extension-remove" @onclick="() => RemoveAsync(ext, false)"><Icon Name="trash" /> Delete…</button>
             <button type="button" class="btn ghost extension-show" @onclick="() => ShowAsync(ext)"><Icon Name="folder" /> Show its folder</button>
         }
     };

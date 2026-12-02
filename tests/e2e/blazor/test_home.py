@@ -52,12 +52,12 @@ def test_new_project_from_the_dialog_then_its_card(browser: Browser, server: dic
 
 
 def test_open_a_file_opens_it_as_a_grid(browser: Browser, server: dict[str, Any]) -> None:
-    """Open a file… asks the server's chooser in its file mode (no system dialog in a test: the app's own box
-    is the page's own picker), then the file opens on the Grids page."""
+    """Open a file as a table… asks the server's chooser in its file mode (no system dialog in a test: the
+    app's own box is the page's own picker), then the file opens on the Grids page."""
     made_up = server["tmp"] / "made_up_targets_home.csv"
     made_up.write_text("region,target\nNorth,10\nSouth,20\n", encoding="utf-8")
     page = open_page(browser, server, "")
-    page.get_by_role("button", name="Open a file…").click()
+    page.get_by_role("button", name="Open a file as a table…").click()
     choose_path(page, made_up)
     expect(page.locator(".grid-tab.tab-item", has_text="made_up_targets_home")).to_be_visible()
     assert any(g["dataset"] == "made_up_targets_home" for g in call(server, "GET", "/grids")["grids"])
@@ -65,8 +65,9 @@ def test_open_a_file_opens_it_as_a_grid(browser: Browser, server: dict[str, Any]
 
 
 def test_paste_data_and_a_cards_menu(browser: Browser, server: dict[str, Any]) -> None:
-    """Paste data (a pasted table opens at once on the Grids page) and a project card's menu (the classic
-    projectExplorer.ts: Open, Show in folder, Copy project to…, Rename, Remove from list, Delete…)."""
+    """Paste data… (the Tables page's header, gone from the projects page: 2026-12-02; a pasted table opens at
+    once) and a project card's menu (the classic projectExplorer.ts: Open, Show in folder, Copy project to…,
+    Rename, Remove from list, Delete…)."""
     call(server, "POST", "/project/new", {"name": "made_up_menu_shop"})
     page = open_page(browser, server, "?view=projects")
     card = page.locator(".explorer-card", has_text="made_up_menu_shop")
@@ -75,7 +76,10 @@ def test_paste_data_and_a_cards_menu(browser: Browser, server: dict[str, Any]) -
     expect(menu).to_contain_text("Copy project to…")
     expect(menu).to_contain_text("Show in folder")
     page.keyboard.press("Escape")
-    page.get_by_role("button", name="Paste data").click()
+    expect(page.get_by_role("button", name=re.compile("^Paste data"))).to_have_count(0)
+    page.close()
+    page = open_page(browser, server, "tables")
+    page.locator(".page-header").get_by_role("button", name="Paste data…").click()
     page.get_by_label("Pasted table").fill("city\tvisits\nNorthvale\t3\n")
     page.locator(".dialog-foot").get_by_role("button", name="Open").click()
     expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("pasted_")

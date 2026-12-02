@@ -7,7 +7,7 @@ namespace SwissArmyBench.Web.State;
 /// <summary>
 /// What's New (the owner, 2026-11-25: "a what's new page that opens and closes as an overlay when a user update"):
 /// whether the window is on show and the releases it shows, newest first. It opens by itself on the first start after
-/// an update (the server says so), from Help's What's new and the status bar's version (every release), and when the
+/// an update (the server says so), from the status bar's version (every release), and when the
 /// agent opens it (the whats_new_open notice). The main window only (sab-home), never a window popped out. Closing it
 /// marks the running version seen on this computer. Its value raises one Changed.
 /// </summary>
@@ -51,7 +51,7 @@ public sealed class WhatsNewState : IDisposable
         }
     }
 
-    /// <summary>Help's What's new and the status bar's version: every release, the newest unfolded.</summary>
+    /// <summary>The status bar's version: every release, the newest unfolded.</summary>
     public async Task OpenAsync()
     {
         var state = await _settings.WhatsNewAsync(all: true);

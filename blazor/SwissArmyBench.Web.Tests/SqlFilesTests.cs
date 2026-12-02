@@ -101,26 +101,17 @@ public sealed class SqlFilesTests : AppTestContext
         var tabs = Render<GridTabs>(p => p.Add(x => x.Tabs, Array.Empty<GridListItem>()));
         var plus = tabs.Find("a.new-tab");
         Assert.Equal("scripts?new=sql", plus.GetAttribute("href"));
-        Assert.Equal("New query", plus.GetAttribute("aria-label"));
+        Assert.Equal("New SQL file", plus.GetAttribute("aria-label"));
         Assert.Empty(tabs.FindAll(".tab-draft")); // no draft tab: SQL is written on the Scripts page
     }
 
     [Fact]
-    public void With_no_table_open_the_page_offers_a_file_and_a_new_query_only()
+    public void With_no_table_open_the_page_says_what_to_do_and_repeats_no_button()
     {
-        var opened = 0;
-        var empty = Render<TablesEmpty>(p => p.Add(x => x.OnOpenFile, () => { opened++; }));
+        var empty = Render<TablesEmpty>();
         empty.WaitForElement(".error-note"); // the project's tables to fix asked of a server that is not there
-        Assert.Equal("scripts?new=sql", empty.Find("a.tables-empty-query").GetAttribute("href"));
-        empty.WaitForAssertion(() =>
-        {
-            if (opened == 0)
-            {
-                empty.Find("button.tables-empty-open").Click(); // again only if a render in flight took the first
-            }
-
-            Assert.Equal(1, opened);
-        });
+        Assert.Contains("New SQL file", empty.Find(".empty-state").TextContent);
+        Assert.Empty(empty.FindAll(".empty-state a, .empty-state button")); // the header holds them
         Assert.Empty(empty.FindAll(".new-query-choice")); // no connection cards
     }
 

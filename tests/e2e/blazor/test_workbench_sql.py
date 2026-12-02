@@ -34,7 +34,7 @@ def test_the_plus_opens_a_sql_file_whose_run_lands_on_the_tables_page(
 ) -> None:
     call(server, "POST", "/samples/store", {})
     page = open_page(browser, server, "tables")
-    page.click("a.new-tab[aria-label='New query']")
+    page.click("a.new-tab[aria-label='New SQL file']")
     # The "+" asks the new SQL file's name on the Scripts page (the one New file dialog): no untitled tab.
     expect(page).to_have_url(re.compile(r"/blazor/scripts"))
     dialog = page.locator(".dialog[aria-label='New SQL file']")

@@ -103,11 +103,6 @@
   cursor: pointer;
   user-select: none;
 }
-/* grid.css line 8985 */
-.project-group .autosave-switch {
-  padding: 0 6px;
-  font-size: 0.92em;
-}
 /* grid.css line 14205 */
 .extension-panel {
   display: flex;

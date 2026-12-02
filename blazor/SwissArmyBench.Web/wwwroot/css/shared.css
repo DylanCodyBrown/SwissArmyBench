@@ -465,16 +465,14 @@
   align-items: center;
   gap: 8px;
 }
-/* The tour and What's new as quiet links: no border, muted until hovered. */
-.area-page-actions .tour-btn,
-.area-page-actions .whatsnew-btn {
+/* The tour as a quiet link: no border, muted until hovered. */
+.area-page-actions .tour-btn {
   border-color: transparent;
   background: transparent;
   color: var(--muted);
   font-size: 12.5px;
 }
-.area-page-actions .tour-btn:hover,
-.area-page-actions .whatsnew-btn:hover {
+.area-page-actions .tour-btn:hover {
   color: var(--fg);
   text-decoration: underline;
 }

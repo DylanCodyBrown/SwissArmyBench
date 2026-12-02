@@ -243,12 +243,13 @@ public partial class ConnectionDetail : IDisposable
     private async Task RemoveAsync()
     {
         var vault = _usage?.Configuration.Kind == "vault";
-        var words = vault ? $"Remove the key vault {Name}? Its variables stop being set." : $"Remove the connection {Name}? Its saved passwords go too.";
-        if (!await Dialogs.AskYesNoAsync($"Remove {Name}", words, "Remove", danger: true))
+        // Delete… (the owner, 2026-12-02): a library item goes for good; Remove is only ever taking something off a list.
+        var words = vault ? $"Delete the key vault {Name}? Its variables stop being set. This cannot be undone." : $"Delete the connection {Name}? Its saved passwords go too. This cannot be undone.";
+        if (!await Dialogs.AskYesNoAsync($"Delete {Name}", words, "Delete", danger: true))
         {
             return;
         }
-        await GuardAsync("Removing…", async () =>
+        await GuardAsync("Deleting…", async () =>
         {
             var gone = await Connections.RemoveAsync(Name);
             if (gone.RelationshipsRemoved is var n and > 0)

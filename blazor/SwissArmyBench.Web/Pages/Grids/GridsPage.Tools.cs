@@ -68,20 +68,14 @@ public partial class GridsPage
             case "matching" or "export" or "profile" or "connection" or "code":
                 _dialog = tool;
                 break;
-            case "filter":
-                OpenEditor("filter", target.Count > 0 ? new { column = target[0] } : null);
-                break;
             case "distinct":
                 await AddStepAsync(("distinct", new Dictionary<string, object>()));
                 break;
-            case "sort" or "columns" or "rename" or "group_by" or "limit" or "transform":
+            case "sort" or "columns" or "limit" or "transform":
                 OpenEditor(tool, null);
                 break;
             case "autowidth":
                 await AutoSizeAsync([]);
-                break;
-            case "relationships":
-                _dialog = tool;
                 break;
             case "variant":
                 await MakeVariantAsync(info.Dataset);
@@ -344,7 +338,7 @@ public partial class GridsPage
         var key = e.Key.ToLowerInvariant();
         if (key == "s" && !e.ShiftKey)
         {
-            await (_projectGroup?.SaveAsync() ?? Task.CompletedTask);
+            await ProjectSaving.SaveAsync();
             return;
         }
         if (await Js.InvokeAsync<bool>("sab.typing"))
@@ -361,7 +355,8 @@ public partial class GridsPage
         }
     }
 
-    private ProjectGroup? _projectGroup;
+    [Microsoft.AspNetCore.Components.Inject]
+    private State.ProjectSave ProjectSaving { get; set; } = default!;
 
     private Task RedoAsync() => ChangedAsync(() => Grids.RedoAsync(_active!));
 }

@@ -48,7 +48,7 @@ def test_the_rail_draws_releases_and_power_bi_when_relevant(browser: Browser, se
 
 def test_a_new_folder_extension(browser: Browser, server: dict[str, Any]) -> None:
     """New extension… makes a made-up folder extension, loaded at once: its card says Installed (folder), its
-    path, Remove and Show its folder; Remove takes it away (a folder's goes at once, no restart)."""
+    path, Delete… and Show its folder; Delete… takes it away (a folder's goes at once, no restart)."""
     listed = call(server, "GET", "/extensions")["extensions"]
     page = open_page(browser, server, "extensions")
     page.click(".extension-new")
@@ -60,10 +60,10 @@ def test_a_new_folder_extension(browser: Browser, server: dict[str, Any]) -> Non
     expect(card.locator(".extension-status")).to_have_text("Installed (folder)")
     expect(card.locator(".extension-path")).to_be_visible()
     expect(card.locator("button:has-text('Show its folder')")).to_be_visible()
-    card.locator("button:has-text('Remove')").click()
-    # The user's Remove is always asked first: the question is waited for (a look at once, before the server
+    card.locator("button:has-text('Delete…')").click()
+    # The user's Delete… is always asked first: the question is waited for (a look at once, before the server
     # answered, saw no dialog and left the extension there).
-    asked = page.locator(".dialog[aria-label='Remove Made-up stock']")
+    asked = page.locator(".dialog[aria-label='Delete Made-up stock']")
     asked.locator("button.danger").click()
     expect(card).to_have_count(0)
     assert call(server, "GET", "/extensions")["extensions"] == listed

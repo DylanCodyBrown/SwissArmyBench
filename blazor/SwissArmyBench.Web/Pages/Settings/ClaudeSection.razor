@@ -1,6 +1,6 @@
 @* Settings' Claude (the classic claudeLaunch.ts claudeSection): which Claude Code and which Claude Desktop (each found
    one in a list, else Not found; Other… a file of your own), Desktop's settings file (Choose…), Start Claude Code with
-   bypass permissions, Look again. *@
+   bypass permissions, Refresh. *@
 @inject SettingsClient Settings
 @inject FileChooser Files
 
@@ -36,7 +36,7 @@
         </div>
         <div class="updates-row">
             <label class="check"><input type="checkbox" class="claude-bypass" checked="@state.Bypass" @onchange="e => PutAsync(new Dictionary<string, object?> { [Bypass] = e.Value is true })" /> Start Claude Code with bypass permissions</label>
-            <Busy IsBusy="_looking" Words="Looking…"><button type="button" class="btn ghost" @onclick="LookAgainAsync"><Icon Name="reset" /> Look again</button></Busy>
+            <Busy IsBusy="_looking" Words="Looking…"><button type="button" class="btn ghost" @onclick="LookAgainAsync"><Icon Name="reset" /> Refresh</button></Busy>
         </div>
     }
 </fieldset>

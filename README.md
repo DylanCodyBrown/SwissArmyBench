@@ -353,8 +353,8 @@ sign-in, values to type once, each connection's status). The app never runs git.
 
 After an update, the first start opens **What's New** over the page: each release since the version you last saw,
 newest first and unfolded, its **New features** and **Bug fixes** apart in short bullets with the release's time.
-X, Escape, a click outside or **Got it** closes it, and it stays closed until the next update. Home's **What's new**
-button and the status bar's version open it again with every release. A new install opens nothing. The notes are
+X, Escape, a click outside or **Got it** closes it, and it stays closed until the next update. The status bar's
+version opens it again with every release. A new install opens nothing. The notes are
 `WHATSNEW.md` in the package; `whats_new.json` in the state folder keeps only the version last seen. The agent's
 `app_whats_new` reads them and can open the window; closing it is yours.
 

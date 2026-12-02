@@ -91,7 +91,7 @@ def test_escape_closes_it_a_reload_keeps_it_closed_and_it_sits_under_a_dialog(
     narrow = table.bounding_box()
     assert wide is not None and narrow is not None and narrow["width"] < wide["width"] - 200
     # Under a dialog's backdrop: the shade is what a point on the panel finds.
-    page.click("[data-tool=filter]")
+    page.click("[data-tool=sort]")
     expect(page.locator(".dialog")).to_be_visible()
     box = _panel(page).bounding_box()
     assert box is not None

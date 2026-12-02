@@ -1,0 +1,57 @@
+@* The open project's questions on every page: Save's Keep its rows (State/ProjectSave: a table with no source to read
+   again, asked once), and another program asking to open a folder while work is unsaved (swissarmybench open),
+   asked once, by the main window only (Answers). Nothing else drawn. *@
+@using SwissArmyBench.Web.Pages.Home
+@implements IDisposable
+@inject ProjectState Project
+@inject ProjectSave Save
+@inject ProjectsClient Projects
+@inject Dialogs Dialogs
+@inject Notes Notes
+
+@if (Save.Asking is { } asking)
+{
+    <KeepRowsDialog Title="Save project" Action="Save" Tables="asking" OnDone="Save.Chosen" />
+}
+
+@code {
+    private string? _askedShown;
+
+    /// <summary>Whether this window answers another program's Open (the main window; a popped-out one does not).</summary>
+    [Parameter]
+    public bool Answers { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Project.Changed += OnProject;
+        Save.Changed += Redraw;
+    }
+
+    private void Redraw() => _ = InvokeAsync(StateHasChanged);
+
+    private void OnProject() => _ = InvokeAsync(AnswerAskedAsync);
+
+    private async Task AnswerAskedAsync()
+    {
+        if (!Answers || Project.Asked is not { } asked || asked == _askedShown)
+        {
+            return;
+        }
+        _askedShown = asked;
+        try
+        {
+            await ProjectAsks.AnswerAskedAsync(Dialogs, Project, Projects, asked);
+        }
+        catch (ApiException error)
+        {
+            Notes.Error(error);
+        }
+        _askedShown = null;
+    }
+
+    public void Dispose()
+    {
+        Project.Changed -= OnProject;
+        Save.Changed -= Redraw;
+    }
+}

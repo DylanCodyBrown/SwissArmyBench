@@ -1,6 +1,7 @@
 @* Home's summary of the open project, drawn from GET /project/summary (the owner, 2026-11-24: "The project home page
    should become a summary of the current open project"): at the top its name, type, Local or Shared, folder (Copy
-   path, Show in folder), unsaved (● and Save), Autosave, its Python and Close project; then Tables, Documents,
+   path, Show in folder), unsaved (● and Save), Autosave, Private, Copy project to…, its Python and Close project
+   (the one place for the project's actions, the owner 2026-12-02; the status bar keeps Save); then Tables, Documents,
    Connections it uses and Recent activity with their counts, each item a link to where it lives; the type's
    deliverable and Export outline. Drawn from its parameters only (ProjectSummaryView loads and follows it). *@
 
@@ -32,16 +33,22 @@
         </div>
     </Facts>
     <ChildContent>
-        @* One accent main action: Save while there is something to save; the rest plain, the tour and What's new
-           quiet links (the owner, 2026-11-29: "One header, one main"). *@
+        @* One accent main action: Save while there is something to save; the rest plain, the tour a
+           quiet link (the owner, 2026-11-29: "One header, one main"). *@
         @if (Project.Dirty)
         {
             <button type="button" class="btn primary" @onclick="OnSave"><Icon Name="save" /> Save</button>
         }
         <label class="check" title="@Project.AutosaveError"><input type="checkbox" role="switch" aria-label="Autosave" checked="@Project.Autosave" @onchange="e => OnAutosave.InvokeAsync(e.Value is true)" /> Autosave</label>
+        <label class="check" title="Nothing of a private project is sent to an AI completion service"><input type="checkbox" role="switch" aria-label="Private" checked="@Project.Private" @onchange="e => OnPrivate.InvokeAsync(e.Value is true)" /> Private</label>
+        @if (Project.AutosaveError is { } failed)
+        {
+            <span class="warning-text" role="status">@failed <button type="button" class="btn small" @onclick="OnSave">Save now</button></span>
+        }
         <button type="button" class="btn" @onclick="OnNew"><Icon Name="plus" /> New project</button>
         <button type="button" class="btn" @onclick="OnOpen"><Icon Name="folder" /> Open project…</button>
         <button type="button" class="btn" aria-haspopup="menu" @onclick="OnImport"><Icon Name="import" /> Import…</button>
+        <button type="button" class="btn" title="Copy the project's folder to another folder" @onclick="OnCopy"><Icon Name="copy" /> Copy project to…</button>
         @foreach (var action in Actions)
         {
             <a class="btn area-action" href="@action.To"><Icon Name="tag" /> @action.Title</a>
@@ -205,6 +212,13 @@
 
     [Parameter]
     public EventCallback<bool> OnAutosave { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OnPrivate { get; set; }
+
+    /// <summary>Copy project to…: the folder chosen, the kept rows asked about.</summary>
+    [Parameter]
+    public EventCallback OnCopy { get; set; }
 
     [Parameter]
     public EventCallback OnNew { get; set; }

@@ -10,7 +10,6 @@ namespace SwissArmyBench.Web.Pages.Home;
 
 public partial class Home : IDisposable
 {
-    private bool _pasting;
 
     private const string CustomSort = "custom";
     private const int TypingPauseMilliseconds = 200;
@@ -202,7 +201,7 @@ public partial class Home : IDisposable
     /// <summary>Open a file as a table (CSV, Parquet, Excel, JSON): it opens on the Tables page.</summary>
     private async Task OpenFileAsync()
     {
-        var path = await Files.ChooseAsync("file", "Open a file", null, "table");
+        var path = await Files.ChooseAsync("file", "Open a file as a table", null, "table");
         if (path is null)
         {
             return;

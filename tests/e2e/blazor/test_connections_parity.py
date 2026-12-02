@@ -88,7 +88,10 @@ def test_cards_and_a_cards_colour(browser: Browser, server: dict[str, Any]) -> N
     expect(card.locator(".local-only-badge [aria-hidden=true]").last).to_have_text("Local connection")
     card.click()
     expect(page.locator("h1")).to_contain_text("Shop")
-    expect(page.locator(".back-btn")).to_have_attribute("aria-label", "Back to Connections")
+    # The crumbs are the way back, as on the forms (the Back button beside them went, 2026-12-02).
+    expect(page.locator(".back-btn")).to_have_count(0)
+    crumb = page.locator(".crumbs").get_by_role("link", name="Connections")
+    expect(crumb).to_have_attribute("href", "connections")
     page.click('button[aria-label="Shop\'s colour"]')
     palette = page.locator(".conn-palette")
     expect(palette).to_be_visible()
@@ -110,7 +113,7 @@ def test_a_connections_detail(browser: Browser, server: dict[str, Any]) -> None:
     saved_shop(server)
     page = open_page(browser, server, "connections?name=Shop")
     tools = page.locator(".connection-detail-tools")
-    for words in ("Edit", "Test", "Refresh catalog", "Copy for Python", "Remove"):
+    for words in ("Edit", "Test", "Refresh catalog", "Copy for Python", "Delete…"):
         expect(tools.locator(f"text={words}").first).to_be_visible()
     config = page.locator(".connection-config")
     expect(config).to_contain_text("DuckDB file")
@@ -139,9 +142,9 @@ def test_a_connections_detail(browser: Browser, server: dict[str, Any]) -> None:
     page.locator(".connection-queries button:has-text('Save')").click()
     note(page, "Shop: 6 at once, 4 of them the agent's")
     assert call(server, "GET", "/connections/Shop/limits")["total"] == 6
-    # Remove asks in the classic words; No keeps it.
-    tools.locator("button:has-text('Remove')").click()
-    expect(page.locator(".dialog")).to_contain_text("Remove the connection Shop? Its saved passwords go too.")
+    # Delete… asks first (a library item goes for good, 2026-12-02); No keeps it.
+    tools.locator("button:has-text('Delete…')").click()
+    expect(page.locator(".dialog")).to_contain_text("Delete the connection Shop? Its saved passwords go too.")
     page.keyboard.press("Escape")
     expect(page.locator("h1")).to_contain_text("Shop")
     page.close()

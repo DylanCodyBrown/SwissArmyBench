@@ -8,7 +8,14 @@
 @page "/grids"
 
 <section class="area-page grids-page" @onkeydown="PageKeyAsync">
-    <ProjectGroup @ref="_projectGroup" />
+    @* The header (the owner, 2026-12-02: "the new buttons should be consistent and in the top bar"): New SQL file
+       (a .sql file on the Scripts page: SQL is written only there), Open a file as a table… and Paste data…; the
+       project's own actions are Home's summary's. *@
+    <AreaHeader Title="Tables" Icon="grids" Compact="true">
+        <a class="btn primary tables-new-sql" href="@TablesEmpty.NewQueryAddress" title="A SQL file on the Scripts page (Ctrl+T)"><Icon Name="plus" /> New SQL file</a>
+        <button type="button" class="btn tables-open-file" @onclick="OpenFileAsync"><Icon Name="folder" /> Open a file as a table…</button>
+        <button type="button" class="btn tables-paste" @onclick="() => _dialog = PasteData"><Icon Name="table" /> Paste data…</button>
+    </AreaHeader>
     <GridTabs @ref="_tabRow" Tabs="TabsShown" Order="_order" Designations="Designations" ChangedOnDisk="_changedOnDisk" Stale="_stale" Active="@_active" Split="_split"
               OnActivate="ActivateAsync" OnClose="CloseGridAsync" OnMenu="TabMenu" OnSplit="SplitWithAsync" OnOrder="SetOrderAsync"
               OnDragging="d => _dragging = d" OnRename="RenameAsync">
@@ -24,14 +31,13 @@
             {
                 <button type="button" class="btn ghost icon tab-new tab-pop-out" aria-label="Pop out this table" title="Pop out: this table in its own window" @onclick="() => PopOutAsync(front)"><Icon Name="popout" /></button>
             }
-            <button type="button" class="btn ghost icon tab-new" aria-label="Open file…" title="Open file…" @onclick="OpenFileAsync"><Icon Name="folder" /></button>
             <button type="button" class="btn ghost icon tab-new" aria-label="Tables" title="Tables" @onclick="() => _dialog = TablesList"><Icon Name="rows" /></button>
         </Extra>
     </GridTabs>
     <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
     @if (_tabs.Count == 0 && _loaded)
     {
-        <TablesEmpty OnOpenFile="OpenFileAsync" />
+        <TablesEmpty />
     }
     else if (_split is null && _active is { } only && PoppedOut(only) is { } away)
     {
@@ -45,7 +51,7 @@
         <Ribbon Info="info" Selection="_selection" ConnectionLabel="@ConnectionLabel" ProfilesOn="_profilesOn" OnTool="RunToolAsync">
             <Steps>
                 <StepsStrip Info="info" OnToggle="ToggleStepAsync" OnDelete="DeleteStepAsync" OnEdit="EditStep" OnUndo="UndoAsync" OnRedo="RedoAsync"
-                            OnClear="ClearStepsAsync" OnViewSteps="OpenStepsWindowAsync" OnFailed="e => _error = e" />
+                            OnClear="ClearStepsAsync" OnFailed="e => _error = e" />
             </Steps>
             <Compare>
                 @if (SplitPair is { } pair)
@@ -150,9 +156,6 @@
         case "connection":
             <ConnectionDialog Table="@open.Dataset" OnSwapped="SwappedAsync" OnReview="Review" OnUndone="UndoActiveSwapAsync" OnClose="CloseDialog" />
             break;
-        case "relationships":
-            <RelationshipsDialog Grid="@open.Grid" OnClose="CloseDialog" />
-            break;
         case AddRow when SandboxOf(open.Dataset) is { } sandboxed:
             <AddRowDialog Table="sandboxed" OnClose="CloseDialog" />
             break;
@@ -172,7 +175,7 @@
         <TablesDialog OnClose="CloseDialog" />
         break;
     case PasteData:
-        <PasteDataDialog OnClose="CloseDialog" />
+        <PasteDataDialog OnClose="CloseDialog" OnPasted="PastedAsync" />
         break;
     default:
         break;

@@ -66,7 +66,7 @@ window opens where you last left it. `swissarmybench open ~/sales` opens a proje
   version did (Qt WebEngine, Chromium inside).
 - **Upgrading from a version with the tray:** its icon and its start-at-sign-in entry are removed the first time
   the new version starts, and the page says so once.
-- **An update:** when a newer version is out, the status bars of the Tables page and the Workbench show **Update available**, with **Update to 0.0.2** and **What's new**.
+- **An update:** when a newer version is out, the status bars of the Tables page and the Workbench show **Update available**, with **Update to 0.0.2** and **Release notes on GitHub**.
 - **Update to X** asks first only if a notebook has unsaved changes or a kernel is running (nothing is saved for you). The app closes, installs the new version and opens again (its windows close and the new version's home window opens). If that fails, the old version opens again and the status bar says **Update failed**, with the reason.
 - **Settings, Updates, Check for updates** turns the check off. The check asks PyPI (then GitHub) which version is the latest; it is the only thing that leaves your computer, and it sends nothing about you or your data.
 
@@ -76,10 +76,10 @@ Everything that used to be an extension is **built in**: Streamlit (the Canvas a
 
 **My extensions** (the puzzle piece at the bottom of the rail, above Settings) is for your own extensions, one card each: its name, what it is for, what it adds, its status and version.
 
-- **New extension…** makes a folder extension in your library (a page route and an agent command to grow from), loaded at once. Its card says **Installed (folder)**, with its folder's path, **Remove** (asked first: its folder goes to the trash) and **Show its folder**; one that needs packages offers **Install**, and one that did not load says why, with **Load again**. Nothing restarts.
+- **New extension…** makes a folder extension in your library (a page route and an agent command to grow from), loaded at once. Its card says **Installed (folder)**, with its folder's path, **Delete…** (asked first: its folder goes to the trash) and **Show its folder**; one that needs packages offers **Install**, and one that did not load says why, with **Load again**. Nothing restarts.
 - **GitHub Copilot** has a card too, marked **Built in**: its Install of GitHub's language server, Sign in and its switch are there. It stays off until you sign in.
 - The version mark at the bottom left of each status bar names the app, **Swiss Army Bench**; its tooltip lists your own extensions.
-- Your agent can list them and make one; its Install and Remove of a folder extension wait for your Allow.
+- Your agent can list them and make one; its Install and Delete of a folder extension wait for your Allow.
 
 ## Launch Claude
 
@@ -164,17 +164,17 @@ terminal (it starts the app when it is not running).
   project**.
 - **New project** asks its name and type and makes its folder in the projects folder (**Choose another
   folder…** for elsewhere): data.ipynb (with the tables open now), data.py, a canvas for a Streamlit app,
-  a `.gitignore` and a README. It opens at once, on the Tables page (**Open a file…** or **New query**: a
-  new SQL file on the Scripts page).
+  a `.gitignore` and a README. It opens at once, on the Tables page (its header's **New SQL file**: a new SQL
+  file on the Scripts page, **Open a file as a table…** and **Paste data…**).
 - **Open project…** picks a folder. A folder that is not a project yet asks **Make this folder a
   project?**: yes adds data.ipynb and the app's .sab folder around what is there, never writing over a
   file.
 - **Save** (Ctrl+S) writes the project's .sab folder (your notebooks and scripts are saved by their own
   Save); a ● after the project's name means unsaved changes. **Autosave** is on for a new project: the
-  .sab folder keeps itself current a moment after each change; its switch is in the project's group of
-  the Application row. A save that changes nothing changes no file. **Copy to…** (Ctrl+Shift+S) copies
-  the whole folder somewhere new.
-- **Export outline** (the project's group, and Home's summary) writes **ARCHITECTURE.md**
+  .sab folder keeps itself current a moment after each change; its switch, and **Private** beside it, are
+  in the head of Home's summary, the one place for the project's actions (the status bar keeps **Save**). A save that changes nothing changes no file. **Copy project to…** (Home's summary)
+  copies the whole folder somewhere new.
+- **Export outline** (Home's summary) writes **ARCHITECTURE.md**
   at the project's top for someone joining it, then offers **Download**: the same eight sections in every
   project (overview and folder layout, data sources with how each signs in, the tables with their columns'
   names and types and an ER diagram, each table's steps as one DuckDB query, the lineage as a flowchart,
@@ -272,7 +272,7 @@ Scrolling sideways is free: the view stops wherever you leave it, even in the mi
 
 ### Ribbon tools
 
-The Table row holds the tools for the whole view: matching, Filter, Sort, Choose columns, Rename, Group by, Distinct rows, Keep first rows, Clean text, Auto width, Profile, Key Finder, Relationships and Export.
+The Table row holds the tools for the whole view: matching, Sort, Steps, Choose columns, Distinct rows, Keep first rows, Clean text, Auto width, Profile, Key Finder and Export. Filter, Rename and Group by are the Column row's (and a header's menu); the relationships across every table are the ERD's (**Find relationships**, **Manage relationships**).
 
 The Column row acts on the selected column. It has Sort A to Z and Z to A, Filter, Rename, Auto width, Remove, Keep only, Clean text, Bucket, Categorize, Group by and Profile. Right-click a cell to keep or exclude rows with the selected cell's value, see the full value or copy.
 
@@ -524,7 +524,7 @@ An agent works on your tables through the Swiss Army Bench MCP server, which has
 
 ## Relationships
 
-Relationships, on the Table row, holds each table's primary key and the joins between tables. Once they are set:
+Relationships (the ERD's **Manage relationships**; the Key Finder on the Tables page's Table row is its one-table half) holds each table's primary key and the joins between tables. Once they are set:
 
 - Primary-key columns carry a key mark in their header.
 - Splitting two tables that have a known join pre-ticks its columns in the key picker, with a crown.
@@ -728,10 +728,10 @@ Click a card for its **detail**:
 - **Configuration:** its type, how it signs in, its settings (server, database and so on), and where each password comes from (the system keyring, a key vault's entry, an environment variable, or nowhere yet). Never a password itself.
 - **Calls this session:** catalog loads, queries, table reads, tests and connects, and when it was last used. Calls made through the app and from Workbench notebooks and scripts count; code you run in your own Jupyter does not.
 - **How long its calls take:** a card's calls line adds "usually 140 ms" once the open project has calls on it (rest on it to see every figure: the slow ones, the wait for a slot, the typical rows, the failures), and its Calls section lists them. The figures are kept with the project (`.sab/stats.json`, not shared in Git), so today can be compared with last week: names, times and sizes only, never a value. Your agent reads the same with `stats`, with hints such as "filter at the source" or "keep it as a table".
-- **Open as table** (a file), **Edit**, **Test**, **Refresh catalog**, **Copy for Python** and **Remove**. Edit's Back returns to the detail, and Save shows it again.
+- **Open as table** (a file), **Edit**, **Test**, **Refresh catalog**, **Copy for Python** and **Delete…** (asked first: it goes for good). Edit's Back returns to the detail, and Save shows it again.
 
 - **Every database form reads in the same order:** the server, the port and the catalog or database; then the user and the password, each under its own label; then the certificate file and **Trust server certificate** together.
-- **A file connection** takes its name from the file you pick or type, until you name it yourself. **Test connection** shows what is in the file: its columns and its first 20 rows. **Open as table** reads a CSV, Parquet or JSON file as DuckDB reads it (its types; the delimiter found by itself, a semicolon too): a file with a stray value far down a column, or saved in an older Windows encoding, says so in one line; **Open file** (the Tables page's) still reads such a file, a stray value as text.
+- **A file connection** takes its name from the file you pick or type, until you name it yourself. **Test connection** shows what is in the file: its columns and its first 20 rows. **Open as table** reads a CSV, Parquet or JSON file as DuckDB reads it (its types; the delimiter found by itself, a semicolon too): a file with a stray value far down a column, or saved in an older Windows encoding, says so in one line; **Open a file as a table…** (the Tables page's) still reads such a file, a stray value as text.
 - **A package that is not installed** is asked for at once, in a window of its own: "Key Vault connections needs azure-identity", **Install now** or **Not now**. Install now puts it into Swiss Army Bench's own Python with uv, shows it working, says done or what went wrong, and then carries on with what you were doing. Not now leaves a small **Install azure-identity** button on the form, with the command for your own Python beside it, and does not ask again until you reopen the app. The same window comes up wherever a package is missing: a connection's form or test, a blade, an analysis blade, a YAML API document, a Streamlit app, Test this page, and a notebook cell that stops on an import.
 - **A password from a key vault:** choose the vault, and **Entry in the vault** lists the vault's secrets by name (never a value). Picking one applies it. A secret the vault does not list can be named by hand (**A secret by name…**).
 
@@ -1154,7 +1154,7 @@ The rail's **Session** icon (after Connections) is this session's log of what th
 
 - **The agent / Me / Both**: whose actions are listed (the agent's by default). Your choice is remembered in this browser.
 - **Changes**: only the lines that changed something, each with what changed under it in words ("orders: columns added segment; steps added 2 sort"): a table's steps, columns or source, a connection's settings, an API's answer, a widget, a canvas page, a notebook's cells, a variable. The same changes are kept with the project (`.sab/changes.jsonl`, not shared in Git, everything kept) for your agent to ask what changed last on anything (`changes`). Names and types only, never a value.
-- **Follow the agent** (a switch here and in Settings, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a card opens Analyze scrolled to the card, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
+- **Follow the agent** (a switch here, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a card opens Analyze scrolled to the card, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
 - **Never while you type**: if you are typing in a box, have a dialog open, or are reading Session, Settings or Connections, nothing moves; the move waits until you leave the box, and the Session icon shows a count of what arrived.
 - **Follow off**: nothing moves at all; the entries arrive on the Session page and the icon counts them until you open it.
 - Only names and counts are in the log (tables, columns, files, connections): never a cell value, a query's text or a password. It is kept in memory for this session; the audit log on disk is the full record. The agent can read the log (`app_session`) but cannot turn Follow on or off.

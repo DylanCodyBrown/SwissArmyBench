@@ -21,8 +21,9 @@ public static class RibbonTools
     }
 
     /// <summary>The Table row's tools that keep their words at every width (the owner, 2026-11-29: "Words plus More"):
-    /// the most used, in this order; the rest are in the row's labelled More menu.</summary>
-    public static readonly IReadOnlyList<string> Labelled = ["filter", "sort", Steps, "export", "code"];
+    /// the most used, in this order; the rest are in the row's labelled More menu. Filter, Rename and Group by are the
+    /// Column row's alone, and Relationships the ERD's (the owner, 2026-12-02: one button for one thing).</summary>
+    public static readonly IReadOnlyList<string> Labelled = ["sort", Steps, "export", "code"];
 
     /// <summary>Steps on the Table row: the steps window (the steps strip is the Transformations row of its own).</summary>
     public const string Steps = "steps";
@@ -43,18 +44,14 @@ public static class RibbonTools
     public static IEnumerable<RibbonTool> Table(GridInfo info, string connectionLabel)
     {
         yield return new("matching", $"Matching: {MatchingWords(info)}", "case", "How text compares");
-        yield return new("filter", "Filter", "filter");
         yield return new("sort", "Sort", "sortup");
         yield return new("columns", "Choose columns", "columns");
-        yield return new("rename", "Rename", "rename");
-        yield return new("group_by", "Group by", "group");
         yield return new("distinct", "Distinct rows", "keep");
         yield return new("limit", "Keep first rows", "rows");
         yield return new("transform", "Clean text", "clean");
         yield return new("autowidth", "Auto width", "columns", "Auto width: each column as wide as its values");
         yield return new("profile", "Profile", "profile", "Profile: every column's counts, blanks and values");
-        yield return new("keyfinder", "Key Finder", "zoom", "Key Finder: the likely join keys");
-        yield return new("relationships", "Relationships", "crown", "Relationships: keys and joins, found from the data");
+        yield return new("keyfinder", "Key Finder", "zoom", "Key Finder: the likely join keys of this table (the ERD's Find relationships looks over every table)");
         yield return new("export", "Export", "export", "Export: CSV, Excel or Parquet");
         yield return new("code", "Copy as code", "code", "Copy as code: the steps as one DuckDB query, verified");
         if (!info.Dataset.StartsWith("sandbox_", StringComparison.Ordinal))
