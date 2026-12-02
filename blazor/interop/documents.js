@@ -143,8 +143,11 @@ function wrap(where, from, to, ids) {
  * lines are in (past the Markdown's marks); not found, its whole block marked. Marks drawn before are taken away
  * first (the reader draws again after an edit).
  */
-export function marks(host, notes) {
+export function marks(host, notes, key) {
   if (!host) return;
+  // Drawn already for these notes on this text, and still there (Blazor may have drawn a block again): nothing to do.
+  const drawn = host.querySelectorAll("mark.md-annot, .md-annot-block").length;
+  if (key && host.dataset.marked === key && drawn === Number(host.dataset.marks ?? -1)) return;
   for (const mark of host.querySelectorAll("mark.md-annot")) mark.replaceWith(...mark.childNodes);
   for (const block of host.querySelectorAll("[data-block]")) {
     block.classList.remove("md-annot-block");
@@ -169,6 +172,8 @@ export function marks(host, notes) {
       blocks[0].dataset.annotIds = [blocks[0].dataset.annotIds, note.id].filter(Boolean).join(",");
     }
   }
+  host.dataset.marked = key ?? "";
+  host.dataset.marks = String(host.querySelectorAll("mark.md-annot, .md-annot-block").length);
 }
 
 /** A full-screen reader's Escape: told to C# unless an editor, a box or a menu has it (they use Escape themselves). */

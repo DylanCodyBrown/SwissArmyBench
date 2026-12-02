@@ -24,6 +24,7 @@ FULL_WINDOW = {
     ".wb-palette-shade",
     ".gate-cover",
     ".palette-shade",
+    ".pin-reader",  # a pinned document read full screen: the user reads and edits it (2026-12-02)
 }
 RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 

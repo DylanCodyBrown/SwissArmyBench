@@ -45,3 +45,20 @@ def test_a_cards_title_excerpt_and_tasks() -> None:
     assert (card["annotations"], card["by"]) == (2, "Sam Ortiz")
     assert rules.card("notes.md", "No heading here.\n", 0, None, None)["title"] == "notes.md"
     assert rules.card("gone.md", None, 0, None, None)["gone"]
+
+
+def test_context_md_marks_a_pinned_doc_by_path_and_title_only() -> None:
+    from swissarmybench.domain import context_md
+
+    state = context_md.State(
+        "0.0.48",
+        project="shop",
+        folder="/made/up/shop",
+        documents=(
+            context_md.DocumentFacts("doc", "docs/plan.md", "Month-end plan", pinned=True),
+            context_md.DocumentFacts("doc", "README.md", "Shop"),
+        ),
+    )
+    text = context_md.render(state, 60_000).text
+    assert "`docs/plan.md`: doc, `Month-end plan`, pinned" in text
+    assert "`README.md`: doc, `Shop`\n" in text

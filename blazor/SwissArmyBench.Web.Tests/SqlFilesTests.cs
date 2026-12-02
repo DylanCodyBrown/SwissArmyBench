@@ -92,7 +92,7 @@ public sealed class SqlFilesTests : AppTestContext
 
         Assert.Contains("orders.sql", view.Find(".wb-tab .tab-label").TextContent);
         view.Find(".wb-tabs").KeyDown(new KeyboardEventArgs { Key = "F2" });
-        Assert.Equal(7, asked);
+        view.WaitForAssertion(() => Assert.Equal(7, asked)); // the tab's annotations are read meanwhile
     }
 
     [Fact]

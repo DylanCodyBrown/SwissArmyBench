@@ -15,7 +15,6 @@ public partial class MarkdownReader
     private ReviewComments? _following;
     private (double X, double Y, int Line, int End, string Selected)? _annotateMenu;
     private (double X, double Y, int Line, int End, string Selected, string Where)? _asking;
-    private string _marked = string.Empty;
 
     /// <summary>The open document's annotations (the page that holds it hands them down); null: none to show.</summary>
     [Microsoft.AspNetCore.Components.CascadingParameter]
@@ -26,19 +25,19 @@ public partial class MarkdownReader
 
     private static int EndOf(MarkdownBlock block) => block.Line + Math.Max(1, block.Lines) - 1;
 
-    private IReadOnlyList<MenuEntry> AnnotateEntries =>
-    [
-        new("Annotate…", "chat", () =>
-        {
-            if (_annotateMenu is { } at)
+    /// <summary>The selection's menu (built as it is drawn, so its entry keeps the selection after the menu closes).</summary>
+    private IReadOnlyList<MenuEntry> AnnotateEntries => _annotateMenu is { } at
+        ?
+        [
+            new("Annotate…", "chat", () =>
             {
                 var where = at.End > at.Line ? $"lines {at.Line}-{at.End}" : $"line {at.Line}";
                 _asking = (at.X, at.Y, at.Line, at.End, at.Selected, where);
-            }
-            _annotateMenu = null;
-            return Task.CompletedTask;
-        }, Keys: "Ctrl+Alt+M"),
-    ];
+                StateHasChanged();
+                return Task.CompletedTask;
+            }, Keys: "Ctrl+Alt+M"),
+        ]
+        : [];
 
     private void Follow()
     {
@@ -65,7 +64,8 @@ public partial class MarkdownReader
 
     private void OnReviewChanged() => _ = InvokeAsync(StateHasChanged);
 
-    /// <summary>The open notes highlighted on the text drawn (only when they or the text changed).</summary>
+    /// <summary>The open notes highlighted on the text drawn (documents.js draws them again only when they, the
+    /// text or the blocks Blazor drew changed).</summary>
     private async Task MarkAsync()
     {
         if (_module is null || Review is null)
@@ -73,13 +73,8 @@ public partial class MarkdownReader
             return;
         }
         var notes = Review.Open.Where(c => c.Part.Length == 0).Select(c => new { id = c.Id, line = c.Line, end = Math.Max(c.Line, c.End), text = c.Code }).ToList();
-        var key = $"{_readFor?.GetHashCode()}|{_editing}|{string.Join(';', notes.Select(n => $"{n.id}:{n.line}:{n.end}:{n.text}"))}";
-        if (key == _marked)
-        {
-            return;
-        }
-        _marked = key;
-        await _module.InvokeVoidAsync("marks", _host, notes);
+        var key = $"{_readFor?.GetHashCode()}|{_blocks.Count}|{_read}|{_editing}|{string.Join(';', notes.Select(n => $"{n.id}:{n.line}:{n.end}:{n.text}"))}";
+        await _module.InvokeVoidAsync("marks", _host, notes, key);
     }
 
     /// <summary>A right click on a selection of the rendered text: its blocks' lines and the words selected.</summary>
@@ -110,6 +105,5 @@ public partial class MarkdownReader
         }
         _asking = null;
         await Review.AddRenderedAsync(_readFor ?? Text, asking.Line, asking.End, asking.Selected, words);
-        _marked = string.Empty;
     }
 }

@@ -54,13 +54,15 @@ public partial class ReviewPanel
         Live.NoticeArrived += OnNotice;
     }
 
-    /// <summary>Its notes read from the project as its path is known (and again when it is renamed).</summary>
-    protected override async Task OnParametersSetAsync()
+    /// <summary>Its notes read from the project as its path is known (and again when it is renamed), once it is
+    /// drawn: never holding the document's first render.</summary>
+    protected override void OnAfterRender(bool firstRender)
     {
         if (_boundTo != Path && IsFile(Path))
         {
             _boundTo = Path;
-            await Review.BindAsync(Annotations, Path);
+            var path = Path;
+            _ = InvokeAsync(() => Review.BindAsync(Annotations, path));
         }
     }
 

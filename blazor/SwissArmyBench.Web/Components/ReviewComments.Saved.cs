@@ -51,20 +51,31 @@ public sealed partial class ReviewComments
         }
         catch (ApiException)
         {
-            Kept = false; // a file outside the open project: its notes stay on this page
-            Changed?.Invoke();
+            Said(kept: false); // a file outside the open project: its notes stay on this page
             return;
         }
         catch (HttpRequestException)
         {
             return;
         }
-        Kept = list.Kept;
-        if (Kept)
+        if (list.Kept && (list.Notes.Count > 0 || _items.Any(c => c.Key is not null)))
         {
             await TakeAsync(list.Notes, placed);
+            Kept = true;
+            Changed?.Invoke();
+            return;
         }
-        Changed?.Invoke();
+        Said(list.Kept);
+    }
+
+    /// <summary>Whether the notes are the project's, said only when it changed (nothing drawn again otherwise).</summary>
+    private void Said(bool kept)
+    {
+        if (Kept != kept)
+        {
+            Kept = kept;
+            Changed?.Invoke();
+        }
     }
 
     private async Task TakeAsync(IReadOnlyList<AnnotationNote> notes, bool placed)
