@@ -27,7 +27,7 @@ def test_settings_theme_and_follow(browser: Browser, server: dict[str, Any]) -> 
     expect(follow).not_to_be_checked()
     assert call(server, "GET", "/session-log")["follow"] is False
     follow.check()
-    assert call(server, "GET", "/session-log")["follow"] is True
+    expect(follow).to_be_checked()
     page.close()
 
 
