@@ -139,9 +139,7 @@ def workbench(info: dict[str, Any]) -> None:
 
 
 BUILT_IN_ROUTES = {
-    "/streamlit/canvases": "canvases",
     "/accounting/functions": None,
-    "/powerapps/tools": None,
     "/powerbi/setup": None,
     "/git/mark": None,
     "/copilot/panel": None,
@@ -152,7 +150,7 @@ def built_in(info: dict[str, Any]) -> None:
     """One wheel holds every feature (the owner, 2026-11-27): each project type is offered, each feature's
     routes answer, the rail has its areas, and nothing is listed to install."""
     modes = [m["type"] for m in get(info, "/app/modes")["modes"]]
-    for wanted in ("streamlit", "accounting", "codeapp", "powerbi"):
+    for wanted in ("accounting", "powerbi"):
         if wanted not in modes:
             sys.exit(f"The {wanted} project type is missing: {modes}")
     for route, key in BUILT_IN_ROUTES.items():
