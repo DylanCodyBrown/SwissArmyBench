@@ -21,11 +21,11 @@ def test_a_sandbox_grid_edits_adds_deletes_and_resets(browser: Browser, server: 
         for g in call(server, "GET", "/grids")["grids"]
         if g["dataset"] == f"sandbox_{made['added']}"
     )
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     bar = page.locator(".sandbox-bar")
     expect(bar).to_contain_text("products · sandbox")
     expect(bar).to_contain_text("Local test data, never live")
-    expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("products · sandbox")
+    expect(page.locator(".wb-band-note")).to_contain_text("products")
 
     # A cell edited in place: Enter writes it.
     cell = page.locator(".ag-row[row-index='0'] .ag-cell[col-id=product]")
@@ -60,14 +60,13 @@ def test_a_file_changed_on_disk_offers_reload(browser: Browser, server: dict[str
     grid = next(
         g["grid"] for g in call(server, "GET", "/grids")["grids"] if g["dataset"] == "made_up_targets"
     )
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".status-rows")).to_contain_text("of 1")
     # The server looks at a watched file every few seconds: its first look keeps the file as it was read.
     page.wait_for_timeout(4_000)
     made_up.write_text("region,target\nNorth,10\nSouth,20\n", encoding="utf-8")
     bar = page.locator(".file-changed")
     expect(bar).to_contain_text("Changed on disk", timeout=30_000)
-    expect(page.locator(".grid-tab.tab-item.current .tab-changed")).to_be_visible()
     bar.get_by_role("button", name="Reload").click()
     expect(page.locator(".status-rows")).to_contain_text("of 2")
     expect(page.locator(".file-changed")).to_have_count(0)

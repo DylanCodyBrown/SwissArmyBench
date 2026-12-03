@@ -13,7 +13,7 @@ from tests.e2e.blazor.conftest import call, open_page
 def test_the_palette_shortcuts_and_find_data(browser: Browser, server: dict[str, Any]) -> None:
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     page.locator(".ag-root").first.click()
     page.keyboard.press("Control+Shift+P")
@@ -54,7 +54,7 @@ def test_the_palette_shortcuts_and_find_data(browser: Browser, server: dict[str,
     result = find.locator(".ex-result", has_text="customers").first
     expect(result).to_be_visible()
     result.get_by_role("button", name="Open as table").click()
-    expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("customers")
+    expect(page.locator(".wb-band-note")).to_contain_text("customers")
     page.close()
 
 
@@ -69,8 +69,8 @@ def test_one_palette_everywhere(browser: Browser, server: dict[str, Any]) -> Non
     expect(palette).to_contain_text("New project…")
     expect(palette.locator("kbd", has_text="Ctrl+N")).to_be_visible()
     page.keyboard.press("Control+A")
-    page.keyboard.type("go to tables")
-    expect(palette.locator(".wb-palette-item").first).to_contain_text("Tables")
+    page.keyboard.type("go to workbench")
+    expect(palette.locator(".wb-palette-item").first).to_contain_text("Workbench")
     page.keyboard.press("Control+A")
     page.keyboard.type("nothing like this at all")
     hint = palette.locator(".hint")
@@ -79,7 +79,7 @@ def test_one_palette_everywhere(browser: Browser, server: dict[str, Any]) -> Non
     page.keyboard.press("Control+A")
     page.keyboard.type("new sql file")
     page.keyboard.press("Enter")
-    page.wait_for_url("**/blazor/scripts*")
+    page.wait_for_url("**/blazor/workbench*")
     dialog = page.locator(".dialog.new-file")
     expect(dialog).to_be_visible()
     expect(dialog).to_contain_text("SQL")

@@ -86,7 +86,7 @@ def test_the_pages_say_tab_and_catalog(browser: Browser, server: dict[str, Any])
     expect(mark.first).to_have_text("Tab")
     page.close()
 
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     page.keyboard.press("Control+k")
     way = page.locator(".dialog .dialog-foot a[href=catalog]")

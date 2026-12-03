@@ -164,25 +164,30 @@ def test_leave_a_note_in_every_right_click_menu(browser: Browser, server: dict[s
 
 
 def test_the_desktop_apps_keys(browser: Browser, server: dict[str, Any]) -> None:
-    """In the desktop app (window.sabApp) Ctrl+Tab goes round the tabs and Ctrl+W closes one; in a browser
-    those keys stay the browser's."""
+    """In the desktop app (window.sabApp) Ctrl+Tab goes round the Workbench's tabs and Ctrl+W closes one; in a
+    browser those keys stay the browser's."""
     made = call(server, "POST", "/samples/store", {})
-    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
+    grids = [t["grid"] for t in made["tables"]][:2]
     page = browser.new_page(viewport={"width": 1360, "height": 860})
     page.add_init_script("window.sabApp = { app: true, close: () => { window.sabClosed = true; } };")
     page.set_default_timeout(15_000)
-    page.goto(f"http://127.0.0.1:{server['port']}/blazor/grids?grid={grid}#token={server['token']}")
+    base = f"http://127.0.0.1:{server['port']}/blazor"
+    # /blazor/grids is the Tables page's old address: it lands on the Workbench (2026-12-03), a table's tab.
+    page.goto(f"{base}/grids?grid={grids[0]}#token={server['token']}")
     page.wait_for_selector(".nav-rail", timeout=60_000)
-    # /blazor/grids is the Tables page's old address (renamed 2026-11-23) still lands there, marked Tables.
-    expect(page.locator(".nav-rail-item[data-area=grids]")).to_have_attribute("aria-current", "page")
-    current = page.locator(".grid-tab.tab-item.current")
-    expect(current).to_have_attribute("data-grid", grid)
+    expect(page.locator(".wb-band-note")).to_be_visible(timeout=60_000)
+    # The second table by a link inside the page (the tabs stay): its script's tab beside the first.
+    page.evaluate("grid => Blazor.navigateTo(`workbench?grid=${grid}`)", grids[1])
+    expect(page.locator(".nav-rail-item[data-area=scripts]")).to_have_attribute("aria-current", "page")
+    tabs = page.locator(".wb-tab")
+    expect(tabs).to_have_count(2)
+    active = page.locator(".wb-tab.active .tab-label")
+    first = active.inner_text()
     # The browser keeps Ctrl+Tab and Ctrl+W for itself under a test's driver: the page hears them as the
     # desktop app's window hands them over.
     press = "key => document.dispatchEvent(new KeyboardEvent('keydown', {key, ctrlKey: true, bubbles: true}))"
     page.evaluate(press, "Tab")
-    expect(current).not_to_have_attribute("data-grid", grid)
-    before = page.locator(".grid-tab.tab-item").count()
+    expect(active).not_to_have_text(first)
     page.evaluate(press, "w")
-    expect(page.locator(".grid-tab.tab-item")).to_have_count(before - 1)
+    expect(tabs).to_have_count(1)
     page.close()

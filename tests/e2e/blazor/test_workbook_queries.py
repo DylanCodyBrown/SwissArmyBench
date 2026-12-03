@@ -14,7 +14,7 @@ import openpyxl
 from playwright.sync_api import Browser, Page, expect
 
 from tests import workbook_queries_data as data
-from tests.e2e.blazor.conftest import name_new_file, open_page
+from tests.e2e.blazor.conftest import call, name_new_file, open_page
 
 
 def folder_of(server: dict[str, Any], name: str) -> Path:
@@ -86,10 +86,9 @@ def test_run_file_previews_the_workbooks_queries_as_tables(browser: Browser, ser
     folder = folder_of(server, "run")
     page, workbook = open_linked(browser, server, folder, "made_up_preview")
     page.click(".wb-gcontrols button:has-text('Run file')")
-    expect(page).to_have_url(re.compile(r"/blazor/tables\?grid="), timeout=60_000)
-    tabs = page.locator(".grid-tab.tab-item")
-    expect(tabs.filter(has_text="Sales")).not_to_have_count(0)
-    expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("By_Region")
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?grid="), timeout=60_000)
+    expect(page.locator(".wb-band-note")).to_contain_text("By_Region")
+    assert "Sales" in {g["dataset"] for g in call(server, "GET", "/grids")["grids"]}
     assert data.section_of(workbook) == data.SECTION  # a run writes nothing into the workbook
     page.close()
 

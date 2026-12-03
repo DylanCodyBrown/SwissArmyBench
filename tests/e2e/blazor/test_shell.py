@@ -14,7 +14,7 @@ from playwright.sync_api import Browser, expect
 
 from tests.e2e.blazor.conftest import call, open_page
 
-RAIL = ["Home", "Connections", "APIs", "Environment", "Catalog", "Tables", "ERD", "Scripts", "Notebooks"]
+RAIL = ["Home", "Connections", "APIs", "Environment", "Catalog", "ERD", "Workbench", "Notebooks"]
 
 
 def test_the_rail_in_the_classic_order_and_a_click_moves_this_tab(
@@ -84,10 +84,10 @@ def test_an_old_address_lands_on_its_blazor_page(browser: Browser, server: dict[
     page.wait_for_url("**/blazor/connections**", timeout=60_000)
     page.wait_for_selector(".nav-rail", timeout=60_000)  # the token traded for the page's cookie first
     page.goto(f"{base}/g/{grid}")
-    page.wait_for_url(f"**/blazor/tables?grid={grid}")
+    page.wait_for_url(f"**/blazor/workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible(timeout=60_000)
     page.goto(f"{base}/workspace#grid={grid}")
-    page.wait_for_url(f"**/blazor/tables?grid={grid}", timeout=60_000)
+    page.wait_for_url(f"**/blazor/workbench?grid={grid}", timeout=60_000)
     page.close()
 
 
@@ -102,7 +102,7 @@ def test_the_agents_navigate_moves_the_main_window(browser: Browser, server: dic
     assert call(server, "POST", "/navigate", {"to": "analyze"})["sent"] == {"window": "home", "to": "analyze"}
     expect(page).to_have_url(re.compile(r"/blazor/analyze$"))
     call(server, "POST", "/navigate", {"to": f"grid:{grid}"})
-    expect(page).to_have_url(re.compile(rf"/blazor/tables\?grid={grid}$"))
+    expect(page).to_have_url(re.compile(rf"/blazor/workbench\?grid={grid}$"))
     expect(page.locator(".ag-row").first).to_be_visible()
     call(server, "POST", "/navigate", {"to": "back"})
     expect(page).to_have_url(re.compile(r"/blazor/analyze$"))

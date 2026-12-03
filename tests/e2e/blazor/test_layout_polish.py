@@ -71,7 +71,7 @@ def test_a_generated_files_row_keeps_its_mark_and_action_apart(
 def test_a_narrow_status_bar_keeps_to_one_line(browser: Browser, server: dict[str, Any]) -> None:
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    page = narrow_page(browser, server, f"tables?grid={grid}")
+    page = narrow_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".status-rows")).to_be_visible()
     tall = page.evaluate(
         """() => [...document.querySelectorAll('.status-bar > *')]

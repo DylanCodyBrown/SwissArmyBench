@@ -52,13 +52,13 @@ def said(
 
 def test_the_tables_page_says_its_table_sort_and_selection(browser: Browser, server: dict[str, Any]) -> None:
     grid = orders(server)
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     page.set_viewport_size(WIDE)
     expect(page.locator(".ag-row[row-index='0'] .ag-cell[col-id=status]")).not_to_have_text("")
     # The first report after the page's load may take the load's time; every change after it, a second.
-    opened = said(server, "tables", lambda s: s.get("table", {}).get("showing", {}).get("first") == 1, 15)
-    assert opened["kind"] == "tables" and opened["page"] == "tables" and opened["reported"] is True
-    assert opened["address"] == f"tables?grid={grid}" and opened["width"] == WIDE["width"]
+    opened = said(server, "workbench", lambda s: s.get("table", {}).get("showing", {}).get("first") == 1, 15)
+    assert opened["kind"] == "workbench" and opened["page"] == "workbench" and opened["reported"] is True
+    assert opened["address"] == f"workbench?grid={grid}" and opened["width"] == WIDE["width"]
     table = opened["table"]
     assert table["grid"] == grid and table["name"].startswith("orders") and table["rows"] > 0
     names = [c["name"] for c in table["columns"]]
@@ -68,7 +68,7 @@ def test_the_tables_page_says_its_table_sort_and_selection(browser: Browser, ser
     page.click(".ag-header-cell[col-id=amount] .sab-header-name")
     page.click("[data-tool=col-sort-desc]")
     expect(page.locator(".steps-strip")).to_contain_text("Sort by amount descending")
-    sorted_now = said(server, "tables", lambda s: bool(s["table"].get("sort")))
+    sorted_now = said(server, "workbench", lambda s: bool(s["table"].get("sort")))
     assert sorted_now["table"]["sort"] == [{"column": "amount", "direction": "descending"}]
     assert sorted_now["table"]["steps"][-1].endswith("Sort by amount descending")
 
@@ -78,7 +78,7 @@ def test_the_tables_page_says_its_table_sort_and_selection(browser: Browser, ser
     value = cell.inner_text().strip()
     cell.click()
     expect(cell).to_have_class(re.compile("cell-selected"))
-    picked = said(server, "tables", lambda s: s["table"].get("selection", {}).get("kind") == "cells")
+    picked = said(server, "workbench", lambda s: s["table"].get("selection", {}).get("kind") == "cells")
     selection = picked["table"]["selection"]
     assert selection["rows"] == [{"first": 3, "last": 3}] and selection["columns"] == ["status"]
     assert selection["column_numbers"] == [names.index("status") + 1]
@@ -93,18 +93,18 @@ def test_the_tables_page_says_its_table_sort_and_selection(browser: Browser, ser
 
 def test_a_dialog_says_its_title(browser: Browser, server: dict[str, Any]) -> None:
     grid = orders(server)
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ribbon")).to_contain_text("Table")
-    said(server, "tables", lambda s: "table" in s, 15)
+    said(server, "workbench", lambda s: "table" in s, 15)
     page.click(".ribbon-more")
     page.click("[data-tool=limit]")
     expect(page.locator(".dialog")).to_contain_text("Add step: Keep first rows")
-    opened = said(server, "tables", lambda s: bool(s.get("dialogs")))
+    opened = said(server, "workbench", lambda s: bool(s.get("dialogs")))
     assert opened["dialogs"] == ["Add step: Keep first rows"]
     assert "dialog Add step: Keep first rows" in call(server, "GET", "/screen")["windows"][0]["shows"]
     page.keyboard.press("Escape")
     expect(page.locator(".dialog")).to_have_count(0)
-    said(server, "tables", lambda s: "dialogs" not in s)
+    said(server, "workbench", lambda s: "dialogs" not in s)
     page.close()
 
 
@@ -112,25 +112,32 @@ def test_a_script_says_its_cursors_line(browser: Browser, server: dict[str, Any]
     path = str(server["tmp"] / "workbench" / "made_up_screen.py")
     text = f"first = 1\nsecond = 2\nthird = '{ONLY_IN_THE_CODE}'\nfourth = 4\nfifth = 5\n"
     call(server, "POST", "/workbench/save", {"path": path, "text": text})
-    page = open_page(browser, server, f"scripts?path={path}")
+    page = open_page(browser, server, f"workbench?path={path}")
     editor = page.locator(".wb-script-editor .monaco-editor")
     expect(editor).to_be_visible()
     editor.locator(".view-line", has_text="first = 1").click()
     page.keyboard.press("Control+Home")
-    opened = said(server, "scripts", lambda s: s.get("cursor", {}).get("line") == 1, 15)
-    assert opened["kind"] == "scripts"
-    assert opened["tab"] == {"title": "made_up_screen.py", "path": path, "kind": "script", "dirty": False}
+    opened = said(server, "workbench", lambda s: s.get("cursor", {}).get("line") == 1, 15)
+    assert opened["kind"] == "workbench"
+    # The slider's side (2026-12-03): a script has an Output, on its Script now.
+    assert opened["tab"] == {
+        "title": "made_up_screen.py",
+        "path": path,
+        "kind": "script",
+        "dirty": False,
+        "slider": "script",
+    }
     assert opened["script"]["language"] == "python" and "Files" in opened["panes"]
 
     for _ in range(3):
         page.keyboard.press("ArrowDown")
     expect(page.locator(".monaco-editor .line-numbers.active-line-number")).to_have_text("4")
-    moved = said(server, "scripts", lambda s: s.get("cursor", {}).get("line") == 4)
+    moved = said(server, "workbench", lambda s: s.get("cursor", {}).get("line") == 4)
     assert moved["cursor"] == {"line": 4, "column": 1} and "selection" not in moved
 
     # Two lines selected: the range, never the text.
     page.keyboard.press("Shift+ArrowDown")
-    ranged = said(server, "scripts", lambda s: "selection" in s)
+    ranged = said(server, "workbench", lambda s: "selection" in s)
     assert ranged["selection"] == {"from_line": 4, "to_line": 5}
     assert ONLY_IN_THE_CODE not in json.dumps(ranged)
     assert "cursor at line 5" in call(server, "GET", "/screen")["windows"][0]["shows"]
@@ -138,7 +145,7 @@ def test_a_script_says_its_cursors_line(browser: Browser, server: dict[str, Any]
     # Typing makes it unsaved: the tab says so.
     page.keyboard.press("End")
     page.keyboard.type("  # mine")
-    assert said(server, "scripts", lambda s: s["tab"]["dirty"] is True, 3)["tab"]["path"] == path
+    assert said(server, "workbench", lambda s: s["tab"]["dirty"] is True, 3)["tab"]["path"] == path
     page.close()
 
 
@@ -147,20 +154,21 @@ def test_two_windows_are_told_apart_and_a_closed_one_is_gone(
 ) -> None:
     grid = orders(server)
     said(server, "", lambda s: s["windows"] == [], 5)  # the tests before closed their windows
-    tables = open_page(browser, server, f"tables?grid={grid}")
+    tables = open_page(browser, server, f"workbench?grid={grid}")
     settings = open_page(browser, server, "settings")
     both = said(server, "", lambda s: len(s["windows"]) == 2 and all(w["reported"] for w in s["windows"]), 15)
     by_kind = {w["kind"]: w for w in both["windows"]}
-    assert set(by_kind) == {"tables", "settings"} and by_kind["tables"]["id"] != by_kind["settings"]["id"]
-    assert by_kind["tables"]["shows"].startswith("table orders")
+    assert set(by_kind) == {"workbench", "settings"}
+    assert by_kind["workbench"]["id"] != by_kind["settings"]["id"]
+    assert by_kind["workbench"]["shows"].startswith("table orders")
     full = said(server, "settings", lambda s: "sections" in s.get("settings", {}), 5)
     assert "Theme" in full["settings"]["sections"] and full["settings"]["section"] == "Theme"
     assert "table" not in full
-    assert call(server, "GET", f"/screen/{by_kind['tables']['id']}")["table"]["grid"] == grid
+    assert call(server, "GET", f"/screen/{by_kind['workbench']['id']}")["table"]["grid"] == grid
 
     settings.close()
     one = said(server, "", lambda s: len(s["windows"]) == 1)
-    assert one["windows"][0]["kind"] == "tables"
+    assert one["windows"][0]["kind"] == "workbench"
     tables.close()
     said(server, "", lambda s: s["windows"] == [] and "note" in s)
 

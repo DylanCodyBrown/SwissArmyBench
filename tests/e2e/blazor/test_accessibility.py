@@ -42,7 +42,7 @@ def test_every_control_on_the_page_has_a_name(browser: Browser, server: dict[str
 def test_the_grid_page_keyboard_paths(browser: Browser, server: dict[str, Any]) -> None:
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
 
     # A step's editor: named controls, Escape closes it.
@@ -81,7 +81,7 @@ def test_escape_still_closes_a_dialog_after_a_click_beside_it(
     The focus stays in the dialog."""
     grids = call(server, "GET", "/grids")["grids"]  # the sample store the tests above opened, else a new one
     grid = grids[0]["grid"] if grids else call(server, "POST", "/samples/store", {})["tables"][0]["grid"]
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     page.click("[data-tool=sort]")
     expect(page.locator(".dialog")).to_be_visible()
@@ -102,7 +102,7 @@ def test_enter_twice_in_a_steps_editor_adds_one_step(browser: Browser, server: d
     grids = call(server, "GET", "/grids")["grids"]
     grid = grids[0]["grid"] if grids else call(server, "POST", "/samples/store", {})["tables"][0]["grid"]
     before = len(call(server, "GET", f"/grids/{grid}")["steps"])
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     page.click("[data-tool=sort]")
     expect(page.locator(".dialog")).to_be_visible()
@@ -122,7 +122,7 @@ def test_the_rail_is_under_a_dialogs_shade(browser: Browser, server: dict[str, A
     click there left the dialog's page for another. The shade covers the rail like the rest of the page."""
     grids = call(server, "GET", "/grids")["grids"]
     grid = grids[0]["grid"] if grids else call(server, "POST", "/samples/store", {})["tables"][0]["grid"]
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     page.click("[data-tool=sort]")
     expect(page.locator(".dialog")).to_be_visible()
@@ -132,5 +132,5 @@ def test_the_rail_is_under_a_dialogs_shade(browser: Browser, server: dict[str, A
     assert page.evaluate("([x, y]) => document.elementFromPoint(x, y).className", list(at)) == "dialog-shade"
     page.mouse.click(*at)
     expect(page.locator(".dialog")).to_be_visible()
-    assert "/blazor/tables" in page.url
+    assert "/blazor/workbench" in page.url
     page.close()

@@ -60,7 +60,7 @@ def test_homes_figure_tiles_and_short_path(browser: Browser, server: dict[str, A
     tables.focus()
     assert tables.evaluate("e => getComputedStyle(e).outlineStyle") != "none"
     page.keyboard.press("Enter")
-    expect(page).to_have_url(re.compile(r"/blazor/tables$"))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?tables=1$"))
     page.close()
 
 

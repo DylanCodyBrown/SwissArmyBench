@@ -51,7 +51,7 @@ def test_an_api_explored_and_tried(browser: Browser, server: dict[str, Any], ord
     tree.locator(".tree-row", has_text="items").first.click()
     expect(page.locator(".structure-path code")).to_have_text("$.items")
     page.click(".structure-path button:has-text('Open as table')")
-    expect(page.locator(".grid-title")).to_contain_text("items")
+    expect(page.locator(".wb-tab.active .tab-label")).to_contain_text("items")
     page.close()
 
 
@@ -179,7 +179,7 @@ def test_open_a_structure_asks_for_a_file(browser: Browser, server: dict[str, An
     assert asked.value.status == 200
     assert (asked.value.request.post_data_json or {}).get("mode") == "file"
     choose_path(page, made)
-    page.wait_for_url("**/blazor/scripts?path=*")
+    page.wait_for_url("**/blazor/workbench?path=*")
     expect(page.locator(".structure-doc .sd-tree")).to_contain_text("regions")
     page.close()
     # A file opened on the Structures page another way (the agent's structures_open): read here, edited there.

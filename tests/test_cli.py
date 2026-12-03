@@ -203,7 +203,7 @@ NOT_COMMANDS = {
     "/scripts/library-file": "the read-only viewer: workbench_definition(source=true) gives the text",
     "/scripts/files/delete": "Delete (to the trash) is the user's own: the agent cannot delete",
     "/catalog": "the old blades page: a redirect to the Scripts page's Blades",
-    "/workbench": "the old address: redirects to the Notebooks or Scripts page",
+    "/workbench": "the Workbench page's address (the old one redirected to Notebooks or Scripts)",
     "/agent/context": "current_table",
     "/beta/page-errors": "a page's own error report (page plumbing): app_beta_log reads them",
     "/beta/page-events": "a page's own events (page plumbing): app_beta_log reads them",

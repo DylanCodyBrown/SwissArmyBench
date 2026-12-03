@@ -61,7 +61,7 @@ def test_run_all_says_where_it_stopped_and_marks_what_did_not_run(
 
 def test_a_scripts_error_offers_a_scripts_fixes(browser: Browser, server: dict[str, Any]) -> None:
     script = loose_file(server, "made_up_typo", text="total = 3\n\nprint(totl)\n")
-    page = open_page(browser, server, f"scripts?path={quote(str(script))}")
+    page = open_page(browser, server, f"workbench?path={quote(str(script))}")
     page.click(".wb-gcontrols button:has-text('Run file')")
     fixes = page.locator(".wb-err-fixes")
     expect(fixes).to_contain_text("Go to the first use of", timeout=60_000)
@@ -75,7 +75,7 @@ def test_run_file_shows_running_with_cancel_then_its_output_line(
 ) -> None:
     call(server, "POST", "/samples/store", {})
     slow = loose_file(server, "made_up_slow", "sql", "SELECT sum(hash(range)) AS n FROM range(1500000000)\n")
-    page = open_page(browser, server, f"scripts?path={quote(str(slow))}")
+    page = open_page(browser, server, f"workbench?path={quote(str(slow))}")
     page.click(".wb-gcontrols button.wb-run-file")
     running = page.locator(".wb-gcontrols .wb-running")
     expect(running).to_contain_text("Running…")
@@ -93,17 +93,17 @@ def test_run_file_shows_running_with_cancel_then_its_output_line(
     # Long enough to move on before it ends, short enough to end within the wait on a busy machine.
     quick.write_text("SELECT sum(hash(range)) AS n FROM range(300000000)\n", encoding="utf-8")
     (folder / "scripts" / "made_up_other.py").write_text("x = 1\n", encoding="utf-8")
-    page = open_page(browser, server, f"scripts?path={quote(str(quick))}")
+    page = open_page(browser, server, f"workbench?path={quote(str(quick))}")
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_quick.sql")
     page.click(".wb-gcontrols button.wb-run-file")
     page.locator(".files-pane .files-item[data-path='scripts/made_up_other.py']").click()
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_other.py")
     page.wait_for_timeout(4000)
-    expect(page).to_have_url(re.compile(r"/blazor/scripts"))  # never taken away to Tables
+    expect(page).to_have_url(re.compile(r"/blazor/(scripts|workbench)\?path="))  # never taken to its Output
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_other.py")
     page.locator(".wb-tab", has_text="made_up_quick.sql").click()
     expect(page.locator(".wb-sql-output .sql-status")).to_contain_text("in made_up_quick", timeout=60_000)
-    expect(page.locator(".wb-sql-output .wb-sql-open")).to_contain_text("Show in Tables")
+    expect(page.locator(".wb-sql-output .wb-sql-open")).to_contain_text("Show the output")
     page.close()
 
 
@@ -113,7 +113,7 @@ def test_one_session_chip_and_the_problems_list_inside_the_window(
     script = loose_file(
         server, "made_up_lint", text="\n".join(f"x{i} = undefined_{i}" for i in range(30)) + "\n"
     )
-    page = open_page(browser, server, f"scripts?path={quote(str(script))}")
+    page = open_page(browser, server, f"workbench?path={quote(str(script))}")
     page.set_viewport_size({"width": 1024, "height": 600})
     chip = page.locator(".wb-status .wb-session")
     expect(chip).to_contain_text("Python:")

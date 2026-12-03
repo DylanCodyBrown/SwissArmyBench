@@ -39,7 +39,7 @@ public sealed class ProjectSummaryTests : AppTestContext
         var kinds = summary.FindAll(".summary-kind").Select(h => h.TextContent.Trim()).ToArray();
         Assert.Equal(["Notebooks 1", "Scripts 2", "SQL files 1", "Power Query 1"], kinds);
         var sql = summary.Find("li[data-kind=sql] a");
-        Assert.Equal("scripts?path=%2Fhome%2Fmade-up%2FCaptive_Unassigned%2Fscripts%2Ftop.sql", sql.GetAttribute("href"));
+        Assert.Equal("workbench?path=%2Fhome%2Fmade-up%2FCaptive_Unassigned%2Fscripts%2Ftop.sql", sql.GetAttribute("href"));
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class ProjectSummaryTests : AppTestContext
 
         var documents = summary.Find("[data-section=documents]").QuerySelectorAll("a.summary-link");
         Assert.Equal("notebooks?path=%2Fhome%2Fmade-up%2FCaptive_Unassigned%2Fdata.ipynb", documents[0].GetAttribute("href"));
-        Assert.StartsWith("scripts?path=", documents[1].GetAttribute("href"));
+        Assert.StartsWith("workbench?path=", documents[1].GetAttribute("href"));
 
         var connection = summary.Find("[data-section=connections] a.summary-link");
         Assert.Equal("connections?name=Warehouse", connection.GetAttribute("href"));

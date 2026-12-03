@@ -49,7 +49,7 @@ def _write_note(page: Page, text: str) -> None:
 
 def test_shown_and_hidden_on_two_pages_over_the_page(browser: Browser, server: dict[str, Any]) -> None:
     _project(server, "Panel shown")
-    page = open_page(browser, server, "tables")
+    page = open_page(browser, server, "workbench")
     main = page.locator(".page-main")
     before = main.bounding_box()
     page.keyboard.press("Control+Shift+M")
@@ -61,7 +61,7 @@ def test_shown_and_hidden_on_two_pages_over_the_page(browser: Browser, server: d
     _panel(page).get_by_role("button", name="Hide the Collaboration panel").click()
     expect(_panel(page)).to_have_count(0)
 
-    page.goto(page.url.replace("/blazor/tables", "/blazor/notebooks"))
+    page.goto(page.url.replace("/blazor/workbench", "/blazor/notebooks"))
     page.wait_for_selector(".nav-rail")
     button = page.locator(".collab-buddy")
     corner = button.bounding_box()
@@ -81,7 +81,7 @@ def test_escape_closes_it_a_reload_keeps_it_closed_and_it_sits_under_a_dialog(
     _project(server, "Panel manners")
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     table = page.locator(".grids-page")
     wide = table.bounding_box()
@@ -126,7 +126,7 @@ def test_escape_closes_it_a_reload_keeps_it_closed_and_it_sits_under_a_dialog(
 
 def test_a_note_with_a_cell_reference_reply_react_resolve(browser: Browser, server: dict[str, Any]) -> None:
     folder = _project(server, "Panel notes")
-    page = open_page(browser, server, "tables")
+    page = open_page(browser, server, "workbench")
     page.keyboard.press("Control+Shift+M")
     panel = _panel(page)
     expect(panel.locator(".collab-empty-words")).to_be_visible()
@@ -171,7 +171,7 @@ def test_a_note_with_a_cell_reference_reply_react_resolve(browser: Browser, serv
 
 def test_a_second_authors_files_show_up_live(browser: Browser, server: dict[str, Any]) -> None:
     folder = _project(server, "Panel live")
-    page = open_page(browser, server, "tables")
+    page = open_page(browser, server, "workbench")
     page.keyboard.press("Control+Shift+M")
     expect(_panel(page).locator(".collab-empty-words")).to_be_visible()
     # Sam's computer wrote these (as a Pull brings them): a thread and its first message.
@@ -219,7 +219,7 @@ def test_opening_a_project_says_its_new_messages(browser: Browser, server: dict[
     call(server, "POST", "/project/close", {"discard": True})
     _sams_note(folder, "5a7e0011", "Returns look high")
     _sams_note(folder, "5a7e0012", "Month end is Friday")
-    page = open_page(browser, server, "tables")
+    page = open_page(browser, server, "workbench")
     call(server, "POST", "/project/open", {"path": str(folder)})
     expect(page.locator(".collab-buddy .collab-badge")).to_have_text("2")
     news = page.locator(".note-corner .toast", has_text="2 new messages")
@@ -234,9 +234,10 @@ def test_opening_a_project_says_its_new_messages(browser: Browser, server: dict[
 
 def test_the_at_list_offers_this_pages_objects_first(browser: Browser, server: dict[str, Any]) -> None:
     _project(server, "Panel at")
-    call(server, "POST", "/samples/store", {})
-    page = open_page(browser, server, "tables")
-    expect(page.locator(".grid-tab.tab-item").first).to_be_visible()
+    made = call(server, "POST", "/samples/store", {})
+    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("customers"))
+    page = open_page(browser, server, f"workbench?grid={grid}")
+    expect(page.locator(".wb-band-note")).to_contain_text("customers")
     page.keyboard.press("Control+Shift+M")
     _write_note(page, "@")
     popup = _panel(page).locator(".collab-popup")
@@ -254,8 +255,7 @@ def test_the_at_list_offers_this_pages_objects_first(browser: Browser, server: d
         "connections",
         "apis",
         "environment",
-        "tables",
-        "scripts",
+        "workbench",
         "notebooks",
         "analyze",
         "extensions",
@@ -294,11 +294,11 @@ UNDER_THE_BUDDY = """() => {
 
 def test_collaborate_on_a_tables_tab(browser: Browser, server: dict[str, Any]) -> None:
     _project(server, "Panel tab")
-    call(server, "POST", "/samples/store", {})
-    page = open_page(browser, server, "tables")
-    tab = page.locator(".grid-tab.tab-item").first
-    expect(tab).to_be_visible()
-    tab.click(button="right")
+    made = call(server, "POST", "/samples/store", {})
+    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
+    page = open_page(browser, server, f"workbench?grid={grid}")
+    expect(page.locator(".wb-band-note")).to_contain_text("orders")
+    page.locator(".wb-table-menu").click()  # the table's menu, on its Output's band
     page.locator(".menu-item", has_text="Collaborate").click()
     panel = _panel(page)
     expect(panel).to_be_visible()

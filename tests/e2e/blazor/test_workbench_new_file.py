@@ -62,7 +62,9 @@ def test_sql_picked_and_named_opens_a_sql_tab_with_its_connection_line(
     dialog = page.locator(".dialog[aria-label='New SQL file']")
     name = dialog.get_by_label("Name")
     expect(name).to_have_value("query.sql")  # the ending filled in
-    expect(dialog.get_by_label("Folder")).to_have_value("scripts")
+    expect(dialog.get_by_label("Folder")).to_have_count(
+        0
+    )  # in a project its folder is its type's, never asked
     expect(dialog.get_by_label("Query from")).to_have_value("")  # DuckDB over the open tables
     expect(dialog.locator(".new-file-check")).to_have_text("Makes scripts/query.sql")
     name.fill("orders.json")  # another type's ending: checked, said
@@ -103,7 +105,7 @@ def test_json_picked_opens_a_structure_tab(browser: Browser, server: dict[str, A
     pick(page, "JSON")
     dialog = page.locator(".dialog[aria-label='New JSON']")
     expect(dialog.get_by_label("Name")).to_have_value("data.json")
-    expect(dialog.get_by_label("Folder")).to_have_value("structures")
+    expect(dialog.get_by_label("Folder")).to_have_count(0)
     expect(dialog.get_by_label("Query from")).to_have_count(0)  # only a SQL file asks where it runs
     dialog.get_by_label("Name").fill("made_up_settings")
     dialog.get_by_label("Name").press("Enter")

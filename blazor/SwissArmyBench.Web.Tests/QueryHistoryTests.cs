@@ -87,8 +87,19 @@ public sealed class QueryHistoryTests : AppTestContext
             .Add(x => x.Ran, true)
             .Add(x => x.Stale, true));
         var mark = toggle.Find(".output-toggle-output .tab-stale");
-        Assert.Equal("Out of date", mark.GetAttribute("aria-label"));
+        Assert.Equal("Out of date: the script changed since it ran", mark.GetAttribute("aria-label"));
         Assert.StartsWith("Out of date: the script changed since it ran.", toggle.Find(".output-toggle-output").GetAttribute("title"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_table_out_of_date_by_its_source_says_the_query_historys_reason()
+    {
+        var toggle = Render<OutputToggle>(p => p
+            .Add(x => x.Side, OutputToggle.OutputSide)
+            .Add(x => x.Ran, true)
+            .Add(x => x.StaleWhy, "north.sql changed since this ran"));
+        var mark = toggle.Find(".output-toggle-output .tab-stale");
+        Assert.Equal("Out of date: north.sql changed since this ran", mark.GetAttribute("title"));
     }
 
     [Fact]

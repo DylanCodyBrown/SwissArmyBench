@@ -57,12 +57,11 @@ def test_a_table_pops_out_with_its_steps_and_reattaches_from_the_placeholder(
     browser: Browser, server: dict[str, Any]
 ) -> None:
     grid = orders_with_a_step(server)
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
     own = popped_out(page, lambda: page.get_by_role("button", name="Pop out this table").click())
-    # Its own window: the same table alone (one tab), its steps, its rows.
-    expect(own.locator(".tabs-row [role=tab]")).to_have_count(1)
-    expect(own.locator(".tabs-row [role=tab]")).to_contain_text("orders")
+    # Its own window: the same table (its script's tab on Output), its steps, its rows.
+    expect(own.locator(".wb-band-note")).to_contain_text("orders")
     expect(own.locator(".steps-strip")).to_contain_text("Keep distinct rows")
     expect(own.locator(".ag-row").first).to_be_visible()
     assert f"grid={grid}" in own.url
@@ -71,7 +70,6 @@ def test_a_table_pops_out_with_its_steps_and_reattaches_from_the_placeholder(
     expect(placeholder).to_contain_text("orders is open in its own window")
     expect(page.locator(".ag-row")).to_have_count(0)
     expect(page.locator(".steps-strip")).to_have_count(0)
-    assert page.locator(".tabs-row [role=tab]").count() > 1
     assert [e["key"] for e in call(server, "GET", "/pop-outs")["popped"]] == [f"table:{grid}"]
     # A step added in its own window is there when it comes back (its current state).
     call(
@@ -95,10 +93,10 @@ def test_the_popped_out_tables_own_reattach_and_closing_its_page(
     browser: Browser, server: dict[str, Any]
 ) -> None:
     grid = orders_with_a_step(server)
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     expect(page.locator(".ag-row").first).to_be_visible()
-    # The tab's menu pops it out too.
-    page.locator(".tabs-row [role=tab][aria-selected=true]").click(button="right")
+    # The table's menu (its Output's band) pops it out too.
+    page.locator(".wb-table-menu").click()
     own = popped_out(page, lambda: page.get_by_role("menuitem", name="Pop out").click())
     expect(page.locator(".pop-out-placeholder")).to_be_visible()
     # Reattach in the popped-out table's own header: back in the original window, its own closed.
@@ -126,7 +124,7 @@ def test_with_the_main_window_gone_reattach_opens_a_new_one(browser: Browser, se
     context = browser.new_context(viewport={"width": 1360, "height": 860})
     page = context.new_page()
     page.set_default_timeout(15_000)
-    page.goto(f"http://127.0.0.1:{server['port']}/blazor/tables?grid={grid}#token={server['token']}")
+    page.goto(f"http://127.0.0.1:{server['port']}/blazor/workbench?grid={grid}#token={server['token']}")
     page.wait_for_selector(".nav-rail", timeout=FIRST_LOAD_MS)
     expect(page.locator(".ag-row").first).to_be_visible()
     own = popped_out(page, lambda: page.get_by_role("button", name="Pop out this table").click())
@@ -141,7 +139,7 @@ def test_with_the_main_window_gone_reattach_opens_a_new_one(browser: Browser, se
         reattach.click()
     main = opened.value
     main.wait_for_selector(".nav-rail", timeout=FIRST_LOAD_MS)
-    expect(main.locator(".tabs-row [role=tab][aria-selected=true]")).to_contain_text("orders")
+    expect(main.locator(".wb-band-note")).to_contain_text("orders")
     expect(main.locator(".ag-row").first).to_be_visible()
     expect(main.locator(".pop-out-placeholder")).to_have_count(0)
     nothing_popped(server)

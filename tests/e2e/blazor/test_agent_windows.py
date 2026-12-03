@@ -41,12 +41,12 @@ def test_the_agents_window_command_runs_on_the_open_scripts_page(
     page = open_page(browser, server, "")
     expect(page.locator("h1.area-page-title")).to_be_visible()
     status, said = ask(server, "/workbench/window", {"command": "documents"})
-    assert status == 409 and "Neither the Notebooks nor the Scripts page is open" in said["error"]
+    assert status == 409 and "Neither the Notebooks page nor the Workbench is open" in said["error"]
 
     page.locator(".nav-rail-item[data-area=scripts]").click()
-    expect(page).to_have_url(re.compile(r"/blazor/scripts"))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench"))
     expect(page.locator(".wb-landing, .empty-state").first).to_be_visible()
-    for _ in range(40):  # the page says it is the Scripts window as it lands
+    for _ in range(40):  # the page says it is the Workbench window as it lands
         status, said = ask(server, "/workbench/window", {"command": "documents"})
         if status == 200:
             break

@@ -1,6 +1,6 @@
 """The footer's common marks (the classic appFooter.ts: the version, the zoom, Launch Claude, the credit) and
 the open project's actions, all on Home's summary (the owner, 2026-12-02: Save, Copy project to…, Export
-outline, Autosave, Private; the status bar keeps Save, the Tables page's header has none of them)."""
+outline, Autosave, Private; the status bar keeps Save, the Workbench's top bar has none of them)."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def test_the_footer_zooms_and_the_project_group_saves(browser: Browser, server: 
     call(server, "POST", "/project/new", {"name": "made_up_footer_shop", "discard": True})
     call(server, "POST", "/project/autosave", {"on": False})  # so its tables leave it unsaved: Save shows
     call(server, "POST", "/samples/store", {})
-    page = open_page(browser, server, "grids")
+    page = open_page(browser, server, "workbench")
     footer = page.locator(".status-bar")
     expect(footer).to_contain_text("Swiss Army Bench")
     expect(footer).to_contain_text("Created by Dylan Brown")
@@ -38,14 +38,16 @@ def test_the_footer_zooms_and_the_project_group_saves(browser: Browser, server: 
     page.keyboard.press("Control+0")
     expect(zoom).to_contain_text("100%")
 
-    # The Tables page's header: its own New SQL file, Open a file as a table… and Paste data…, no project
-    # action.
-    head = page.locator(".grids-page .page-header")
-    expect(head.locator(".page-header-title")).to_have_text("Tables")
-    expect(head.get_by_role("link", name="New SQL file")).to_be_visible()
-    expect(head.get_by_role("button", name="Open a file as a table…")).to_be_visible()
-    expect(head.get_by_role("button", name="Paste data…")).to_be_visible()
-    for gone in ("Save", "Copy to…", "Export outline"):
+    # The Workbench's top bar (the Tables page went into it, 2026-12-03): New and its Open… menu (a file,
+    # a file as a table, a paste, the tables), no project action.
+    head = page.locator(".workbench-page .area-page-actions")
+    expect(page.locator(".wb-doc-title")).to_have_text("Workbench")
+    head.locator(".wb-top-open").click()
+    menu = page.locator(".context-menu")
+    for entry in ("Open a file…", "Open a file as a table…", "Paste data…", "Tables…"):
+        expect(menu.locator("[role=menuitem]", has_text=entry)).to_be_visible()
+    page.keyboard.press("Escape")
+    for gone in ("Copy to…", "Export outline"):
         expect(head.get_by_role("button", name=gone)).to_have_count(0)
     expect(head.get_by_label("Autosave")).to_have_count(0)
 
@@ -78,13 +80,18 @@ def test_the_footer_zooms_and_the_project_group_saves(browser: Browser, server: 
 def test_save_asks_keep_its_rows_once(browser: Browser, server: dict[str, Any]) -> None:
     """A pasted table has no source to read again: Save asks Keep its rows once (the classic chooseRows)."""
     call(server, "POST", "/project/new", {"name": "made_up_rows_shop", "discard": True})
-    page = open_page(browser, server, "tables")
-    page.locator(".page-header").get_by_role("button", name="Paste data…").click()
+    # Autosave off: it would save the paste (its rows not kept) before Save is clicked.
+    call(server, "POST", "/project/autosave", {"on": False})
+    page = open_page(browser, server, "workbench")
+    page.locator(".wb-top-open").click()
+    page.locator(".context-menu [role=menuitem]", has_text="Paste data…").click()
     page.get_by_label("Pasted table").fill("city\tvisits\nNorthvale\t3\n")
     page.locator(".dialog-foot").get_by_role("button", name="Open").click()
-    expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("pasted_")
-    page.locator(".ag-root").first.click()
-    page.keyboard.press("Control+s")  # the Tables page's Save: the one way every Save takes
+    # A project is open: asked once how it comes in (kept in memory, the default).
+    page.locator(".intake-mode-dialog .intake-mode-go").click()
+    expect(page.locator(".wb-tab.active .tab-label")).to_contain_text("pasted_")
+    footer = page.locator(".status-bar")
+    footer.get_by_role("button", name="Save", exact=True).click()  # the status bar's Save: the one way
     asked = page.get_by_role("dialog", name="Save project")
     expect(asked).to_contain_text("Keep its rows")
     asked.locator("input[type=checkbox]").first.check()
@@ -92,8 +99,5 @@ def test_save_asks_keep_its_rows_once(browser: Browser, server: dict[str, Any]) 
     expect(page.locator(".note-corner:not(.pasted-corner)")).to_contain_text("Saved")
     tables = call(server, "GET", "/project")["project"]["tables"]
     assert any(t["keep_rows"] for t in tables if t["name"].startswith("pasted_"))
-    # Asked once: the next Save (Ctrl+S on the Tables page) goes straight through.
-    page.locator(".ag-root").first.click()
-    page.keyboard.press("Control+s")
     expect(page.get_by_role("dialog", name="Save project")).to_have_count(0)
     page.close()

@@ -46,7 +46,7 @@ def test_a_slow_read_says_loading_with_cancel_and_the_page_stays_live(
     made = call(server, "POST", "/datasets/order_lines/query", {"sql": MILLION})
     grid = made.get("grid") or made.get("id")
     assert grid, made
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     try:
         loading = page.wait_for_selector(".grid-loading", timeout=15_000)
         assert loading is not None and "Loading" in loading.inner_text()
@@ -68,12 +68,12 @@ def test_a_slow_read_says_loading_with_cancel_and_the_page_stays_live(
 def test_another_page_opens_at_once_while_rows_are_read(browser: Browser, server: dict[str, Any]) -> None:
     made = call(server, "POST", "/datasets/order_lines_b/query", {"sql": MILLION})
     grid = made.get("grid") or made.get("id")
-    page = open_page(browser, server, f"tables?grid={grid}")
+    page = open_page(browser, server, f"workbench?grid={grid}")
     try:
         page.wait_for_selector(".grid-loading", timeout=15_000)
         began = time.perf_counter()
-        page.locator(".nav-rail a[href*='scripts']").first.click()
-        page.wait_for_url("**/scripts**", timeout=3000)
+        page.locator(".nav-rail a[href*='notebooks']").first.click()
+        page.wait_for_url("**/notebooks**", timeout=3000)
         assert time.perf_counter() - began < 1.5
     finally:
         page.close()

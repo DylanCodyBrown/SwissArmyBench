@@ -53,21 +53,23 @@ def test_new_project_from_the_dialog_then_its_card(browser: Browser, server: dic
 
 def test_open_a_file_opens_it_as_a_grid(browser: Browser, server: dict[str, Any]) -> None:
     """Open a file as a table… asks the server's chooser in its file mode (no system dialog in a test: the
-    app's own box is the page's own picker), then the file opens on the Grids page."""
+    app's own box is the page's own picker), then the file opens in the Workbench: its script's tab, on
+    Output."""
     made_up = server["tmp"] / "made_up_targets_home.csv"
     made_up.write_text("region,target\nNorth,10\nSouth,20\n", encoding="utf-8")
     page = open_page(browser, server, "")
     page.get_by_role("button", name="Open a file as a table…").click()
     choose_path(page, made_up)
-    expect(page.locator(".grid-tab.tab-item", has_text="made_up_targets_home")).to_be_visible()
+    expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_targets_home.sql")
+    expect(page.locator(".wb-band-note")).to_contain_text("made_up_targets_home")
     assert any(g["dataset"] == "made_up_targets_home" for g in call(server, "GET", "/grids")["grids"])
     page.close()
 
 
 def test_paste_data_and_a_cards_menu(browser: Browser, server: dict[str, Any]) -> None:
-    """Paste data… (the Tables page's header, gone from the projects page: 2026-12-02; a pasted table opens at
-    once) and a project card's menu (the classic projectExplorer.ts: Open, Show in folder, Copy project to…,
-    Rename, Remove from list, Delete…)."""
+    """Paste data… (the Workbench's Open… menu, gone from the projects page: 2026-12-02; a pasted table opens
+    at once) and a project card's menu (the classic projectExplorer.ts: Open, Show in folder, Copy project
+    to…, Rename, Remove from list, Delete…)."""
     call(server, "POST", "/project/new", {"name": "made_up_menu_shop"})
     page = open_page(browser, server, "?view=projects")
     card = page.locator(".explorer-card", has_text="made_up_menu_shop")
@@ -78,11 +80,14 @@ def test_paste_data_and_a_cards_menu(browser: Browser, server: dict[str, Any]) -
     page.keyboard.press("Escape")
     expect(page.get_by_role("button", name=re.compile("^Paste data"))).to_have_count(0)
     page.close()
-    page = open_page(browser, server, "tables")
-    page.locator(".page-header").get_by_role("button", name="Paste data…").click()
+    page = open_page(browser, server, "workbench")
+    page.locator(".wb-top-open").click()  # the Workbench's Open… menu
+    page.locator(".context-menu [role=menuitem]", has_text="Paste data…").click()
     page.get_by_label("Pasted table").fill("city\tvisits\nNorthvale\t3\n")
     page.locator(".dialog-foot").get_by_role("button", name="Open").click()
-    expect(page.locator(".grid-tab.tab-item.current")).to_contain_text("pasted_")
+    # A project is open (made above): asked once how it comes in.
+    page.locator(".intake-mode-dialog .intake-mode-go").click()
+    expect(page.locator(".wb-tab.active .tab-label")).to_contain_text("pasted_")
     page.close()
 
 
@@ -164,13 +169,13 @@ def test_home_is_the_open_projects_summary(browser: Browser, server: dict[str, A
 
     tables = page.locator("[data-section=tables]")
     table = tables.locator("a.summary-link", has_text=f"{name}_orders")
-    expect(table).to_have_attribute("href", f"tables?table={name}_orders")
+    expect(table).to_have_attribute("href", f"workbench?table={name}_orders")
     expect(tables).to_contain_text("2 rows")
     documents = page.locator("[data-section=documents]")
     notebook = documents.locator("a.summary-link", has_text="analysis.ipynb")
     expect(notebook).to_have_attribute("href", re.compile(r"^notebooks\?path=.*analysis\.ipynb$"))
     script = documents.locator("a.summary-link", has_text="load.py")
-    expect(script).to_have_attribute("href", re.compile(r"^scripts\?path=.*load\.py$"))
+    expect(script).to_have_attribute("href", re.compile(r"^workbench\?path=.*load\.py$"))
     used = page.locator("[data-section=connections] a.summary-link", has_text=f"{name}_shop")
     expect(used).to_have_attribute("href", f"connections?name={name}_shop")
 
@@ -181,7 +186,7 @@ def test_home_is_the_open_projects_summary(browser: Browser, server: dict[str, A
 
     # Another page: the window's title says the page and the project; the status bar's name goes back.
     table.click()
-    expect(page).to_have_url(re.compile(r"/blazor/tables\?table="))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?table="))
     expect(page).to_have_title(re.compile(rf" · {name} · Swiss Army Bench$"))
     page.locator(".status-project-name").click()
     expect(page.locator(".summary-name")).to_have_text(name)

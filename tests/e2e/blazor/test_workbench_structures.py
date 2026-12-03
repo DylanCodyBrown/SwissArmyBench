@@ -104,11 +104,11 @@ def test_the_tables_group_and_the_data_explorer(browser: Browser, server: dict[s
     expect(heading).to_contain_text("Tables")
     table_line = page.locator(".wb-table-line.role-table").first
     expect(table_line.locator(".wb-run-table")).to_be_visible()
-    before = page.locator(".wb-tcell", has_text="follows the Tables page").count()
+    before = page.locator(".wb-tcell", has_text="follows the Workbench").count()
     heading.locator(".wb-fold").click()
-    expect(page.locator(".wb-tcell", has_text="follows the Tables page")).to_have_count(0)
+    expect(page.locator(".wb-tcell", has_text="follows the Workbench")).to_have_count(0)
     heading.locator(".wb-fold").click()
-    expect(page.locator(".wb-tcell", has_text="follows the Tables page")).to_have_count(before)
+    expect(page.locator(".wb-tcell", has_text="follows the Workbench")).to_have_count(before)
 
     page.click(".wb-status button:has-text('Data Explorer')")
     explorer = page.locator(".wb-explorer")
@@ -128,5 +128,5 @@ def test_the_tables_group_and_the_data_explorer(browser: Browser, server: dict[s
     column = explorer.locator("section[data-kind=columns] .wb-explorer-open").first
     expect(column).to_have_attribute("title", "Open its table")
     column.click()
-    expect(page).to_have_url(re.compile(r"/blazor/tables\?grid="))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?grid="))
     page.close()

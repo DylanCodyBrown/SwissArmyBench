@@ -43,7 +43,7 @@ public sealed class SummaryFiguresTests : AppTestContext
     {
         var figures = Render<SummaryFigures>(p => p.Add(f => f.Summary, Canned()));
 
-        Assert.Equal(["tables", "notebooks", "scripts", "connections"], figures.FindAll("a.summary-figure").Select(t => t.GetAttribute("href")));
+        Assert.Equal(["workbench?tables=1", "notebooks", "workbench", "connections"], figures.FindAll("a.summary-figure").Select(t => t.GetAttribute("href")));
         Assert.Equal("3 tables: 100,152 rows in memory", figures.Find("[data-figure=tables]").GetAttribute("aria-label"));
     }
 

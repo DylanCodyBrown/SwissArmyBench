@@ -13,8 +13,9 @@ from tests.e2e.blazor.conftest import call, open_page
 
 
 def test_the_relationships_window_finds_manages_and_saves(browser: Browser, server: dict[str, Any]) -> None:
-    call(server, "POST", "/samples/store", {})
-    page = open_page(browser, server, "tables")
+    made = call(server, "POST", "/samples/store", {})
+    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
+    page = open_page(browser, server, f"workbench?grid={grid}")
     page.click(".ribbon-more")
     expect(page.locator("[data-tool=relationships]")).to_have_count(0)
     expect(page.locator("[data-tool=keyfinder]")).to_be_visible()

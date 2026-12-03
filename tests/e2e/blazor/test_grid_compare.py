@@ -6,6 +6,7 @@ in place."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from playwright.sync_api import Browser, expect
@@ -20,10 +21,10 @@ def store(server: dict[str, Any]) -> dict[str, str]:
 
 def test_compare_with_lines_two_grids_up(browser: Browser, server: dict[str, Any]) -> None:
     grids = store(server)
-    page = open_page(browser, server, f"tables?grid={grids['orders']}")
+    page = open_page(browser, server, f"workbench?grid={grids['orders']}")
     page.set_viewport_size({"width": 1500, "height": 900})
-    orders_tab = page.locator(f".grid-tab[data-grid='{grids['orders']}']")
-    orders_tab.click(button="right")
+    # The table's menu is the band's over its Output (the Workbench, 2026-12-03).
+    page.locator(".wb-table-menu").click()
     menu = page.locator(".context-menu")
     expect(menu).to_contain_text("Compare with…")
     expect(menu).to_contain_text("Rename")
@@ -78,21 +79,44 @@ def test_compare_with_lines_two_grids_up(browser: Browser, server: dict[str, Any
 
 def test_a_tab_closes_with_undo_and_renames_in_place(browser: Browser, server: dict[str, Any]) -> None:
     grids = store(server)
-    page = open_page(browser, server, f"tables?grid={grids['products']}")
-    tab = page.locator(f".grid-tab[data-grid='{grids['products']}']")
-    expect(tab).to_be_visible()
-    tab.get_by_role("button", name="Close products").click()
+    page = open_page(browser, server, f"workbench?grid={grids['products']}")
+    expect(page.locator(".wb-band-note")).to_contain_text("products")
+    # The band's Table menu closes the table (its script's tab stays) with Undo.
+    page.locator(".wb-table-menu").click()
+    page.locator(".context-menu").get_by_role("menuitem", name="Close").click()
     expect(page.locator(".note-corner")).to_contain_text("Closed products")
+    assert grids["products"] not in {
+        g["grid"] for g in call(server, "GET", "/grids")["grids"]
+    }  # its grid closed
+    expect(page.locator(".wb-tab.active .tab-label")).to_have_text(
+        re.compile(r"^products(_\d+)?\.sql$")
+    )  # its tab stays
     page.locator(".note-corner").get_by_role("button", name="Undo").click()
-    expect(page.locator(".grid-tab.tab-item", has_text="products").first).to_be_visible()
 
-    # F2 on a tab renames its table in place; Enter keeps the new name.
-    reopened = page.locator(".grid-tab.tab-item", has_text="products").first
-    reopened.click()
-    reopened.press("F2")
-    box = page.get_by_label("New name for products")
-    box.fill("products_renamed")
-    box.press("Enter")
-    expect(page.locator(".grid-tab.tab-item", has_text="products_renamed")).to_be_visible()
+    def reopened() -> str | None:
+        return next(
+            (
+                g["grid"]
+                for g in call(server, "GET", "/grids")["grids"]
+                if g["dataset"] == "products" and g["grid"]
+            ),
+            None,
+        )
+
+    for _ in range(30):  # the reopen is the server's; its list says it
+        if reopened():
+            break
+        page.wait_for_timeout(500)
+    grid = reopened()
+
+    # Rename… from the same menu: the table's new name, as SQL names it.
+    page.goto(page.url.split("/blazor/")[0] + f"/blazor/workbench?grid={grid}")
+    expect(page.locator(".wb-band-note")).to_contain_text("products")
+    page.locator(".wb-table-menu").click()
+    page.locator(".context-menu").get_by_role("menuitem", name="Rename…").click()
+    dialog = page.locator(".dialog")
+    dialog.get_by_label("Name").fill("products_renamed")
+    dialog.get_by_role("button", name="Rename").click()
+    expect(page.locator(".wb-band-note")).to_contain_text("products_renamed")
     assert any(g["dataset"] == "products_renamed" for g in call(server, "GET", "/grids")["grids"])
     page.close()

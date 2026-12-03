@@ -75,7 +75,7 @@ def test_it_opens_after_an_update_closes_and_opens_again(browser: Browser, serve
 
 
 def test_the_agent_opens_it_on_the_main_window(browser: Browser, server: dict[str, Any]) -> None:
-    page = open_page(browser, server, "tables")
+    page = open_page(browser, server, "workbench")
     window = page.get_by_role("dialog", name="What's new")
     expect(window).to_have_count(0)
     call(server, "POST", "/whats-new/open", {})

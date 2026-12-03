@@ -46,10 +46,10 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
     call(server, "POST", "/samples/store", {})
     folder = project(server, "made_up_named")
     before = files_of(folder)
-    page = open_page(browser, server, "scripts")
+    page = open_page(browser, server, "workbench")
     tabs = page.locator(".wb-tab")
 
-    # The Scripts page: the top bar's New file (the one button: the landing page has no New script since
+    # The Workbench: the top bar's New file (the one button: the landing page has no New script since
     # 2026-12-01), the Files pane's "+".
     page.click(".wb-top-new")
     page.click(".context-menu [role=menuitem]:has-text('Python script')")
@@ -65,9 +65,9 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
         page.keyboard.press("Enter")
         cancelled(page, title)
     # An address that asks for one: the dialog, never an untitled tab; the address goes back to the page's.
-    page.goto(f"http://127.0.0.1:{server['port']}/blazor/scripts?new=1#token={server['token']}")
+    page.goto(f"http://127.0.0.1:{server['port']}/blazor/workbench?new=1#token={server['token']}")
     cancelled(page, "New Python script")
-    expect(page).to_have_url(re.compile(r"/blazor/scripts$|/blazor/scripts#"))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench$|/blazor/workbench#"))
     expect(tabs).to_have_count(0)
 
     # The tab strip's "+" (a tab open first: the project's README).
@@ -88,13 +88,8 @@ def test_every_entry_point_asks_a_name_and_cancel_makes_nothing(
     expect(page.locator(".wb-tab")).to_have_count(0)
     page.close()
 
-    # The Tables page: the "+" and the palette's New SQL file go to the Scripts page's dialog for a SQL file.
-    page = open_page(browser, server, "tables")
-    page.click("a.new-tab[aria-label='New SQL file']")
-    cancelled(page, "New SQL file")
-    expect(page.locator(".wb-tab")).to_have_count(0)
-    page.close()
-    page = open_page(browser, server, "scripts?new=sql")  # what Ctrl+T, Ctrl+N and New SQL file open
+    # The Workbench's New SQL file (what Ctrl+T, Ctrl+N and the palette's New SQL file open).
+    page = open_page(browser, server, "workbench?new=sql")
     cancelled(page, "New SQL file")
     page.close()
 

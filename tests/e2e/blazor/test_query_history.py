@@ -62,7 +62,7 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
     folder, script = a_project_with_a_query_table(server)
     page = opened(browser, server, f"scripts?path={script}")
     page.click(".wb-gcontrols button:has-text('Run file')")
-    expect(page).to_have_url(re.compile(r"/blazor/tables\?grid="), timeout=60_000)
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?grid="), timeout=60_000)
     expect(page.locator(".query-made-by")).to_have_text("Made by north.sql, line 2")
     page.context.close()
 
@@ -76,7 +76,7 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
     grid = next(g["grid"] for g in call(server, "GET", "/grids")["grids"] if g["dataset"] == "north")
 
     for dark in (False, True):
-        page = opened(browser, server, f"tables?grid={grid}", dark)
+        page = opened(browser, server, f"workbench?grid={grid}", dark)
         made = page.locator(".pane .query-made")
         expect(made.locator(".query-made-by")).to_have_text(
             "Made by north.sql, line 2 · read again as the project opened"
@@ -86,12 +86,12 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
         expect(lines.nth(0)).to_have_text(re.compile(r"^Ran .* ago$"))
         expect(lines.nth(1)).to_have_text("north.sql changed since this ran")
         expect(lines.nth(2)).to_contain_text("The source has newer data (orders.csv changed")
-        mark = page.locator(".grid-tab.current .tab-stale")
+        mark = page.locator(".wb-gband .output-toggle-stale")
         said = re.compile(r"^Out of date: north\.sql changed since this ran")
         expect(mark).to_have_attribute("title", said)
         theme = "dark" if dark else "light"
         shot(page, f"reopened-query-table-{theme}", page.locator(".pane .query-shown"))
-        shot(page, f"tab-out-of-date-mark-{theme}", page.locator(".grid-tabs"))
+        shot(page, f"tab-out-of-date-mark-{theme}", page.locator(".wb-gband"))
 
         # Diff: side by side, Git style, each side labelled; the count at the top.
         page.locator(".pane .query-diff-button").click()
@@ -128,14 +128,14 @@ def test_a_reopened_query_table_says_how_out_of_date_it_is(browser: Browser, ser
         expect(page.locator(".dialog.query-diff-dialog .query-diff-count")).to_contain_text("removed")
         page.context.close()
 
-    page = opened(browser, server, f"tables?grid={grid}")
+    page = opened(browser, server, f"workbench?grid={grid}")
     # Copy: the SQL as written, on the clipboard.
     page.locator(".pane .query-copy").click()
     expect(page.locator(".note-corner")).to_contain_text("Copied")
     assert page.evaluate("navigator.clipboard.readText()") == "SELECT * FROM orders WHERE region = 'North'"
     # Open as script: its own file, at its line.
     page.locator(".pane .query-open-script").click()
-    expect(page).to_have_url(re.compile(r"/blazor/scripts\?path=.*north\.sql"))
+    expect(page).to_have_url(re.compile(r"/blazor/workbench\?path=.*north\.sql"))
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("north.sql")
     page.context.close()
 
