@@ -28,7 +28,7 @@ public partial class NewFileDialog : IDisposable
     [Inject]
     private SwissArmyBench.Web.Api.Files.FileChooser Files { get; set; } = default!;
 
-    /// <summary>A project is open: the folder is one inside it. None: a folder of this computer, its whole path.</summary>
+    /// <summary>A project is open: the file goes in its type's own folder there, never asked. None: a folder of this computer, its whole path.</summary>
     [Parameter]
     public bool HasProject { get; set; } = true;
 
@@ -44,16 +44,9 @@ public partial class NewFileDialog : IDisposable
     [Parameter]
     public string? Source { get; set; }
 
-    /// <summary>The open project's folders ("" its top).</summary>
-    [Parameter]
-    public IReadOnlyList<string> Folders { get; set; } = [];
-
     /// <summary>The connections that run SQL, by name (a SQL file's Query from).</summary>
     [Parameter]
     public IReadOnlyList<string> Connections { get; set; } = [];
-
-    [Parameter]
-    public string ProjectName { get; set; } = string.Empty;
 
     [Parameter]
     public EventCallback OnClose { get; set; }

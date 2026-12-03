@@ -19,7 +19,7 @@
            should be consistent and in the top bar"); the empty state never repeats them. Save and Save as… here are
            the document's one Save (no Save on its row, its menu or its own bar). *@
         <div class="area-page-actions" role="toolbar" aria-label="Document">
-            <SwissArmyBench.Web.Pages.Workbench.Ide.NewFileButton @ref="_newFileButton" Types="NewFileTypes" HasProject="@(_newFileOptions?.Project ?? false)" StartFolder="@_newFileStart" Folders="@(_newFileOptions?.Folders ?? [])" Connections="_sqlConnections" ProjectName="@(Project.Current?.Name ?? string.Empty)" OnPick="PickNewFileAsync" OnMade="NewFileMadeAsync" />
+            <SwissArmyBench.Web.Pages.Workbench.Ide.NewFileButton @ref="_newFileButton" Types="NewFileTypes" HasProject="@(_newFileOptions?.Project ?? false)" StartFolder="@_newFileStart" Connections="_sqlConnections" OnPick="PickNewFileAsync" OnMade="NewFileMadeAsync" />
             <button type="button" class="btn wb-top-open" title="@($"Open a {KindWord} (Ctrl+O)")" @onclick="OpenAsync"><Icon Name="folder" /> Open…</button>
             <button type="button" class="btn wb-top-save" disabled="@(Front is null && Project.Current is null)" title="@(Front is null && Project.Current is null ? NothingSaves : "Save (Ctrl+S)")" @onclick="SaveFrontAsync"><Icon Name="save" /> Save</button>
             <button type="button" class="btn wb-top-save-as" disabled="@(Front is null)" title="@(Front is null ? NothingSaves : "Save as (Ctrl+Shift+S)")" @onclick="() => SaveAsAsync(Front)"><Icon Name="save" /> Save as…</button>

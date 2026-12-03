@@ -20,7 +20,7 @@ else
 }
 @if (_asked is { } asked)
 {
-    <NewFileDialog @key="asked.Id" Type="asked" Source="@_from" HasProject="HasProject" StartFolder="@StartFolder" Folders="Folders" Connections="Connections" ProjectName="@ProjectName" OnClose="() => _asked = null" OnMade="MadeAsync" />
+    <NewFileDialog @key="asked.Id" Type="asked" Source="@_from" HasProject="HasProject" StartFolder="@StartFolder" Connections="Connections" OnClose="() => _asked = null" OnMade="MadeAsync" />
 }
 
 @code {
@@ -43,15 +43,9 @@ else
     [Parameter]
     public string StartFolder { get; set; } = string.Empty;
 
-    /// <summary>The open project's folders and name, and the connections that run SQL: the dialog's.</summary>
-    [Parameter]
-    public IReadOnlyList<string> Folders { get; set; } = [];
-
+    /// <summary>The connections that run SQL: the dialog's.</summary>
     [Parameter]
     public IReadOnlyList<string> Connections { get; set; } = [];
-
-    [Parameter]
-    public string ProjectName { get; set; } = string.Empty;
 
     [Parameter]
     public EventCallback<NewFileType> OnPick { get; set; }

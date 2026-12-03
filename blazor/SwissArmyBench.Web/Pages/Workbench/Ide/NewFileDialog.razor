@@ -1,8 +1,8 @@
 @* New file (the owner, 2026-11-27: "a drop down combo that asks what file type you wanna create ... then scaffolds it
    for you"; "Everything should get a name or the file is not created"): the ONE dialog every way to make a file
    opens. Its type (picked in a list, or preset by where it was asked from), its name with the ending filled in and
-   checked as typing settles, where it goes (a folder inside the open project; with no project open a folder of
-   this computer, picked with Browse…), a SQL file's connection, a diagram's kind. Create (Enter too) has the server
+   checked as typing settles, where it goes (the type's own folder inside the open project, never asked: the owner,
+   2026-12-03, "not needed"; with no project open a folder of this computer, picked with Browse…), a SQL file's connection, a diagram's kind. Create (Enter too) has the server
    write its starter (domain/new_files.py) and hands the new file back to the page; Cancel makes nothing. What it
    asks is the type's own data (Asks, Variants): no type is named here. Logic in NewFileDialog.razor.cs. *@
 @using SwissArmyBench.Web.Api.Workbench
@@ -33,18 +33,6 @@
                 </span>
             </label>
             <p class="hint new-file-loose">No project is open: the file is written in this folder.</p>
-        }
-        else if (Type.AsksFor("folder"))
-        {
-            <label class="field"><span>Folder in @(ProjectName.Length > 0 ? ProjectName : "the project")</span>
-                <input type="text" class="new-file-folder" aria-label="Folder" list="new-file-folders" placeholder="The project's top" spellcheck="false" autocomplete="off" data-no-variables @bind="_folder" @bind:event="oninput" @bind:after="LaterAsync" @onkeydown="KeyAsync" />
-                <datalist id="new-file-folders">
-                    @foreach (var folder in Folders.Where(f => f.Length > 0))
-                    {
-                        <option value="@folder"></option>
-                    }
-                </datalist>
-            </label>
         }
         @if (Type.AsksFor("connection"))
         {

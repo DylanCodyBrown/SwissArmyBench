@@ -142,7 +142,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   Scripts page's New file dropdown and its tab strip's "+", the Files pane's "+", the
   palette, the Notebooks page's New notebook, New Excel workbook, the Tables page's "+", Ctrl+T, Ctrl+N and New
   query, the Structures page's New, an address `?new=<type>`) opens the ONE New file dialog with the type preset:
-  its name, its folder, a SQL file's connection, a diagram's kind. Create has the server write the type's starter
+  its name, a SQL file's connection, a diagram's kind (in the open project the file goes in its type's own folder,
+  never asked: the owner, 2026-12-03, "not needed"; the agent's `workbench_file new` may still name one). Create has the server write the type's starter
   (domain/new_files.py), then the tab opens; Cancel makes nothing. With no project open the dialog asks a folder
   of this computer (Browse…: the file picker) and the file is written there, a loose file as before. **The list
   follows the project:** GET /scripts/files/new is the base's types plus the open project's type's own, declared

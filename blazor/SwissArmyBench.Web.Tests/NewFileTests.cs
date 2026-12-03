@@ -141,15 +141,14 @@ public sealed class NewFileTests : AppTestContext
     }
 
     [Fact]
-    public void The_dialog_fills_the_ending_in_and_says_where_the_file_goes()
+    public void The_dialog_fills_the_ending_in_and_says_where_the_file_goes_without_asking_a_folder()
     {
         _server.Answer("POST /scripts/files/new", Made("scripts/query.sql", "sql", made: false));
-        var dialog = Render<NewFileDialog>(p => p.Add(d => d.Type, _sql).Add(d => d.Folders, ["", "scripts", "scripts/etl"]).Add(d => d.Connections, ["Finance Captive", "Warehouse"]).Add(d => d.ProjectName, "shop"));
+        var dialog = Render<NewFileDialog>(p => p.Add(d => d.Type, _sql).Add(d => d.Connections, ["Finance Captive", "Warehouse"]));
 
         Assert.Equal("New SQL file", dialog.Find("[role=dialog]").GetAttribute("aria-label"));
         Assert.Equal("query.sql", dialog.Find("input.new-file-name").GetAttribute("value"));
-        Assert.Equal("scripts", dialog.Find("input.new-file-folder").GetAttribute("value"));
-        Assert.Equal(["scripts", "scripts/etl"], dialog.FindAll("datalist option").Select(o => o.GetAttribute("value")));
+        Assert.Empty(dialog.FindAll("input.new-file-folder")); // the owner, 2026-12-03: "not needed"
         Assert.Equal(["Open tables (DuckDB)", "Finance Captive", "Warehouse"], dialog.FindAll("select.new-file-connection option").Select(o => o.TextContent));
         dialog.WaitForAssertion(() => Assert.Equal("Makes scripts/query.sql", dialog.Find(".new-file-check").TextContent));
         using var checkedBody = JsonDocument.Parse(_server.Asked[0].Body);
@@ -163,26 +162,25 @@ public sealed class NewFileTests : AppTestContext
         var dialog = Render<NewFileDialog>(p => p.Add(d => d.Type, _json).Add(d => d.Connections, ["Warehouse"]));
         Assert.Empty(dialog.FindAll("select.new-file-connection"));
         Assert.Equal("data.json", dialog.Find("input.new-file-name").GetAttribute("value"));
-        Assert.Equal("structures", dialog.Find("input.new-file-folder").GetAttribute("value"));
+        Assert.Empty(dialog.FindAll("input.new-file-folder"));
     }
 
     [Fact]
-    public async Task Create_sends_the_name_the_folder_and_the_connection_and_hands_the_file_backAsync()
+    public async Task Create_sends_the_name_the_type_s_folder_and_the_connection_and_hands_the_file_backAsync()
     {
-        _server.Answer("POST /scripts/files/new", Made("scripts/reports/orders_by_month.sql", "sql", made: true));
+        _server.Answer("POST /scripts/files/new", Made("scripts/orders_by_month.sql", "sql", made: true));
         NewFileMade? made = null;
         var dialog = Render<NewFileDialog>(p => p.Add(d => d.Type, _sql).Add(d => d.Connections, ["Warehouse"]).Add(d => d.OnMade, m => made = m));
         dialog.Find("input.new-file-name").Input("orders_by_month");
-        dialog.Find("input.new-file-folder").Input("scripts/reports");
         dialog.Find("select.new-file-connection").Change("Warehouse");
 
         await dialog.Find("input.new-file-name").KeyDownAsync(new KeyboardEventArgs { Key = "Enter" });
 
-        Assert.Equal("scripts/reports/orders_by_month.sql", made?.Relative);
+        Assert.Equal("scripts/orders_by_month.sql", made?.Relative);
         using var sent = JsonDocument.Parse(_server.Asked[^1].Body);
         Assert.Equal("sql", sent.RootElement.GetProperty("type").GetString());
         Assert.Equal("orders_by_month", sent.RootElement.GetProperty("name").GetString());
-        Assert.Equal("scripts/reports", sent.RootElement.GetProperty("folder").GetString());
+        Assert.Equal("scripts", sent.RootElement.GetProperty("folder").GetString()); // the type's own
         Assert.Equal("Warehouse", sent.RootElement.GetProperty("connection").GetString());
         Assert.False(sent.RootElement.TryGetProperty("check", out _));
     }
