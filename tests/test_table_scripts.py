@@ -1,6 +1,6 @@
 """Every table has a script, and a file opened as a table is asked once (the owner, 2026-12-03: "every
-table should have a sql script of some kind to attach to even if that is a select * from" / "ask the user if they want
-to import the data or save as a live connection to the file"): the rules, then the server."""
+table should have a sql script of some kind to attach to even if that is a select * from" / "ask the user if
+they want to import the data or save as a live connection to the file"): the rules, then the server."""
 
 from __future__ import annotations
 
