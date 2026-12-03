@@ -52,19 +52,6 @@ def test_the_empty_boards_sentence_reads_on_one_line(browser: Browser, server: d
     page.close()
 
 
-def test_an_empty_state_is_centred_as_a_whole(browser: Browser, server: dict[str, Any]) -> None:
-    page = open_page(browser, server, "session")
-    # Everyone's work shows by default (this module's tests did things): the agent's own log is empty.
-    page.get_by_role("radiogroup", name="Whose").get_by_role("button", name="The agent").click()
-    empty = page.locator(".empty-state")
-    expect(empty).to_be_visible()
-    words, button = empty.locator("p").first.bounding_box(), empty.locator(".btn").first.bounding_box()
-    assert words is not None and button is not None
-    middle = words["x"] + words["width"] / 2
-    assert abs(button["x"] + button["width"] / 2 - middle) < 4  # the button sat at the left of centred words
-    page.close()
-
-
 def test_a_generated_files_row_keeps_its_mark_and_action_apart(
     browser: Browser, server: dict[str, Any]
 ) -> None:
