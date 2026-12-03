@@ -6,7 +6,6 @@ command palette carrying the Settings and Environment pages' commands. Made-up d
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from typing import Any
 
 from playwright.sync_api import Browser, expect
@@ -29,24 +28,6 @@ def test_the_environment_pane_beside_the_code(browser: Browser, server: dict[str
     expect(page.locator(".wb-vars.wb-environment")).to_be_visible()  # remembered for the page
     page.locator(".wb-vars.wb-environment").get_by_role("button", name="Hide Environment").click()
     expect(page.locator(".wb-vars.wb-environment")).to_have_count(0)
-    page.close()
-
-
-def test_api_py_shows_its_endpoints_beside_it(browser: Browser, server: dict[str, Any]) -> None:
-    made = call(server, "POST", "/project/new", {"name": "made_up_endpoints"})
-    api = Path(made["project"]["path"]) / "API.py"
-    assert api.is_file()
-    page = open_page(browser, server, f"scripts?path={api}")
-    expect(page.locator(".wb-run-api")).to_be_visible()
-    expect(page.locator(".wb-status .wb-mode-toggle-runSettings")).to_have_count(0)
-    page.locator(".wb-status .wb-mode-toggle-endpoints").click()
-    side = page.locator("aside.wb-endpoints")
-    expect(side.locator(".local-api-pane")).to_be_visible()
-    # One Run: the document row's Run API; the panel shows the state, with Stop while it runs.
-    expect(side.locator(".local-api-pane-bar button", has_text="Run")).to_have_count(0)
-    side.get_by_role("button", name="Close").click()
-    expect(side).to_have_count(0)
-    call(server, "POST", "/project/close", {})
     page.close()
 
 

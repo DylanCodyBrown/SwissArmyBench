@@ -65,7 +65,6 @@ blazor/
   interop/                   one plain JavaScript file per widget, bundled by build.mjs (esbuild, web's packages)
     shell.js                 the session, the theme, storage, the clipboard, the live-updates socket
     screen.js                what this window shows, read for the agent's app_screen (Layout/ScreenReporter)
-    paneDock.js              a dock pane's pointer capture and its box (PaneDock)
     files.js                 a file saved from an answer's bytes (Export to Power BI's zip, a built workbook)
     workbook.js              the Excel canvas's built sheet (charts over their anchor cells), its pointer and keys
     agGrid.js                AG Grid: the infinite row model asking /grids/{id}/rows itself (rows never pass C#)
@@ -150,9 +149,7 @@ blazor/
                              as it opens; ProjectSetup its state service, from the project_installs notice; Hide keeps
                              a mark in the status bar; the missing-package prompt keeps quiet for what it installs)
     Components/              ErrorNote (the one error note), Busy (the one loading state), AppDialog, NotYet,
-                             Icon and IconSet (the app's line icons), AgGrid, MermaidDiagram; PaneDock (a
-                             page's panes the user hides, moves to the left or right and stacks: DockLayout's rules,
-                             PaneDockState kept in this browser)
+                             Icon and IconSet (the app's line icons), AgGrid, MermaidDiagram
     Components/Review*       annotations (the owner, 2026-11-27; saved with the project and shared since 2026-12-02,
                              "One kind, saved"; "annotate" on screen, the code kept "review comments"):
                              ReviewComments (one open document's annotations, OpenDocument.Review, handed down to its

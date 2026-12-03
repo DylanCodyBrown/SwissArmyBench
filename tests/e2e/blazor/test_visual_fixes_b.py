@@ -204,20 +204,6 @@ def test_the_erd_offers_a_date_and_a_name_unticked(browser: Browser, server: dic
     page.close()
 
 
-def test_the_canvas_opens_at_fit_with_its_name(browser: Browser, server: dict[str, Any]) -> None:
-    call(server, "POST", "/project/new", {"name": "made_up_canvas_app", "type": "streamlit"})
-    path = str(call(server, "GET", "/streamlit/canvases")["canvases"][0]["path"])
-    page = open_page(browser, server, f"canvas?path={quote(path)}")
-    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
-    expect(page.locator(".cvs-canvas-name")).to_be_visible()
-    expect(page.locator(".cvs-zoom-label")).not_to_have_text("100%")
-    viewport = page.locator(".cvs-board").bounding_box()
-    assert viewport and viewport["x"] + viewport["width"] <= 1360
-    page.locator(".cvs-zoom-label").click()
-    expect(page.locator(".cvs-zoom-label")).to_have_text("100%")
-    page.close()
-
-
 def test_analyze_cards_take_the_row_when_narrow(browser: Browser, server: dict[str, Any]) -> None:
     call(server, "POST", "/samples/store", {})
     grids = {g["dataset"]: g["grid"] for g in call(server, "GET", "/grids")["grids"]}
@@ -233,20 +219,4 @@ def test_analyze_cards_take_the_row_when_narrow(browser: Browser, server: dict[s
     note = board.locator(".board-card[data-kind=note]").first
     style = note.get_attribute("style") or ""
     assert "min-height" in style
-    page.close()
-
-
-def test_opening_the_widgets_window_keeps_the_canvas_up(browser: Browser, server: dict[str, Any]) -> None:
-    # The same crash as View steps (finding 1): window.open's answer read in C# took the page down.
-    call(server, "POST", "/project/new", {"name": "made_up_widgets_window", "type": "streamlit"})
-    path = str(call(server, "GET", "/streamlit/canvases")["canvases"][0]["path"])
-    page = open_page(browser, server, f"canvas?path={quote(path)}")
-    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
-    with page.context.expect_page() as opened:
-        page.get_by_role("button", name="Open the Widgets window").click()
-    expect(opened.value).to_have_url(re.compile(r"/blazor/widgets"))
-    page.wait_for_timeout(1000)
-    expect(page.locator("#blazor-error-ui")).to_be_hidden()
-    expect(page.locator(".cvs-board")).to_be_visible()
-    opened.value.close()
     page.close()

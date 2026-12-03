@@ -81,18 +81,6 @@ def test_a_generated_files_row_keeps_its_mark_and_action_apart(
     page.close()
 
 
-def test_a_narrow_widgets_bar_keeps_its_words_off_its_buttons(
-    browser: Browser, server: dict[str, Any]
-) -> None:
-    page = narrow_page(browser, server, "widgets")
-    page.locator(".wg-item, [data-widget]").first.wait_for()
-    expect(page.locator(".wg-saved")).to_contain_text("Prebuilt")
-    assert not page.evaluate(OVERLAP, [".wg-saved", ".wg-copy"])
-    saved = page.locator(".wg-saved").bounding_box()
-    assert saved is not None and saved["height"] < 24
-    page.close()
-
-
 def test_a_narrow_status_bar_keeps_to_one_line(browser: Browser, server: dict[str, Any]) -> None:
     made = call(server, "POST", "/samples/store", {})
     grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
@@ -178,18 +166,14 @@ def test_below_1280_the_rail_is_icons_side_panes_overlay_and_the_status_bar_shed
     """The visual review's finding 21 (the owner, 2026-11-29: "Adapt below 1280"), at 1,024 px."""
     page = browser.new_page(viewport={"width": 1024, "height": 768})
     page.set_default_timeout(15_000)
-    page.goto(f"http://127.0.0.1:{server['port']}/blazor/widgets#token={server['token']}")
+    page.goto(f"http://127.0.0.1:{server['port']}/blazor/scripts#token={server['token']}")
     page.wait_for_selector(".nav-rail", timeout=FIRST_LOAD_MS)
-    page.locator(".wg-item, [data-widget]").first.wait_for()
     rail = page.locator(".nav-rail").bounding_box()
     assert rail is not None and rail["width"] < 80  # icons only, the names switch on or not
     expect(page.locator(".nav-rail-name").first).to_be_hidden()
     home = page.locator(".nav-rail-item[data-area=projects]")
     home.hover()
     expect(home.locator(".nav-rail-tip")).to_be_visible()  # its name on hover
-    # The side panes lie over the work: the code keeps the window's width beside the rail.
-    center = page.locator(".dock-center").bounding_box()
-    assert center is not None and center["width"] > 1024 - 80 - 40
     expect(page.locator(".status-bar .credit")).to_be_hidden()
     page.set_viewport_size({"width": 1360, "height": 768})
     expect(page.locator(".status-bar .credit")).to_be_visible()

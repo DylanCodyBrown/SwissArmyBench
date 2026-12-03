@@ -8,15 +8,14 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 from playwright.sync_api import Browser, expect
 
-from tests.e2e.blazor.conftest import call, choose_path, open_page
+from tests.e2e.blazor.conftest import call, open_page
 from tests.e2e.blazor.test_connections_parity import saved_shop
 
 
-def made_up_project(server: dict[str, Any], name: str, kind: str = "streamlit") -> Path:
+def made_up_project(server: dict[str, Any], name: str, kind: str = "bi") -> Path:
     """A made-up project with the sample store's tables, one more notebook and one script."""
     made = call(server, "POST", "/project/new", {"name": name, "type": kind})
     folder = Path(made["project"]["path"])
@@ -103,49 +102,11 @@ def test_a_connection_cards_badge_says_the_whole_sentence_on_hover(
     page.close()
 
 
-def test_the_canvas_landings_cards_open_and_export(browser: Browser, server: dict[str, Any]) -> None:
-    folder = made_up_project(server, "made_up_cards")
-    listed = call(server, "GET", "/streamlit/canvases")["canvases"][0]
-    page = open_page(browser, server, "canvas")
-    expect(page.locator(".canvas-landing .area-page-title")).to_have_text("Canvas")
-    expect(
-        page.locator(".canvas-landing .area-page-actions").get_by_role("button", name="New canvas")
-    ).to_be_visible()
-    card = page.locator(".canvas-card")
-    expect(card).to_have_count(1)
-    expect(card.locator("[data-fact=pages]")).to_have_text("1 page")
-    expect(card.locator("[data-fact=layouts]")).to_have_text("Desktop and Phone layouts")
-    expect(card.locator("[data-fact=launched]")).to_have_text("Not launched yet")
-    expect(card.locator(".canvas-card-picture")).to_contain_text("Empty page")
-    actions = card.locator(".card-actions a")
-    expect(actions).to_have_text(["Open", "Play", "Export"])
-    opens = f"canvas?path={quote(listed['path'], safe='')}"
-    expect(actions.nth(1)).to_have_attribute("href", f"{opens}&do=play")
-
-    # Export: the canvas opens and its own Export… asks where, then writes the app; the address forgets it.
-    card.get_by_role("link", name=f"Export {listed['name']}").click()
-    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
-    out = folder / "made_up_export"
-    out.mkdir()
-    choose_path(page, out, folder=True)
-    expect(page.locator(".note-corner")).to_contain_text("Exported:")
-    assert (out / "app.py").is_file()
-    assert "do=" not in page.url
-
-    # Open: the same canvas, nothing run.
-    page.go_back()
-    expect(page.locator(".canvas-card")).to_be_visible()
-    page.locator(".canvas-card").get_by_role("link", name=f"Open {listed['name']}").click()
-    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
-    expect(page.locator(".dialog.file-chooser")).to_have_count(0)
-    page.close()
-
-
 def test_the_project_explorers_card(browser: Browser, server: dict[str, Any]) -> None:
     folder = made_up_project(server, "made_up_card_shop")
     page = open_page(browser, server, "?view=projects")
     card = page.locator(".explorer-card", has_text="made_up_card_shop")
-    expect(card.locator("[data-fact=type]")).to_have_text("Streamlit app")
+    expect(card.locator("[data-fact=type]")).to_have_text("Analysis")
     expect(card.locator("[data-fact=where]")).to_have_text("Local")
     expect(card.locator("[data-fact=opened]")).to_have_text(
         re.compile(r"^Opened (just now|\d+ minutes? ago)$")
@@ -201,30 +162,4 @@ def test_settings_section_list_jumps_and_marks_the_section_in_view(
     page.keyboard.press("Enter")
     expect(nav.locator("[aria-current=true]")).to_have_text("Claude")
     expect(page.locator(".claude-fieldset")).to_be_focused()
-    page.close()
-
-
-def test_the_canvas_bottom_bar_stays_on_one_line_with_both_panes(
-    browser: Browser, server: dict[str, Any]
-) -> None:
-    made_up_project(server, "made_up_bar")
-    path = call(server, "GET", "/streamlit/canvases")["canvases"][0]["path"]
-    page = open_page(browser, server, f"canvas?path={quote(path)}")  # 1,360 px wide
-    expect(page.locator(".cvs-board")).to_be_visible(timeout=30_000)
-    bottom = page.locator(".cvs-bottom")
-    for pane in ("widgets", "properties"):
-        expect(bottom.locator(f"button[data-pane={pane}]")).to_have_attribute("aria-pressed", "true")
-    one_line = (
-        "e => { const tops = [...e.children].filter(c => c.offsetWidth > 0)"
-        ".map(c => { const r = c.getBoundingClientRect(); return Math.round(r.top + r.height / 2); });"
-        " return Math.max(...tops) - Math.min(...tops) <= 6; }"
-    )
-    for width in (1360, 1200, 1000):
-        page.set_viewport_size({"width": width, "height": 860})
-        assert bottom.evaluate(one_line), f"the bar wraps at {width} px"
-        assert bottom.evaluate("e => e.scrollWidth <= e.clientWidth + 1"), f"the bar is cut off at {width} px"
-        expect(bottom.locator(".cvs-fit")).to_be_in_viewport()
-    # What does not fit is in More sizing ("…"), still reachable.
-    bottom.get_by_role("button", name="More sizing").click()
-    expect(page.locator(".cvs-sizing-menu")).to_contain_text("Columns")
     page.close()
