@@ -1,5 +1,13 @@
 # What's new in Swiss Army Bench
 
+## 0.0.50 · 2026-12-03 00:56 UTC
+
+### New features
+- History's live log shows only its filters when empty
+
+### Bug fixes
+- Fixed: no extra Launch Claude button on History
+
 ## 0.0.49 · 2026-12-02 18:33 UTC
 
 ### New features

@@ -1,7 +1,7 @@
 @* This sitting's live log (it was the Session page; the owner, 2026-12-02: "Change session page to history"): what
    you and your agent opened, changed and made since the app started, newest first and live; Everyone / Me / The
    agent; Changes only; each entry a link to its place. Names and counts only. History draws it at the top of
-   Unreleased; with nothing yet, it launches Claude. *@
+   Unreleased; with nothing yet, only its filters (the owner, 2026-12-03: "not needed"). *@
 @using SwissArmyBench.Web.Api.SessionLog
 
 <div class="history-sitting">
@@ -14,15 +14,7 @@
         </div>
         <label class="check"><input type="checkbox" checked="@ChangesOnly" @onchange="e => OnChangesOnly.InvokeAsync(e.Value is true)" /> Changes</label>
     </div>
-    @if (Entries is { Count: 0 })
-    {
-        <div class="empty-state">
-            <Icon Name="history" />
-            <p>@SessionPage.EmptyWords(Who)</p>
-            <SwissArmyBench.Web.Pages.Settings.ClaudeLaunch Primary="true" />
-        </div>
-    }
-    else if (Entries is { } entries)
+    @if (Entries is { Count: > 0 } entries)
     {
         <table class="rows session-log">
             <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th></tr></thead>

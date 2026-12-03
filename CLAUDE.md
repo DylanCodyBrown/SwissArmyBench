@@ -94,7 +94,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   - **One way in each:** What's new is the status bar's version button (the update dialog links "Release notes on
     GitHub"); Follow the agent is History's switch (the Session page was, 2026-12-02); the beta switch and its export
     are the status bar's Beta menu and Settings'; a connection's detail has crumbs and no Back; History's empty live
-    log launches Claude itself. Every control taken off a page kept its agent command.
+    log shows only its filters (Launch Claude is the status bar's; the owner, 2026-12-03: "not needed"). Every control taken off a page kept its agent command.
 - **One lock of the whole app (the owner, 2026-12-01: "work on one uniform way to lock the whole app when something
   is processing in the background").** The rule: **one lock, drawn by the shell; the server announces it; a page
   never draws its own blocking overlay; background work never locks.** A use case the user must wait for holds
@@ -542,7 +542,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   Unreleased and the session open now unfolded by default, what is open remembered per project in this browser;
   Expand all and Collapse all; a search unfolds exactly the branches holding a match, marks it, and clearing it puts
   the tree back (Show all draws the rest folded); arrows, Left and Right, Enter, Escape. This sitting's live log
-  (the Session page's: Everyone / Me / The agent, Changes, Follow the agent, the empty state that launches Claude)
+  (the Session page's: Everyone / Me / The agent, Changes, Follow the agent; empty, only its filters)
   sits at the top of Unreleased. A change opens beside the tree in the query history's ONE Git-style diff
   (Components/QueryHistory/QueryDiff: each side labelled "Before, 14:02" and "After, 14:03, Claude Opus 5.5 ·
   agent", a search's words marked on top and the first in view; a data file's fingerprints and sizes instead; a

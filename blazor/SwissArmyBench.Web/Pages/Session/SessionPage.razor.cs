@@ -137,13 +137,6 @@ public partial class SessionPage : IDisposable
         _ => null,
     };
 
-    internal static string EmptyWords(string who) => who switch
-    {
-        "user" => "What you open, change and make this sitting shows here, each line a link back to it.",
-        "agent" => "What your agent opens, changes and makes this sitting shows here, each line a link back to it.",
-        _ => "What you and your agent open, change and make this sitting shows here, each line a link back to it.",
-    };
-
     /// <summary>The page an entry's area is, by its own name (the rail's), never the internal word ("grids" is
     /// Tables).</summary>
     public static string WhereOf(string? area) => PageArea(area)?.Name ?? area ?? string.Empty;
