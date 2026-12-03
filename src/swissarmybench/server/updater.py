@@ -48,6 +48,22 @@ IN_USE = (
     "Files of the app are in use by another program (an agent's MCP server, a terminal running sab). "
     "Close it and try again."
 )
+HOLDER_FILES = (
+    ".exe",
+    ".dll",
+    ".pyd",
+)  # what Windows keeps open while a program runs: its programs and libraries
+MAX_HOLDER_FILES = 20_000
+# Restart Manager's kinds of program never stopped for an update: Windows Explorer, a service, a critical one.
+NEVER_STOPPED = frozenset({3, 4, 1000})
+
+
+def in_use(holders: list[str]) -> str:
+    """IN_USE naming what Windows says holds the app's files (the owner, 2026-12-03: "update fails")."""
+    if not holders:
+        return IN_USE
+    named = ", ".join(holders[:5]) + (f" and {len(holders) - 5} more" if len(holders) > 5 else "")
+    return f"Files of the app are in use by {named}. Close it and try again."
 
 
 # ===== the helper (standard library only) =====
@@ -75,6 +91,8 @@ class Ops(Protocol):
     def end(self, pid: int) -> None: ...
 
     def quit(self, record: str) -> bool: ...
+
+    def holding(self, folder: str) -> list[str]: ...
 
 
 def _tail(text: str, lines: int = 12) -> str:
@@ -143,7 +161,7 @@ def run(plan: dict[str, Any], ops: Ops, done: list[str] | None = None) -> str:
             ops.stop_in(folder)  # one that started again meanwhile (an editor restarting its MCP server)
             ops.sleep(1.0)
         else:
-            reason = "" if ops.free(folder) else IN_USE
+            reason = "" if ops.free(folder) else in_use(ops.holding(folder))
 
     install = list(plan["install"])
     steps.append("install")
@@ -153,6 +171,8 @@ def run(plan: dict[str, Any], ops: Ops, done: list[str] | None = None) -> str:
             reason = ""
             break
         reason = _why(output)
+        if reason == IN_USE and plan.get("stop_in"):
+            reason = in_use(ops.holding(str(plan["stop_in"])))
         if attempt + 1 < INSTALL_ATTEMPTS:
             ops.sleep(2.0)  # Windows can hold a just-ended program's files for a moment
     if not reason:
@@ -222,6 +242,69 @@ def _alive(pid: int) -> bool:
     except PermissionError:
         return True
     return True
+
+
+def _held_by(folder: str) -> list[tuple[int, str, int]]:
+    """Each program Windows says holds one of the folder's programs or libraries open: its process id, its
+    name and its kind (Restart Manager, rstrtmgr.dll: the one way Windows tells who holds a file), never this
+    process; elsewhere nothing (a running program's files can be replaced)."""
+    if sys.platform != "win32" or not folder or not Path(folder).is_dir():
+        return []
+    from ctypes import wintypes
+
+    files = []
+    for root, _, names in os.walk(folder):
+        files += [os.path.join(root, n) for n in names if n.lower().endswith(HOLDER_FILES)]
+        if len(files) >= MAX_HOLDER_FILES:
+            break
+
+    class Unique(ctypes.Structure):
+        _fields_ = [("pid", wintypes.DWORD), ("started", wintypes.FILETIME)]
+
+    class Info(ctypes.Structure):
+        _fields_ = [
+            ("process", Unique),
+            ("name", ctypes.c_wchar * 256),
+            ("service", ctypes.c_wchar * 64),
+            ("kind", ctypes.c_int),
+            ("status", wintypes.ULONG),
+            ("session", wintypes.DWORD),
+            ("restartable", wintypes.BOOL),
+        ]
+
+    try:
+        manager = ctypes.WinDLL("rstrtmgr")
+    except OSError:
+        return []
+    session = wintypes.DWORD()
+    key = ctypes.create_unicode_buffer(64)
+    if manager.RmStartSession(ctypes.byref(session), 0, key) != 0:
+        return []
+    found: dict[int, tuple[int, str, int]] = {}
+    try:
+        for start in range(0, len(files), 500):
+            chunk = files[start : start + 500]
+            paths = (ctypes.c_wchar_p * len(chunk))(*chunk)
+            if manager.RmRegisterResources(session, len(chunk), paths, 0, None, 0, None) != 0:
+                return []
+        needed, count, reasons = wintypes.UINT(0), wintypes.UINT(0), wintypes.DWORD(0)
+        code = manager.RmGetList(
+            session, ctypes.byref(needed), ctypes.byref(count), None, ctypes.byref(reasons)
+        )
+        if code == 234 and needed.value:  # ERROR_MORE_DATA: room for every one
+            infos = (Info * needed.value)()
+            count = wintypes.UINT(needed.value)
+            code = manager.RmGetList(
+                session, ctypes.byref(needed), ctypes.byref(count), infos, ctypes.byref(reasons)
+            )
+            if code == 0:
+                for info in infos[: count.value]:
+                    pid = int(info.process.pid)
+                    if pid != os.getpid():
+                        found[pid] = (pid, info.name or f"process {pid}", int(info.kind))
+    finally:
+        manager.RmEndSession(session)
+    return list(found.values())
 
 
 def detached(command: list[str], environ: dict[str, str] | None = None) -> subprocess.Popen[bytes]:
@@ -344,11 +427,20 @@ class SystemOps:
             {"SAB_STOP_IN": folder, "SAB_SELF": str(os.getpid())},
         )
         last = output.strip().splitlines()[-1].strip() if output.strip() else ""
-        if code != 0 or not last.isdigit():
-            return 0
-        if int(last):
+        stopped = int(last) if code == 0 and last.isdigit() else 0
+        # Whatever else Windows says holds the app's programs or libraries (a Python of another environment
+        # that imported the app's package, a kernel left running): stopped too, never Explorer or a service.
+        for pid, _, kind in _held_by(folder):
+            if kind not in NEVER_STOPPED:
+                self.end(pid)
+                stopped += 1
+        if stopped:
             time.sleep(1.0)  # Windows lets go of a stopped program's files a moment later
-        return int(last)
+        return stopped
+
+    def holding(self, folder: str) -> list[str]:
+        """The programs still holding the folder's files, by name and process id, for the note."""
+        return [f"{name} (process {pid})" for pid, name, _ in _held_by(folder)]
 
     def free(self, folder: str) -> bool:
         """Is nothing holding the folder's files? Windows refuses to rename a folder while a file in it is

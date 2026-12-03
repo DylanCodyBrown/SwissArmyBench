@@ -19,7 +19,7 @@ from swissarmybench import __version__
 from swissarmybench.domain import updates as rules
 from swissarmybench.domain.updates import UpdateError
 from swissarmybench.server import updater
-from swissarmybench.server.updater import IN_USE, Helper, run
+from swissarmybench.server.updater import IN_USE, Helper, in_use, run
 
 ROOT = Path(__file__).resolve().parents[1]
 UV = shutil.which("uv") or "uv"
@@ -74,6 +74,11 @@ class FakeOps:
 
     ended = False
     quits = False  # the app quits when asked over its channel
+
+    holders: tuple[str, ...] = ()  # the programs Windows names as holding the folder
+
+    def holding(self, folder: str) -> list[str]:
+        return list(self.holders)
 
     def quit(self, record: str) -> bool:
         self.did.append(f"quit {Path(record).name}")
@@ -509,3 +514,24 @@ def test_a_tool_folder_still_held_stops_the_change_before_uv_touches_it() -> Non
     ops.held = 2
     assert run(shaped, ops) == "updated"
     assert ops.did.count("stop C:/made-up/uv/tools/swissarmybench") == 3
+
+
+def test_a_folder_still_held_names_the_programs_holding_it() -> None:
+    """The owner, 2026-12-03: "update fails". The note names what Windows says holds the app's files."""
+    shaped = dict(plan(), stop_in="C:/made-up/uv/tools/swissarmybench")
+    ops = FakeOps({"install": []}, starts=["0.0.1"])
+    ops.held = 10_000
+    ops.holders = ("python.exe (process 4242)", "claude.exe (process 77)")
+    assert run(shaped, ops) == "restored"
+    assert ops.notes[0]["reason"] == (
+        "Files of the app are in use by python.exe (process 4242), claude.exe (process 77). "
+        "Close it and try again."
+    )
+    assert in_use([]) == IN_USE
+    assert in_use([f"p{n}" for n in range(7)]).startswith(
+        "Files of the app are in use by p0, p1, p2, p3, p4 and 2 more."
+    )
+
+
+def test_nothing_holds_a_folder_off_windows() -> None:
+    assert updater._held_by(str(ROOT)) == [] or sys.platform == "win32"
