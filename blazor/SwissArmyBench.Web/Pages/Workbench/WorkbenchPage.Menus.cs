@@ -97,7 +97,7 @@ public partial class WorkbenchPage
 
     private static readonly Dictionary<string, string> _languageWords = new() { ["typescript"] = "TypeScript", ["tsx"] = "TSX", ["javascript"] = "JavaScript" };
 
-    /// <summary>The open project's mode's own cell kinds (a code app's TypeScript and TSX): run in the classic data
+    /// <summary>The open project's mode's own cell kinds (a kernel of its own's): run in the classic data
     /// notebook's kernel, so offered here as coming.</summary>
     private IEnumerable<MenuEntry> ModeCellEntries() => _cellKinds
         .Where(k => !_baseCellKinds.Contains(k))

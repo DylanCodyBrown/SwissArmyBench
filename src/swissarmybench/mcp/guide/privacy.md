@@ -35,8 +35,8 @@ password.
 
 ## Beta mode: the beta log and the notes
 - One switch, `app_beta_mode(on=...)`, kept across restarts (SWISSARMYBENCH_BETA=1 or 0 wins). On, the
-  server logs errors with their stacks, slow requests (the route's pattern), kernel, Streamlit, blade
-  and catalog processes, page errors, and the notes the user leaves with right-click, Leave a note….
+  server logs errors with their stacks, slow requests (the route's pattern), kernel, blade and
+  catalog processes, page errors, and the notes the user leaves with right-click, Leave a note….
 - Redacted before it is written: no cell values, SQL, code, secrets or full paths (`~`); tables and
   columns are `table#1`, `col#3`; quoted text and long numbers are `‹…›`. A note's own words are the
   user's, as typed.

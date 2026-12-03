@@ -1,7 +1,7 @@
 namespace SwissArmyBench.Web;
 
 /// <summary>A time as how long ago it was, in plain words ("3 minutes ago", "yesterday"); past a month the date
-/// itself. A project card's Opened, a canvas card's Launched.</summary>
+/// itself. A project card's Opened.</summary>
 public static class TimeAgo
 {
     private const int MinutesAnHour = 60;

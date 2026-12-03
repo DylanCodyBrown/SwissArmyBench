@@ -6,7 +6,7 @@ namespace SwissArmyBench.Web.State;
 
 /// <summary>
 /// The rail's shared state: its names on or off (this computer's choice, rail.json: every window follows), the
-/// areas the on extensions add (GET /app/areas), the canvas when a mode offers it, and the Session's unseen count.
+/// areas the on extensions add (GET /app/areas), and the Session's unseen count.
 /// </summary>
 public sealed class RailState : IDisposable
 {

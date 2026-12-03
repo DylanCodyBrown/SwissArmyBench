@@ -72,7 +72,7 @@ window opens where you last left it. `swissarmybench open ~/sales` opens a proje
 
 ## My extensions
 
-Everything that used to be an extension is **built in**: Streamlit (the Canvas and the Widgets window, the prebuilt widgets, its starters), Accounting (an Excel workbook built by a repeatable Python automation; cession statements and invoices), Power Apps (code apps), Power BI (your model as a Power BI Desktop file), Git (Releases, and GitHub sync for a team library) and GitHub Copilot (code completion in the Workbench). They come with every install: there is nothing to install and nothing to remove. Their project types are in New project, and the rail shows Releases and Power BI.
+Everything that used to be an extension is **built in**: Accounting (an Excel workbook built by a repeatable Python automation; cession statements and invoices), Power BI (your model as a Power BI Desktop file), Git (Releases, and GitHub sync for a team library) and GitHub Copilot (code completion in the Workbench). They come with every install: there is nothing to install and nothing to remove. Streamlit (the Canvas and widgets) and Power Apps went on 2026-12-03: Swiss Army Bench is for data analysis and modeling only, and an older app project is refused in one sentence when opened (its files are left alone). Their project types are in New project, and the rail shows Releases and Power BI.
 
 **My extensions** (the puzzle piece at the bottom of the rail, above Settings) is for your own extensions, one card each: its name, what it is for, what it adds, its status and version.
 
@@ -114,9 +114,9 @@ The page has these parts:
 
 ### Getting around
 
-- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**, **Apps**: the Streamlit canvas), presenting (**Analyze**), then the project's history (**History**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
-  - **Every icon lands on a page**, in the tab you are in: Tables, Analyze and the ERD on the open tables' page; **Notebooks** and **Scripts** on their own pages, **Canvas** on its page and **Widgets** in a window of its own (your documents of that kind as cards, the open ones first; on Scripts and Notebooks, above them, each open table's **Transformations**: its name, its steps in plain words, and a click opens its read-only cell; **New** and **Open…** are in the Workbench's top bar); **Blades** on the Scripts page's Blades pane; **Connections** and **Settings** on pages of their own over whatever you were doing (your open tables and kernels stay as they were). A card opens its document, and Back comes back to the cards.
-  - **Right-click** any icon (or Ctrl+click, or middle-click) for **Open in a new window**: for Notebooks, Scripts or Apps a Workbench window of its own, for another screen.
+- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**), presenting (**Analyze**), then the project's history (**History**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
+  - **Every icon lands on a page**, in the tab you are in: Tables, Analyze and the ERD on the open tables' page; **Notebooks** and **Scripts** on their own pages (your documents of that kind as cards, the open ones first; on Scripts and Notebooks, above them, each open table's **Transformations**: its name, its steps in plain words, and a click opens its read-only cell; **New** and **Open…** are in the Workbench's top bar); **Blades** on the Scripts page's Blades pane; **Connections** and **Settings** on pages of their own over whatever you were doing (your open tables and kernels stay as they were). A card opens its document, and Back comes back to the cards.
+  - **Right-click** any icon (or Ctrl+click, or middle-click) for **Open in a new window**: for Notebooks or Scripts a Workbench window of its own, for another screen.
   - The rail is always there. The tabs along the top are only your open tables, and the Application row keeps the Tour and Zoom: Analyze, ERD, the Workbench, Settings, Connections and Blades are the rail's.
 - **The mark** (the red square at the top of the rail, on every page and window) takes you home: the **Projects** page, every project as a card (see Projects: a folder, below), with New project, Open project… and the Tour. It is a page of its own: the open tables' page is only your open tables, and with no table open it is the **New query** page (the same page the tab row's **+** opens, Ctrl+T): **Open tables (DuckDB)** while a table is open, then each connection that runs SQL, with its kind and colour; click one (or arrow to it and press Enter) and a new query opens with **Query from** already set to it, the editor ready. Open a file is the folder button beside the **+**, and Ctrl+V pastes a table. From the Workbench, the blades page or the Key Finder window the mark brings the open tables' window to the front showing Projects (and opens it if you closed it). **Alt+Home** does the same. The app opens on Projects when no table and no project is open.
 - **The browser's Back and Forward** (Alt+Left, Alt+Right, or your mouse's back button) move between what you looked at: the tabs, the Settings and Connections pages, a connection's detail and its forms, a kind's page of documents, a blade's screen. Back closes the dialog on top first, and walks out of Connections one form at a time, so it never leaves the app by surprise. An agent's question (Allow or Deny) stays until you answer it.
@@ -149,8 +149,8 @@ terminal (it starts the app when it is not running).
 - **The Projects page is the Project Explorer** (the mark, or Alt+Home, brings it): every project in one
   place, as cards: the ones in your **projects folder** (Settings: **Projects folder**; by default
   *Swiss Army Bench Projects* in your home folder) and every project you opened from elsewhere. Each card
-  shows its name, its type (Analysis, Streamlit app, or an extension's: *Needs the Accounting extension*
-  with **Install** when it is not installed), when you last opened and changed it, its folder (hover
+  shows its name, its type (Analysis, Accounting or Power BI; an older Streamlit or Power Apps
+  project says it can no longer be opened), when you last opened and changed it, its folder (hover
   for the whole path), what it holds, and its Git branch when it is a repository. A click opens it; its
   **⋯** menu has Open, **Show in folder**, **Copy project to…**, **Rename**, **Move left/right**,
   **Remove from list** (no file is touched) and **Delete…** (its folder goes to the trash once you type
@@ -163,7 +163,7 @@ terminal (it starts the app when it is not running).
   in New project brings it back. With no project yet, the type cards are the page: **Create your first
   project**.
 - **New project** asks its name and type and makes its folder in the projects folder (**Choose another
-  folder…** for elsewhere): data.ipynb (with the tables open now), data.py, a canvas for a Streamlit app,
+  folder…** for elsewhere): data.ipynb (with the tables open now), data.py,
   a `.gitignore` and a README. It opens at once, on the Tables page (its header's **New SQL file**: a new SQL
   file on the Scripts page, **Open a file as a table…** and **Paste data…**).
 - **Open project…** picks a folder. A folder that is not a project yet asks **Make this folder a
@@ -623,12 +623,8 @@ their own, run in an IPython kernel on this computer.
   **Delete** from your library (a connection or key vault, for every project, after a question), or **Remove from
   Recent** (only off the list; the file stays).
 - **A project has two kinds of notebook, each with its own icon and name:** its **data notebook**,
-  data.ipynb (a notebook with a small table), where the tables are loaded and shaped, and its **app
-  notebooks**, every other notebook in it (a notebook with a small page), where an app's pieces are
-  written, whether a canvas uses them yet or not. A tab's icon says which (hover it for the word), and
-  the **Notebooks** page lists them under **Data notebook** and **Notebooks**. Every other notebook is a
-  plain one (app notebooks were replaced by widgets on the Canvas, 2026-11-21); a cell that calls Streamlit
-  runs in the kernel like any other. The cells fill the width of their pane; a wide table
+  data.ipynb (a notebook with a small table), where the tables are loaded and shaped, and every other
+  notebook in it, a plain one. The **Notebooks** page lists them under **Data notebook** and **Notebooks**. The cells fill the width of their pane; a wide table
   in an output scrolls sideways inside its cell.
 - **The Data Explorer, on the left** (the status bar's **Data Explorer**, or Ctrl+Shift+E; off until
   you open it, then beside every document, the data notebook and scripts too; drag its right edge to
@@ -663,7 +659,7 @@ their own, run in an IPython kernel on this computer.
   data's own icon), green for a script. The group wears its front document's colour as a thin band, and
   so do the Data Explorer's project files and the Recent and Move menus.
 - **Each group's row:** its tabs, then, for the group you are in, the document's controls: a
-  notebook's **+ Cell** (Python, SQL, DAX, HTML, Streamlit, Markdown), **Run all** and **…**; a script's
+  notebook's **+ Cell** (Python, SQL, DAX, HTML, Markdown), **Run all** and **…**; a script's
   **Run file** and **…** (only what acts on that document: Run statement, Rename…, its exports, Interrupt,
   Restart, split, its own window, Close). A group's **+** lists the New file types and **Open…**. **Run tables** appears there while a table's cell waits.
 - **The status bar** is for the document in front: its kernel (click for Interrupt and Restart; it
@@ -754,7 +750,7 @@ source or a file on this disk keep the amber "Only works on your machine". For y
 
 Click a card for its **detail**:
 
-- **Used in:** every notebook and script cell that uses it (a SQL cell `%%sql Warehouse`, a DAX cell, `sab.sql("Warehouse", …)`, `sab.dax`, `sab.read`, `sab.blade`, `sab.connection`; a table's read-only cell is marked **Table cell**), every Streamlit app block on such a cell, and every open table read from it. Click one to open that cell in the Workbench (or the table). A name in a comment, or inside some other text, is not a use. The documents looked in are your recent ones, the ones open in the Workbench and the open project's.
+- **Used in:** every notebook and script cell that uses it (a SQL cell `%%sql Warehouse`, a DAX cell, `sab.sql("Warehouse", …)`, `sab.dax`, `sab.read`, `sab.blade`, `sab.connection`; a table's read-only cell is marked **Table cell**), and every open table read from it. Click one to open that cell in the Workbench (or the table). A name in a comment, or inside some other text, is not a use. The documents looked in are your recent ones, the ones open in the Workbench and the open project's.
 - **Configuration:** its type, how it signs in, its settings (server, database and so on), and where each password comes from (the system keyring, a key vault's entry, an environment variable, or nowhere yet). Never a password itself.
 - **Calls this session:** catalog loads, queries, table reads, tests and connects, and when it was last used. Calls made through the app and from Workbench notebooks and scripts count; code you run in your own Jupyter does not.
 - **How long its calls take:** a card's calls line adds "usually 140 ms" once the open project has calls on it (rest on it to see every figure: the slow ones, the wait for a slot, the typical rows, the failures), and its Calls section lists them. The figures are kept with the project (`.sab/stats.json`, not shared in Git), so today can be compared with last week: names, times and sizes only, never a value. Your agent reads the same with `stats`, with hints such as "filter at the source" or "keep it as a table".
@@ -762,7 +758,7 @@ Click a card for its **detail**:
 
 - **Every database form reads in the same order:** the server, the port and the catalog or database; then the user and the password, each under its own label; then the certificate file and **Trust server certificate** together.
 - **A file connection** takes its name from the file you pick or type, until you name it yourself. **Test connection** shows what is in the file: its columns and its first 20 rows. **Open as table** reads a CSV, Parquet or JSON file as DuckDB reads it (its types; the delimiter found by itself, a semicolon too): a file with a stray value far down a column, or saved in an older Windows encoding, says so in one line; **Open a file as a table…** (the Tables page's) still reads such a file, a stray value as text.
-- **A package that is not installed** is asked for at once, in a window of its own: "Key Vault connections needs azure-identity", **Install now** or **Not now**. Install now puts it into Swiss Army Bench's own Python with uv, shows it working, says done or what went wrong, and then carries on with what you were doing. Not now leaves a small **Install azure-identity** button on the form, with the command for your own Python beside it, and does not ask again until you reopen the app. The same window comes up wherever a package is missing: a connection's form or test, a blade, an analysis blade, a YAML API document, a Streamlit app, Test this page, and a notebook cell that stops on an import.
+- **A package that is not installed** is asked for at once, in a window of its own: "Key Vault connections needs azure-identity", **Install now** or **Not now**. Install now puts it into Swiss Army Bench's own Python with uv, shows it working, says done or what went wrong, and then carries on with what you were doing. Not now leaves a small **Install azure-identity** button on the form, with the command for your own Python beside it, and does not ask again until you reopen the app. The same window comes up wherever a package is missing: a connection's form or test, a blade, an analysis blade, a YAML API document, and a notebook cell that stops on an import.
 - **A password from a key vault:** choose the vault, and **Entry in the vault** lists the vault's secrets by name (never a value). Picking one applies it. A secret the vault does not list can be named by hand (**A secret by name…**).
 
 - **Only works on your machine.** What you build here should run unchanged on an Azure Function App or a hosted Streamlit app (Linux, no desktop, no installed drivers, nobody signed in). A connection that leans on this computer says so in amber, wherever you choose it or see it: beside its type or its sign-in in the form, on its card and its page, on a Write starter for it, and before an export is written. Each note says why and what to use instead, for example: an ODBC driver (use a driver pip installs: mssql-python, python-tds), Windows sign-in or Microsoft Entra **as you** (use a managed identity or an app registration whose secret is in a key vault), a certificate or file at a path on this disk (use a variable or a storage account), a password **Saved on this computer** (use a key vault or an environment variable). Each form starts with a way that runs anywhere, and a new password starts from **An environment variable**.
@@ -895,7 +891,7 @@ Every connection has a colour, and everything tied to it wears that colour as a 
 background, so text stays readable): its card on the Connections page, the tabs of the tables read
 from it, the notebook and script cells that use it (`%%sql Warehouse`, `%%dax`, `sab.sql`, `sab.read`,
 `sab.dax`, `sab.blade`, `sab.connection`; a cell that uses two connections wears two stripes), a table's
-read-only cell, the Streamlit canvas blocks whose cells use it, the Data Explorer's results and the Session
+read-only cell, the Data Explorer's results and the Session
 page's entries about it.
 
 - **Choosing one:** the round swatch on its card, or beside **Colour** on its detail. Pick from the eight
@@ -961,9 +957,9 @@ The rail's **APIs** icon (after the ERD) is every API you added, from this compu
 
 - **What it answers** (each operation, under its inputs): what the app has learned the operation answers, read from its real answers, not only its document: its kind (a list of records, one record, a value, a file), what it maps to (a table or an open table, a detail card or a form, a metric, a download), and each field with its type. Until it has been called it shows what the document declares, marked so. **Discover** (at the foot of an API) learns every read operation at once: it asks you first, then calls each one once at its smallest page, never one that changes anything; what was learned shows on each operation. Only the shape is kept (field names and types, beside the API in your library), never a value. Once it has been called in the open project, its line adds how its calls went ("12 calls · usually 140 ms"; rest on it for the rest).
 - **When an API changes**: a field it stopped sending is empty (and marked **missing**), a new one appears (**new**), a number that now comes as text still reads as a number (**retyped**), and the line above says what changed and since when, once. A field that looks renamed (`customerNo` for `customer_id`) is offered: **Use it** or **No**, remembered. Nothing breaks unless code said a field is required.
-- **Run** calls it with its saved inputs and says what came back. **Build** puts it where it is used: a **Notebook cell** goes at the end of the open project's `data.ipynb` and the Notebooks page opens on it (`sab.run("Shop", "list_orders", {...})`, its records as a table with `sab.records(answer)`); a **Script function** asks which script (one of the project's, or a new one: `api_functions.py`) and the Scripts page opens on the function; a **Widget on a canvas** puts a table (a list of records), an API metric (one value or record) or an API form (a call that writes) on the project's canvas. With no project open the code is shown to copy. Nothing is built until you pick it.
+- **Run** calls it with its saved inputs and says what came back. **Build** puts it where it is used: a **Notebook cell** goes at the end of the open project's `data.ipynb` and the Notebooks page opens on it (`sab.run("Shop", "list_orders", {...})`, its records as a table with `sab.records(answer)`); a **Script function** asks which script (one of the project's, or a new one: `api_functions.py`) and the Scripts page opens on the function. With no project open the code is shown to copy. Nothing is built until you pick it.
 - **Discover** (at the API's foot) calls each read endpoint once to learn what it answers. It asks first; your **Allow** is remembered for that API (it is kept with the API in the library, so a team's library shares it) and said beside the button: **Discover allowed since <day>**, with **Take it back** (the next Discover asks again). Your agent's discovery uses the same Allow.
-- **On the Canvas, every API is one list.** A widget's endpoint, an input's source and an Event's **Call an API endpoint** pick from the same list, grouped by API: your project's local sandbox API first (`GET /orders`), then each API you added (`GET /orders` under **Orders**). Every call goes through the same adapter, so the API widgets (API table, API metric, API form, API button) work on any of them and say a failed call in their own place. A played, launched or exported app carries what it needs to make the calls (`api_adapter.py`, the actions it calls, an added API's own client file); an export's README names the variables to set where it runs.
+- **Every call goes through one adapter** (`api_adapter.py`): a notebook cell's `sab.run`, a script function and the agent's `actions` call an API the same way, and an exported script carries what it needs to make the calls.
 
 ## Structures
 
@@ -1073,7 +1069,7 @@ What you can do there:
 - **Unfold a row** (the arrow, or Right): a table's columns with their type, range and blanks; a structure's
   paths; a list's items; a setting's source and what uses it. Left closes.
 - **The viewer** beside the list (Ctrl+B folds it): **Used in** lists every place that uses the row, each a link
-  that goes there: tabs, notebook and script cells by number, canvas widgets, API.py endpoints, analyses, the ERD,
+  that goes there: tabs, notebook and script cells by number, analyses, the ERD,
   tables made from it.
 - **Open** (Enter or a double click), **Insert into code**, **Copy SQL name** (a table's), **Rename…** (F2), **Keep with the
   project** (a table's rows saved in the project's `.sab/data/`, never shared in Git), **Make a sandbox variant…**,
@@ -1240,7 +1236,7 @@ Everything the agent does is written to the audit log (`~/.swissarmybench`); it 
 ## Beta notes and the log
 
 While **beta mode** is on (a **Beta** mark sits in the status bar), Swiss Army Bench keeps a beta log on
-your computer: errors and their stacks, slow requests, the kernels' and Streamlit's starts and crashes,
+your computer: errors and their stacks, slow requests, the kernels' starts and crashes,
 page errors, and your notes. No cell values, SQL, code, passwords or full paths go in it; tables and
 columns appear as `table#1`, `col#3`.
 
@@ -1317,17 +1313,11 @@ version never touches your copy.
   (`Total for {{ region }}: **{{ total_sales }}**`), callout, key figures table, what this page shows,
   executive summary, data dictionary entry, change log entry, footer with source and refresh time. What
   you type in a blank is written as text: a `*` or a `[` you type shows as itself.
-- **Streamlit pieces** (below: Learning Streamlit with the starter pieces): snippets for a widget's
-  code (or a Python cell): each says what it makes and reads.
-- **Components** (below: Your own HTML and JavaScript in Streamlit): Streamlit pieces too, for a Python
-  cell, each a piece of HTML, CSS and JavaScript of its own on the page: callout banner, animated KPI
-  counter, sortable table, gauge, timeline, and four that send a value back to Python (clickable cards,
-  segmented slicer, copy table button, keyboard shortcuts). Nothing is fetched from the internet.
 - **Write** (below: Writing data): a Python cell that writes rows to a connection, a dry run first.
 - For the agent: `blades_starters` lists the pack, `blades_copy` copies one as yours, `blades_snippet`
   gives a snippet's blanks (or its filled text), and `workbench_snippet_insert` puts one in a cell.
 
-![The blade list's Starters: a line for each family with its count, Streamlit open on its pieces.](images/22-starters.png)
+![The blade list's Starters: a line for each family with its count.](images/22-starters.png)
 
 ### Writing data: sab.write and the Write starters
 
@@ -1534,7 +1524,7 @@ H in a notebook's command mode.
   a sequence, an entity diagram...) when you are not editing the cell, by the app's own Mermaid:
   nothing comes from the internet. A diagram that cannot be drawn says why in its place. A `{{ name }}`
   inside it is filled as text: its marks show in their full-width form (`－－＞`), so a value never
-  changes the diagram. On a Streamlit page the block shows as its text (Streamlit draws no Mermaid).
+  changes the diagram.
 - **The agent** adds an HTML cell (`workbench_html_add`), reads them and their state
   (`workbench_html_cells`), runs one (`workbench_html_run`), sizes its pane (`workbench_html_resize`),
   and can fill a design without the window (`workbench_run` with kind html, `workbench_html_fill`,
@@ -1542,7 +1532,7 @@ H in a notebook's command mode.
 
 ### Lineage: where a value comes from
 
-Right-click a block on a Streamlit app's canvas, a notebook cell (its head or its output, or a line of
+Right-click a notebook cell (its head or its output, or a line of
 its code) or a line of a script, and choose **Lineage**. An overlay shows how that cell's values are
 made, all the way back to the data:
 
@@ -1563,268 +1553,6 @@ made, all the way back to the data:
 
 It runs every cell in the notebook's own folder and ends with exit code 1 and a report naming the cell
 that failed.
-
-### Widgets and the Canvas (a Streamlit app)
-
-App notebooks and their canvases (`.stapp.json`) were replaced by **widgets** (the owner, 2026-11-21: "Creating
-a widget is what will replace the concept of app cells and app notebooks"). Opening an old one says so in one
-line; the data notebook (data.ipynb, data.py) stays.
-
-**A widget** is a small Streamlit program kept in your library (`widgets/<name>.widget.py`, shared with your
-team like blades). Its top-level plain values are its **properties**: `title = "Sales"` is a text box,
-`show = True` a switch, `count = 5  # 1..20` a number with a range, `colour = "#1f77b4"` a colour picker,
-`start = "2026-01-01"` a date, `kind: Literal["line", "bar"] = "line"` a dropdown, `x = "month"  # column of
-orders` a column picker, `key = os.environ["ORDERS_KEY"]` a variable. The comment lines above one are its help.
-
-**A widget's inputs and outputs** (its contract, 2026-11-21) are declared at its top with three markers from
-`sab_canvas`, and the app reads them from the code (it never runs it to find them):
-
-```python
-from sab_canvas import Event, In, Out, Table
-
-orders: In[Table] = None  # data coming in: wired on the Canvas (None here: its own made-up rows)
-region: In[str] = "All"  # the value it takes when nothing is wired
-picked: Out[int] = None  # data going out: the code assigns it (picked = 42)
-saved: Event[dict] = None  # an action it fires: saved({"id": 7}); the Canvas says what it does
-```
-
-The types: `Table`, `str`, `int`, `float`, `bool`, `date`, `datetime`, `File` (a file a viewer gave: its
-name, size, type and bytes; the file, camera and audio inputs give `file: Out[File]`, and Excel's upload takes
-`file: In[File]`), `list[...]`, `dict`. An Event can say what it sends: `saved: Event[Order]`, where `Order` is
-a TypedDict or a dataclass in the widget, and the Canvas then offers its fields when you map the body; a table
-going out can say its columns the same way, `rows: Out[Table[Row]]`. Plain values stay
-its properties (what you set while designing); Inputs, Outputs and Events are what passes at run time. The
-Widgets window's Properties shows them under **Inputs**, **Outputs** and **Events**; a declaration that does
-not read says why under it. A widget of yours that passes values through `st.session_state["key"]` shows
-**Upgrade to In/Out…**: a preview of the rewrite (each key an In or an Out, what is kept and why), then Apply.
-113 prebuilt widgets
-come with the app (buttons, inputs, tables, metrics, KPI rows, charts, text, callouts, filters, forms): they
-are read-only; **Copy as your own** to change one.
-
-**Starter packs** group prebuilt widgets by the page they make, each listed first under its name and a line
-saying what it is for: **Sales dashboard** (KPI row, revenue trend, top products, region map, the filter bar
-that drives them), **Operations** (inventory status, low stock, shipments timeline, late shipments),
-**Customer service** (ticket queue, ticket detail, status pie, SLA met, reply form), **Data entry** (a form from
-a table, an edit grid, approve or reject, validation messages), **Admin** (users, audit log, settings),
-**User inputs** (every Streamlit input, each with a label, help, default, required with a red star and the
-same red line under it when missing, disabled; its value an Out, its starting value an In from another widget;
-the selects, radios, pills and segmented controls take their choices from a table's column too: its distinct
-values, sorted, the first 1,000 with a note), **Excel** (upload a workbook and pick
-its sheet, header row and range; match its columns to your fields; check its rows; download tables or a
-template as formatted Excel; the round trip) and **Form builder** (design a form, pick one, fill it in, see
-the submissions). Each draws made-up rows until you wire a table. A pack's widgets pass their values by Ins and
-Outs of the same name, which wire by themselves on a page (the filter bar's `sales_filter`, a queue's
-`ticket_id`, an upload's `uploaded` into Map columns' `mapped` into Validate rows' `valid`, a form's
-`form_definition` and `form_submissions`); Save, Submit, Send, Approve and Reject are Events. The Excel widgets
-need openpyxl (xlrd for old .xls): a project's Python gets both when it is made; an older one says so in place.
-
-**A project's own widgets** live in its `widgets/` folder (at the project's top, so they go into Git with
-it), beside your library's. The lists show **This project** first, then **Library**, then the prebuilt ones;
-a project widget with a library widget's name is the one used (the list says "Instead of the library's").
-**Copy to project** and **Copy to library** in the Widgets window's bar copy one across under the same name.
-An export carries the project's widgets it uses inlined in its `widgets.py` (the fewest files).
-
-**The Widgets window** (Widgets on the rail; a window of its own, no rail): the list on the left (This project,
-Library, then the starter packs, then the prebuilt ones by group, search, **New widget**), the code in the middle with the Workbench's completion,
-signatures, help and lint over a kernel of its own, and **Properties** on the right: **Name** (checked as you
-type: available, taken, not a valid name; a rename follows every canvas that uses it), **Description**, then
-each property with its mask. A value is checked before it is kept and written into its own characters in
-the code. One switch in the slim bar, **Code | Preview**: **Preview** (F5) runs the widget and shows it in the
-code's place; **Code** (Esc) turns it back. A preview that fails shows the error there with **Go to line N in
-the code**. Each widget opens the way you left it this session. Ctrl+B folds the list, Ctrl+Alt+B the
-Properties.
-
-**The Canvas** (Canvas on the rail): a project's `<app>.canvas.json`. The top row holds the page tabs and, at
-its right end, always there: **Play** (F5; its ▾ has **Launch**, Ctrl+F5, **Launch with the Performance
-Analyzer**, Ctrl+Shift+F5, and **Builds…**; while the app runs it is **Stop**) and **Export** (Ctrl+Shift+E).
-The same group is at the bottom of every right-click menu on the canvas (the empty grid, a container, a
-widget; Stop playing while it plays). The bottom bar **Desktop | Phone** (the two layouts), the sizing (Columns, Row height, Gap), **Snap** and its step (1, 2, 4, 8 px or a
-grid cell), Undo and Redo, the **Widgets** and **Properties** panes' toggles, and the zoom (Ctrl+wheel, Ctrl+plus, Ctrl+minus, Ctrl+0; Fit).
-- Drag on the empty grid to draw a **container**; drag one to move it (into another container too), its
-  corner to size it. Snap puts edges on the step and on other items' edges and centres (guides show); hold
-  Alt to place freely. Arrows nudge by the step (Shift: ten steps, Alt: one pixel). Places are kept in
-  pixels, so a fine placement stays.
-- **Desktop and Phone:** the same containers and widgets in both, each layout with its own places. Something
-  you add on Desktop is stacked at full width on Phone (and something added on Phone gets a free place on
-  Desktop). Drag the page's right edge to see it at another width (it shows the width in px): the page fits any
-  screen; under 768 px it shows the Phone layout. **Show on** in Properties (Phone and Desktop, Desktop only,
-  Phone only) hides an item in one layout; it is faded there on the canvas. **Hidden in the app** (a widget's
-  Layout) keeps it running, its Outputs still flowing, but the played, launched and exported page give it no
-  space: a widget that only moves data. It is faded on the canvas with an eye-off mark; a container with no
-  title that holds only hidden widgets takes no space either.
-- **Widgets** pane: a card per widget with its rendered preview; hover for a larger one. Drag a card into a
-  container, or double-click (or Insert) to put it in the selected container. Right-click a container:
-  **Insert widget ▸**, Insert container, Scrollable, Resizable by viewers, Delete.
-- **Properties** pane: a widget's properties (its values here override the widget's defaults; ↺ goes back to
-  the default), **Edit widget** (the Widgets window), its size. Then its **Inputs** (each one's source: a table,
-  the project's **Sandbox** tables among them (its made-up copies, never live data), another widget's Out of a
-  fitting type under Page values, or on another page under that page's name (the app keeps an Out's last
-  value as you move between pages; until that page has run, the Input takes its starting value), **The
-  viewer** (who is viewing: their sign-in where the host gives one, your user name in Play and Launch, else
-  "unknown"; a shared app's viewers are "unknown", since Dev Tunnels does not pass their names), a GET
-  endpoint of the local sandbox API, a variable, a value you type; a column property wired from another
-  widget's table offers that table's columns once they are known (declared, or seen when you last played),
-  and still takes one typed; a list of tables in order for one that takes several; **Automatic** when the
-  page has one Out of its name), its **Outputs** (who reads each) and its **Events** (actions in order: **Call
-  an API endpoint** with the payload, a part of it or a field each as its body; **Set a page value**; **Rerun
-  the page**). A source of the wrong type is refused right there, with why. Selecting a widget lights its
-  sources and readers on the board; **Wiring** in the bottom bar draws each wire from the exact Out to the In
-  it feeds, with a small dot per Input on a widget's left edge and per Output or Event on its right (automatic
-  ones dashed; a wire from another page a short stub with that page's name); a wire
-  broken by a delete or a type change is marked at both ends and listed when you Play. An export runs the same
-  wiring with no Swiss Army Bench; its README.md lists the API's variables to set (SAB_API_URL, SAB_API_KEY,
-  SAB_API_BASE) when its events call one; a container's title, border, scrollable,
-  resizable, height, padding, columns inside, background and size.
-- Every change is saved at once and can be undone. Another window's change is shown with a notice, never
-  written over. A widget deleted from the library stays as a placeholder with **Replace** and **Remove**.
-- **Play** shows the pages live in place; a widget that fails shows its own error there while the rest runs.
-  **Launch** makes a build in the project's `builds/` and opens it in its own window. **Export** writes a
-  folder that runs on a hosted Streamlit app (the page reproduces the canvas's pixels).
-- **Launch with the Performance Analyzer** opens the analyzer's window beside the app, recording from the
-  first load: each rerun (what triggered it: a widget, a page switch, the first load) with each widget's
-  time, the calls (outside requests, file reads), the caches, what travels over the web socket (kinds and
-  sizes, never content) and hints in plain words. **Save** keeps the session in its build.
-- **Builds…**: every launch, newest first, with what changed in words ("metric (w2): label changed").
-  Tick two and **Compare** (side by side, file by file), or **Compare with now**; **Open** one read-only;
-  **Relaunch**; **Restore** puts that build's canvas back as one change (Undo takes it back; your library's
-  widgets stay as they are).
-- **A table property** offers, in one list: made-up sample data, the open tables, data.ipynb's tables, and
-  each connection's tables as SQL names them (`[Shop].invoices`; a connection whose tables are not listed
-  yet: type its table). A connection's table is read when the page plays, through that connection's
-  query limit.
-- **Share…** (Play's ▾ and the right-click menus' last group, while the launched app runs) lets people in
-  your organization open the launched app in their own browser after signing in with their Microsoft work
-  account. It runs on this computer while it is shared: its queries run here, with your connections. There
-  are no public links. The first time it asks to install Microsoft's **devtunnel** (Install now: downloaded
-  from Microsoft, checked, kept in Swiss Army Bench's own folder); then **Sign in with your work account**
-  (or **Use a code instead**), and **Share**: the link with **Copy** and **Open**, and a **Shared** mark
-  beside Play. It ends on **Stop sharing**, when you stop or launch the app again, or when Swiss Army Bench
-  closes. If your organization does not allow Microsoft Dev Tunnels, it says what to ask IT for.
-- **The agent:** `widgets_*` and `canvas_*` (the guide's Streamlit topic); its export waits for your Allow.
-
-### Learning Streamlit with the starter pieces
-
-Streamlit draws a web page from a Python script: each `st.` call puts something on the page (a
-dropdown, a number, a chart), in order. Two things make it different from a notebook:
-
-- **The whole script runs again, from the top, every time someone clicks, picks or types.** So a value
-  is always worked out from what is picked now. A plain variable starts over on each run; one kept in
-  `st.session_state` survives (the session state counter shows it).
-- **Every widget needs a name of its own on the page** (its `key=`): two dropdowns with the same label
-  would otherwise be taken for one ("duplicate widget").
-
-Every starter piece opens with what it does, the names it **makes** and **reads**, and each Streamlit
-function it uses in one line; the lines that trip people up are explained where they stand. **Filters
-make names, displays read them:** a filter makes the rows its pick leaves (`by_region`), and anything
-that reads `by_region` follows the filter, wherever the two sit on the page. A name that starts with
-`_` is the piece's own.
-
-**One page in five steps.** Open a table as `orders` (any table with a text column, a date and an
-amount), start a notebook, save it, and drag each piece onto an empty Python cell (or below the last):
-
-1. **Streamlit selectbox filter**, Table `orders`, Column `region`: a dropdown of the regions with All
-   first. Streamlit's `st.selectbox` draws it and gives back the pick; the piece makes `by_region`, the
-   rows of that region. The cell is named **Region filter**.
-2. **Streamlit date range filter**, Table `by_region` (the first filter's rows), Date column
-   `order_date`, Name `in_dates`: a calendar where you pick the first and last day (`st.date_input`).
-   It reads `by_region` and makes `in_dates`, so the two filters chain.
-3. **Streamlit metric row**, Table `in_dates`, Value column `amount`: three big numbers side by side,
-   the orders, the total and the average (`st.columns` makes the columns, `st.metric` each number).
-4. **Streamlit bar chart**, Table `in_dates`, X column `product`, Y column `amount`: one bar per product
-   (`st.bar_chart`; the totals are worked out first, since Streamlit draws what it is given).
-5. **Streamlit formatted table**, Table `in_dates`: the rows, the amount with two decimals and the date
-   as a date (`st.dataframe` with `st.column_config`).
-
-Then make each a widget (the Widgets window: **New widget**, the piece's code), place the widgets on a
-canvas, and **Play**. A filter widget that keeps its pick in `st.session_state` under a key of its own lets
-the others read it.
-
-![A canvas page made of the five pieces after Play: the region and date filters, three metrics, a bar chart by product and the formatted table.](images/23-streamlit-starter-page.png)
-
-**Every piece, by what you would use it for:**
-
-- **Let the reader choose rows** (each makes the rows its pick leaves): selectbox filter (one value),
-  multiselect filter (any number), date range filter, number range filter (a slider with two
-  handles), text search, toggle filter (only the rows where a yes/no column is yes), sidebar filters
-  (three in the sidebar, making the rows and each pick).
-- **Show a number:** metric with change (this month's total and its change from last month), metric
-  row (count, total, average), progress bar (a total towards a goal), status message (what was
-  checked, folded to one line when done).
-- **Show the rows:** formatted table (numbers and dates formatted), editable table (the reader types
-  in it; makes the rows as changed).
-- **Chart:** bar chart, line chart (a total per day), area chart (a total per day for each value of a
-  column), map (a dot for each row's latitude and longitude).
-- **Arrange:** tabs (a chart and the rows), expander (the rows, folded), columns (a number beside a
-  chart), bordered container (a box around a title, a number and a note).
-- **Act:** CSV download and Excel download (the rows as a file), form with submit (fields that take
-  effect together), file upload (a CSV or workbook the reader gives, as a table), session state
-  counter (a value kept between reruns), cached slow query (`st.cache_data`: worked out once, kept).
-- **Tell the reader:** check messages (an error, a warning or a success by what the rows hold), toast
-  (a short message in the corner after a click).
-
-**The Controllers starters** drive a page: a filter with defaults (its Makes line a contract, below), a
-form with validation (a range refused with what to fix, the last good one kept), an action button whose
-callback puts the page's filters back (clicking twice does what clicking once does), a cross-page
-filter (the pick follows the reader from page to page, kept in `st.session_state`), and a query
-parameter filter (`?region=South` in the address opens the page filtered, and a pick writes it back).
-
-**The Text and layout starters** dress it: a title with a subtitle, a section heading, a divider, a
-caption, a callout, a logo and a picture (each read from beside the app), a spacer, and a footer with
-where the figures come from, how many rows and when they were read, pinned to the bottom of the window
-unless you set Pin to the bottom to no.
-
-![A Streamlit page made of Text and layout and Controllers starters: a title and subtitle, a callout, the region filter, a section heading, the rows, and the footer pinned at the window's bottom.](images/25-text-and-layout-page.png)
-
-### Your own HTML and JavaScript in Streamlit (the Components starters)
-
-When Streamlit has no widget that looks or acts the way you want, you can put HTML, CSS and JavaScript
-of your own on the page. Streamlit offers three ways, and the **Components** starters use each:
-
-| The way | What it is | Talks back to Python? | Pick it for |
-|---|---|---|---|
-| `st.html(body, unsafe_allow_javascript=True)` | HTML on the page itself; the flag lets its `<script>` run | No: one way | Something that only shows and should match the page's own font and colours |
-| `st.iframe(html, height=...)` | A frame: a little page of its own | No: one way | A bigger piece with its own styles and scripts that must not clash with the page's |
-| `st.components.v2.component(name, html=, css=, js=)` | A component on the page, no build step | **Yes: two way** | Anything whose click, pick or key press Python must hear |
-
-(`st.iframe` is Streamlit 1.67's name for `st.components.v1.html`, which now warns that it is going.
-These pieces need a recent Streamlit; they were checked with 1.67.)
-
-**How a two-way component sends a value back.** Its JavaScript is a function Streamlit calls with what
-it needs: `export default function (component) { const { data, setStateValue, setTriggerValue,
-parentElement } = component; ... }`. `data` is what Python gave the mount call (`data={...}`).
-`setStateValue("picked", "South")` sends a value and reruns the page; the mount call then gives it
-back: `_result = cards(key=..., data=..., default={"picked": None}, on_picked_change=lambda: None)`,
-then `_result.picked`. A **state** stays until the next click (a pick); a **trigger**
-(`setTriggerValue`) is there for the one rerun it starts, then `None` again (a key press, a copy).
-A two-way piece **makes** the value it sends back (`picked_region`) and, like a filter, the rows it
-leaves (`by_region`), so any display that reads `by_region` follows it.
-
-**Data goes in as data, never as code.** The HTML, CSS and JavaScript you give Streamlit run as they
-are written, so a value from your data is never pasted into them: on the page it is escaped
-(`html.escape`: `<b>` shows as the text `<b>`), into a frame it goes as JSON in a
-`<script type="application/json">` (with `<`, `>` and `&` written so that no value can end the
-script), and a component gets it in `data=` and puts it on the page with `textContent`. A frame is
-not a wall between its page and yours (Streamlit's frames run on the same site), so the same care
-applies there too.
-
-**The pieces:**
-
-- **Callout banner** (`st.html`): a coloured box with a title, a message and an x that closes it.
-- **Animated KPI counter** (`st.html`): a column's total as one big number that counts up from zero
-  (it simply shows the total when the computer asks for less motion).
-- **Sortable table** (a frame): a table's first rows; click a heading to sort, type to filter.
-- **Gauge** (a frame): a total against a target as a half circle, drawn in SVG.
-- **Timeline** (a frame): a table's latest rows, newest first, with their dates.
-- **Clickable cards** (two way): a card for each value of a column with its total; a click picks it
-  and makes `picked_region` and `by_region`; a second click picks none.
-- **Segmented slicer** (two way): joined buttons, All and each value, like a Power BI slicer; makes
-  `picked_region` and `by_region`.
-- **Copy table button** (two way): copies a table's rows as tab-separated text, to paste into Excel;
-  a message says how many rows were copied.
-- **Keyboard shortcuts** (two way): listens for a few keys anywhere on the page (not while you type
-  in a box) and makes `pressed_key`, the key just pressed.
-
-![A Streamlit page made of four Components pieces: the segmented slicer on South, the animated KPI counter and the gauge reading its rows, and the sortable table sorted by amount.](images/24-components-page.png)
 
 ### The Workbench's modes
 
@@ -1849,21 +1577,17 @@ own). The status bar shows the document in front's panels as toggles.
 
 A project is a folder that starts with the data. **data.ipynb** is where you work on it: each table's
 read-only cell (its load and its steps as DuckDB SQL), and your own code cells that shape
-variables. **data.py** is its export, never edited by hand. Your other notebooks, and the app's pages,
-start with `from data import orders, ...`.
+variables. **data.py** is its export, never edited by hand. Your other notebooks start with `from data import orders, ...`.
 
-- **New project…** (a group's **+**, the top bar's **…**) makes the folder: data.ipynb (a cell for each open table), data.py, an
-  app's canvas, requirements.txt. **Open project…** opens its files as tabs, data.ipynb first, and the
+- **New project…** (a group's **+**, the top bar's **…**) makes the folder: data.ipynb (a cell for each open table), data.py,
+  requirements.txt. **Open project…** opens its files as tabs, data.ipynb first, and the
   Data Explorer lists them at its foot (data.py set in under data.ipynb, as its output).
-- **Export data.py** (the same menus) writes data.py again from data.ipynb as it stands. Play and
-  Save as do it too.
+- **Export data.py** (the same menus) writes data.py again from data.ipynb as it stands.
 - A table that was pasted, dropped or sent from Python cannot be read again by data.py: it is a
   marked stub (`FILL IN`) until data.ipynb has a cell that reads it.
-- Add as many notebooks and scripts to the folder as you like (analysis, mock-ups of pages).
+- Add as many notebooks and scripts to the folder as you like (analysis, checks, reports).
 
-- **The agent** works projects (`project_new`, `project_files`, `project_export_data`, `workbench_project_open`)
-  and the app's canvas (`canvas_*`, `widgets_*`); its `canvas_export` waits for your Allow, on the Tables page's export
-  does.
+- **The agent** works projects (`project_new`, `project_files`, `project_export_data`, `workbench_project_open`).
 
 ### Export as one Python script (or one notebook)
 
@@ -1936,27 +1660,6 @@ linear `.ipynb`, for a scheduler that runs notebooks. The name starts as the doc
 - **Templates…** imports a workbook you already have (a cession statement, an invoice): its layout, formats, merged cells and named ranges are kept. Click a cell to bind it: to a column of the data, to text, to the statement's number or date, or to a table of lines that grows (the totals under it follow).
 - **Statements and invoices…**: the template, a table with one row per party or period, a table of lines, the columns to group by, the file name (`{cedant} {period}.xlsx`), the numbering (`INV-{n:05d}`) and the date. **Dry run** lists every file with its rows and totals and writes nothing; **Build** writes them, and **Register** opens what was built on the Tables page. In workbook.py, `build_statements(...)` does the same.
 
-## Power Apps (an extension)
-
-With the Power Apps extension installed, the rail has a **Code App** page: Power Apps code apps (React and TypeScript apps that run in Power Platform), built with Microsoft's own command lines. Without it, nothing of this shows.
-
-- **The tools:** the strip at the top says which are here: Node.js (22 or later), npm, the Power Apps CLI (`pa`) and the Power Platform CLI (`pac`), each with its version, and Deno (for the data notebook's TypeScript cells). A missing one has **Install** (this computer's own command; one that needs your password is shown for you to run in a terminal).
-- **Sign in:** **Sign in** opens your browser's sign-in (`pa auth login`); the strip then says who you are.
-- **New code app:** a name, an environment (from `pac env list`) and a folder. The app copies Microsoft's template, installs its packages and runs `pa app init`; it is then the open project, and the app works in the code app's mode: **New** in Scripts makes a TypeScript file, the blades list shows the TypeScript, React and Connectors starters first (**Every family** shows the rest), and "+ Cell" offers TypeScript and TSX cells. **Open code app…** opens a folder that has `power.config.json`; **Close** goes back.
-- **Project:** the app's data sources (Dataverse tables and connectors; **Remove**), **Add a Dataverse table** (its logical name) and its files: only the ones you edit are listed (`src/App.tsx`, `src/pages.ts`, `src/pages/…`, `src/shared/…`); the template's configs, `power.config.json`, the generated models and services and the rest stay in the folder for Git, VS Code and `pa` (**Show all files** lists them). A click opens one in the Workbench's editor, with TypeScript's own member lists, parameter info, hovers and errors as you type. Ctrl+S saves it.
-- **Pages:** each page is a folder of its own, `src/pages/<Page>/`: the page (its state kept there with useReducer), its components, its hooks (its data: loading, error, Refresh), `state.ts`, `types.ts` and `index.ts`. A page never imports from another page: what two pages share goes in `src/shared/` (a data table, a form field, the app's context), and the editor marks an import from another page with that fix. `src/pages.ts` lists the pages; the app shows a button for each. A new code app starts with an Accounts page (made-up rows until it has its data source). **New page** makes another, lists it and opens it; the React starters (a page, a hook over a generated service, a page reducer, a shared component, a form with state) are on the Blades page.
-- **Connectors:** the environment's connectors, searchable. Click one to see its operations, each with its inputs and outputs (as on the APIs page) and its method in the app (`ContosotasksService.ListTasks(…)`). **Add to app** asks which of its connections to use (and, for a connector with tables, the dataset and table).
-- **Run live:** the app's dev server, shown in the page and reloading as you save. **Local Play** opens it inside Power Apps in your browser, where its connectors answer (they do not answer in the page's pane). **Stop** ends it; it ends with the app too.
-- **Push:** what it will run (`npm run build`, then `pa app push`), **Push**, and the app's link. **Versions** lists the environment's code apps and this session's pushes.
-- **Custom connector:** pick an API from the APIs page; **Show its files** shows the connector's two files (its sign-in mapped, never a secret: a key, a password or an OAuth client's secret is typed in Power Platform); **Make the connector** writes them in the app's `connectors` folder and runs `pac connector create`.
-- **Data notebook:** **Open data notebook** opens the code app's `data.ipynb` in the Workbench (made the first time, with a SQL cell and a TypeScript cell). Its SQL and TypeScript cells run in one Deno kernel and share one DuckDB: a SQL cell's query and ``await sab.sql`SELECT ...` `` in a TypeScript cell see the same tables, and every open table (a tab in the table, after its steps) is a view by its name. `sab.table("name", rows)` makes a table of an array of objects; a query naming a connection's table (`[Finance].orders`) reads it first. A table result is drawn with its first rows; **Open as table** opens all of it on the Tables page. Errors show in the usual error panel. A SQL cell with a connection of its own runs in that database, as anywhere else.
-- **TSX cells:** a component (its `export default`) drawn under its code with the code app's own React, in the same walled-off frame as an HTML cell. Its first line can give its props from the notebook: `// props: { rows: byRegion, title: "Sales" }`.
-- **Use in app:** writes `src/shared/data.ts`: the notebook's TypeScript cells as a module a page imports (`import { grandTotal } from "../../shared/data"`), each table result's row type (`ByRegionRow`) when the notebook has run, where each result comes from (`SOURCES`: the tables its query read, your Dataverse sources marked), small results (50 rows at most) as constants, and the cells that need the notebook's own kernel (`sab`, DuckDB) left out. DuckDB stays in the notebook: a code app cannot run it (its security policy), so nothing in data.ts imports it. It reads the notebook as saved.
-- **Dataverse tables on the Tables page:** a Dataverse source's **Open as table** reads it through your Dataverse connection for the app's environment (Connections); with none, it says which one to add.
-- **Runs:** every `pa`, `pac` and `npm` run this session, with its output as it came. The Session page lists them too.
-- **Code apps switched off:** an environment's administrator turns them on (Power Platform admin center: the environment's Settings, Product, Features, Power Apps code apps); the app says so when a command is refused for it.
-- **The agent** does all of this with its `powerapps_` tools; its Push, its custom connector and its installs wait for your Allow.
-
 ## GitHub Copilot (an extension)
 
 With the GitHub Copilot extension installed, the Workbench's notebook cells (Python and SQL) and scripts show GitHub Copilot's suggestions as grey ghost text as you type. It is off until you install it and sign in; nothing is sent before.
@@ -2025,62 +1728,25 @@ GitHub's web API). It bumps versions; it does not track progress.
 - Use Pin as a new table for a SQL result you want to keep as its own table.
 - The status bar shows the sum and average of the selected numbers, so a quick total needs no step.
 
-## Local sandbox APIs
+## The sandbox
 
-Every project has `API.py` at its top: its own API, run here against the project's **sandbox**, never against live
-data.
+The project's **sandbox** is test data you can change and reset, never live data (the local sandbox API, API.py,
+went on 2026-12-03 with the app builders: Swiss Army Bench is for data analysis and modeling).
 
-1. **Fill the sandbox.** On an open table's Table row, **Make a sandbox variant** copies the table as you see it (after
-   its steps) into the project's sandbox (`sandbox/` at the project's top, kept out of Git) as a *variant*: its own name ("orders ·
-   sandbox", "orders · sandbox 2", or yours), its origin kept and shown (its tab, the bar over it, the
-   lists), a branch mark. It never writes back to the table it came from. The Structures page makes one from a
-   list of records the same way. The Connections page's Sandbox panel (the APIs page links to it) adds a file, an empty table by its columns, or an
-   open table, and shows each table's rows, where it came from and the client its rows answer as ("Mock of
-   Warehouse (sqlserver)" for a table read from that connection). A table from a file or its columns can be
-   **Mocked as** one of your connections (the picker on its row): an endpoint's `connection("Warehouse")` then reads
-   it as one of Warehouse's tables, its SQL in Warehouse's own dialect. Click a column heading (Table, Rows, From, Created, Last changed) to sort; again, the other way. The
-   Catalog's Sandbox section sorts the same way (its Sort button).
-   - **Edit it on the Tables page.** Open a sandbox table on the Tables page: double-click a cell (or Enter, F2), type, Enter. A value
-     its column cannot hold is said under the box. **Add row** and **Delete rows** are on the bar over the table.
-     Every edit is counted in the change log, and Reset undoes it.
-   - **The Sandbox is a connection.** The Connections page shows the project's Sandbox (local test data, never
-     live) in its own indigo, with its tables, the change log and Reset. DuckDB SQL names its tables
-     `[Sandbox].orders`. It is never exported as a connection.
-2. **Write endpoints.** **New endpoint…** is one wizard: pick a sandbox table, then what the endpoint is for.
-   The choices are ranked for your table, each with one sentence why: Table (list, get, create, update and
-   delete), Choices (a dropdown's), Search, Summary (totals per group or per month), Bulk upload (checked,
-   a dry run, then all or none), Action (approve, close: the rows you send, all or none), Versions,
-   Reconcile (two tables: matched, missing, differing) and Export (a CSV file or an Excel workbook). Each
-   asks only its own few things, shows the code it will add, and adds it to API.py, where it is yours to
-   change. A widget you then drop on the Canvas wires itself to the endpoint made for it. Or
-   write your own with `@endpoint("GET", "/orders/{region}")`. `connection("Warehouse")` gives the same calls here
-   and in an export: `read("orders", filters=[["region", "=", region]], limit=50)`, `query(sql, params)` in
-   Warehouse's own SQL (joins, CTEs), `write("orders", rows, key=["order_id"], mode="merge")`, `tables()`. Here
-   they read and write the sandbox's tables from Warehouse, never the real one; the exported API runs the same
-   code against Warehouse itself.
-3. **Run** it beside its code (127.0.0.1, its own key): open API.py on the Scripts page (the APIs page's **Open
-   API.py**), press **Run API** (F5), then the status bar's **Endpoints**: **Try it** on each endpoint, **Stop**
-   while it runs. The APIs page shows its state, its endpoints and the request log; the change log counts every
-   row it inserted, updated or deleted. Try it's form starts from what the endpoint has
-   learned it is sent (its fields and their types, with made-up values): nothing you type there is kept.
-   (Keep as its example is gone: the app never keeps a request's or an answer's values.)
-   - **When an endpoint refuses**, Try it shows the error where you pressed Send: what happened, the line of
-     API.py it happened on, **Go to line**, the answer itself behind Details. The request log says the same
-     beside the status; **Output** under it is what API.py printed.
-   - **Save API.py and try again:** the API starts again by itself, and an open Try it keeps what you typed.
-   - No table's cell is ever written into API.py.
-4. **Reset** puts every sandbox table back to its baseline (a table's own Reset, that one alone); **Save
-   checkpoint…** keeps a state to come back to.
-5. **On the canvas**, the API table, API form, API button and API metric widgets call it; their endpoint is picked
-   in Properties, with one box under it for each `{name}` in its path: a value, a variable (`${REGION}`) or a page
-   value (`{{ region }}`). Export lists SAB_API_URL, SAB_API_KEY and SAB_API_BASE as the variables to set where the
-   app runs (in its README too). **Payload shapes** says when a widget expects another shape than its endpoint answers,
-   and when an Event wired to call an endpoint sends a field its body does not have, leaves a required one out or
-   gives no value for its path.
-6. **Will this work for real?** checks each endpoint's tables and columns against its connection's loaded catalog
-   (load it on the Connections page first): nothing is sent to the source.
-7. **Export…** writes a ready-to-deploy folder (`exports/api/<target>/`) for FastAPI, Azure Functions or AWS Lambda,
-   using the real connections' own code; its README lists the variables to set and the deploy steps. An endpoint
-   that uses `connection("Sandbox")` answers an error there unless you tick **Include the sandbox's rows**: the
-   dialog says so.
-
+- On an open table's Table row, **Make a sandbox variant** copies the table as you see it (after
+  its steps) into the project's sandbox (`sandbox/` at the project's top, kept out of Git) as a *variant*: its own name ("orders ·
+  sandbox", "orders · sandbox 2", or yours), its origin kept and shown (its tab, the bar over it, the
+  lists), a branch mark. It never writes back to the table it came from. The Structures page makes one from a
+  list of records the same way. The Connections page's Sandbox panel adds a file, an empty table by its columns, or an
+  open table, and shows each table's rows, where it came from and the client its rows answer as ("Mock of
+  Warehouse (sqlserver)" for a table read from that connection). A table from a file or its columns can be
+  **Mocked as** one of your connections (the picker on its row). Click a column heading (Table, Rows, From, Created, Last changed) to sort; again, the other way. The
+  Catalog's Sandbox section sorts the same way (its Sort button).
+  - **Edit it on the Tables page.** Open a sandbox table on the Tables page: double-click a cell (or Enter, F2), type, Enter. A value
+    its column cannot hold is said under the box. **Add row** and **Delete rows** are on the bar over the table.
+    Every edit is counted in the change log, and Reset undoes it.
+  - **The Sandbox is a connection.** The Connections page shows the project's Sandbox (local test data, never
+    live) in its own indigo, with its tables, the change log and Reset. DuckDB SQL names its tables
+    `[Sandbox].orders`. It is never exported as a connection.
+- **Reset** puts every sandbox table back to its baseline (a table's own Reset, that one alone); **Save
+  checkpoint…** keeps a state to come back to.

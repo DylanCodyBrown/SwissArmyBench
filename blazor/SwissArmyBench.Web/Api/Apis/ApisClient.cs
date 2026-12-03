@@ -83,7 +83,7 @@ public sealed class ApisClient
     public Task OfferAsync(string api, string action, ActionOffer offer, bool take) =>
         _api.PostAsync("/actions/offer", new { api, action, from = offer.From, to = offer.To, take });
 
-    /// <summary>Build: a notebook cell, a script function (into the script named) or a widget on a canvas.</summary>
+    /// <summary>Build: a notebook cell or a script function (into the script named).</summary>
     public Task<BuiltAction> BuildAsync(IReadOnlyDictionary<string, object?> build) => _api.PostAsync<BuiltAction>("/actions/build", build);
 
     /// <summary>The open project's scripts (where a built function may go).</summary>

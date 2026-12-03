@@ -1,7 +1,7 @@
 @* One endpoint's learned section (the classic apiLearned.ts learnedSection): What it answers (its kind, seen when or
    as its specification declares it, what it maps to), the drift, a rename offered once (Use it, No), each field's
-   path and type with its mark, Run (not for a write) and Build: a notebook cell, a script function (into a script
-   picked: Put the function in a script) or a widget on a canvas; the code to copy when no project takes it. It
+   path and type with its mark, Run (not for a write) and Build: a notebook cell or a script function (into a
+   script picked: Put the function in a script); the code to copy when no project takes it. It
    follows api_shape_changed by itself. Logic in ApiLearnedSection.razor.cs. *@
 @using SwissArmyBench.Web.Api.Apis
 
@@ -52,7 +52,6 @@
             <span class="muted">Build:</span>
             <Busy IsBusy="@(_building == "cell")" Words="Building…"><button type="button" class="btn api-build-cell" @onclick='() => BuildAsync("cell")'><Icon Name="notebook" /> Notebook cell</button></Busy>
             <Busy IsBusy="@(_building == "function")" Words="Building…"><button type="button" class="btn api-build-function" @onclick="PickScriptAsync"><Icon Name="code" /> Script function</button></Busy>
-            <Busy IsBusy="@(_building == "widget")" Words="Building…"><button type="button" class="btn api-build-widget" @onclick='() => BuildAsync("widget")'><Icon Name="page" /> Widget on a canvas</button></Busy>
         </div>
     }
     else if (_error is null)

@@ -31,7 +31,7 @@ page, and SQL is written only on the Scripts page).
   `workbench_environment_choose` (the Python a document runs in).
 
 ## The window (it must be open; the "front document" is the one in front)
-- New ("file.newNotebook", "file.newScript", "file.newSql" on Scripts; "file.newApp" opens the Canvas page), Open…
+- New ("file.newNotebook", "file.newScript", "file.newSql" on Scripts), Open…
   ("file.open") and Rename… ("file.rename", a tab's F2).
   Every notebook is a notebook (the owner, 2026-11-22: "we just have notebooks"): one tab kind `notebook`, one
   Notebooks list (data.ipynb first: the notebook data.py is made from), no `role`. The app builders went (2026-12-03: data analysis and modeling only); a

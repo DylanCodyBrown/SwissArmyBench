@@ -189,7 +189,6 @@ _COMMAND_PAGES: dict[str, str] = {
     "file.newSql": "scripts",
     "file.newPowerQuery": "scripts",
     "file.newNotebook": "notebooks",
-    "file.newApp": "notebooks",
 }
 
 

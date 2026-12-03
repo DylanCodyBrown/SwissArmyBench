@@ -18,7 +18,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   over to full Blazer do not keep both in sync in parallel"):** C#, Blazor WebAssembly, Fluent UI (blazor/README.md),
   the only front end; the classic pages (`web/`) are deleted, with no switch left (no Front end setting, no
   `open --classic`, no `SWISSARMYBENCH_FRONTEND`, no `app_frontend`). Every old page's address (/workspace, /g/<grid>,
-  /notebooks, /scripts, the Canvas, the Widgets window, the analyzer) answers with its Blazor page
+  /notebooks, /scripts) answers with its Blazor page
   (server/frontend_pages.py), so bookmarks, pushed grids and the desktop app still land. Its interop bundles AG Grid,
   Monaco, Plotly, Vega and Mermaid from the npm packages `blazor/package.json` pins. C# follows
   .claude/skills/csharp-clean-code/SKILL.md. **A Release build is compiled ahead of time to WebAssembly** (the
@@ -33,23 +33,21 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
 - **Nothing holds the event loop; the start defers (the owner, 2026-12-01: "Slow to open, slow to click anything
   even the Claude code button took 10 seconds").** A route's slow reading (files, a folder walked, a package
   imported, a process, the keyring) runs off the loop (server/http.py `off_loop`, `asyncio.to_thread`); what a page
-  asks again and again is kept and looked at again in the background (Claude's installs, five minutes; Power Apps'
-  tools; Copilot's sign-in; a project card's facts while it is unchanged). tests/test_loop_lag.py fails a main GET
+  asks again and again is kept and looked at again in the background (Claude's installs, five minutes;
+  Copilot's sign-in; a project card's facts while it is unchanged). tests/test_loop_lag.py fails a main GET
   route that holds the loop past 100 ms. The start draws the first window first: catalog loads, vault names, the
   update check and the look for Claude wait 15 to 20 s. A project opens before its connections' and queries' tables
   are read again (each tab says "Reading again…" until it arrives; the agent's open and `wait: true` wait). The
   installers and Update to X compile the app's Python files (`--compile-bytecode`). The published .NET files,
   named by their content, are kept by the window for good (`immutable`); the rest are checked each time.
 - **Heavy work never runs on the page's thread (the owner, 2026-12-01: "we should thread things like the catalog
-  updates, larger queries so the grid can just say loading, and app canvases get their own threads").** The rule:
+  updates, larger queries so the grid can just say loading").** The rule:
   what is heavy runs on the server (its worker threads, a child process) or in a process of its own, never on the
   page's thread; anything long says so where it is (a table's Loading… with Cancel past 300 ms, interop/agGrid.js;
   the thin bar; Reading again…) or holds the one lock when the user must wait; embedded pages run in a process of
-  their own where the browser allows (a sandboxed frame: an HTML cell's design, a document's preview, a code app
-  live; the desktop app starts Qt WebEngine with `--site-per-process`, domain/desktop.py ENGINE_FLAGS). The DuckDB
+  their own where the browser allows (a sandboxed frame: an HTML cell's design, a document's preview; the desktop app starts Qt WebEngine with `--site-per-process`, domain/desktop.py ENGINE_FLAGS). The DuckDB
   pool keeps a lane for the quick reads (a grid's window of rows, its count; adapters/database.py PriorityWorkers),
-  so long queries never hold them. A canvas playing and a widget running still share the page's process (framed
-  from the app's own site for Streamlit's upload; docs/ideas.md: the owner's call). tests/e2e/blazor/
+  so long queries never hold them. tests/e2e/blazor/
   test_grid_loading.py and test_live_frames.py, tests/test_desktop_shell.py hold it.
 - **Catalogs never slow a project's open (the owner, 2026-12-01: "I have a hunch our catalog builder is what's
   killing the projects when I open. It could probably use a bit of dynamic SQL magic to speed it up and load one
@@ -79,8 +77,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   - **Notebooks and Scripts:** the top bar holds the project's name, New, Open…, Save and Save as… (a document's ONE
     Save: a blade's and a structure's too; none on a row, a menu or an inner bar) and "…" (splits, layouts, Data
     Explorer, Commands…, Settings…); a group's "+" the New file types and Open…; a document's "…" only what acts on it.
-    API.py's Run API is the one Run of the local sandbox API: the Endpoints panel beside it has Try it and Stop, and
-    the APIs page shows its state with Open API.py. The Blades pane is the status bar's Blades, named Blades.
+    The Blades pane is the status bar's Blades, named Blades.
   - **Data:** the Data Explorer (the Catalog page, the Scripts page's pane, Find data) is the one search and tree over
     what holds data, every result with Open where it has a place (`Pages/Catalog/ExplorerOpen`, both views); a
     connection's detail keeps its own tables; the Blades pane lists blades only (a catalog loaded with no connection is
@@ -138,7 +135,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   word: route paths (`/grids/...`), JSON keys (`grid`, `grids`), command and argument names (`tabs_close_grid`,
   `grid`), the guide topic `grids`, the rail area's id `grids`, SQL's `grid` view, Python and C# names
   (`Pages/Grids`, `GridsPage`, `Api/Grids`), CSS classes, data.py's `structures read as grids` marker. AG Grid the
-  library, the Canvas's layout grid and the Analyze board's 12-column grid keep the word.
+  library and the Analyze board's 12-column grid keep the word.
 - **Every new file is named first and written by the server (the owner, 2026-11-27: "Everything should get a name
   or the file is not created and yes every file should go scaffolding file on the back. The list of follow-ups
   available should change with projects").** There is no untitled document anywhere. Every way to make a file (the
@@ -150,7 +147,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   of this computer (Browse…: the file picker) and the file is written there, a loose file as before. **The list
   follows the project:** GET /scripts/files/new is the base's types plus the open project's type's own, declared
   in its extension's MODE (`new_files`) and made by that extension's own "new" path (services/hooks.py
-  new_file_makers): Streamlit a widget and a canvas, Accounting a workbook design, a Power Apps code app a page.
+  new_file_makers): Accounting a workbook design.
   The front end draws whatever the list says and names no type. The agent: `workbench_file` new always names its
   file (`to`); a call with no name is refused in one sentence; `types` follows the project.
   **New and Open… are every page's top bar's (the owner, 2026-12-02: "the new buttons should be consistent and in the top bar"):** always there, first, the same look (New
@@ -339,19 +336,29 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   never a `.ts`, `.tsx`, `.css` or `.html`). A front-end change is its own change, made for every edition, only on
   the owner's word, never as part of edition work. Tests enforce it (no folder extension named in `blazor/`; no front-end files
   under `editions/`; each edition's manifest and routes against the shared schema).
+- **For data analysis and modeling only (the owner, 2026-12-03: "Pull the streamlit and powerapps canvas out of the
+  app. This is going to be for data analysis and modeling only."; then "API and script building is still a feature.
+  You can actually remove the API sandboxing as well. Just not the API features").** The app builders went: the
+  Streamlit feature (the Canvas, widgets, Play, Launch, builds, the Performance Analyzer), the Power Apps feature
+  (code apps), Share a running app (Dev Tunnels) and the local sandbox API (API.py, its hosting, the endpoint wizard,
+  its export targets, `sab.api()`), with their Blazor pages (Canvas, Widgets, Code App) and the APIs page's Local
+  sandbox API and New endpoint. A Streamlit or code app project is refused when opened, in one sentence
+  (domain/projects.py `gone_type`; its card says it instead of Open), and its files are left alone. Each removed
+  agent command answers in one sentence (GONE_NAMES). The API features stay: Add API, the APIs explorer, web calls,
+  api_adapter.py, the actions (`sab.run`, `sab.records`, Discover, Build's notebook cell and script function), an
+  exported script and the Scripts page; so does the data sandbox (`sandbox/`, `[Sandbox]`, Reset, checkpoints).
 - **Every extension is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now";
   asked how: "Merge into one package" and "No Remove").** It reverses 2026-11-17's optional extensions
-  (Plans/editions.plan.md) and "It's not an edition now it's the streamlit extension. Preinstalled". **Streamlit**
-  (the Canvas and widgets), **Accounting** (an Excel workbook from a Python automation; cession statements and
-  invoices), **Power Apps** (code apps), **Power BI** (the model as a Power BI Desktop file, a .pbix as a project,
-  Edit in Power BI Desktop), **Git** (Releases) and **GitHub Copilot** (ghost text in
-  the editors, off until the user signs in) are on every install, always on: no Install, no Remove, no switch
-  (`SWISSARMYBENCH_EXTENSIONS` is not read any more). ONE wheel holds them: each keeps a package of its own beside
-  the app's (`src/swissarmybench_<id>/`, the same three layers, tests/test_extension_layers.py) and still declares
-  what it adds in its `extension.py` (ID, NAME, MODE, RAIL, PANEL, routes, commands...), read through
-  `swissarmybench/extensions.py`'s BUILT_IN, the only place the shared code names them; the front end names none
-  and draws what the backend says (modes, areas, panels). Their project types (Streamlit, Accounting, a Power Apps
-  code app, Power BI) are project types like the base's BI; the rail's Releases and Power BI areas show
+  (Plans/editions.plan.md). **Accounting** (an Excel workbook from a Python automation; cession statements and
+  invoices), **Power BI** (the model as a Power BI Desktop file, a .pbix as a project, Edit in Power BI Desktop),
+  **Git** (Releases) and **GitHub Copilot** (ghost text in the editors, off until the user signs in) are on every
+  install, always on: no Install, no Remove, no switch (`SWISSARMYBENCH_EXTENSIONS` is not read any more).
+  Streamlit and Power Apps were built in too until 2026-12-03 (the bullet above). ONE wheel holds them: each keeps a
+  package of its own beside the app's (`src/swissarmybench_<id>/`, the same three layers,
+  tests/test_extension_layers.py) and still declares what it adds in its `extension.py` (ID, NAME, MODE, RAIL, PANEL,
+  routes, commands...), read through `swissarmybench/extensions.py`'s BUILT_IN, the only place the shared code names
+  them; the front end names none and draws what the backend says (modes, areas, panels). Their project types
+  (Accounting, Power BI) are project types like the base's BI; the rail's Releases and Power BI areas show
   when relevant (the owner, 2026-11-29: "Show when relevant"): GET /app/areas carries each one's `when` in words
   and `shown`, the backend's decision through its feature's `hooks.area_state` (Releases while the open project
   is connected to a repository, Power BI while a Power BI project is open or a Power BI workspace or .pbix
@@ -365,7 +372,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   built-in feature's own panel where it has one (GitHub Copilot's sign-in). `extensions_install` or
   `extensions_remove` of a built-in feature answers in one sentence that it is built in. An install of 0.0.42 or
   older updates with its own updater, which asks this release for each old extension's wheel: build.py still makes
-  an EMPTY wheel of each old name for the GitHub release (no code; the app never asks for them). Read "edition"
+  an EMPTY wheel of each old name for the GitHub release (no code; the app never asks for them; Streamlit's and
+  Power Apps' too). Read "edition"
   in the rule above as a built-in feature or a folder extension: backend and manifest only.
 - **A blade's screen is an IDE (the owner, 2026-11-21: "this entire panel should be an ide, with small save,
   saves, cancel buttons at the top and a play button to execute with a realtime linter and output at the bottom
@@ -385,7 +393,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   just tables"): a connection's tables are always listed (a missing listing query is its starter's, on read).
 - **Two things: the app and the project scaffold (the owner, 2026-11-22; design principle 12a).** The app is Swiss
   Army Bench itself (`src/swissarmybench/`, the built-in features' `src/swissarmybench_<id>/`, `blazor/`, the library); the project scaffold is what it writes
-  into a project folder and an export carries (`adapter.py`, `connections.py`, `API.py`, `data.py`, `data.ipynb`,
+  into a project folder and an export carries (`adapter.py`, `connections.py`, `data.py`, `data.ipynb`,
   `requirements.txt`, the type's deliverable, the sandbox mirror) and must run without the app. Say which one a change
   is about. **adapter.py and api_adapter.py are the most valuable files** (the owner: "the single most valuable piece of
   code here" / "the api_adapter is equally important ... a way to adapt duckdb and any API to a simple ready to go set
@@ -402,15 +410,14 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   Jupyter or Python in the terminal (marimo was built in, then stripped on the owner's call, 2026-11).
   **Rule: code always opens in its own browser window, never in the grid page**, so it can sit on another
   screen. **Notebooks and Scripts are two pages** (the owner, 2026-11-21: "notebooks and scripts should not reuse
-  the same page they are seperate things"): /notebooks (the window sab-notebooks: notebooks, and an app's canvas
-  beside them) and /scripts (sab-scripts: every .py, never a notebook), each its own Files pane on the right
+  the same page they are seperate things"): /notebooks (the window sab-notebooks: notebooks) and /scripts (sab-scripts: every .py, never a notebook), each its own Files pane on the right
   (2026-11-22), tabs, session and layout; a file opens on its kind's page from anywhere, a wrong-kind take is refused in one line
   (domain/workbench_pages.py); /workbench redirects. **The Scripts page is a Python
   IDE** ("this is meant to expose the high level code of everything in the app for fine tuning"): Files (the
-  project's scripts by module with outlines, Project code, the library's Connections, APIs, Key vaults, Widgets;
+  project's scripts by module with outlines, Project code, the library's Connections, APIs, Key vaults;
   Generated, read-only, with Fine-tune as a script) beside Blades (a blade opens as a tab: bladeDoc, the blade
   IDE's seam): two columns on the right of the code, each shown or hidden by its status bar button and resized by
-  its edge, as the Canvas's Properties and Widgets (the owner, 2026-11-22); F12, Shift+F12, F2, Shift+Alt+F, Ctrl+Shift+F, F11 full screen, Ctrl+B; every code file
+  its edge (the owner, 2026-11-22); F12, Shift+F12, F2, Shift+Alt+F, Ctrl+Shift+F, F11 full screen, Ctrl+B; every code file
   follows a change anywhere (the file_changed notice); a made file saved by hand is kept from a regenerate; saved workspaces; the desktop app (PySide6 windows,
   its pages in Qt WebEngine; built 2026-11-18, the browser secondary); and a Power BI style relationships view
   with autodetection. VS Code is optional.
@@ -426,7 +433,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   agent" / "It shouldn't send the screen every turn that will kill context. it should just be accessible when
   needed"):** every window keeps the server told of what it shows, as text (its page, open tab and document, the
   cursor's line, the selection, panes, dialogs, errors, the page's own part: the table in front, a notebook's
-  cells, the Canvas, Analyze, Connections, Settings); the server keeps the latest per window in memory only, and
+  cells, Analyze, Connections, Settings); the server keeps the latest per window in memory only, and
   `app_screen` (the resource swissarmybench://screen) answers from it at once, asking no page. Names only, never a
   value; 8 KB a window at most. NEVER in the prompt hook nor context.md (tests/test_screen_state.py holds it);
   `app_snapshot` stays for a picture.
@@ -447,7 +454,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   memory only, never on disk, and tells every window over the live socket (`pop_outs`). A link that leaves what a
   popped-out window holds goes to the main window. The agent: `app_navigate`'s `pop` (out, reattach, show, list; `to` a
   page or `grid:<id>`); `app_screen` says each window's `pop_out`, `popped_out` and `placeholder`. The steps, Key Finder, SQL,
-  Queries and Widgets windows are tool windows of their own and stay as they were.
+  and Queries windows are tool windows of their own and stay as they were.
 - **A team on a file share; projects guarded by the app (the owner, 2026-11-28: "I like the repo for project work,
   but I need something else for real time collaborations" / "Feel like none of this is lightweight enough to work."
   / "I think we should just let the share live in a file share. I also think it should all be packaged somehow. So
@@ -581,7 +588,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   message), CSS classes, the route `POST /agent/inbox/review`, the inbox kind `review`, workbench_window's
   "comments", "comments.add" and "comments.remove" with their JSON keys, the screen state's `comments`. **Where:**
   every editor of a Notebooks or Scripts tab (a script, a .sql file, a structure's text, Markdown and text, a
-  blade's IDE, a code app's file, a notebook's cells): select, right-click, **Annotate…** at the very top of the menu
+  blade's IDE, a notebook's cells): select, right-click, **Annotate…** at the very top of the menu
   (Ctrl+Alt+M; nothing selected: the cursor's line); and the rendered Markdown (the Scripts page's Read view, a
   pinned document full screen): select, right-click, Annotate…, anchored on the source text the selection came
   from. **Kept** in the open project's `.sab/annotations/` (domain/annotations.py, services/annotations.py), laid
@@ -623,25 +630,14 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   completion, one Python session and one `.venv` a project, a loose file's own environment), every table's read-only cell there (its transformations as
   one DuckDB query, the Tables group, cell numbers, `@cell` links, the uses line; the copy buttons
   left the grid's steps strip), HTML cells (a design drawn from a cell's HTML in a walled-off frame,
-  `{{ name }}` filled from the kernel), widgets and the Canvas (2026-11-21: a widget is the library's `widgets/<name>.widget.py`, its top-level
-  values its properties with masks; the Widgets window writes and runs one; the Canvas lays pages out from
-  containers and widget instances in pixels, rule-checked and undoable; Play, Launch, Export from one builder;
-  Launch with the Performance Analyzer, Builds' Compare and Restore; a table property takes `[Conn].table`;
-  Full screen (the owner, 2026-11-26: F11 or the top bar's button, the Scripts page's one full screen through
-  shell.js sab.fullScreen: the desktop app's window itself, else the browser's Fullscreen API; the board alone with
-  a small strip in its bottom left corner, the Widgets and Properties panes as overlays; Escape always leaves it;
-  kept in this browser, `canvas.full`; the agent's `canvas_full_screen`);
-  Play and Launch follow live data (2026-11-22: a table changed is read again, the pages run again by themselves);
-  app notebooks, `.stapp.json` canvases, live cells and controllers went),
-  projects (a folder: data.ipynb and its export data.py, the canvas), named
+  `{{ name }}` filled from the kernel),
+  projects (a folder: data.ipynb and its export data.py), named
   cells, the Data Explorer (one search over everything that holds data, in the Workbench's pane, its own
   window or the grid page's Ctrl+K), tabs that pop out into windows of their own (and move
   back) with their unsaved text and kernel, fixed kind colours (app violet, notebook blue, script green), the Workbench's modes (Notebook, Script, Data: each document's own panels; App mode went with app notebooks), the
   Analyze page (every analysis by its contract, results landing on its board), compare's diff, tie-out,
   Copy code on analysis results (the analysis as Python, on the clipboard), and the built-in starter pack
-  (Power BI actions, Excel and file functions, DAX, HTML and Streamlit snippets dropped into cells; Components:
-  your own HTML and JavaScript as Streamlit pieces, four of them two-way; Controllers; Text and layout,
-  its footer pinned to the window's bottom). Not built: M9 (sandbox)
+  (Power BI actions, Excel and file functions, DAX, HTML and Markdown snippets dropped into cells; Write). Not built: M9 (sandbox)
   and the Jupyter display hook (the plan's "parallel extras").
 - **Record verification results** in [docs/verified.md](docs/verified.md); decisions and open
   notes go in [docs/ideas.md](docs/ideas.md).
@@ -693,14 +689,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   a page and a file's path), all Git-ignored (`.sab/.gitignore`, which
   ignores itself), a team folder's `swissarmybench-team.toml` on the user's Start (and this computer's path
   added to it on Join), and the state folder's `team-folders/` (a joined team folder's library as last read),
-  `.sab/api-shapes/` as its local sandbox API's endpoints are called (each one's learned shape: paths and
-  types, never a value; Try it's Keep as its example and its `.sab/api_examples.json` went, the owner,
-  2026-11-22: "No need to ever keep values"), `.sab/api-discover.json` on the user's Allow for its discovery
-  (a library API's Allow beside it: `apis/<name>/discover.json`; each until taken back), `data.ipynb` and a
-  script the user picks on Build's Notebook cell and Script function:
-  the project's sandbox, a DuckDB file of the tables a local sandbox API reads and writes, Git-ignored: a local
-  sandbox API never touches live data, its process gets only the sandbox, through the adapter's door, and no
-  connection's code, variable or secret), the audit log and, in beta mode,
+  a library API's Discover Allow (`apis/<name>/discover.json`, until taken back), `data.ipynb` and a
+  script the user picks on Build's Notebook cell and Script function, the audit log and, in beta mode,
   the beta log (`~/.swissarmybench/logs`: redacted errors, slow requests, processes, page errors and
   the user's notes; no data, SQL, code, secrets or paths; the owner's call for the beta, 2026-11-15). **Since
   2026-12-01 it catches every crash and reload** (the owner: "several crashes and reloads that were not captured" /
@@ -721,18 +711,7 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   only, and look for new releases by themselves (one conditional read, signed in, switch on); a version opened as a
   copy is written into the state folder's `releases/` (never guarded, no presence written there), and a rebase
   writes the open project (each file's last bytes in the guard's `.sab/versions/`) and, only for what the guard
-  does not keep, its `.sab/backup/<date>/`.** **Sharing a running app (the owner, 2026-11-21: "I just wanted a place
-  for a user to host a POC so others can connect to it like an app"; Plans none, docs/ideas.md "Share a running app")
-  sends that app's own traffic through Microsoft Dev Tunnels on the user's Share… only** (the agent's `sharing_start`
-  on Allow): organization only ("People open the link after signing in with their Microsoft work account... There are
-  no public links at all": the tunnel's access is the signed-in user's Entra tenant, never anonymous, the access read
-  back before hosting; a policy that blocks it is said with what to ask IT, never worked round), until you stop it
-  ("A link always ends with its app": Stop sharing, the app's stop, Swiss Army Bench closing), and only the app's own
-  127.0.0.1 port (a Streamlit launch's shared run), never this server's port, token, routes or pages. Microsoft's
-  devtunnel command line is downloaded on the first share only, into the state folder's `devtunnel/`, from Microsoft's
-  download store, checked against the Content-MD5 it publishes and, on Windows and macOS, its Microsoft signature;
-  sign-in (`devtunnel user login --entra`, its token in the system's key chain by devtunnel) is the user's own. The
-  Session log says which app was shared and stopped, never the link or a token.
+  does not keep, its `.sab/backup/<date>/`.**
   **The Environment's Libraries tab (the owner, 2026-11-22: "checked when the tab opens, never in the background")
   asks the package index (PyPI's JSON, a GET a library carrying only its name) for newer versions when the tab opens
   or the user asks, and installs with uv or pip on the user's Install or Update (the agent's on Allow); it writes
@@ -766,17 +745,13 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   backup first, nothing else changed, no token).
   **A project is a folder (the owner, 2026-11-17: "consider entire folders projects and take out the
   .sab" / "share entire projects in git repos nativly"; it reverses 2026-11-16's one .sab file):** its
-  documents are ordinary files at its top, written by their own Save (API.py among them: the project's local
-  sandbox API, its settings in its header, made by New project, the user's own file); the app's state is the project
+  documents are ordinary files at its top, written by their own Save ; the app's state is the project
   folder's `.sab/` (project.json: sorted, no timestamp; visualizations.json and visualizations/ (saved
   dashboards); model.json), written on Save, on New project (scaffolded where the user named, .gitignore
   and README.md only when absent), by Autosave (on by default) and by the Autosave switch, each file only
   when its bytes change. Rows only on the user's "Keep its rows" tick, into `.sab/data/` (Git-ignored);
   the agent's save or Copy project to with rows waits for the user's Allow. Copy project to copies the
-  folder (`.sab/data/` and `sandbox/` on a tick). **Launch's builds (the owner, 2026-11-19: "think Visual Studio"; "we just have
-  apps in folders"):** each launch of a Streamlit app writes `builds/<app>/<n>/` at the project's top (code,
-  canvas.json, build.json; never rows or a secret; shared in Git), and a saved analyzer session goes beside it
-  (perf-<time>.json: names, times, sizes, counts only). `recent_projects.json` holds the projects' folder paths and times only;
+  folder (`.sab/data/` and `sandbox/` on a tick). `recent_projects.json` holds the projects' folder paths and times only;
   `projects.json` the Project Explorer's projects folder, sort, custom order and hidden ones. The old
   single .sab file is not read any more (its conversion removed, the owner, 2026-11-17: `swissarmybench open
   x.sab` says so in one line); the installers take an earlier .sab registration away.
@@ -1107,10 +1082,6 @@ src/swissarmybench/
     library_setup.py     Set up this computer: each vault (readable, its sign-in, the variables it gives), the
                          values to type once, each connection's status (works, needs, only works here), shared
                          projects not set up here, the count's words, the notice
-    sharing.py           Share a running app with your organization (Microsoft Dev Tunnels, 2026-11-21): devtunnel's
-                         download (Microsoft's store, Content-MD5, Windows' and macOS' signatures), each command line
-                         (values checked; never anonymous; never the server's port), its output read (--json, host's
-                         address, the device code), a policy's words (what to ask IT), the states and the words
     team.py              a team's library (a team folder's: the library at its top, projects/): what an item is,
                          what a new team takes from this computer, Leave's choices (a team held in GitHub went,
                          2026-11-29: its layout, local copy, steps and sync words with it)
@@ -1171,8 +1142,6 @@ src/swissarmybench/
     cell_facts.py        a Python cell's facts (ast): its body, title, what it makes and reads, the modules it
                          imports, Streamlit's widget calls, code indented under a `with` (the Streamlit
                          extension's canvas reads the same)
-    streamlit_use.py     which Python cells call Streamlit (ast): they are shown live. Standard library
-                         only (a kernel's Run file reads a script by the same rule)
     projects.py          a project: data.py as the export of data.ipynb's code cells (imports in a plain
                          kernel, kept under Streamlit, a stub for a table with no load: no rows), a
                          notebook for a zip, requirements, README, which files open (never a made file:
@@ -1191,7 +1160,7 @@ src/swissarmybench/
                          custom order (moved left and right), the filters, the types explained for beginners
     environment.py       the Environment (the owner, 2026-11-21/22; Plans/environment.plan.md): one row's shape for
                          every kind (table, variable, structure, setting, library), Used in (grids, cells by number,
-                         canvas widgets, API.py endpoints, analyses, the ERD, tables made from it; a name in a
+                         analyses, the ERD, tables made from it; a name in a
                          comment uses nothing: code_only), the one search
                          over every tab by the Data Explorer's matching (explorer.hit), requirements.txt read and
                          written (Pin name==version, Unpin, a library added or taken out), a newer version, what a
@@ -1204,8 +1173,8 @@ src/swissarmybench/
                          missing, failed) and every word said (the session's Interrupt and Restart, ready, failed)
     project_needs.py     what a project needs installed (the owner, 2026-11-23): code_of (a notebook's code cells,
                          IPython's lines made Python), local_modules (the project's own), needs (requirements.txt, the
-                         type, the app's machinery, every import mapped by packages.py's table, its connections' and
-                         canvases' packages; each once with why), missing (what its Python lacks, a pin not met),
+                         type, the app's machinery, every import mapped by packages.py's table, its connections'
+                         packages; each once with why), missing (what its Python lacks, a pin not met),
                          read_progress (uv's and pip's own lines as each package's status; a dependency not counted),
                          State (the `project_installs` notice: checking, installing, done, failed, none; its words),
                          failure (the one refusal shape, Try again), to_write (what requirements.txt gains)
@@ -1242,7 +1211,7 @@ src/swissarmybench/
                          editor's tab on the Scripts page, nothing runs
     code_tree.py         the pages' explorers: a .py's module (scripts/etl/load.py is etl.load), its outline by ast,
                          the groups (Your scripts, Project code, made files and what they are made from, the
-                         library's Connections, APIs, Key vaults, Widgets, Generated), the notebooks' (one list,
+                         library's Connections, APIs, Key vaults, Generated), the notebooks' (one list,
                          data.ipynb first); both pages' Structures (structure_group: the project's top and its
                          structures/ folder)
                          ; the Scripts page's SQL files (sql_group) and Docs (text_group; docs: every text
@@ -1382,7 +1351,7 @@ src/swissarmybench/
                          as DuckDB SQL, Lineage as a flowchart LR, Deliverables, Running it with the Function App
                          checklist, Open issues), "None." when empty; names and types only; the same bytes
     project_summary.py   Home's summary of the open project (the owner, 2026-11-24): its tables with rows (the
-                         store's), its documents with the page each opens on (data.ipynb and API.py first, made
+                         store's), its documents with the page each opens on (data.ipynb first, made
                          files left out), the connections it uses with their status and colour, the counts
     history.py           the project's history (the owner, 2026-12-02): the records (Session, Change, Release,
                          Comment and its events) as byte-stable JSON in .sab/history/'s folders, a file's unified
@@ -1479,48 +1448,11 @@ src/swissarmybench/
                          on the sandbox's tables only); a view, a query's table (SELECT INTO too) or a sequence made
                          or dropped (DEFINES; NEXT VALUE FOR as nextval); what cannot be emulated refused with its
                          line; what a query names (names_in: Will this work for real?)
-    local_api.py         API.py (2026-11-21): its `# /// swissarmybench-api` header (name, description, target,
-                         base_path), its endpoints read with ast (method, path, parameters: path, query, body; the
-                         answer; the connections and SQL it uses; problems with lines), models, OpenAPI 3.0, the
-                         scaffold, the hosting process's environment made from nothing (runner_env); an endpoint's
-                         one definition for every reader (body_fields, made_up: Try it, the Canvas's Event mapping,
-                         Payload shapes, the agent), shapes (the API widgets and each Event wired to call one);
-                         editor_problems (API.py's squiggles: its rules, a connection with no sandbox table, SQL the
-                         mock would refuse, never run); agent_writes_words
-    api_targets.py       a local sandbox API's framework targets as data (FastAPI, Azure Functions v2 on Linux, AWS
-                         Lambda on Linux; an extension's API_TARGETS): each one's files from a Bundle, the fewest
-                         (API.py as it is, adapter.py, connections.py: the real connections' own code, a section
-                         each; requirements.txt; README with the deploy steps, the checklist and the variables; the
-                         framework file with sab_api folded in as a module of its own, its OpenAPI document inside
-                         for FastAPI; host.json and .funcignore, SAM's template.yaml; api_adapter.py only when
-                         API.py calls another API; no secret), exports/api/<target>/ a made folder
-    api_scaffold.py      the Table pattern: the CRUD set (list with limit and offset, get, create, update,
-                         delete by a key; a TypedDict of the columns), one style for every source: the adapter's
-                         connection(name).read and .write (2026-11-22); the imports a block needs (a date's too)
-                         merged into API.py's own lines (imports_missing, with_imports); fitted (a file that
-                         imports the datetime module: datetime.date); py (a value written as a formatter leaves it)
-    api_patterns.py      the endpoint wizard's patterns as data (the owner, 2026-11-21): Step, Pairing, Pattern, the
-                         nine (table, choices, search, summary, bulk, action, versions, reconcile, export: each its
-                         own steps and the widgets that pair with its endpoints; a Pairing's `sets`: a widget
-                         property set to a field of the endpoint's answer, a select's column of options the
-                         label), Registry (ranked: a table's shape
-                         against every pattern with one sentence why; planned: a pattern's steps with their columns
-                         and defaults; make; role, pairings), from_extension (an extension's API_PATTERNS), the one
-                         marker comment (`# pattern: summary of orders`: marked, pattern_at)
-    api_pattern_code.py  each pattern's ONE template, filled from its fields and the table's catalog, its fit and
-                         its defaults: connection(name).read / .query / .write only; filters, columns, sort, page
-                         and keys in the read's plan; a summary by period and a reconcile one statement in the
-                         source's own SQL (sqlglot, its dialect), else only the needed columns read and DuckDB over
-                         the stream (Made.streams); Target, Taken, Made
-    api_actions.py       an API's actions in the app (Plans/api-adapter.plan.md): `local` (the project's local sandbox
-                         API), the shapes' folders (apis/<name>/shapes/, .sab/api-shapes/), Build's text (a notebook
-                         cell, a script function: sab.run, sab.records) and widget plan (data_table on [API].action,
-                         the local API's endpoint wired; api_form, api_metric: any API's action), why one
-                         cannot be built; ref() (an action as the canvas names it: "GET /orders", "[Orders] GET
-                         /orders"); tried() (Try it's form from the learned shape: made-up values by type);
-                         with_cell, script_path, with_function (Build's cell into data.ipynb, its function into
-                         a script); allow_text, allowed_since (Discover's Allow: apis/<name>/discover.json, the
-                         local API's .sab/api-discover.json)
+    api_actions.py       an API's actions in the app (Plans/api-adapter.plan.md): the shapes' folders
+                         (apis/<name>/shapes/), Build's text (a notebook cell, a script function: sab.run,
+                         sab.records), why one cannot be built; with_cell, script_path, with_function (Build's cell
+                         into data.ipynb, its function into a script); allow_text, allowed_since (Discover's Allow:
+                         apis/<name>/discover.json)
     explorer.py          the Data Explorer's search: words matched in any case and by parts (cust: customer_id,
                          CustomerKey; customerid: customer_id), spread over a result's path; results by kind
                          (connections, tables, columns, structures, apis, variables, blades), grouped, counted,
@@ -1623,7 +1555,7 @@ src/swissarmybench/
                          read: every row the query needs, counted first, refused past the limit; kept for the
                          session by what was sent, Refresh), the Connections page's tree, Open all of a dataset;
                          listed (a loaded catalog's tables as SQL names them) and read_named (one `[Conn].table`
-                         read whole: a widget's table property)
+                         read whole)
     query_history.py     the query history: run (the async context every query-running use case wraps its work in,
                          ws.history; one inside another recorded once), from_source (a file's run says its path,
                          line and text), record, entries (the project's folder read again: a teammate's runs too),
@@ -1660,38 +1592,21 @@ src/swissarmybench/
                          connection's from the shared catalog, put back after Reset and Restore); mock_dialects
     sandbox_sources.py   where the sandbox gets a table in the app (AppSources: a grid's view, a connection's table
                          read once, a file, a structure's records; the grid it shows as, the client it is mocked as)
-    local_api.py         the local sandbox API: state (each endpoint's data words), new, settings, run and stop
-                         (started again when API.py changes), call (the agent's writes on Allow: one Allow covers
-                         the session; api writes), log, address, the endpoint wizard handed over to
-                         local_api_wizard.py (EndpointWizard over its ApiFile port: pattern_list; plan: the
-                         tables, the patterns ranked, a pattern's steps and its code, nothing written; scaffold: a
-                         pattern's endpoints appended to API.py, a dry run the code only; its key kept by the
-                         sandbox; paired: each pattern-made endpoint with its widget, for the Canvas); its
-                         endpoints noted for the change log whenever API.py is read or the wizard writes it; each
-                         endpoint's pattern and "DuckDB does part of it over the stream"; state brief (full: the
-                         OpenAPI document)
     scaffold.py          the project scaffold kept as the user works: status, refresh (adapter.py once something
                          reads through it, connections.py for the connections the project uses, README.md's
                          Variables, data.py's structures, the sandbox mirror; only changed bytes; a hand edit kept),
                          take (Take the new one), export_core (an export's adapter.py and connections.py), a refresh
                          once the live notices settle; the type's deliverable from its contract.json (never named);
                          `project_scaffold`
-    api_export.py        Export for a target: the bundle, the made folder (only changed bytes, stale files gone,
-                         a hand-edited file kept until Replace), the sandbox's copy on the tick (the agent's on Allow)
     apis.py              Add API: preview, add (into this computer's library, apis/<name>/: API_<name>.py, its API
                          blade, a web call blade per operation, openapi.json, source.json; a new API that is
                          refused part way leaves nothing behind), inline (the exporter)
     actions.py           every API's actions through api_adapter (the module handed in): list, describe, run (a
-                         library API's in a child process through its API blade; the local API's through its
-                         process; a write by the agent on Allow), the shape kept (types only, said once), offer,
-                         discover (Allow asked once per API, kept with it until taken back: allow; reads
-                         only), build (a cell into data.ipynb, a function into a script, each opened there;
-                         hooks.canvas_put for a widget: another API's records Return as table on, its records
-                         where the learned shape keeps them; insert false: the plan alone); refs (every action
-                         as the canvas's one picker names it),
-                         carried (what a built app carries: api_adapter.py, sab_actions.json, an API's client),
-                         local_learned (Try it's form); what it reads of others as small typed ports (Explorer:
-                         apis, document, read, run_in_api_blade, table_call; LocalApi; Stats)
+                         library API's in a child process through its API blade; a write by the agent on Allow), the
+                         shape kept (types only, said once), offer, discover (Allow asked once per API, kept with it
+                         until taken back: allow; reads only), build (a cell into data.ipynb, a function into a
+                         script, each opened there; insert false: the plan alone); what it reads of others as small
+                         typed ports (Explorer, Stats)
     api_explorer.py      the APIs page: the library's APIs (cards), explore, search, send (the answer in
                          Structures, its origin the call; Run again), save a web call (Return as table), the
                          API blade's tables made again, Refresh then apply, rename, delete (the agent's on Allow);
@@ -1719,8 +1634,7 @@ src/swissarmybench/
                          Python for the Workbench, a notebook's older environment read once and offered (moved,
                          settle_offer); SWISSARMYBENCH_PROJECT_VENV=off: never by itself. ProjectInstalls: as a
                          project opens (after its `.venv` is made), its needs worked out off the loop (its code by
-                         adapters/environment.py project_code, NeedSources: the connections it uses, hooks.project_code
-                         for the canvases' widgets) and what is missing installed in ONE install (server/environments.py
+                         adapters/environment.py project_code, NeedSources: the connections it uses) and what is missing installed in ONE install (server/environments.py
                          install, each output line heard), the `project_installs` notice whole each time, what was
                          installed added to requirements.txt, a failure kept with Try again, `restart` when a session
                          runs (the bar's Restart, asked); check, run (the agent's on Allow): `project_installs`;
@@ -1808,18 +1722,17 @@ src/swissarmybench/
                          of the adapter (adapter_tables, adapter_read: a plan over a grid's view, or over the
                          table as it is when no grid shows it: a table is shared at once, never opened first)
     hooks.py             what an extension hands the base's services once built (late binding): the documents
-                         the Workbench windows hold, a canvas, what stops with a kernel or a window, an app's
-                         own file, the cells shown live, a new project's app; a project's dataset connection
+                         the Workbench windows hold, the unsaved ones, what a window holds; a project's dataset connection
                          names resolving through its own setting (dataset_aliases: connection tables' DuckDB SQL and
-                         a kernel's %%dax cell, GET /connections/sql/alias), api_uses (the canvases' endpoint
-                         uses), query_hints (an app registration's COUNTROWS tables), area_state (each built-in rail
-                         area's shown and action), github_login (the Collaboration name); each a plain default with
+                         a kernel's %%dax cell, GET /connections/sql/alias), query_hints (an app registration's COUNTROWS tables), area_state (each built-in rail
+                         area's shown and action), github_login (the Collaboration name), new_file_makers (a project
+                         type's own New file types); each a plain default with
                          none on. Seams, the other way: what the base offers an extension, typed (the project's
                          folder, opened and saved listeners, live listeners, variable names, connection tables,
-                         the local API, the actions, the shared ports, one small Protocol per base service an
+                         the actions, the shared ports, one small Protocol per base service an
                          extension calls); an extension's routes and stop get Seams, never Services
                          (tests/test_extension_layers.py); its own services go in seams.extension[id]
-    data_export.py       data.ipynb -> data.py (New project, Export data.py, the Streamlit extension's Save as)
+    data_export.py       data.ipynb -> data.py (New project, Export data.py)
     projects.py          projects: a new one, the files the Workbench opens, Export data.py
     sab_projects.py      a project is a folder: new (scaffolded in the projects folder or where named, opened,
                          .sab/ written), open (a folder; a plain one made a project on request; each table
@@ -1834,9 +1747,6 @@ src/swissarmybench/
                          folders (the agent's on Allow), Share (on Allow) and Make a local copy, rename,
                          remove from the list, locate; Show in folder and Delete (to the trash, on its typed
                          name) the user's only
-    sharing.py           Share…: status, install, sign in (the user's only), start (the target's port, a tunnel with the
-                         tenant's access read back, the port, host, the link), stop; ends with the app (app_stopped)
-                         and the server (stop_all); share_start and share_stop audited (the app, never the link)
     team.py              Settings' Team box, a team folder only (2026-11-29): status, join, start, leave (the
                          folders pointed and put back, team.json), show, the look every 10 s (offline: the last read
                          copy, frozen), find and cancel (the agent's on Allow); a repository refused in one sentence;
@@ -1899,7 +1809,7 @@ src/swissarmybench/
                          in one transaction, all or none, each one's counts; Trino, OData, Rows, Files and Excel
                          refuse two in one sentence), planned() (a write's dry run by reads),
                          table(name) and refresh(name) (a table is the data, a grid its view); Connection (what
-                         API.py's connection(name) gives, here and exported: tables, columns, read, query, write,
+                         an exported script's connection(name) gives: tables, columns, read, query, write,
                          write_all, planned);
                          source_from(client) (a connection's own client or a file's path in its backend; what
                          the client says it is first, its sab_source: SAB_SOURCES, else its methods);
@@ -2004,12 +1914,6 @@ src/swissarmybench/
                          checkpoints as whole-file copies (Reset is one copy; one table from the baseline read
                          alone), sandbox.json; a read's rest as Arrow (query_paged), keys (set_key: the file and
                          its baseline), definitions (define, kind_of); the adapter's source (source(), arrow, read, write_arrow)
-    api_export.py        a local sandbox API's export folder (ExportFolder): written only when bytes change, read
-                         back, a stale file removed, the sandbox's copy
-    local_api.py         API.py's file (LocalApiFiles): read, written atomically, its stamp
-    tunnels.py           devtunnel's file: the download (HTTPS from Microsoft's store only, 200 MB at most), its
-                         Content-MD5 checked, the signature check handed in, kept by one replace; the stand-in
-                         (SWISSARMYBENCH_DEVTUNNEL_STANDIN: tests/devtunnel_standin.py)
     library.py           the library folder: where (library.json), README.md and .gitignore on first write,
                          counts, the one-time move of this computer's older stores (a dated backup), an older
                          project's .sab/blades read and dropped from its working folder
@@ -2069,9 +1973,9 @@ src/swissarmybench/
                          processes, snapshots, connections, apis, folders, workbench, table_cells, lineage,
                          projects, project_scope, project_outline, project_summary, navigation, script_runs, session_log,
                          structures, api_explorer, intellisense, sab_projects, project_explorer,
-                         connection_swap, variables, connection_colours, connection_tables, connection_slots, sandbox, scaffold, local_api,
+                         connection_swap, variables, connection_colours, connection_tables, connection_slots, sandbox, scaffold,
                          explorer, library, project_python,
-                         shared_catalog, team, found_connections, script_ide, sql_files, debugger, sharing, actions,
+                         shared_catalog, team, found_connections, script_ide, sql_files, debugger, actions,
                          call_stats, changes, collaboration, screen, pop_outs, project_guard, presence,
                          query_history, annotations: the annotations and Home's pins). Every route serves
                          the agent too (the golden rule) but answering approvals, /blades/{name}/python and a
@@ -2099,8 +2003,6 @@ src/swissarmybench/
     routes_lifecycle.py  GET /lifecycle (app_lifecycle), POST /lifecycle/closed (the app's)
     routes_desktop.py    GET /desktop, POST /desktop/open (desktop_status, desktop_open)
     routes_claude.py     Launch Claude (GET for the agent too; PUT and the launch the user's only)
-    tunnels.py           devtunnel run: Windows' Authenticode and macOS' codesign checks, a command's words, `host` and
-                         `user login` as running processes (their lines as they come)
     dialog_runner.py     the system's file dialog in a short-lived child process: one at a time, ten minutes at
                          most, the start folder the nearest that is there; GET /dialogs says whether one opens
     claude_finder.py     finding Claude on each system (registry, PowerShell, mdfind, .desktop files) and
@@ -2114,19 +2016,6 @@ src/swissarmybench/
     kernels.py           the Workbench's IPython kernels (jupyter_client): run, complete, inspect, interrupt
     environments.py      making a loose notebook's environment and a project's `.venv` (make_venv: uv, else venv
                          and pip; its own .gitignore inside it); the client lent to kernels
-    api_runtime.py       sab_api, what API.py imports (standard library; copied into each export): endpoint,
-                         connection (use_clients; else the adapter's Connection), records (Arrow or a cursor),
-                         ApiError, handle (one request: every target calls it; the most literal path answers:
-                         /orders/search before /orders/{key}); download (rows as a CSV file or an Excel workbook
-                         to save, written with the standard library);
-                         the body checked against its model first (checked: 422 naming the field)
-    api_host.py          a local sandbox API hosted (`python -I`): the app's client functions taken over first,
-                         Starlette on 127.0.0.1, its key, the request log (a refusal's words and API.py line; the
-                         line as a header of this host only), any other path the API's own 404; api_runs.py starts
-                         and stops it and reads what it prints to the end (the last lines: Output)
-    streamlit_proxy.py   live pages passed through this server under their own secret (their websockets too),
-                         so a page's frame policy stays `frame-src 'self'`: the Streamlit extension's apps and
-                         the Power Apps extension's dev server mount it with their own prefix
     blade_templates.py   the 40 starter blades (3 analyses; a Power BI workspace: code that signs in, lists
                          its datasets and sends DAX to one, each dataset shaped like a database connection)
 
@@ -2134,7 +2023,7 @@ src/swissarmybench/
                          Read a workbook by the adapter, Make a workbook and Fill a template by sab_excel; the
                          twelve cell-level ones went 2026-11-22, each old name answering with one line for one
                          release: domain/blade_templates.py GONE_STARTERS), Files,
-                         DAX, HTML, Markdown, Write; the Streamlit extension brings its 52), listed apart, found by name, Copy as your own (tests/test_starters*.py);
+                         DAX, HTML, Markdown, Write), listed apart, found by name, Copy as your own (tests/test_starters*.py);
                          Write: 16 functions (write_to_*: one public typed function a target, for functions.py) and
                          17 calls (a cell's text: the call only, dry_run=True; one a target, its mode a placeholder;
                          each points at sab.write); every function writes only through the adapter (the Excel
@@ -2156,8 +2045,7 @@ src/swissarmybench/
   client/blades_client.py sab.load (a catalog), sab.blade (run a saved blade here), sab.blades, sab.read (a
                          table by a Python connection's own Read a table box), sab.table (an open table as its grid
                          shows it, through the adapter: Arrow, a plan folded by the app)
-  client/api_client.py   sab.api(): the project's local sandbox API through the app (get, post, put, patch, delete);
-                         sab.run(api, action, inputs): any API's action through api_adapter (POST /actions/run), its
+  client/api_client.py   sab.run(api, action, inputs): any API's action through api_adapter (POST /actions/run), its
                          envelope; sab.records(answer): its records as Arrow (api_adapter.table)
   client/connection_slot.py a Workbench kernel's query in one of its connection's slots (acquire, wait with its
                          place shown, renew, release); no gate outside a kernel or with no app
@@ -2225,7 +2113,7 @@ blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; 
                          dialog and its list; Pages/Workbench/Docs/ a text document's parts (TextFiles, the
                          PreviewToggle, MarkdownReader, DiagramPreview, FramePreview) with interop/documents.js;
                          Pages/<Area>/ every page, the
-                         extensions' too: Canvas, Widgets, Scm, CodeApp, PowerBi, Accounting; wwwroot/ index.html,
+                         extensions' too: Scm, PowerBi, Accounting; wwwroot/ index.html,
                          css/ (tokens.css: every theme token), design.html: an HTML cell's walled-off frame);
                          SwissArmyBench.Web.Tests/ (xUnit v3 and bUnit); interop/ (one JavaScript file per widget,
                          bundled by interop/build.mjs into wwwroot/js/ from package.json's npm packages: AG Grid,
@@ -2233,8 +2121,7 @@ blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; 
                          `dotnet publish`: blazor/publish/wwwroot, what /blazor/ serves in a checkout)
 tests/                   unit + HTTP tests, golden/ (shared cases), e2e/blazor/ (THE browser tests: the Blazor
                          pages in Chromium via Playwright, a real server per module; e2e/blazor/conftest.py the
-                         server, the browser, the waits' 15 s, no project left open; the two test apps played on
-                         the Canvas), e2e/test_real_world.py (the owner's use cases by the agent's commands against
+                         server, the browser, the waits' 15 s, no project left open), e2e/test_real_world.py (the owner's use cases by the agent's commands against
                          the test bed), live_server.py (a real server in
                          a thread on a socket already bound, stopped within a second or two),
                          desktop_drive.py (the desktop app really run under Qt off screen: windows, downloads,
@@ -2261,8 +2148,7 @@ tests/                   unit + HTTP tests, golden/ (shared cases), e2e/blazor/ 
                          on 127.0.0.1, for a Python connection), api_standins.py (Add API's made-up
                          orders service, every sign-in it takes stood in for), libraries_standin.py (uv and pip stood
                          in for, a made-up .venv (a project's own made too) and a made-up package index on
-                         127.0.0.1: the Environment's Libraries tab, one Python per project), devtunnel_standin.py (Microsoft's
-                         devtunnel stood in for: sign-in with a device code, tunnels, access, host's lines), github_standin.py (GitHub's REST
+                         127.0.0.1: the Environment's Libraries tab, one Python per project), github_standin.py (GitHub's REST
                          and Git Data APIs and the device flow over in-memory repositories of made-up files),
                          folder_extension_example/stockroom/ (a made-up folder extension, never shipped: a project
                          type with one deliverable, one route, one command; test_folder_extensions.py proves it)
@@ -2284,15 +2170,9 @@ plugin/                  the swissarmybench plugin: skills/swissarmybench-use (S
                          hooks/hooks.json (the prompt hook: what was sent to the agent, the table in front)
 .claude-plugin/          marketplace.json: this repository is a Claude Code marketplace (plugin/)
 examples/sample_store.py made-up nine-table store with a relationship answer key (test bed for autodetection)
-examples/forms_recon/    the owner's first app POC as a test app, made by the app through the agent's commands: API.py
-                         (forms with versions, entries stored long, a PIVOT column store, monthly reconciliations),
-                         three canvas pages, widgets/api_bridge.widget.py (the project's own widget); its
-                         pattern-shaped endpoints made by the wizard (a form picker's choices, a reconciliation's
-                         runs, a run's counts by status, its results as a CSV file);
-                         tests/e2e/blazor/test_forms_recon_app.py plays it; tests/stress/test_local_api_stress.py
-                         (SWISSARMYBENCH_STRESS=1) loads it with Larkfield Goods; tests/test_sandbox_speed.py the fixes;
-                         workbook.py (a month's reconciliations as a workbook beside the app, from the sandbox
-                         through adapter.py and sab_excel.py: tests/test_workbook_deliverable.py)
+examples/forms_recon/    workbook.py: a month's reconciliations as a workbook, from a project's sandbox through
+                         adapter.py and sab_excel.py (tests/test_workbook_deliverable.py); its app (API.py, the canvas and
+                         widgets) went with the app builders, 2026-12-03
 build.py                 build the page (release) and the one wheel (the app's package and each built-in feature's);
                          transition_wheels: an empty wheel of each old extension's name, for an older install's update
 installer/               install.sh and install.ps1 (uv, then the one wheel as a uv tool); build.py stamps the version
@@ -2310,129 +2190,6 @@ src/swissarmybench_accounting/   Accounting (project type accounting), a flat pa
                          commands.py (workbook_, template_, statements_), extension.py (describe, MODE, routes,
                          scaffold); tests in tests/test_accounting_*.py with tests/accounting_data.py (a made-up
                          reinsurer's cessions)
-src/swissarmybench_streamlit/    Streamlit (project type streamlit; its canvas offered in a BI project too): the
-                         Canvas and Widgets.
-                         Widgets and the Canvas (the owner, 2026-11-21) replaced app notebooks, .stapp.json
-                         canvases, live Streamlit cells, controllers and the designer (2026-11-21; the Performance
-                         Analyzer and Builds came back on the widget Canvas, branch canvas-rest2)
-    extension.py         ID, NAME, ADDS, MODE (the Streamlit project: its canvas, widget_framework, its tools),
-                         STARTERS, SECRET_PATHS (/streamlit/run/); routes(services) its composition root (widgets,
-                         canvases, live runs, previews; the base's hooks: an old app file said, a new project's
-                         canvas, the outline's canvas pages); scaffold (data.ipynb and an empty canvas)
-    commands.py          the agent's widgets_* and canvas_* tools (canvas_builds and canvas_perf by an action), app_launch;
-                         canvas_full_screen (the page holding a canvas full screen or back: the canvas_full_screen notice);
-                         OLD_NAMES (canvas_list, canvas_show, canvas_stop answer one release);
-                         GONE: the old app canvas's
-                         commands, each said gone (cli/commands.py gone_commands)
-    domain/widgets.py    a widget's file (library/widgets/<name>.widget.py: a swissarmybench-widget TOML header,
-                         its Streamlit code), the header rewritten alone, names checked (available, taken, invalid)
-    domain/widget_properties.py  a widget's properties: its top-level plain values (ast), each typed with a mask
-                         (switch, number with a range, text, colour, date, datetime, time, dropdown, table, column,
-                         variable, path, JSON); an annotation wins; a value checked before it is kept and written
-                         into only its own characters; the assignments made `pass` for the page to give the values
-    domain/widget_contract.py  a widget's I/O contract (2026-11-21): `x: In[T]`, `y: Out[T]`, `z: Event[dict]` at the top
-                         level, read with ast (Table, str, int, float, bool, date, datetime, File, list[...], dict), each
-                         one's problem in a sentence; a typed payload (Event[Order]) and Table[Row] from the widget's own
-                         TypedDict or dataclass (records: schema, fields); fits, fits_value; declarations made pass
-    domain/canvas_wiring.py  the canvas's wiring (an instance's `wires`): what an In's picker offers (sources: the
-                         kinds its type takes and the Outs that fit, on each In of the canvas state; the page has
-                         no fits of its own); an In's source (a table, an Out, a page value,
-                         (an endpoint is any API's action through api_adapter: "GET /orders" the local sandbox
-                         API's, "[Orders] GET /orders" a library API's: action_ref)
-                         a GET endpoint, a variable, a value, tables), an Event's actions (call, set, rerun), each
-                         checked with the reason; any page's Outs (every_out: an app-wide value, a wire from another
-                         page `cross`) and the app's own app.viewer; automatic wires by name (this page), readers,
-                         broken wires, each Out[Table]'s columns (declared, else as Play last saw them), the run order;
-                         pair_for (a widget just inserted and the endpoint a wizard's pattern pairs with it: the one
-                         match, else the one over the table its nearest neighbour uses, never a guess)
-    domain/widget_upgrade.py  Upgrade to In/Out: a widget's session state keys rewritten as declarations (a preview)
-    domain/canvas_model.py  the canvas file (<app>.canvas.json, byte-stable; pages of containers holding containers
-                         and widget instances; the pixel engine at one layout's design width; sizing: columns, row
-                         height, gap, snap, step) validated on read (its line; newer: read-only; a missing widget a placeholder), the
-                         layout's rules (problems: no overlap, nothing leaves its box, minimum sizes), the commands
-                         (add_container, insert_widget, move, set_container, set_values, replace_widget, delete,
-                         sizing: columns re-flow, pages), prune, rename
-    domain/canvas_layouts.py  the two layouts (Phone, Desktop; format 2): each item's place per layout as fractions of
-                         its parent's width (x, w) and pixels (y, h), show (both, desktop, phone), a widget's or a
-                         container's hidden (Hidden in the app: the hide command); a layout viewed in
-                         pixels for the engine and written back; an item new to one placed in the other (phone:
-                         stacked full width); format 1 read as desktop; problems in both
-    domain/canvas_build.py  the ONE page builder (Play, Launch, a widget run alone, a preview, Export): app.py,
-                         (every built app carries api_adapter.py, sab_actions.json and a library API's client:
-                         `carried`; the runtime's action(endpoint, inputs) is api_adapter's run, its envelope;
-                         said, data, takes; api_call the older form)
-                         app_pages/<page>.py (each box an st.container placed absolutely by its key's CSS: fractions
-                         of its parent's width, pixels down; the phone's places under a 767 px media query), sab_widgets.py (the widgets inlined), sab_canvas.py (server/sab_canvas.py's text, read once: render each widget in its
-                         place, its failure there, its Ins, Outs and Events wired; table, sample(kind), var, key, choices,
-                         marked, problem, api_call, File and as_file (table: its Parquet read again only when
-                         Play wrote it again), viewer (name, email, id, roles): App Service's
-                         sign-in headers on App Service (X-MS-CLIENT-PRINCIPAL's claims), st.user, SAB_LOCAL_VIEWER in
-                         Play (the name only), else "unknown"; the app's Outs app.viewer, _email, _id, _roles; each
-                         Out[Table]'s columns noted in Play and Launch, .sab_columns.json); a widget or a container
-                         Hidden in the app (and a container of only such) taking no space; a container's title in the flow, its widgets in a box below it; the kernel's setup
-                         Export folds Play's files into the fewest (folded: app.py holds the pages as functions,
-                         the layout, the wiring and the runtime; widgets.py the widgets; sab_actions.json inside
-                         app.py, folded_actions reads it back); a `[Conn].table` in an export read through adapter.py
-                         and connections.py beside it (_connection_table, kept with cache_resource)
-    domain/builds.py     Launch's builds (builds/<app>/<n>/ at the project's top: the files, canvas.json, build.json):
-                         what changed between two canvases in words (canvas_changes), a build's widgets read back
-                         with ast (widget_code), compare file by file
-    domain/perf.py       the Performance Analyzer: a protobuf wire reader (a ForwardMsg's kind, element and path, a
-                         BackMsg's rerun and widgets: never content), the socket per rerun, the page's records joined
-                         (each block a widget instance), the caches, the hints in plain words
-    adapters/widget_files.py  the open project's widgets/, the library's and the prebuilt ones (PLACES, in that order: a
-                         project's name wins); a canvas file read with a stamp, written
-                         atomically only when it changes, a broken one's copy; the previews' cache (by hash, theme);
-                         excel_files (adapter.py and sab_excel.py carried beside a built app's pages where its
-                         code imports them: the Excel widgets are thin callers)
-    adapters/streamlit_files.py, build_files.py  a run's temporary folder and an export's; a build's folder
-    services/widgets.py  Widgets: list (This project, Library, prebuilt; `where`, `hides`), get, new (where), save
-                         (where it lives), header (a rename follows every canvas), properties live, set a default,
-                         check a value, copy (Copy to project / to library), project_widgets (an export's widgets/),
-                         delete (the agent's on Allow), Run in place, the
-                         headless check, previews' state; its ports WidgetProject, WidgetTables, WidgetApis
-    services/canvas.py   Canvases: full_screen (the page told, nothing written; 2026-11-26); open (validated), command (versioned: another window's change refused with the
-                         canvas as it is now; a file changed on disk read first), undo, redo, state (missing, marks,
-                         notes said once), play, check, export (the agent's on Allow), replace (one change: a
-                         build's Restore), rename_widget; an inserted widget wired to its pattern's endpoint in
-                         the same change (paired: the base's local_api.paired); its port CanvasProject;
-                         api_uses (the base's hooks.api_uses: canvas_wiring.api_uses over CanvasFiles.in_folder)
-                         and put (hooks.canvas_put: Build's widget)
-    services/launch.py   Launches: Launch (a build, then its run with sab_perf.py beside; analyzer from the first
-                         load), Relaunch, Stop, builds (list, files, compare two or with now, Restore), the analyzer
-                         (attach, the proxy's tap, session, hints, save into the build, a saved one)
-    services/open_tables.py  the open tables' names and columns (the pickers, a value's check) and Parquet
-    services/live_tables.py  Play follows live data (the owner, 2026-11-22: "yea live changes"): the notices heard
-                         (a sandbox write: an API's, an Event's, a grid edit, Reset; an open table's steps, reload,
-                         close; data.py written), settled, and only what they name read again into every running
-                         Play, Launch and widget run (another connection's [Conn].table stays the session's read)
-    server/live_runs.py  LiveRuns: a widget run alone and a canvas's Play, each a Streamlit process passed through
-                         at /streamlit/run/<key>-<secret>/; check: the pages headless with AppTest (CHECK_RUNNER);
-                         `ended` (a run stopped or written again: a share of a launch ends), `launched` (its folder);
-                         follow: a run's tables (data/<stem>.parquet) and data.py written again only when their bytes
-                         changed, then its sab_live.py stamp (a module the runtime imports: Streamlit's own file
-                         watcher runs the open pages again by itself); the runtime's table() reads a Parquet again
-                         only when its file changed
-    services/sharing_target.py  Share… for a launched canvas app (the base's ShareTarget): a shared run of the
-                         launch's folder on its own port at the root (SHARED_FLAGS), closed when the launch ends
-    server/previews.py   each widget rendered once off screen (Play's builder and run, Qt WebEngine photographing its
-                         box), one at a time in the background, kept by its file's hash and the theme
-    server/streamlit_apps.py  a Streamlit process: `streamlit run` in the project's Python, 127.0.0.1 only, ended
-                         with the server (Streamlit is never the app's dependency); install
-    server/sab_canvas.py the canvas runtime as a real module (linted, typed, formatted; 2026-11-22): the builder
-                         carries its text into every played, launched and exported app; it runs there, beside
-                         Streamlit, never in the app (tests import it with stand-ins: tests/canvas_runtime.py)
-    server/sab_perf.py   copied beside a launch's pages only: each rerun's trigger, each widget's time (sab_canvas.render
-                         calls it), calls, caches; one JSON line a rerun, only while sab_perf.on is there
-    server/routes_widgets.py, routes_canvases.py, routes_launch.py  /streamlit/widget (the window),
-                         /streamlit/widgets/*, /streamlit/canvas (the page), /streamlit/canvases/* (…/launch,
-                         …/builds…, …/perf…), /streamlit/perf (the analyzer's window)
-    domain/widget_packs.py  the widget starter packs (2026-11-21): their order and descriptions; a prebuilt widget
-                         names its pack in its header (`pack = "..."`); listed first, each under its heading
-    widgets/             the 113 prebuilt widgets (read-only; each run with AppTest by tests/test_widgets_apptest.py),
-                         53 of them in eight starter packs (sales_, ops_, cs_, de_, admin_, input_, excel_, form_);
-                         four, api_*, call the local sandbox API
-    starters/            the Streamlit, Components, Controllers and Text and layout starters (52)
 src/swissarmybench_git/  Git (no project type: a rail area, RAIL, shown while the open project is connected, and
                          the footer's mark): Releases (a project's versions on GitHub; 2026-11-28), through
                          GitHub's web API (a team held in GitHub went, 2026-11-29)
@@ -2461,44 +2218,6 @@ src/swissarmybench_git/  Git (no project type: a rail area, RAIL, shown while th
                          (a new project), the footer's dot, area_state (the rail's Releases, Connect to releases);
                          a release lifts the guard's pin of a rebase's versions
     server/routes.py     /git, /git/sign-in/*, /git/repositories, /git/mark, /git/releases/*
-src/swissarmybench_powerapps/    Power Apps (project type codeapp): Power Apps code
-                         apps built with Microsoft's own command lines (pa for the app, pac for environments and
-                         custom connectors); docs/ideas.md "The Power Apps extension, phase 1" and "phase 2" (the data
-                         notebook: TypeScript, SQL and TSX cells on Deno's kernel and one DuckDB, data.ts)
-    extension.py         what the base reads: ID, NAME, ADDS, MODE (the code app mode as data), AREAS, routes,
-                         commands, STARTERS, SECRET_PATHS, SESSION_RULES, stop; its composition root
-    commands.py          the agent's powerapps_* tools (Push, a custom connector, an install wait for Allow)
-    domain/cli_lines.py  each action's command line (every value checked: one line, no option, never a secret)
-                         and each command's output read (JSON, pac's tables by their headings)
-    domain/tools.py      Node.js, npm, pa, pac, .NET, Deno: versions, each system's install, the missing answer
-    domain/project.py    a code app's folder: power.config.json's sources, the generated files, the tree, the
-                         .sab/project.json type
-    domain/connectors.py a connector in the APIs explorer's model (read-only), custom connector files from an
-                         OpenAPI document (Swagger 2.0, the sign-in as connection parameters, no secret)
-    domain/ts_notebook.py the data notebook's kernel (phase 2): the `sab` prelude (DuckDB's Node package: sab.sql,
-                         sab.table), a SQL cell as `await sab.sql(...)`, the open tables' views, a result's id,
-                         outputs cleaned, an error as the panel's detail, the editor's declarations
-    domain/shown.py      the files a code app lists: src/App.tsx, src/pages.ts, src/pages/**, src/shared/** (.ts/.tsx);
-                         the rest stays in the folder (Show all files)
-    domain/pages.py      pages, each owning everything it needs (src/pages/<Page>/: page, components, hooks,
-                         state, types, index), the list of pages (src/pages.ts), the starter files (src/shared,
-                         the Accounts page, App.tsx's switcher), the rule: a page never imports another page
-    domain/data_ts.py    data.ts from the TypeScript cells (exported declarations, kernel cells left, npm: imports
-                         plain, row types from DuckDB's types)
-    domain/tsx_preview.py a TSX cell drawn: its props line, the bundler's deno.json (the project's own React), the
-                         one page for the HTML cells' frame (FRAME_POLICY)
-    services/notebook.py the data notebook: a Deno kernel per notebook (its temporary folder), runs, the open
-                         tables as Parquet views, a connection's tables (the kernel's key route), Open as grid,
-                         data.ts and Use in app, TSX previews, Dataverse sources into grids
-    services/powerapps.py the use cases: runs (streamed, kept for the session, audited), sign-in, environments,
-                         new and open, sources, connectors, Run live, Push, versions, custom connectors
-    adapters/runner.py   child processes (time limits, lines as they come, stdin closed), a free port
-    adapters/files.py    the code app's folder, the connector files, powerapps.json (the last code app opened)
-    adapters/deno_kernel.py Deno's Jupyter kernel through jupyter_client (127.0.0.1, signed; DENO_NO_PACKAGE_JSON)
-    adapters/notebook_files.py the notebook's temporary folder, Parquet read and written
-    adapters/environment_api.py  a connector's definition from the connectivity service (pac's token, in memory)
-    server/routes.py     /powerapps/* and the dev server's live pages (/powerapps/live/<key>/, the live proxy)
-    starters/            TypeScript and React snippet starters (families TypeScript, React, Connectors)
 src/swissarmybench_powerbi/      Power BI (project type powerbi, keeping some features closed; a Power BI rail
                          area drawn from data; pbixray and, on Windows, pythonnet: the [server] extra's)
     extension.py         ID, NAME, ADDS, AREAS (powerbi_), PAGE_ACTIONS (the ERD's Export to Power BI…, as data),
@@ -2553,7 +2272,7 @@ src/swissarmybench_copilot/      GitHub Copilot (no project type): Copilot's gho
                          incremental changes, inline completion's parameters and items, signIn/checkStatus read
     domain/documents.py  the documents mirrored into the server: a script as a text document, a notebook as a
                          notebook of its code cells (made-up file:///swissarmybench/<key>/ addresses)
-    domain/tools.py      Node.js and npm (the Power Apps extension's install commands and missing answer), the
+    domain/tools.py      Node.js and npm (their install commands and missing answer), the
                          pinned npm install
     adapters/language_server.py  the server as a child process (stdio; its logs dropped), the install, the
                          stand-in (SWISSARMYBENCH_COPILOT_STANDIN: tests/copilot_standin.py)

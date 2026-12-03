@@ -137,7 +137,7 @@ public sealed partial class ApiLearnedSection : IDisposable
     }
 
     /// <summary>Build: put where it belongs and opened there (Notebooks at the cell, Scripts at the line), else the
-    /// code to copy, else the widget said.</summary>
+    /// code to copy.</summary>
     private async Task BuildAsync(string kind, string? path = null)
     {
         _building = kind;
@@ -158,10 +158,6 @@ public sealed partial class ApiLearnedSection : IDisposable
             else if (got.Code is { } code)
             {
                 _code = (kind == "cell" ? "A notebook cell" : "A script function", code);
-            }
-            else
-            {
-                _ = Notes.SayAsync($"Put {got.Widget} on {got.Canvas}.");
             }
         });
         _building = null;

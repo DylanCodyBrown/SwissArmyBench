@@ -81,7 +81,7 @@ public partial class WorkbenchPage
     private List<PaletteCommand> WindowCommands() =>
     [
         new("doc.popOut", "Documents", "Open the document in its own window", () => Front is { } doc ? PopOutAsync(doc) : Task.CompletedTask,
-            WhyNot: Front is null ? "no notebook, script or Streamlit app is in front" : Front.Path is null ? "Save it first: its own window opens its file" : null),
+            WhyNot: Front is null ? "no notebook or script is in front" : Front.Path is null ? "Save it first: its own window opens its file" : null),
         new("doc.moveToMain", "Documents", "Move the document to the main window", () => Front is { } doc ? MoveToMainAsync(doc) : Task.CompletedTask,
             WhyNot: !_popped || Front is null ? "this is the main window, or nothing is in front" : null),
     ];

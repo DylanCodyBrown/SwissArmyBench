@@ -14,7 +14,7 @@ public partial class WorkbenchPage
     private IReadOnlyList<string> _canvases = [];
     private IReadOnlyList<string> _cellKinds = [];
 
-    // The cell kinds another kernel runs, as the open project's mode declares them (a code app's data notebook).
+    // The cell kinds another kernel runs, as the open project's mode declares them (none since the app builders went, 2026-12-03).
     private IReadOnlyDictionary<string, SwissArmyBench.Web.Api.App.CellRoute> _routes = new Dictionary<string, SwissArmyBench.Web.Api.App.CellRoute>();
 
     /// <summary>New Excel workbook: named first, as every new file is (the type the project's type adds; the

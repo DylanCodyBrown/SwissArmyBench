@@ -4,7 +4,7 @@ namespace SwissArmyBench.Web.Components;
 
 /// <summary>The extensions' plug-ins this front end draws, by the classic page's own ids. The page actions
 /// (pageActions.ts registerPageAction) go into the shared registry (PagePlugins) at start-up; the extensions' other
-/// pieces are reached their own way: the Code App and Source Control pages by their addresses (lazyPages.ts
+/// pieces are reached their own way: the Releases page by its address (lazyPages.ts
 /// registerLazyLayer), the Excel canvas as a tab kind on the Notebooks page (workbenchPage.ts), and the Team box's
 /// sign-in step (scmPage.ts teamSignIn) inside Settings' Join and Start a team.</summary>
 public static class ExtensionPlugins

@@ -46,19 +46,11 @@ What the Tables page does:
   the app and nothing loads from the internet. `{{ total }}` is filled with a Python variable when
   the cell runs (a value as text, a table as its first 50 rows); such a cell turns yellow (Out of
   date · Run) when its HTML or a variable it names changes. In a notebook file it is a `%%html` cell.
-- **Streamlit apps, from widgets:** a **widget** is a small Streamlit program kept in your library (56 come
-  with the app: buttons, inputs, tables, metrics, charts, text, filters, forms); its top-level values are its
-  properties, each with a mask (a colour picker, a table picker, a column picker, a date, a number with its
-  range). **Widgets** on the rail opens the Widgets window: write one with completion and help, **Run** it in
-  place. **Canvas** on the rail lays a page out: draw containers on a grid (snap to 1 px or to the grid's
-  cells), drag widgets in from the Widgets pane, set their properties; **Play**, **Launch** (a build kept in
-  the project's builds/), **Export** (a folder that runs on a hosted Streamlit app). Streamlit runs in the
-  project's own Python and is not installed with the app. App notebooks were replaced by widgets (2026-11-21).
 - **Tabs pop out:** any Workbench tab pops out into a window of its own (its unsaved changes and kernel go
   with it), and back.
 - **Projects:** a folder that starts with the data. `data.ipynb` is where you work on the tables and
   variables; `data.py` is its export, and what your notebooks and pages import (`from data import
-  orders`). The app's canvas exports `pages/*.py` the same way.
+  orders`).
 - **Export as one Python script… / as one notebook…** (a document's **…** menu): any notebook or
   script as ONE self-contained file for a scheduler or an Azure Function: its connections, key vault
   lookups and steps (as DuckDB SQL) written out, no Swiss Army Bench, no passwords, no rows.
@@ -623,7 +615,7 @@ sab.load(conn.execute("SELECT * FROM INFORMATION_SCHEMA.COLUMNS").df(), name="Wa
 
 ### The starter pack
 
-Every install has **Swiss Army Bench starters**, 113 read-only blades and snippets shipped inside the
+Every install has **Swiss Army Bench starters**, 90 read-only blades and snippets shipped inside the
 package (`src/swissarmybench/starters/*.blade.py`), listed under **Starters** in the blade list by
 family. **Copy as your own** makes one of your blades from a starter; a new version of the app brings
 new starters and never touches your copies.
@@ -636,7 +628,6 @@ new starters and never touches your copies.
 | Files (3) | combine a folder of CSVs, split a CSV by a column, change a delimiter or encoding | a function each |
 | DAX (11) | year to date, same period last year, running total, top N, percent of total, a measure by month, date table checks, the INFO functions | a **snippet**: dragged onto a DAX cell |
 | HTML (10) | a styled table, KPI tile and row, progress bar, badge, CSS bar chart, list, header, card grid, invoice | a snippet for an HTML cell |
-| Streamlit (29) | filters, metrics, tables, charts, a map, layout, downloads, a form, an upload, session state, a cache, messages | a snippet for a Python cell, documented for a learner; it names its cell |
 
 **Snippets** are a blade kind of their own: text for a cell with `<<name>>` placeholders
 (`<<measure>>`, `<<date column>>`, `<<name: by_{column}>>`), kept in their file as one Python string
@@ -846,15 +837,17 @@ added, and never touches your library (connections, key vaults, variables), your
 
 ## Built in, and your own extensions
 
-Everything is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now"). **Streamlit**
-(the Canvas and widgets), **Accounting** (an Excel workbook from a Python automation, statements and invoices),
-**Power Apps** (code apps), **Power BI** (your model as a Power BI Desktop file, a .pbix as a project), **Git**
-(Releases, and GitHub sync for a team library) and **GitHub Copilot** (ghost text in the Workbench's cells and scripts)
-were extensions of their own, installed and removed one at a time. They are part of the one wheel now, on every
-install, with nothing to install and nothing to remove: their project types are offered in New project, the rail
-shows Releases and Power BI, and the agent has every one's tools. GitHub Copilot stays off until you sign in
-(its panel is on the Extensions page). An update needs nothing but the app's own package; the libraries you added
-are kept.
+Everything is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now").
+**Accounting** (an Excel workbook from a Python automation, statements and invoices), **Power BI** (your model as
+a Power BI Desktop file, a .pbix as a project), **Git** (Releases, and GitHub sync for a team library) and
+**GitHub Copilot** (ghost text in the Workbench's cells and scripts) were extensions of their own, installed and
+removed one at a time. They are part of the one wheel now, on every install, with nothing to install and nothing
+to remove: their project types are offered in New project, the rail shows Releases and Power BI, and the agent has
+every one's tools. Streamlit (the Canvas and widgets) and Power Apps (code apps) were built in too, until the
+owner's call of 2026-12-03: "This is going to be for data analysis and modeling only." A Streamlit or code app
+project is no longer opened (its card says why; its files are left as they are), and Share a running app and the
+local sandbox API (API.py) went with them. GitHub Copilot stays off until you sign in (its panel is on the
+Extensions page). An update needs nothing but the app's own package; the libraries you added are kept.
 
 The rail's **Extensions** page is for your own: a **folder extension** is a folder in your library
 (`extensions/<id>/`: `extension.py`, `commands.py`, an optional `contract.json` for a project type), found at
@@ -877,7 +870,7 @@ flow.
 ## Beta mode: the beta log and notes
 
 During the beta, Swiss Army Bench keeps a **beta log** in `~/.swissarmybench/logs`: server errors with
-their stacks, slow requests, kernel, Streamlit, blade and catalog processes, page errors, and the notes
+their stacks, slow requests, kernel, blade and catalog processes, page errors, and the notes
 you leave by right-clicking anything and choosing **Leave a note…**. It holds no cell values, SQL, code,
 secrets or full paths; table and column names are aliases (`table#1`, `col#3`). A note's picture is
 there only when you tick "Attach a picture of this window".

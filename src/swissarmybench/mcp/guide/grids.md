@@ -62,7 +62,7 @@ steps strip counts the table's steps; Edit steps opens them in a tab of their ow
   the selected lines, the open panes and dialogs by title, a showing error's or notice's words, and the page's
   own part: the table in front (name, columns, steps by kind and column, sort, filter, the selected cells by
   row and column number, the rows on screen, the row count), a notebook's cell in focus and the cells on
-  screen, the Canvas's page, selection and layout, Analyze's form and cards, the selected connection, the
+  screen, Analyze's form and cards, the selected connection, the
   Settings section. Names only, never a cell's value: read values with `row_read`. Read it when you need to
   know what the user sees, instead of asking for a snapshot; also the resource swissarmybench://screen.
 - `app_navigate(to, pop)`: with `pop`, a page or a table in a window of its own, as the user's Pop out button.

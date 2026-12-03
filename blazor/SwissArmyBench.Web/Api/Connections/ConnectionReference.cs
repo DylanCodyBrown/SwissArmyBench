@@ -1,6 +1,6 @@
 namespace SwissArmyBench.Web.Api.Connections;
 
-/// <summary>A place a connection is named: a notebook's cell, a script, a canvas's block, an open grid.</summary>
+/// <summary>A place a connection is named: a notebook's cell, a script, an open grid.</summary>
 public sealed record ConnectionReference(
     string Kind,
     string Title,
