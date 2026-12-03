@@ -198,7 +198,7 @@ def file_page(path: str, info: dict[str, Any]) -> str:
         stem = rules.blade_stem(target.name)
         try:
             get_json(info, f"/blades/{quote(stem, safe='')}")
-            return f"/blazor/scripts?pane=blades&blade={quote(stem, safe='')}"  # its tab on the Scripts page
+            return f"/blazor/workbench?pane=blades&blade={quote(stem, safe='')}"  # its tab on the Workbench
         except OSError:
             pass  # not one of the library's: its file in the Workbench
     # A notebook on the Notebooks page, a .py on the Scripts page (the owner, 2026-11-21); a structure's

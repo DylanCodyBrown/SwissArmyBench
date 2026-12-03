@@ -74,7 +74,8 @@ def test_a_page_is_named_without_its_token_and_given_the_running_servers() -> No
     from swissarmybench.server.lifecycle import page_address
 
     assert rules.address_of("/blazor/", 8800, "tok") == page_address({"port": 8800, "token": "tok"})
-    assert rules.page_for("blades") == "/blazor/scripts?pane=blades"
+    assert rules.page_for("blades") == "/blazor/workbench?pane=blades"
+    assert rules.page_for("scripts") == rules.page_for("workbench") == "/blazor/workbench"
     with pytest.raises(rules.ShellError):
         rules.page_for("settings")
 
@@ -456,18 +457,21 @@ def test_a_stale_record_never_takes_the_page(tmp_path: Path, monkeypatch: pytest
 
 
 def test_a_table_dropped_on_a_window_shows_in_that_window() -> None:
-    """The owner, 2026-11-23: a file dropped on the Tables page opened another window. On the Tables page the
-    table arrives as a tab by itself (nothing loads); on another page that window moves there with
-    it; anything else as before. The Tables page's old address (/blazor/grids) counts as it."""
+    """The owner, 2026-11-23: a file dropped on the Tables page opened another window. On the Workbench (the
+    Tables page until 2026-12-03) the table arrives as a tab by itself (nothing loads); on another page that
+    window moves there with it; anything else as before. Its old addresses (/blazor/tables, /blazor/grids)
+    count as it."""
     table = "/workspace#grid=g7"
     assert rules.dropped_into(table, "http://127.0.0.1:8123/blazor/tables?grid=g2") is None
     assert rules.dropped_into(table, "http://127.0.0.1:8123/blazor/grids?grid=g2") is None
     assert rules.dropped_into(table, "http://127.0.0.1:8123/workspace") is None
-    assert rules.dropped_into(table, "http://127.0.0.1:8123/blazor/connections") == "/blazor/tables?grid=g7"
+    assert rules.dropped_into(table, "http://127.0.0.1:8123/blazor/workbench") is None
+    moved = rules.dropped_into(table, "http://127.0.0.1:8123/blazor/connections")
+    assert moved == "/blazor/workbench?grid=g7"
     # The Blazor Tables page's own address for a table (server/desktop.py file_page's), read the same way.
     tables = "/blazor/tables?grid=g7"
     assert rules.dropped_into(tables, "http://127.0.0.1:8123/blazor/tables?grid=g2") is None
-    assert rules.dropped_into(tables, "http://127.0.0.1:8123/blazor/") == "/blazor/tables?grid=g7"
+    assert rules.dropped_into(tables, "http://127.0.0.1:8123/blazor/") == "/blazor/workbench?grid=g7"
     assert rules.grid_of(tables) == rules.grid_of(table) == rules.grid_of("/blazor/grids?grid=g7") == "g7"
     assert rules.grid_of("/blazor/") is None
     notebook = "/notebooks?path=%2Fmade-up%2Fdata.ipynb"

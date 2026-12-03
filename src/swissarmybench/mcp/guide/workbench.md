@@ -1,9 +1,11 @@
 # The Workbench
 
-Notebooks (`.ipynb`), scripts (`.py`) and SQL files (`.sql`, the Scripts page's: DuckDB SQL over the open
-tables, or a connection's own SQL by its `-- connection: <name>` line) on IPython kernels on this computer,
-in a browser window of their own (the rail's Notebooks and Scripts open it; code never opens in the Tables
-page, and SQL is written only on the Scripts page).
+Notebooks (`.ipynb`, the Notebooks page), scripts (`.py`), SQL and Power Query files (`.sql`, `.pq`: DuckDB SQL
+over the open tables, or a connection's own SQL by its `-- connection: <name>` line) and the open tables (the
+Workbench, the Scripts page and the Tables page made one, 2026-12-03) on IPython kernels on this computer. Each
+tab that has an output has a Script | Output slider under the tab strip: a query file's Output is its table, a
+script's its run, a notebook's the tables it made; Run (F5) flips the Workbench's tab in front to its Output,
+a notebook's runs never do. `app_screen` says each tab's `slider`.
 
 ## Files and kernels (no window needed)
 - `workbench_home` (default folder, recent files), `workbench_open`, `workbench_save` (refused if the
@@ -140,10 +142,10 @@ page, and SQL is written only on the Scripts page).
 
 ## Notebooks and Scripts: two pages (2026-11-21)
 
-- A notebook opens only on the Notebooks page, a .py only on the Scripts page. `workbench_window` takes `page`
-  (notebooks or scripts); without it, the page of `args.path`, the kind a command makes, else the window last used.
+- A notebook opens only on the Notebooks page, a .py only in the Workbench. `workbench_window` takes `page`
+  (notebooks or scripts: the Workbench's id; workbench and tables read as it); without it, the page of `args.path`, the kind a command makes, else the window last used.
   `app_navigate` takes `window` notebooks or scripts.
-- The Scripts page is a Python IDE over the project's code and the library's: `project_tree` (its groups, each
+- The Workbench is a Python IDE over the project's code and the library's: `project_tree` (its groups, each
   module's outline), `workbench_outline`, `workbench_definition` (`source=true`: a library's file text, read-only),
   `workbench_references`, `workbench_rename` (a
   plan; `apply` writes it, never a made file), `workbench_search` (with `to`: replace), `workbench_format`,
@@ -156,7 +158,7 @@ page, and SQL is written only on the Scripts page).
   package, its imports in the project following, a plan until `apply`; package: a new one; duplicate; rename:
   a notebook, a .sql file or a loose script renamed in its folder, a tab's Rename…). `workbench_sql`: run a .sql
   file (path, or text; line: the statement there, Run selection) as the open table named after the file, a
-  failure naming its line; for_table: a query's table as its .sql file (Edit in Scripts). **A Power Query
+  failure naming its line; for_table: any open table's script (its .sql file: the file that made it, else scripts/<table>.sql made once). **A Power Query
   file** (.pq or .m; make it with `workbench_file` new, type `powerquery`, or `powerquery_import` with `source`
   a .pbix, .pbit or .pbip: the dataset's queries as one file) is run by the same tool, by its path's ending:
   `workbench_sql(action="run", path)` builds every query that is a table as the open table of its name, from

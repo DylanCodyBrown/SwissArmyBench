@@ -51,7 +51,7 @@ def test_a_power_query_file_is_a_document_of_the_scripts_page() -> None:
         assert workbench_pages.kind_of_path(path) == "powerquery"
     assert not rules.is_file("orders.sql")
     assert workbench_pages.wrong_page("powerquery", "notebooks") == (
-        "A Power Query file opens on the Scripts page, not here."
+        "A Power Query file opens on the Workbench page, not here."
     )
     assert workbench_pages.renamed("/p/scripts/orders.pq", "sales") == "/p/scripts/sales.pq"
     listed = project_scope.documents([("scripts/orders.pq", 10, 1.0), ("a.py", 1, 1.0)])

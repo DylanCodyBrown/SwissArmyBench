@@ -79,13 +79,15 @@ def test_a_page_by_the_agents_word_and_a_table() -> None:
     home = rules.page_entry("home")
     assert (home.key, home.name, home.address) == ("page:home", "Home", "")
     assert rules.page_entry("projects").key == "page:home"
-    assert rules.page_entry("grids").key == "page:tables"
+    # The Tables page is the Workbench (2026-12-03): its words are the page "scripts", named Workbench.
+    assert rules.page_entry("grids").key == rules.page_entry("tables").key == "page:scripts"
+    assert rules.page_entry("workbench").name == "Workbench"
     assert rules.page_entry("data").name == "Catalog"
     assert rules.page_entry("x-scm").name == "Scm"
     with pytest.raises(rules.PopOutError):
         rules.page_entry("https://example.com")
     table = rules.table_entry("g1", "orders")
-    assert (table.key, table.name, table.address) == ("table:g1", "orders", "tables?grid=g1")
+    assert (table.key, table.name, table.address) == ("table:g1", "orders", "workbench?grid=g1")
 
 
 def test_what_a_popped_out_window_says_is_read_or_dropped() -> None:
@@ -294,9 +296,9 @@ def test_pop_out_and_reattach_over_the_socket(client: TestClient) -> None:
         opened = main.receive_json()
         while opened["type"] != "pop_out_open":
             opened = main.receive_json()
-        assert opened["address"] == f"tables?grid={grid}"
+        assert opened["address"] == f"workbench?grid={grid}"
         with client.websocket_connect("/ws?workspace=1", headers=AUTH | HOST) as own:
-            own.send_text(said(f"table:{grid}", f"tables?grid={grid}", "orders"))
+            own.send_text(said(f"table:{grid}", f"workbench?grid={grid}", "orders"))
             own.send_text('{"type":"focus"}')
             listing = client.get("/pop-outs", headers=AGENT).json()
             while not listing["popped"][0]["connected"]:

@@ -15,9 +15,9 @@ from swissarmybench.services.workspace import Conflict, Workspace
 # Said when no window of that kind is open, with how to open one.
 NOT_OPEN: dict[str, str] = {
     "home": "No home window is open: the app's launcher, or `swissarmybench open`, opens it.",
-    "workbench": "No Notebooks or Scripts page is open: the rail's Notebooks or Scripts opens it.",
+    "workbench": "No Notebooks page or Workbench is open: the rail's Notebooks or Workbench opens it.",
     "notebooks": "No Notebooks page is open: the rail's Notebooks opens it.",
-    "scripts": "No Scripts page is open: the rail's Scripts opens it.",
+    "scripts": "No Workbench is open: the rail's Workbench opens it.",
 }
 
 

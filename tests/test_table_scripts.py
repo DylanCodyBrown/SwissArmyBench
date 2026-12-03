@@ -73,6 +73,9 @@ def test_paths_resolve_from_the_project_else_the_scripts_folder() -> None:
     assert rules.written("/other/o.csv", "/work/shop") == "/other/o.csv"
     assert rules.imported_path("/work/shop", "orders", "C:/x/Orders.CSV") == "/work/shop/data/orders.csv"
     assert rules.imported_path("/work/shop", "pasted", "") == "/work/shop/data/pasted.csv"
+    assert rules.folder_of("/work/shop/scripts/o.sql") == "/work/shop/scripts"
+    assert rules.folder_of("C:\\shop\\o.sql") == "C:\\shop"
+    assert rules.folder_of("o.sql") is None and rules.folder_of(None) is None
 
 
 # ===== the server =====

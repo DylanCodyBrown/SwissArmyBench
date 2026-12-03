@@ -18,7 +18,6 @@ the app (DuckDB stays locked) and named under an alias.
 
 from __future__ import annotations
 
-import os
 from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from typing import Any, Protocol
@@ -187,7 +186,7 @@ class SqlFiles:
         """A query over the open tables as the table `name`: a file pointer alone reads the file again, the
         table's own `SELECT * FROM <name>` shows it as it is, files a bigger query names are read first."""
         project = self._project()
-        folder = os.path.dirname(path) if path else None
+        folder = table_scripts.folder_of(path)
         pointer = table_scripts.only_file(sql)
         if pointer is not None:
             used = table_scripts.resolved(pointer.path, project, folder)

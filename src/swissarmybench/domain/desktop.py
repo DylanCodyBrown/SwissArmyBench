@@ -33,19 +33,19 @@ OUTSIDE_SCHEMES: tuple[str, ...] = ("http", "https", "mailto")
 # by this name.
 HOME_WINDOW = "sab-home"
 HOME_PAGE = "/blazor/"
-# A table's tab on the Tables page (its grid's id after it; the Grids page until 2026-11-23, its old
-# address /blazor/grids still lands there).
-GRID_PAGE = "/blazor/tables?grid="
+# A table's tab on the Workbench (its grid's id after it; the Tables page until 2026-12-03 and the Grids page
+# until 2026-11-23, their old addresses /blazor/tables and /blazor/grids still land there).
+GRID_PAGE = "/blazor/workbench?grid="
 # A page of the app the agent opens by a word (desktop_open).
 PAGES: dict[str, str] = {
     "home": HOME_PAGE,
-    "workbench": "/blazor/notebooks",  # the old word: the Notebooks page
+    "workbench": "/blazor/workbench",  # 2026-12-03: the Scripts and Tables pages in one
     "notebooks": "/blazor/notebooks",
-    "scripts": "/blazor/scripts",
-    "blades": "/blazor/scripts?pane=blades",  # the old blades page went (2026-11-21): the Scripts page's
+    "scripts": "/blazor/workbench",  # the old word: the Workbench
+    "blades": "/blazor/workbench?pane=blades",  # the old blades page went (2026-11-21): the Workbench's
 }
-# The pages the home window shows (the old /workspace and /g/<grid>, the front end's /blazor/ and its Tables
-# page, /blazor/grids its old address).
+# The pages the home window shows (the old /workspace and /g/<grid>, the front end's /blazor/, the Tables
+# page's old addresses: the Workbench's tables since 2026-12-03, their windows' places kept).
 _HOME_KINDS: dict[str, str] = {
     "": "home",
     "workspace": "home",
@@ -203,8 +203,9 @@ def page_for(word: str) -> str:
 
 
 def kind_of(url: str) -> str:
-    """A window's kind, the key its size and place are remembered by: home (/blazor/ and its Grids, the old
-    /workspace and a grid's /g/...), notebooks, scripts, a panel window (?panel=steps: panel-steps), else the
+    """A window's kind, the key its size and place are remembered by: home (/blazor/ and the old Tables
+    page's addresses, the old /workspace and a grid's /g/...), notebooks, scripts, workbench (the
+    Workbench's own address), a panel window (?panel=steps: panel-steps), else the
     page's first word (under /blazor/: the word after it)."""
     try:
         parts = urlsplit(url if "://" in url else f"http://{HOST}{url}")
@@ -236,16 +237,17 @@ def _extra(url: str) -> bool:
     return any(k != "token" for k, _ in parse_qsl(urlsplit(url).fragment, keep_blank_values=True))
 
 
-GRIDS_PAGE = "/blazor/tables"
-# The Tables page's old address (the Grids page until 2026-11-23): it still lands there.
-OLD_GRIDS_PAGE = "/blazor/grids"
+GRIDS_PAGE = "/blazor/workbench"
+# The Workbench's older addresses for a table (the Tables page until 2026-12-03, the Grids page until
+# 2026-11-23, the Scripts page): they land there.
+OLD_GRIDS_PAGES: tuple[str, ...] = ("/blazor/tables", "/blazor/grids", "/blazor/scripts")
 
 
 def grid_of(page: str) -> str | None:
-    """The grid a page shows a table of: the Tables page's ?grid= (server/desktop.py file_page's; its old
-    /blazor/grids too), or an old address's /workspace#grid=; None for any other page."""
+    """The grid a page shows a table of: the Workbench's ?grid= (server/desktop.py file_page's; its old
+    addresses too), or an old address's /workspace#grid=; None for any other page."""
     parts = urlsplit(page)
-    if parts.path in (GRIDS_PAGE, OLD_GRIDS_PAGE):
+    if parts.path in (GRIDS_PAGE, *OLD_GRIDS_PAGES):
         return dict(parse_qsl(parts.query)).get("grid") or None
     if parts.path == "/workspace":
         return dict(parse_qsl(parts.fragment)).get("grid") or None
@@ -255,14 +257,14 @@ def grid_of(page: str) -> str | None:
 def dropped_into(page: str, window_url: str) -> str | None:
     """A file dropped on a window goes into that window (the owner, 2026-11-23: "it opens another instance
     of the grid instead of using the current one"). `page` is what the server said shows the file; a table's
-    is the Tables page with its grid (an old address's /workspace#grid=<id> read the same). Answers the page
-    that window loads, or None when it only comes forward: it already shows Tables, where the new table
+    is the Workbench with its grid (an old address's /workspace#grid=<id> read the same). Answers the page
+    that window loads, or None when it only comes forward: it already shows the Workbench, where the new table
     arrives as a tab by itself (the server's grid_shown notice). Anything that is not a table (a notebook, a
     blade, a project) answers `page` itself, as before."""
     grid = grid_of(page)
     if grid is None:
         return page
-    if urlsplit(window_url).path.rstrip("/") in (GRIDS_PAGE, OLD_GRIDS_PAGE, "/workspace"):  # Tables, or old
+    if urlsplit(window_url).path.rstrip("/") in (GRIDS_PAGE, *OLD_GRIDS_PAGES, "/workspace"):
         return None
     return f"{GRIDS_PAGE}?{urlencode([('grid', grid)])}"
 

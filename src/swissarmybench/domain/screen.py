@@ -85,6 +85,8 @@ DOCUMENT: dict[str, Any] = {
     "dirty": FLAG,
     "view": NAME,
     "comments": COUNT,
+    # The Workbench's slider (2026-12-03): the tab on its Script or its Output (none for a text document).
+    "slider": NAME,
 }
 
 # The page-specific parts, by name: each a page's own hook (blazor: ScreenState.Show).
@@ -438,7 +440,10 @@ def shows(state: dict[str, Any]) -> str:
     if tab.get("path") or tab.get("title"):
         dirty = " (unsaved)" if tab.get("dirty") else ""
         view = f", {tab['view']} view" if tab.get("view") else ""
-        said.append(f"{tab.get('kind') or 'document'} {tab.get('path') or tab.get('title')}{dirty}{view}")
+        slider = f", on its {tab['slider'].capitalize()}" if tab.get("slider") else ""
+        said.append(
+            f"{tab.get('kind') or 'document'} {tab.get('path') or tab.get('title')}{dirty}{view}{slider}"
+        )
         if tab.get("comments"):
             said.append(f"{tab['comments']} open annotation{'s' if tab['comments'] != 1 else ''}")
     history = state.get("history", {})

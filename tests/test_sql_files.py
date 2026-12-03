@@ -107,7 +107,8 @@ def test_a_sql_file_is_a_document_of_the_scripts_page() -> None:
     assert workbench_pages.page_of_path("/p/scripts/orders.SQL") == "scripts"
     assert workbench_pages.kind_of_path("orders.sql") == "sql"
     assert workbench_pages.page_of_kind("sql") == "scripts"
-    assert workbench_pages.wrong_page("sql", "notebooks") == "A SQL file opens on the Scripts page, not here."
+    said = workbench_pages.wrong_page("sql", "notebooks")
+    assert said == "A SQL file opens on the Workbench page, not here."
     assert [".sql", "sql"] in workbench_pages.rules()["path_kinds"]
     assert workbench_pages.page_for_command(None, {}, "file.newSql") == "scripts"
     # The project's own document: listed, carried by Copy project to and Git, never a made file.

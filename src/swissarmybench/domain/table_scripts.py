@@ -174,6 +174,14 @@ def written(path: str, project: str | None) -> str:
     return path
 
 
+def folder_of(path: str | None) -> str | None:
+    """The folder a script lives in (either separator), for a pointer written relative to it; else None."""
+    if not path:
+        return None
+    cut = max(path.rfind("/"), path.rfind("\\"))
+    return path[:cut] if cut > 0 else None
+
+
 def _quoted_path(path: str) -> str:
     return "'" + path.replace("'", "''") + "'"
 

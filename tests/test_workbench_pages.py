@@ -44,7 +44,7 @@ def test_wrong_page_is_one_line() -> None:
     assert pages.wrong_page("notebook", "notebooks") is None
     said = pages.wrong_page("notebook", "scripts")
     assert said == "A notebook opens on the Notebooks page, not here."
-    assert pages.wrong_page("script", "notebooks") == "A script opens on the Scripts page, not here."
+    assert pages.wrong_page("script", "notebooks") == "A script opens on the Workbench page, not here."
     assert pages.wrong_page("explorer", "scripts") is None  # the Data Explorer moves anywhere
 
 
@@ -68,7 +68,7 @@ def test_page_for_command() -> None:
     assert pages.page_for_command(None, {"path": "/p/x.ipynb"}) == "notebooks"
     assert pages.page_for_command(None, {}) is None
     assert pages.page_for_command(None, {}, "file.newScript") == "scripts"
-    with pytest.raises(ValueError, match="notebooks or scripts"):
+    with pytest.raises(ValueError, match="notebooks or workbench"):
         pages.page_for_command("apps", {})
 
 
@@ -132,14 +132,14 @@ def test_the_agent_names_a_page_that_is_not_open(tmp_path: Path) -> None:
         said = client.post(
             "/workbench/window", json={"command": "documents", "args": {}, "page": "scripts"}, headers=AGENT
         )
-        assert said.status_code == 409 and "Scripts page is not open" in said.text
+        assert said.status_code == 409 and "Workbench page is not open" in said.text
         bad = client.post("/workbench/window", json={"command": "documents", "page": "apps"}, headers=AGENT)
         assert bad.status_code == 400
         nav = client.post("/navigate", json={"window": "scripts", "to": "back"}, headers=AGENT)
-        assert nav.status_code == 409 and "Scripts page" in nav.text
+        assert nav.status_code == 409 and "No Workbench is open" in nav.text
         neither = client.post("/workbench/window", json={"command": "documents", "args": {}}, headers=AGENT)
         assert neither.status_code == 409
-        assert "Neither the Notebooks nor the Scripts page is open" in neither.text
+        assert "Neither the Notebooks page nor the Workbench is open" in neither.text
         # "Where would Insert go?" has an answer with no page open: nowhere (the sweep, 2026-11-22: the
         # Catalog page asks it as it opens, and a refusal showed as an error in the browser's console).
         asked = client.post(

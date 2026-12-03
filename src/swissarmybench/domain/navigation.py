@@ -40,9 +40,12 @@ AREAS: tuple[str, ...] = (
     # Variables places (Structures stays a place: the viewer its rows open into; variables goes here).
     "environment",
     "data",  # the one place to browse tables (the owner, 2026-11-17: "a standalone DATA rail icon")
-    "tables",  # 2026-11-23: Grids is Tables ("grids" read as it)
     "erd",
-    "scripts",  # Blades are its pane on the right (the owner, 2026-11-22: "remove blades rail icon")
+    # The Workbench (the owner, 2026-12-03: "just move all the script functionality to this page for tables
+    # and scripts and call it the workbench"): the Scripts page and the Tables page in one, each tab's Script
+    # | Output; its area id stays "scripts", "workbench", "tables" and "grids" read as it. Blades are its pane
+    # on the right (the owner, 2026-11-22: "remove blades rail icon").
+    "scripts",
     "notebooks",
     "analyze",
     "session",
@@ -54,7 +57,9 @@ SAME: dict[str, str] = {
     "start": "projects",
     "catalog": "data",  # 2026-11-21: the Data Catalog is the Catalog
     "variables": "environment",  # 2026-11-22: the settings are the Environment's Settings and secrets tab
-    "grids": "tables",  # 2026-11-23: the Grids page is the Tables page
+    "grids": "scripts",  # 2026-11-23: the Grids page is the Tables page; 2026-12-03 the Workbench's tables
+    "tables": "scripts",  # 2026-12-03: the Tables page is the Workbench
+    "workbench": "scripts",
     "history": "session",  # 2026-12-02: the Session page is History (its area id stays session)
 }
 # The code areas: each may open in a Workbench window of its own (the owner's "external tab").
@@ -82,7 +87,8 @@ OWN: dict[str, tuple[str, ...]] = {
     "home": ("grid:<id>",),
     "workbench": (),
     "notebooks": (),
-    "scripts": ("blade:<name>", "new_blade"),  # a blade's tab on the Scripts page, New blade
+    # The Workbench: a table's tab (its script on Output), a blade's tab, New blade.
+    "scripts": ("grid:<id>", "blade:<name>", "new_blade"),
 }
 NAMED: tuple[str, ...] = ("grid", "blade", "connection")
 OLD_QUERY_WORDS: tuple[str, ...] = ("new_query", "query")
@@ -219,9 +225,9 @@ OPEN_PAGES: dict[str, str] = {"projects": "", "data": "catalog", "variables": "e
 VIEW_PAGES: dict[str, str] = {
     "erd": "erd",
     "analyze": "analyze",
-    "grids": "tables",
-    "tables": "tables",
-    "new": "tables",
+    "grids": "workbench",  # 2026-12-03: the Tables page is the Workbench
+    "tables": "workbench",
+    "new": "workbench",
     "start": "",
 }
 # The words an old page read and the Blazor page does not (said by the path now).
@@ -235,13 +241,13 @@ def is_old_page(path: str) -> bool:
 
 def blazor_page(path: str, query: dict[str, str]) -> tuple[str, dict[str, str]]:
     """The Blazor page for an old page's address and the words that go with it: /workspace?open=connections
-    is ("connections", {}), /g/<id> is ("tables", {"grid": <id>}), /notebooks?path=x is ("notebooks",
+    is ("connections", {}), /g/<id> is ("workbench", {"grid": <id>}), /notebooks?path=x is ("notebooks",
     {"path": "x"}). The rest of the address's words kept; ?panel= (a pop-out panel): the panel page."""
     words = {k: v for k, v in query.items() if k not in OLD_WORDS}
     if path in ("/notebooks", "/scripts") and "file" in words and "path" not in words:
         words["path"] = words.pop("file")  # the old pages' ?file= is the Blazor pages' ?path=
     if path.startswith("/g/"):
-        page, words = "tables", {"grid": path[3:]} | words
+        page, words = "workbench", {"grid": path[3:]} | words
     elif path == "/workspace":
         opened, view = query.get("open", ""), query.get("view", "")
         page = OPEN_PAGES.get(opened, opened) if opened else VIEW_PAGES.get(view, "")

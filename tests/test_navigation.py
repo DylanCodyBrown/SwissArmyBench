@@ -72,7 +72,6 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
         "apis",
         "environment",  # everything the project holds, in the Structures and Variables places (2026-11-22)
         "data",  # the one place to browse tables (2026-11-17)
-        "tables",
         "erd",
         "scripts",  # its Blades pane on the right: no Blades icon (2026-11-22)
         "notebooks",
@@ -88,7 +87,7 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             # Grids is the home page's tabbed grids, only the grids; projects (the mark) and home are
             # the Projects page (2026-11-18).
             assert rules.place(window, area) == {"window": window, "to": area}
-        assert rules.place(window, " grids ") == {"window": window, "to": "tables"}
+        assert rules.place(window, " grids ") == {"window": window, "to": "scripts"}
         assert rules.place(window, "home") == {"window": window, "to": "home"}
         # Notebooks and Scripts open in a Workbench window of their own too (the "external tab").
         for code in ("notebooks", "scripts"):
@@ -113,7 +112,6 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             "The home window cannot go to 'kitchen'. It can go to: home, projects, connections, apis",
         ),
         ("workbench", "grid:g1", "The workbench window cannot go to 'grid:g1'"),
-        ("scripts", "grid:g1", "The scripts window cannot go to 'grid:g1'"),
         ("home", "grid:", "cannot go to 'grid:'"),
         ("catalog", "blade:", "cannot go to 'blade:'"),
         ("workbench", "connection:", "cannot go to 'connection:'"),
@@ -150,7 +148,7 @@ def test_the_window_is_told_and_the_audit_log_says_where(tmp_path: Path) -> None
             == 409
         )
         refused = client.post("/navigate", json={"window": "workbench", "to": "back"}, headers=AGENT)
-        assert refused.status_code == 409 and "No Notebooks or Scripts page is open" in refused.text
+        assert refused.status_code == 409 and "No Notebooks page or Workbench is open" in refused.text
         assert "home window to grid g7" in client.get("/audit", headers=AUTH).text
 
 
@@ -161,11 +159,16 @@ def test_the_agent_moves_the_window(live: Live) -> None:  # noqa: F811
         command("app_navigate", to="kitchen")
 
 
-def test_grids_is_the_tables_pages_old_word() -> None:
-    """The owner, 2026-11-23: Grids is Tables. app_navigate's place is `tables`; `grids` is read as it."""
-    assert rules.place("home", "tables") == {"window": "home", "to": "tables"}
-    assert rules.place("home", "grids") == {"window": "home", "to": "tables"}
-    assert rules.blazor_page("/g/g7", {}) == ("tables", {"grid": "g7"})
+def test_tables_is_the_workbench() -> None:
+    """The owner, 2026-11-23: Grids is Tables; 2026-12-03: the Tables and Scripts pages are the Workbench
+    ("just move all the script functionality to this page for tables and scripts and call it the workbench").
+    Its area id stays `scripts`: `workbench`, `tables` and `grids` are read as it; a table's tab is its place.
+    """
+    for word in ("tables", "grids", "workbench", "scripts"):
+        assert rules.place("home", word) == {"window": "home", "to": "scripts"}
+    assert rules.place("scripts", "grid:g1") == {"window": "scripts", "to": "grid", "grid": "g1"}
+    assert rules.blazor_page("/g/g7", {}) == ("workbench", {"grid": "g7"})
+    assert rules.blazor_page("/workspace", {"view": "tables"}) == ("workbench", {})
 
 
 def test_a_page_says_which_window_it_is_and_only_that_one_is_told(tmp_path: Path) -> None:
@@ -193,10 +196,10 @@ def test_a_page_says_which_window_it_is_and_only_that_one_is_told(tmp_path: Path
                 "by": "agent",
             }
             refused = client.post("/navigate", json={"window": "scripts", "to": "back"}, headers=AGENT)
-            assert refused.status_code == 409 and "No Scripts page is open" in refused.text
+            assert refused.status_code == 409 and "No Workbench is open" in refused.text
 
-            # The page moved on to Tables: no Notebooks page is open any more.
-            moving.send_text('{"type":"window","kind":"tables"}')
+            # The page moved on to Connections: no Notebooks page is open any more.
+            moving.send_text('{"type":"window","kind":"connections"}')
             time.sleep(0.2)
             refused = client.post("/navigate", json={"window": "workbench", "to": "back"}, headers=AGENT)
             assert refused.status_code == 409

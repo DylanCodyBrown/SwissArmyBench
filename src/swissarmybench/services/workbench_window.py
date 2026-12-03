@@ -90,7 +90,7 @@ class WorkbenchWindow:
             which = (
                 f"The {words} page is not open"
                 if to
-                else "Neither the Notebooks nor the Scripts page is open"
+                else "Neither the Notebooks page nor the Workbench is open"
             )
             raise Conflict(
                 f"{which}: the rail's {words} opens it."

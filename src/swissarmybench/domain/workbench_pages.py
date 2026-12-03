@@ -21,7 +21,10 @@ from swissarmybench.domain import text_documents
 
 PAGES: tuple[str, ...] = ("notebooks", "scripts")
 WINDOW_NAMES: dict[str, str] = {"notebooks": "sab-notebooks", "scripts": "sab-scripts"}
-WORDS: dict[str, str] = {"notebooks": "Notebooks", "scripts": "Scripts"}
+# The Scripts page is the Workbench (2026-12-03: the Scripts and Tables pages in one; its id stays "scripts").
+WORDS: dict[str, str] = {"notebooks": "Notebooks", "scripts": "Workbench"}
+# The Workbench's other words, read as its page (the agent's page, a window's kind).
+PAGE_WORDS: dict[str, str] = {"workbench": "scripts", "tables": "scripts", "grids": "scripts"}
 _KIND_PAGE: dict[str, str] = {
     "notebook": "notebooks",
     "script": "scripts",
@@ -197,8 +200,9 @@ def page_for_command(page: Any, args: Mapping[str, Any], command: str = "") -> s
     else any (the window the user was last in). A structure's file has no page of its own: the window the
     user was last in, and its command "structure.open" with no page the Scripts page."""
     if page is not None:
+        page = PAGE_WORDS.get(page, page) if isinstance(page, str) else page
         if page not in PAGES:
-            raise ValueError("page is notebooks or scripts.")
+            raise ValueError("page is notebooks or workbench (scripts, its old word).")
         return str(page)
     if command == "structure.open":
         return home_of_path(args.get("path")) or "scripts"

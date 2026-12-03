@@ -87,8 +87,8 @@ def sheets(a: dict[str, Any]) -> Any:
     ),
 )
 def paste(a: dict[str, Any]) -> Any:
-    mode = f"?mode={_q(a['mode'])}" if a.get("mode") else ""
-    return api.call("POST", f"/datasets/{_q(a['name'])}/paste{mode}", a["text"])
+    path = f"/datasets/{_q(a['name'])}/paste"
+    return api.call("POST", path + ("?mode=" + _q(a["mode"]) if a.get("mode") else ""), a["text"])
 
 
 @command(

@@ -45,12 +45,20 @@ MAX_ADDRESS = 2000
 MAX_SAID = 4096
 _PAGE_WORD = re.compile(r"^[a-z0-9][a-z0-9_-]{0,59}$")
 # A page's word as the agent writes it and the kind of window its address makes (WindowPlace.KindOf).
-PAGE_WORDS: dict[str, str] = {"projects": "home", "start": "home", "data": "catalog", "grids": "tables"}
+# The Workbench (2026-12-03: the Scripts and Tables pages in one) is the kind "scripts"; its words read as it.
+PAGE_WORDS: dict[str, str] = {
+    "projects": "home",
+    "start": "home",
+    "data": "catalog",
+    "grids": "scripts",
+    "tables": "scripts",
+    "workbench": "scripts",
+}
 PAGE_NAMES: dict[str, str] = {
     "home": "Home",
     "apis": "APIs",
     "catalog": "Catalog",
-    "tables": "Tables",
+    "scripts": "Workbench",
     "erd": "ERD",
 }
 
@@ -123,16 +131,16 @@ def read_address(value: object) -> str:
 
 
 def page_kind(address: str) -> str:
-    """The kind of window an address makes: its first word (home for none; the old grids as tables)."""
+    """The kind of window an address makes: its first word (none: home; the Workbench's: scripts)."""
     first = address.split("?", 1)[0].split("#", 1)[0].split("/", 1)[0].lower()
     return PAGE_WORDS.get(first, first or "home")
 
 
 def page_entry(word: object) -> Entry:
-    """A whole page by the word the agent writes (connections, settings, tables, home, x-scm...)."""
+    """A whole page by the word the agent writes (connections, settings, workbench, home, x-scm...)."""
     if not isinstance(word, str) or not _PAGE_WORD.match(word.strip().lower()):
         raise PopOutError(
-            "page is a page's word: home, connections, catalog, tables, erd, analyze, settings…"
+            "page is a page's word: home, connections, catalog, workbench, erd, analyze, settings…"
         )
     kind = page_kind(word.strip().lower())
     name = PAGE_NAMES.get(kind, kind.removeprefix("x-").replace("-", " ").replace("_", " ").capitalize())
@@ -140,7 +148,7 @@ def page_entry(word: object) -> Entry:
 
 
 def table_entry(grid: str, name: str) -> Entry:
-    return Entry(f"{TABLE}:{grid}", name, f"tables?grid={grid}")
+    return Entry(f"{TABLE}:{grid}", name, f"workbench?grid={grid}")
 
 
 def read_entry(body: object) -> Entry:

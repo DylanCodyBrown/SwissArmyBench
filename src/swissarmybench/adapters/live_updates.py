@@ -109,9 +109,10 @@ class LiveUpdates:
             self._openers.remove(websocket)
 
     def place(self, websocket: WebSocket, kind: str) -> None:
-        """A page says which window it is now (home, notebooks, scripts, tables, canvas...): one page of the
-        front end moves between them on one socket, so it says so as it moves. The Notebooks and Scripts
-        pages are the Workbench windows (the agent's workbench_window and app_navigate reach the open one,
+        """A page says which window it is now (home, notebooks, scripts, canvas...): one page of the front end
+        moves between them on one socket, so it says so as it moves. The Notebooks page and the Workbench (the
+        Scripts page, 2026-12-03 the Tables page too: "workbench", "tables" and "grids" read as "scripts") are
+        the Workbench windows (the agent's workbench_window and app_navigate reach the open one,
         the one the user was last in); any other page is not one."""
         if websocket not in self._sockets:
             return
@@ -119,6 +120,7 @@ class LiveUpdates:
         if websocket in self._workbenches:
             self._workbenches.remove(websocket)
         self._page_of.pop(websocket, None)
+        kind = {"workbench": "scripts", "tables": "scripts", "grids": "scripts"}.get(kind, kind)
         if kind in ("notebooks", "scripts"):
             self._workbenches.append(websocket)
             self._page_of[websocket] = kind

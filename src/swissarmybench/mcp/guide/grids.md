@@ -1,7 +1,9 @@
 # Tables and steps
 
-The Tables page: one tab per open table (Analyze, ERD and Workbench are the rail's, left); + makes a
-table from a query. Over the table, the Application row (Settings, Connections, Blades), then
+A table is shown in the Workbench (the Tables page went into it, 2026-12-03): every open table has a script
+(its .sql file: the query that made it, a pointer to its file, or `SELECT * FROM <table>`), and the table is
+that tab's Output, the side of the Script | Output slider under the tab strip. `app_navigate(to="grid", grid)`
+opens it; `app_screen` says each tab's `slider`. Over the table, the Application row (Settings, Connections, Blades), then
 the ribbon's Table and Column rows. A cell's tools are on its right-click menu. Under the title, the
 steps strip counts the table's steps; Edit steps opens them in a tab of their own.
 
@@ -10,10 +12,13 @@ steps strip counts the table's steps; Edit steps opens them in a tab of their ow
   (`datasets_sheets` lists a workbook's sheets). Pass the path, never the contents.
 - `datasets_paste(name, text)`: a copied table. `tabs_new_query(name, sql)`: one SELECT over the open
   tables as their tabs show them; `tabs_new_connection_query(name, connection, sql)`: one on a connection,
-  in its own SQL. SQL is written only on the Scripts page (the owner, 2026-11-24): the Tables page's + (and
-  its header's New SQL file) opens a new .sql file there; `workbench_sql(action="run", path)` runs one as
-  the table named after the file, `workbench_sql(action="for_table", table)` is a query's table's Edit in
-  Scripts (its .sql file). `app_navigate(to="new_sql")` (old: new_query, query) is the +.
+  in its own SQL. SQL is written only in the Workbench: New SQL file opens a new .sql file there;
+  `workbench_sql(action="run", path)` runs one as the table named after the file (the tab in front flips to
+  its Output), `workbench_sql(action="for_table", table)` is any open table's script (made once as
+  scripts/<table>.sql when no file made it). `app_navigate(to="new_sql")` (old: new_query, query) is New SQL file.
+- A file opened as a table is asked once on the page: `mode` "live" (the default: its script points at the
+  file where it is) or "import" (copied into the open project's data/ first; refused with no project open), on
+  `datasets_load` and `datasets_paste` (a paste imported: data/<name>.csv).
 - `datasets_sample`: the made-up sample store (customers, products, orders; free names): the empty pages'
   Try it with sample data.
 - From Python the user calls `sab.push(df)`. `datasets_python_sessions` lists running Pythons and their
