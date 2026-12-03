@@ -1,5 +1,17 @@
 # What's new in Swiss Army Bench
 
+## 0.0.52 · 2026-12-03 07:49 UTC
+
+### New features
+- For data analysis and modeling only
+- Removed: the Canvas, Widgets and Streamlit apps
+- Removed: Power Apps code apps
+- Removed: the local sandbox API (API.py)
+- Removed: sharing a running app
+
+### Bug fixes
+- Fixed: old app projects say why they no longer open
+
 ## 0.0.51 · 2026-12-03 02:35 UTC
 
 ### New features
