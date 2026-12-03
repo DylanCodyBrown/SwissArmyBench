@@ -24,6 +24,7 @@ public sealed class Commands
     private readonly NavigationManager _nav;
     private ElsewhereCommand? _pending;
     private Func<IReadOnlyList<PaletteCommand>>? _page;
+    private Func<IReadOnlyList<PaletteCommand>>? _inner;
     private Func<IReadOnlyList<PaletteCommand>>? _places;
     private Func<string, System.Text.Json.JsonElement, Task<CommandAnswer?>>? _answers;
 
@@ -45,6 +46,25 @@ public sealed class Commands
     {
         _page = page;
     }
+
+    /// <summary>The commands of a part drawn inside the page in front (the Workbench's table on Output: its Table,
+    /// Column, Steps and Cell commands), offered beside the page's own; null: none.</summary>
+    public void SetInnerCommands(Func<IReadOnlyList<PaletteCommand>>? inner)
+    {
+        _inner = inner;
+    }
+
+    /// <summary>A part that goes takes its commands back, unless another has given its own since.</summary>
+    public void WithdrawInnerCommands(Func<IReadOnlyList<PaletteCommand>> inner)
+    {
+        if (_inner is not null && _inner.Equals(inner))
+        {
+            _inner = null;
+        }
+    }
+
+    // The page's commands, then its inner part's.
+    private IReadOnlyList<PaletteCommand> PageAndInner() => [.. _page?.Invoke() ?? [], .. _inner?.Invoke() ?? []];
 
     /// <summary>The app's places on every page (the rail's: Go to each built-in area, shown on the rail or not, and the
     /// ways to make one relevant, Connect to releases); null: none.</summary>
@@ -124,7 +144,7 @@ public sealed class Commands
     /// offers everywhere (State/EverywhereCommands), then the app's.</summary>
     public IReadOnlyList<PaletteCommand> All()
     {
-        var page = _page?.Invoke() ?? [];
+        var page = PageAndInner();
         var all = page.Concat(Elsewhere(page)).Concat(_places?.Invoke() ?? []).Concat(Help()).ToList();
         return all
             .DistinctBy(c => c.Id)
@@ -156,7 +176,7 @@ public sealed class Commands
         while (_pending is { } pending && DateTime.UtcNow < until)
         {
             var there = EverywhereCommands.PageOf(_nav.ToBaseRelativePath(_nav.Uri)) == pending.PageName;
-            if (there && (_page?.Invoke() ?? []).FirstOrDefault(c => c.Id == pending.Runs) is { WhyNot: null } found)
+            if (there && PageAndInner().FirstOrDefault(c => c.Id == pending.Runs) is { WhyNot: null } found)
             {
                 _pending = null;
                 await found.Run();

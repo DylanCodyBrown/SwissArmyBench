@@ -4,7 +4,7 @@ using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
-// What a Notebooks or Scripts page shows, for the agent's app_screen (State/ScreenState): the tab in front and its
+// What the Notebooks page or the Workbench shows, for the agent's app_screen (State/ScreenState): the tab in front and its
 // document (path, kind, unsaved), every tab, the panes open, the Python session's word. The cursor's line, the
 // problems' count and a notebook's cells on screen are read from the window itself (interop/screen.js); no text
 // of a document is ever part of it.
@@ -46,6 +46,8 @@ public partial class WorkbenchPage
             ["dirty"] = doc.Dirty,
             // A text document's view (preview, split, source): which of them the tab is in.
             ["view"] = doc.TextKind is { HasPreview: true } ? doc.TextViewNow : null,
+            // The Script | Output slider's side, for a tab that has an output (2026-12-03).
+            ["slider"] = doc.HasOutput ? doc.Side : null,
         };
         if (doc.Review.Count > 0)
         {

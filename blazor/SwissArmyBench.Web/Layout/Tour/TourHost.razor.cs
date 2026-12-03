@@ -202,8 +202,8 @@ public partial class TourHost : IAsyncDisposable
             _sorted ??= SortAsync(staged.Orders.Grid);
             await _sorted;
             Nav.NavigateTo(grid == "pair"
-                ? $"tables?grid={ApiClient.Part(staged.Orders.Grid)}&split={ApiClient.Part($"{staged.Orders.Grid},{staged.Customers.Grid}")}"
-                : $"tables?grid={ApiClient.Part(staged.Orders.Grid)}");
+                ? $"workbench?grid={ApiClient.Part(staged.Orders.Grid)}&split={ApiClient.Part($"{staged.Orders.Grid},{staged.Customers.Grid}")}"
+                : $"workbench?grid={ApiClient.Part(staged.Orders.Grid)}");
         }
     }
 

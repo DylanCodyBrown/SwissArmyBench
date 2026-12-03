@@ -27,6 +27,11 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    /// <summary>How the paste comes in, asked for its name (live: memory; import: the project's data/), or null
+    /// when it was cancelled; none: the server's default.</summary>
+    [Parameter]
+    public Func<string, Task<string?>>? Mode { get; set; }
+
     /// <summary>A table was made from the paste: its name.</summary>
     [Parameter]
     public EventCallback<string> OnPasted { get; set; }
@@ -61,7 +66,12 @@
         {
             var taken = (await Api.GetAsync<DatasetsAnswer>("/datasets")).Datasets.Select(d => d.Name).ToHashSet();
             var name = Enumerable.Range(2, 1000).Select(n => $"pasted_{stamp}_{n}").Prepend($"pasted_{stamp}").First(n => !taken.Contains(n));
-            await Js.InvokeVoidAsync("sab.postText", $"/datasets/{name}/paste", text);
+            var mode = Mode is null ? null : await Mode(name);
+            if (Mode is not null && mode is null)
+            {
+                return; // asked how it comes in, and cancelled
+            }
+            await Js.InvokeVoidAsync("sab.postText", mode is null ? $"/datasets/{name}/paste" : $"/datasets/{name}/paste?mode={mode}", text);
             await OnPasted.InvokeAsync(name);
             await OnClose.InvokeAsync();
         }

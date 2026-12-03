@@ -132,6 +132,37 @@ public sealed class OpenDocument
 
     public ScriptView? ScriptView { get; set; }
 
+    // ===== the Workbench's slider (the owner, 2026-12-03: "a slider at the top here and we can switch between the
+    // IDE script view and the output"): each tab on its Script or its Output, remembered by the tab =====
+
+    public const string ScriptSide = SwissArmyBench.Web.Components.OutputToggle.ScriptSide;
+    public const string OutputSide = SwissArmyBench.Web.Components.OutputToggle.OutputSide;
+
+    /// <summary>The tab's side of the slider: script (its editor) or output (its table, its run, its tables).</summary>
+    public string Side { get; set; } = ScriptSide;
+
+    public bool OnOutput => HasOutput && Side == OutputSide;
+
+    /// <summary>Whether the tab has an Output: a SQL or Power Query file (its table), a script (its run), a notebook
+    /// (the tables it made). A text document, a structure, a blade or a workbook design has none.</summary>
+    public bool HasOutput => IsQueryFile || (IsCode && !IsBlade && !IsWorkbook);
+
+    /// <summary>The open table a query file's Output shows (its grid's id), once known: its run made it, or the
+    /// table's tab was opened for it.</summary>
+    public string? Grid { get; set; }
+
+    /// <summary>Its Output drawn (a query file's or a notebook's), once on it.</summary>
+    public TabOutput? Output { get; set; }
+
+    /// <summary>A second table beside the first on its Output (?split=left,right), as the Tables page had it.</summary>
+    public string? Split { get; set; }
+
+    /// <summary>The time its Output was last made here (a run), null when it has not run in this tab.</summary>
+    public DateTimeOffset? Ran { get; set; }
+
+    /// <summary>Its text changed since its Output was made: the slider's Output wears the out-of-date ring.</summary>
+    public bool OutputStale { get; set; }
+
     public string KindWord => IsWorkbook ? "workbook" : IsStructure ? "structure" : IsNotebook ? "notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "document" : "script";
 
     /// <summary>Its tab's words: the blade's name, else its file's (every document is a named file).</summary>

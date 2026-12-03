@@ -29,7 +29,7 @@ public partial class WorkbenchPage
         }
     }
 
-    private string AddressOf(OpenDocument doc) => doc.Path is { } path ? $"{Page}?path={Uri.EscapeDataString(path)}" : Page;
+    private string AddressOf(OpenDocument doc) => doc.Path is { } path ? $"{Route}?path={Uri.EscapeDataString(path)}" : Route;
 
     private async Task PopOutAsync(OpenDocument doc)
     {

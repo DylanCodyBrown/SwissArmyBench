@@ -36,8 +36,8 @@ public partial class WorkbenchPage
         if (notebook != IsNotebooks)
         {
             // A file opens on its kind's page (the classic workbench_pages.py's one line).
-            var page = notebook ? "notebooks" : "scripts";
-            _wrongPage = ($"{FilePaths.Name(path)} is a {(notebook ? "notebook" : "script")}: it opens on the {(notebook ? "Notebooks" : "Scripts")} page.", $"{page}?path={Uri.EscapeDataString(path)}");
+            var page = notebook ? "notebooks" : Navigation.Areas.WorkbenchRoute;
+            _wrongPage = ($"{FilePaths.Name(path)} is a {(notebook ? "notebook" : "script")}: it opens on the {(notebook ? "Notebooks page" : "Workbench")}.", $"{page}?path={Uri.EscapeDataString(path)}");
             return;
         }
         if (_documents.FirstOrDefault(d => string.Equals(d.Path, path, StringComparison.OrdinalIgnoreCase)) is { } open)
@@ -60,6 +60,7 @@ public partial class WorkbenchPage
                 (doc.Path, doc.Modified, doc.ScriptText, doc.Hash) = (script.Path, script.Modified, script.Text, script.Hash);
             }
             AddDocument(doc);
+            await RecallSideAsync(doc);
             _error = null;
         }
         catch (ApiException error)
@@ -88,9 +89,18 @@ public partial class WorkbenchPage
     private async Task FollowAddressAsync()
     {
         var path = Front?.Path;
+        // A table's tab on its Output is the table's own address (?grid=: a link, Pop out and the desktop app's pages
+        // land on it); any other tab is its file's.
+        var grid = BladeAddress is null && Front is { OnOutput: true, Grid: { } shown } ? shown : null;
+        var split = grid is null ? null : Front?.Split;
         // The address this writes is the page's own: read back, it must not open or ask anything again.
-        _shownFor = AddressKey(BladeAddress is null ? path : null, string.Empty, Front?.Blade, null, null);
-        Nav.NavigateTo(BladeAddress ?? (path is null ? Page : $"{Page}?path={Uri.EscapeDataString(path)}"), replace: true);
+        _shownFor = grid is null
+            ? AddressKey(BladeAddress is null ? path : null, string.Empty, Front?.Blade, null, null)
+            : AddressKey(null, string.Empty, null, null, null, grid, null, split, null);
+        var address = grid is not null
+            ? $"{Route}?grid={Uri.EscapeDataString(grid)}" + (split is null ? string.Empty : $"&split={Uri.EscapeDataString(split)}")
+            : BladeAddress ?? (path is null ? Route : $"{Route}?path={Uri.EscapeDataString(path)}");
+        Nav.NavigateTo(address, replace: true);
         await Js.InvokeVoidAsync("sab.setTitle", Title);
     }
 
@@ -141,7 +151,7 @@ public partial class WorkbenchPage
             }
             else
             {
-                Nav.NavigateTo($"{(notebook ? "notebooks" : "scripts")}?path={Uri.EscapeDataString(path)}");
+                Nav.NavigateTo($"{(notebook ? "notebooks" : Navigation.Areas.WorkbenchRoute)}?path={Uri.EscapeDataString(path)}");
             }
         }
     }
@@ -150,6 +160,10 @@ public partial class WorkbenchPage
 
     private void ScriptChanged(OpenDocument doc, string text)
     {
+        if (text != doc.ScriptText)
+        {
+            MarkStale(doc);
+        }
         doc.Dirty = doc.Dirty || text != doc.ScriptText;
         doc.ScriptText = text;
     }

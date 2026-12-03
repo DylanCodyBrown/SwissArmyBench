@@ -522,3 +522,20 @@ body:has(> .tour) > .context-menu {
 .panel-window > .window-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .panel-window > .window-top + .error-note ~ .dialog-shade > .dialog, .panel-window > .window-top ~ .dialog-shade:not(.dialog-shade ~ .dialog-shade) > .dialog { min-height: calc(100vh - 48px); }
 
+
+/* The Script | Output slider (Components/OutputToggle; the owner, 2026-12-03): a segmented control whose accent
+   thumb slides to the side shown, as tall as a small button; the band it sits in under a tab strip
+   (.wb-gband, workbench.css). Tokens only, so it reads in every theme. */
+.output-toggle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: stretch; height: 28px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface-2); isolation: isolate; }
+.output-toggle-thumb { position: absolute; top: 2px; bottom: 2px; left: 2px; z-index: -1; width: calc(50% - 2px); border-radius: 5px; background: var(--on); box-shadow: 0 1px 2px color-mix(in srgb, var(--fg) 18%, transparent); transition: transform 150ms ease; }
+.output-toggle[data-side="output"] .output-toggle-thumb { transform: translateX(100%); }
+.output-toggle-side { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 92px; padding: 0 12px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: color 150ms ease; }
+.output-toggle-side:hover { color: var(--fg); }
+.output-toggle-side[aria-checked="true"] { color: var(--on-fg); }
+.output-toggle-side:focus-visible { outline: var(--focus-width, 2px) solid var(--focus, var(--on)); outline-offset: 2px; }
+.output-toggle-side .icon-svg { width: 15px; height: 15px; }
+.output-toggle-output[data-ran="false"][aria-checked="false"] { color: color-mix(in srgb, var(--muted) 75%, transparent); }
+.output-toggle-stale { margin-left: 2px; }
+.output-toggle-side[aria-checked="true"] .output-toggle-stale { border-color: var(--on-fg); }
+@media (prefers-reduced-motion: reduce) { .output-toggle-thumb, .output-toggle-side { transition: none; } }
+@media (forced-colors: active) { .output-toggle-thumb { background: Highlight; } .output-toggle-side[aria-checked="true"] { color: HighlightText; } }

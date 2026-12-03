@@ -2,8 +2,8 @@ using SwissArmyBench.Web.Api;
 
 namespace SwissArmyBench.Web.Pages.Grids;
 
-/// <summary>What the tab row does (the classic panes.ts): a tab brought to the front (while split, it takes the
-/// active side), a pane clicked, a grid closed with Undo, a table renamed in place; and the status bar's rows.</summary>
+/// <summary>What the table's own moves do (the classic panes.ts): a table brought to the front (while split, it
+/// takes the active side), a pane clicked, a grid closed with Undo, a table renamed; and the status bar's rows.</summary>
 public partial class GridsPage
 {
     /// <summary>A tab clicked (or Enter on it): it comes to the front; while split it takes the active side.</summary>
@@ -16,10 +16,11 @@ public partial class GridsPage
         return Task.CompletedTask;
     }
 
-    private static string Address(string grid, IReadOnlyList<string>? split) =>
+    /// <summary>The table's address on its host's page (the Workbench: its script's tab, on Output).</summary>
+    private string Address(string grid, IReadOnlyList<string>? split) =>
         split is [var left, var right]
-            ? $"tables?grid={Uri.EscapeDataString(grid)}&split={Uri.EscapeDataString(left)},{Uri.EscapeDataString(right)}"
-            : $"tables?grid={Uri.EscapeDataString(grid)}";
+            ? $"{Place}?grid={Uri.EscapeDataString(grid)}&split={Uri.EscapeDataString(left)},{Uri.EscapeDataString(right)}"
+            : $"{Place}?grid={Uri.EscapeDataString(grid)}";
 
     /// <summary>A pane clicked: it becomes the one in front (the address follows, with no history entry).</summary>
     private Task FocusPaneAsync(string grid)
@@ -44,16 +45,15 @@ public partial class GridsPage
         {
             _error = error;
         }
-        var at = _order.ToList().IndexOf(grid);
         var other = _split?.FirstOrDefault(g => g != grid && (_split?.Contains(grid) ?? false));
         _infos.Remove(grid);
         _tabs = _tabs.Where(t => t.Grid != grid).ToList();
         await SetOrderAsync(_order.Where(g => g != grid).ToList());
-        if (_active == grid || other is not null)
+        if (other is not null)
         {
-            var next = other ?? _order.ElementAtOrDefault(Math.Min(at, _order.Count - 1));
-            Nav.NavigateTo(next is null ? "tables" : Address(next, null), replace: true);
+            Nav.NavigateTo(Address(other, null), replace: true); // the split's other table stays on the Output
         }
+        // else the tab's Output says to run its script again (the Workbench hears grid_closed)
     }
 
     private async Task ReopenAsync()
@@ -70,6 +70,18 @@ public partial class GridsPage
         {
             Notes.Error(error);
         }
+    }
+
+    /// <summary>Rename…: the table's new name asked (the tab row's rename in place went with it, 2026-12-03).</summary>
+    private async Task AskRenameAsync(string grid)
+    {
+        if (_tabs.FirstOrDefault(t => t.Grid == grid) is not { } tab
+            || await Dialogs.AskTextAsync($"Rename {tab.Dataset}", "Its new name, as SQL names it.", "Name", tab.Dataset, "Rename") is not { Length: > 0 } to
+            || to.Trim() == tab.Dataset)
+        {
+            return;
+        }
+        await RenameAsync((tab.Dataset, to.Trim()));
     }
 
     private async Task RenameAsync((string Dataset, string To) rename)

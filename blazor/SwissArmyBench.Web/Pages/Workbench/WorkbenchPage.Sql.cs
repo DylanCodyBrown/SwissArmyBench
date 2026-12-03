@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Grids;
@@ -11,15 +10,9 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 // A SQL file's bar and its run's end (the owner, 2026-11-24: "should be able to select a connection in a drop down
 // beside the run file button" / "then when you run the file, it adds the table and opens the grid back on the grid
 // menu"): the dropdown (Open tables (DuckDB) first, then each connection that runs SQL, in its colour) writes the
-// file's `-- connection:` line; a run's table brought forward on the Tables page.
+// file's `-- connection:` line; a run's table shown on the tab's Output (the Workbench's slider, 2026-12-03).
 public partial class WorkbenchPage
 {
-    // The app's first window, where the Tables page is (shell.js names it).
-    private const string HomeWindow = "sab-home";
-
-    // The Tables page in a window of its own, when the home window holds unsaved documents.
-    private const string TablesWindow = "sab-tables";
-
     private IReadOnlyList<string> _sqlConnections = [];
 
     [Inject]
@@ -45,24 +38,18 @@ public partial class WorkbenchPage
         }
     }
 
-    /// <summary>A run built its table: said in the file's Output (with Show in Tables), and the Tables page brought
-    /// forward on it only while that file is still in front (the owner, 2026-11-29): a run that ends after the user
-    /// moved on never takes them away.</summary>
-    private async Task SqlBuiltAsync(OpenDocument doc, SqlRun built)
-    {
-        if (Front == doc)
-        {
-            await ShowTableAsync(built.Grid);
-        }
-    }
+    /// <summary>A run built its table: the tab's Output shows it, and the tab flips there while it is in front (the
+    /// owner, 2026-12-03: "Flip to output"): a run that ends after the user moved on never takes them away.</summary>
+    private Task SqlBuiltAsync(OpenDocument doc, SqlRun built) => RanAsync(doc, built.Grid);
 
     /// <summary>A Power Query file's run built its tables: the same, on the last one.</summary>
-    private async Task PowerQueryBuiltAsync(OpenDocument doc, PowerQueryRun built)
+    private Task PowerQueryBuiltAsync(OpenDocument doc, PowerQueryRun built) => RanAsync(doc, built.Grid);
+
+    /// <summary>Show the output (a run's line in the Script's Output): the tab's Output on that table.</summary>
+    private Task ShowOutputAsync(OpenDocument doc, string grid)
     {
-        if (Front == doc)
-        {
-            await ShowTableAsync(built.Grid);
-        }
+        doc.Grid = grid;
+        return SlideAsync(doc, OpenDocument.OutputSide);
     }
 
     /// <summary>Export to run anywhere: the file saved first, then written with duckpq.py and run.py beside it (the
@@ -79,32 +66,5 @@ public partial class WorkbenchPage
         }
         var made = await ScriptIde.ExportPowerQueryAsync(path);
         await Notes.SayAsync($"Exported to {made.Folder}: {string.Join(", ", made.Files)}.");
-    }
-
-    /// <summary>The table's tab on the Tables page: the home window brought forward on it. When this page is the home
-    /// window it goes there, unless a document here has unsaved changes: then the Tables page opens in a window of its
-    /// own (or, where the browser blocks it, a note offers it), so nothing typed here is lost.</summary>
-    private async Task ShowTableAsync(string grid)
-    {
-        var address = $"tables?grid={Uri.EscapeDataString(grid)}";
-        var here = await Js.InvokeAsync<string>("sab.windowName");
-        if (here != HomeWindow && await Js.InvokeAsync<bool>("sab.openWindow", address, HomeWindow, string.Empty))
-        {
-            return;
-        }
-        if (_documents.Any(d => d.Dirty))
-        {
-            if (await Js.InvokeAsync<bool>("sab.openWindow", address, TablesWindow, string.Empty))
-            {
-                return;
-            }
-            await Notes.SayAsync("The table is open on the Tables page.", "Show", () =>
-            {
-                Nav.NavigateTo(address);
-                return Task.CompletedTask;
-            });
-            return;
-        }
-        Nav.NavigateTo(address);
     }
 }

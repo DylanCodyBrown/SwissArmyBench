@@ -1,0 +1,95 @@
+@* The Script | Output slider (the owner, 2026-12-03: "a slider at the top here and we can switch between the IDE
+   script view and the output"; then "it should be below the tab"): ONE control, used by the Workbench and the
+   Notebooks page, in the slim band under the tab strip of a tab that has an output. A segmented control whose
+   thumb slides to the side shown; a radio group (Tab focuses it, Left and Right switch); its Output wears the
+   staleness ring while the script changed since it ran, and says how to make it while it never has. *@
+
+<div class="output-toggle" role="radiogroup" aria-label="Script or output" data-side="@Side" @onkeydown="KeyAsync">
+    <span class="output-toggle-thumb" aria-hidden="true"></span>
+    <button type="button" role="radio" class="output-toggle-side output-toggle-script" @ref="_script"
+            aria-checked="@(OnScript ? "true" : "false")" tabindex="@(OnScript ? 0 : -1)"
+            title="@ScriptTitle" @onclick="() => PickAsync(ScriptSide)">
+        <Icon Name="code" /> <span>Script</span>
+    </button>
+    <button type="button" role="radio" class="output-toggle-side output-toggle-output" @ref="_output"
+            aria-checked="@(OnScript ? "false" : "true")" tabindex="@(OnScript ? -1 : 0)"
+            aria-describedby="@(Stale ? _staleId : null)" data-ran="@(Ran ? "true" : "false")"
+            title="@OutputTitle" @onclick="() => PickAsync(OutputSide)">
+        <Icon Name="@OutputIcon" /> <span>@OutputWord</span>
+        @if (Stale)
+        {
+            <span class="tab-stale output-toggle-stale" id="@_staleId" role="img" aria-label="Out of date"></span>
+        }
+    </button>
+</div>
+
+@code {
+    public const string ScriptSide = "script";
+    public const string OutputSide = "output";
+
+    // One id a toggle, for the ring's words (several tabs each have one).
+    private static int _made;
+    private readonly string _staleId = $"output-stale-{Interlocked.Increment(ref _made)}";
+    private ElementReference _script;
+    private ElementReference _output;
+
+    /// <summary>The side shown: script or output.</summary>
+    [Parameter, EditorRequired]
+    public string Side { get; set; } = ScriptSide;
+
+    /// <summary>The Output's word ("Output", "Tables").</summary>
+    [Parameter]
+    public string OutputWord { get; set; } = "Output";
+
+    /// <summary>The Output's icon (IconSet's name).</summary>
+    [Parameter]
+    public string OutputIcon { get; set; } = "table";
+
+    /// <summary>Whether it ran here: until it has, the Output's hover says how to make it.</summary>
+    [Parameter]
+    public bool Ran { get; set; }
+
+    /// <summary>The script changed since its output was made: the out-of-date ring.</summary>
+    [Parameter]
+    public bool Stale { get; set; }
+
+    /// <summary>What makes the output, in the hover's words ("Run the file (F5)").</summary>
+    [Parameter]
+    public string RunWords { get; set; } = "Run the file (F5)";
+
+    [Parameter]
+    public EventCallback<string> OnChange { get; set; }
+
+    private bool OnScript => Side != OutputSide;
+
+    private string ScriptTitle => "The script (Left arrow)";
+
+    private string OutputTitle =>
+        !Ran ? $"{RunWords} to see its output"
+        : Stale ? $"Out of date: the script changed since it ran. {RunWords} makes it again."
+        : $"Its output (Right arrow). {RunWords} shows it here.";
+
+    private async Task PickAsync(string side)
+    {
+        if (side != Side)
+        {
+            await OnChange.InvokeAsync(side);
+        }
+    }
+
+    private async Task KeyAsync(KeyboardEventArgs e)
+    {
+        var side = e.Key switch
+        {
+            "ArrowLeft" or "Home" => ScriptSide,
+            "ArrowRight" or "End" => OutputSide,
+            _ => null,
+        };
+        if (side is null)
+        {
+            return;
+        }
+        await PickAsync(side);
+        await (side == ScriptSide ? _script : _output).FocusAsync();
+    }
+}

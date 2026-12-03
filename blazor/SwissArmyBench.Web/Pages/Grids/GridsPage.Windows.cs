@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api.App;
-using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Pages.Grids.Tabs;
 using SwissArmyBench.Web.State;
@@ -26,13 +25,11 @@ public partial class GridsPage
     [Inject]
     private PopOuts PopOuts { get; set; } = default!;
 
-    /// <summary>The tab row's tabs: every open table, or, in a table's own window, that table alone.</summary>
-    private IReadOnlyList<GridListItem> TabsShown =>
-        OwnGrid is { } own ? _tabs.Where(t => t.Grid == own).ToList() : _tabs;
+    /// <summary>Whether the table in front may pop out (a main window, the table here).</summary>
+    public bool CanPopOut => PopOuts.Own is null && _active is { } front && PoppedOut(front) is null;
 
-    /// <summary>The table this window holds as its own window (null in a main window and a page's window).</summary>
-    private string? OwnGrid =>
-        PopOuts.Own is { } key && key.StartsWith($"{PopOutKeys.Table}:", StringComparison.Ordinal) ? key[(PopOutKeys.Table.Length + 1)..] : null;
+    /// <summary>Pop out: the table in front in a window of its own (its host's band's button).</summary>
+    public Task PopOutFrontAsync() => _active is { } front ? PopOutAsync(front) : Task.CompletedTask;
 
     /// <summary>The table's entry when it is live in a window of its own, not this one.</summary>
     private PopOutEntry? PoppedOut(string grid) => PopOuts.Elsewhere(PopOutKeys.TableKey(grid));

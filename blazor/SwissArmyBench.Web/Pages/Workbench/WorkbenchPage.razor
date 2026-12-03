@@ -14,13 +14,15 @@
                 <Icon Name="project" /> @project.Name@(project.Dirty ? " ●" : string.Empty)
             </a>
         }
-        <h1 class="wb-doc-title"><Icon Name="@(IsNotebooks ? "notebook" : "code")" /> @(IsNotebooks ? "Notebooks" : "Scripts")</h1>
+        <h1 class="wb-doc-title"><Icon Name="@(IsNotebooks ? "notebook" : "code")" /> @(IsNotebooks ? "Notebooks" : "Workbench")</h1>
         @* New and Open… are in the top bar always, first, as on every page (the owner, 2026-12-02: "the new buttons
            should be consistent and in the top bar"); the empty state never repeats them. Save and Save as… here are
            the document's one Save (no Save on its row, its menu or its own bar). *@
         <div class="area-page-actions" role="toolbar" aria-label="Document">
             <SwissArmyBench.Web.Pages.Workbench.Ide.NewFileButton @ref="_newFileButton" Types="NewFileTypes" HasProject="@(_newFileOptions?.Project ?? false)" StartFolder="@_newFileStart" Connections="_sqlConnections" OnPick="PickNewFileAsync" OnMade="NewFileMadeAsync" />
-            <button type="button" class="btn wb-top-open" title="@($"Open a {KindWord} (Ctrl+O)")" @onclick="OpenAsync"><Icon Name="folder" /> Open…</button>
+            @* The Workbench's Open… is a menu: a file, a file as a table (asked Live or Import), a paste, an open table. *@
+            <button type="button" class="btn wb-top-open" title="@(IsNotebooks ? $"Open a {KindWord} (Ctrl+O)" : "Open a file, a file as a table, a paste or an open table")" aria-haspopup="@(IsNotebooks ? null : "menu")"
+                    @onclick="e => IsNotebooks ? OpenAsync() : ShowMenuAsync(e, OpenMenu())"><Icon Name="folder" /> Open…</button>
             <button type="button" class="btn wb-top-save" disabled="@(Front is null && Project.Current is null)" title="@(Front is null && Project.Current is null ? NothingSaves : "Save (Ctrl+S)")" @onclick="SaveFrontAsync"><Icon Name="save" /> Save</button>
             <button type="button" class="btn wb-top-save-as" disabled="@(Front is null)" title="@(Front is null ? NothingSaves : "Save as (Ctrl+Shift+S)")" @onclick="() => SaveAsAsync(Front)"><Icon Name="save" /> Save as…</button>
             <button type="button" class="btn ghost icon" aria-label="Workbench menu" title="More" aria-haspopup="menu" @onclick="e => ShowMenuAsync(e, TopMenu())"><Icon Name="more" /></button>
@@ -44,6 +46,7 @@
             }
             @if (_documents.Count == 0)
             {
+                @if (!IsNotebooks) { <SwissArmyBench.Web.Pages.Grids.Query.TablesEmpty /> }
                 <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" NewWords="@(NewFileTypes.Count == 1 ? $"New {NewFileTypes[0].Label.ToLowerInvariant()}" : "New file")" OnCardAction="CardActionAsync" />
                 @if (IsNotebooks && _canvases.Contains("excel"))
                 {
@@ -199,6 +202,7 @@
             <div class="note-body">@((MarkupString)MarkdownText.ToHtml(help))</div>
         </aside>
     }
+    @if (!IsNotebooks) { <SwissArmyBench.Web.Pages.Grids.Open.TableIntake @ref="_intake" OnShow="ShowTableNamedAsync" OnFailed="e => _error = e" /> }
     @if (_lineage is { } lineage)
     {
         <LineageOverlay Ask="() => TraceAsync(lineage.Doc, lineage.Cell)" OnClose="() => _lineage = null" OnGo="GoToNodeAsync" />
@@ -232,7 +236,7 @@
 
     private RenderFragment<TabGroup> GroupFragment => group =>
         @<GroupView Group="group" Number="@(_layout.Groups.ToList().IndexOf(group) + 1)" Documents="_byKey" Focused="group == _layout.Focused" Only="_layout.Groups.Count == 1"
-                    Content="DocumentFragment" Controls="ControlsFragment"
+                    Content="DocumentFragment" Controls="ControlsFragment" Band="BandFragment"
                     OnShow="ShowAsync" OnClose="CloseAsync" OnFocus="() => _layout.Focus(group)"
                     OnNewTab="e => ShowMenuAsync(e, NewTabMenu())" OnTabMenu="t => ShowMenuAsync(t.At, TabMenu(t.Key))" OnRename="RenameTabAsync" OnReview="ReviewChanged" />;
 
@@ -286,10 +290,11 @@
                         <div class="dict-lineage-empty"><Icon Name="lineage" /><p class="hint">Lineage</p></div>
                     }
                 }
-                <div class="wb-notebook-host @(doc.Presenting ? "presenting" : string.Empty)" hidden="@(doc.IsData && doc.DataView != "cells")">
+                <div class="wb-notebook-host @(doc.Presenting ? "presenting" : string.Empty)" hidden="@(doc.OnOutput || (doc.IsData && doc.DataView != "cells"))">
                 <NotebookView @key="doc.Version" @ref="doc.NotebookView" Kept="doc.Kept" Inline="_inline" Opened="doc.Notebook" Path="@doc.Path" Connections="_connections" Routes="_routes"
                               OnChanged="() => MarkDirty(doc)" OnPageKey="EditorPageKeyAsync" OnLineage="n => ShowLineageAsync(doc, n)" />
                 </div>
+                @if (doc.OnOutput) { @OutputFragment(doc) }
             }
             else if (doc.IsText)
             {
@@ -297,12 +302,14 @@
             }
             else if (doc.IsQueryFile)
             {
-                @if (doc.IsPowerQuery) { <div class="wb-script-host"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => PowerQueryBuiltAsync(doc, r)" OnOpenTable="t => ShowTableAsync(t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => SqlBuiltAsync(doc, r)" OnOpenTable="r => ShowTableAsync(r.Grid)" /></div> }
+                @if (doc.IsPowerQuery) { <div class="wb-script-host" hidden="@doc.OnOutput"><PowerQueryFileView @ref="doc.PowerQueryView" Text="@doc.ScriptText" Path="@doc.Path" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => PowerQueryBuiltAsync(doc, r)" OnOpenTable="t => ShowOutputAsync(doc, t.Grid)" OnReloaded="() => ReloadAsync(doc)" OnSaid="w => Notes.SayAsync(w)" /></div> } else { <div class="wb-script-host" hidden="@doc.OnOutput"><SqlFileView @ref="doc.SqlView" Text="@doc.ScriptText" Path="@doc.Path" Table="@SqlHeader.TableOf(doc.Path)" OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)" OnBuilt="r => SqlBuiltAsync(doc, r)" OnOpenTable="r => ShowOutputAsync(doc, r.Grid)" /></div> }
+                @if (doc.OnOutput) { @OutputFragment(doc) }
             }
             else
             {
                 <div class="wb-script-host">
                 <ScriptView @ref="doc.ScriptView" Console="doc.Console" Inline="_inline" Text="@doc.ScriptText" Path="@doc.Path" Saved="!doc.Dirty && doc.Path is not null"
+                            Output="doc.OnOutput" OnRun="() => RanAsync(doc, null)"
                             OnTextChanged="t => ScriptChanged(doc, t)" OnPageKey="EditorPageKeyAsync" OnProblems="p => Problems(doc, p)"
                             OnIde="m => IdeAsync(doc, m)" OnLineage="n => ShowLineageAsync(doc, n)" />
                 @if (doc.RunSettingsOpen)
@@ -312,6 +319,14 @@
                 </div>
             }
         </text>;
+
+    private RenderFragment<OpenDocument> BandFragment => doc =>
+        @<OutputBand Doc="doc" Table="@(doc == Front ? _tableInfo : null)" CanPopOut="@(doc.Output?.View?.CanPopOut == true)" OnSlide="side => SlideAsync(doc, side)"
+                     OnTableMenu="TableMenuAsync" OnPopOut="() => doc.Output?.View?.PopOutFrontAsync() ?? Task.CompletedTask" />;
+
+    private RenderFragment<OpenDocument> OutputFragment => doc =>
+        @<TabOutput @ref="doc.Output" Doc="doc" Made="MadeBy(doc)" Front="doc == Front" Route="@Route" OnScript="() => SlideAsync(doc, OpenDocument.ScriptSide)"
+                    OnRun="() => RunMainAsync(doc)" OnPick="g => PickMadeAsync(doc, g)" OnInfo="TableShown" />;
 
     private RenderFragment<OpenDocument> ControlsFragment => doc =>
         @<text>

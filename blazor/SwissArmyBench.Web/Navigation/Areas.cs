@@ -11,8 +11,17 @@ public static class Areas
     public const string Session = "session";
     public const string Extensions = "extensions";
 
-    /// <summary>The Tables page's old address (Grids, renamed 2026-11-23): it still lands there, marked as Tables.</summary>
-    public const string OldTablesRoute = "grids";
+    /// <summary>The Workbench's area (the owner, 2026-12-03: "just move all the script functionality to this page for
+    /// tables and scripts and call it the workbench"): the Scripts page and the Tables page in one; its id stays
+    /// scripts.</summary>
+    public const string Workbench = "scripts";
+
+    /// <summary>The Workbench's address.</summary>
+    public const string WorkbenchRoute = "workbench";
+
+    /// <summary>The Workbench's older addresses (the Scripts page, the Tables page, Grids before it): they land there,
+    /// marked as the Workbench.</summary>
+    public static readonly IReadOnlyList<string> OldWorkbenchRoutes = ["scripts", "tables", "grids"];
 
     /// <summary>The Session page's old address (History, renamed 2026-12-02): it still lands there.</summary>
     public const string OldSessionRoute = "session";
@@ -24,9 +33,8 @@ public static class Areas
         new("apis", "APIs", "apis", "apis"),
         new("environment", "Environment", "environment", "environment"),
         new("data", "Catalog", "data", "catalog"),
-        new("grids", "Tables", "grids", "tables"),
         new("erd", "ERD", "diagram", "erd"),
-        new("scripts", "Scripts", "code", "scripts", Kind: "script"),
+        new(Workbench, "Workbench", "code", WorkbenchRoute, Kind: "script"),
         new("notebooks", "Notebooks", "notebook", "notebooks", Kind: "notebook"),
         new("analyze", "Analyze", "sandbox", "analyze"),
         // History (the owner, 2026-12-02: "Change session page to history"): the area id stays session.
@@ -42,9 +50,9 @@ public static class Areas
     public static string? AreaOfPath(string relativePath)
     {
         var first = relativePath.Split('?', '#')[0].Split('/')[0];
-        if (first == OldTablesRoute)
+        if (OldWorkbenchRoutes.Contains(first))
         {
-            return "grids";
+            return Workbench;
         }
         if (first == OldSessionRoute)
         {

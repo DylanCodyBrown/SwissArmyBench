@@ -77,7 +77,7 @@ public sealed class ProjectSummaryTests : AppTestContext
 
         var tables = summary.Find("[data-section=tables]");
         Assert.Equal("2", tables.QuerySelector(".summary-count")!.TextContent);
-        Assert.Equal("tables?table=orders", tables.QuerySelector("a.summary-link")!.GetAttribute("href"));
+        Assert.Equal("workbench?table=orders", tables.QuerySelector("a.summary-link")!.GetAttribute("href"));
         Assert.Contains("1,200 rows · from orders.csv", tables.TextContent);
 
         var documents = summary.Find("[data-section=documents]").QuerySelectorAll("a.summary-link");
@@ -89,7 +89,7 @@ public sealed class ProjectSummaryTests : AppTestContext
         Assert.Contains("SQLite · Ready", summary.Find("[data-section=connections]").TextContent);
 
         var recent = summary.Find("[data-section=recent]");
-        Assert.Equal("tables?table=orders", recent.QuerySelector("a.summary-link")!.GetAttribute("href"));
+        Assert.Equal("workbench?table=orders", recent.QuerySelector("a.summary-link")!.GetAttribute("href"));
         Assert.Equal("history", recent.QuerySelector(".section-head a")!.GetAttribute("href"));
         Assert.Empty(summary.FindAll("[data-section=deliverable]"));
     }

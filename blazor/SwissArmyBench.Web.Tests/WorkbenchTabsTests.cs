@@ -128,7 +128,7 @@ public sealed class WorkbenchTabsTests
         var sql = Assert.Single(all, c => c.Id == "everywhere.new-sql");
 
         await palette.RunAsync(sql);
-        Assert.EndsWith("/blazor/scripts", nav.Uri, StringComparison.Ordinal);
+        Assert.EndsWith("/blazor/workbench", nav.Uri, StringComparison.Ordinal);
         palette.SetPageCommands(() => [new("file.newSql", "File", "New SQL file…", () =>
         {
             ran.Add("file.newSql");

@@ -126,9 +126,6 @@ public partial class GridsPage
         }
     }
 
-    /// <summary>`dragged` beside `beside` (on the right), the key picker opened: a tab dropped on a tab.</summary>
-    private Task SplitWithAsync((string Dragged, string Beside) drop) => SplitAsync(drop.Dragged, drop.Beside, "right", pickKeys: true);
-
     /// <summary>A tab dropped on a half of the grid: that half is the dragged grid's.</summary>
     private Task DropOnGridAsync(string dragged, string side)
     {
@@ -160,7 +157,17 @@ public partial class GridsPage
         return Task.CompletedTask;
     }
 
-    /// <summary>A tab's right-click menu: Compare with…, Rename, Collaborate (the panel on its table's threads), Close.</summary>
+    /// <summary>The table's menu (its host's band's Table button): Compare with…, Rename…, Collaborate (the panel on
+    /// its table's threads), Close.</summary>
+    public void ShowTableMenu(double x, double y)
+    {
+        if (_active is { } grid)
+        {
+            TabMenu((grid, x, y));
+            StateHasChanged();
+        }
+    }
+
     private void TabMenu((string Grid, double X, double Y) at)
     {
         var tab = _tabs.FirstOrDefault(t => t.Grid == at.Grid);
@@ -173,7 +180,7 @@ public partial class GridsPage
         [
             .. PopOutEntries(at.Grid),
             new("Compare with…", "columns", () => CompareWithAsync(at.Grid, at.X, at.Y), _tabs.Count < 2 ? "Open another table to compare with" : null),
-            new("Rename", "rename", () => _tabRow?.StartRenameAsync(at.Grid) ?? Task.CompletedTask),
+            new("Rename…", "rename", () => AskRenameAsync(at.Grid)),
             .. WorkbookEntries(tab),
             Collaboration.Entry(new("table", tab.Dataset, string.Empty, tab.Dataset)),
             MenuEntry.Separator,
@@ -187,8 +194,8 @@ public partial class GridsPage
         ? [new("Edit workbook queries…", "powerquery", () => { Nav.NavigateTo(WorkbookQueriesAddress(workbook)); return Task.CompletedTask; })]
         : [];
 
-    /// <summary>The Scripts page's New file dialog for a workbook's queries, the workbook filled in.</summary>
-    public static string WorkbookQueriesAddress(string workbook) => $"scripts?new=powerquery_workbook&from={Uri.EscapeDataString(workbook)}";
+    /// <summary>The Workbench's New file dialog for a workbook's queries, the workbook filled in.</summary>
+    public static string WorkbookQueriesAddress(string workbook) => $"workbench?new=powerquery_workbook&from={Uri.EscapeDataString(workbook)}";
 
     /// <summary>Compare with…: another open table beside this one (which stays on the left). One other table: that
     /// one at once; several: a list of them.</summary>

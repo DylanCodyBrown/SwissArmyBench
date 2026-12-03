@@ -51,7 +51,7 @@ public partial class FilesPane
 
     protected override Task OnInitializedAsync() => Pins.Loaded ? Task.CompletedTask : Pins.RefreshAsync();
 
-    private (string Title, string One) Words => Page == "scripts" ? ("Scripts", "script") : ("Notebooks", "notebook");
+    private (string Title, string One) Words => Page == "scripts" ? ("Workbench", "script") : ("Notebooks", "notebook");
 
     /// <summary>The groups with the files Find matches (a path, a module, or a symbol of its outline).</summary>
     private List<(TreeGroup Group, List<TreeFile> Files)> Shown

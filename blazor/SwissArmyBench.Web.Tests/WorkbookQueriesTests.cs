@@ -162,7 +162,7 @@ public sealed class WorkbookQueriesTests : AppTestContext
     [Fact]
     public void The_new_file_dialog_starts_with_the_workbook_a_tables_tab_asked_for()
     {
-        Assert.Equal("scripts?new=powerquery_workbook&from=%2Fmade%2Fup%2FSales%20Report.xlsx", GridsPage.WorkbookQueriesAddress("/made/up/Sales Report.xlsx"));
+        Assert.Equal("workbench?new=powerquery_workbook&from=%2Fmade%2Fup%2FSales%20Report.xlsx", GridsPage.WorkbookQueriesAddress("/made/up/Sales Report.xlsx"));
         var type = new NewFileType("powerquery_workbook", "Edit workbook queries…", ".pq", [".pq"], "scripts", "scripts", "powerquery", "powerquery",
             "An Excel workbook's own Power Query as one linked file.", "workbook queries", ["name", "folder", "source"]);
         _server.Answer("POST /scripts/files/new", """{"path": "/made/up/shop/scripts/Sales Report.pq", "relative": "scripts/Sales Report.pq", "type": "powerquery_workbook", "kind": "powerquery", "page": "scripts", "made": false}""");

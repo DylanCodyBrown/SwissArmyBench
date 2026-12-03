@@ -1,45 +1,19 @@
-@* The Tables page (the classic home page's grids, panes.ts): the tab row (a tab per open grid, grouped by connection,
-   "+" a new SQL file on the Scripts page: SQL is written only there, the owner 2026-11-24), the ribbon above the grid (Table, Transformations: the steps strip, Column, and Compare
-   while two grids are side by side), the grid itself (AG Grid, rows paged from the server, selected like Excel) or
-   two side by side (a tab dragged onto another, or Compare with…), lined up row for row once a compare has keys.
-   ?grid= names the grid in front, &split=left,right the two side by side. The tools are in GridsPage.Tools.cs, the
-   split and the compare in GridsPage.Compare.cs. *@
-@page "/tables"
-@page "/grids"
+@* A table's view, the Output of its script's tab (the owner, 2026-12-03: "just move all the script functionality to
+   this page for tables and scripts and call it the workbench"): the Workbench's tab of a table's script, on Output,
+   draws this, and so does a notebook's Output on the Notebooks page. The ribbon above the grid (Table,
+   Transformations: the steps strip, Column, and Compare while two grids are side by side), the grid itself (AG Grid,
+   rows paged from the server, selected like Excel) or two side by side (Compare with…), lined up row for row once a
+   compare has keys. Shows names the grid, Split the two side by side ("left,right"). The tools are in
+   GridsPage.Tools.cs, the split and the compare in GridsPage.Compare.cs; the table's own menu (Compare with…,
+   Rename…, Pop out, Close) is its host's band's (TableMenu). Internal names keep the old word (GridsPage). *@
 
-<section class="area-page grids-page" @onkeydown="PageKeyAsync">
-    @* The header (the owner, 2026-12-02: "the new buttons should be consistent and in the top bar"): New SQL file
-       (a .sql file on the Scripts page: SQL is written only there), Open a file as a table… and Paste data…; the
-       project's own actions are Home's summary's. *@
-    <AreaHeader Title="Tables" Icon="grids" Compact="true">
-        <a class="btn primary tables-new-sql" href="@TablesEmpty.NewQueryAddress" title="A SQL file on the Scripts page (Ctrl+T)"><Icon Name="plus" /> New SQL file</a>
-        <button type="button" class="btn tables-open-file" @onclick="OpenFileAsync"><Icon Name="folder" /> Open a file as a table…</button>
-        <button type="button" class="btn tables-paste" @onclick="() => _dialog = PasteData"><Icon Name="table" /> Paste data…</button>
-    </AreaHeader>
-    <GridTabs @ref="_tabRow" Tabs="TabsShown" Order="_order" Designations="Designations" ChangedOnDisk="_changedOnDisk" Stale="_stale" Active="@_active" Split="_split"
-              OnActivate="ActivateAsync" OnClose="CloseGridAsync" OnMenu="TabMenu" OnSplit="SplitWithAsync" OnOrder="SetOrderAsync"
-              OnDragging="d => _dragging = d" OnRename="RenameAsync">
-        <Extra>
-            @foreach (var reading in _reading)
-            {
-                <span class="grid-tab tab-item reading-tab" role="tab" aria-disabled="true" aria-busy="true" title="@($"{reading}: being read again")">
-                    <span class="busy-spinner" aria-hidden="true"></span>
-                    <span class="tab-label">@reading</span>
-                </span>
-            }
-            @if (PopOuts.Own is null && _active is { } front && PoppedOut(front) is null)
-            {
-                <button type="button" class="btn ghost icon tab-new tab-pop-out" aria-label="Pop out this table" title="Pop out: this table in its own window" @onclick="() => PopOutAsync(front)"><Icon Name="popout" /></button>
-            }
-            <button type="button" class="btn ghost icon tab-new" aria-label="Tables" title="Tables" @onclick="() => _dialog = TablesList"><Icon Name="rows" /></button>
-        </Extra>
-    </GridTabs>
-    <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
-    @if (_tabs.Count == 0 && _loaded)
+<section class="grids-page grids-embedded" @onkeydown="PageKeyAsync">
+    @if (_reading.Count > 0)
     {
-        <TablesEmpty />
+        <p class="reading-note muted" role="status"><span class="busy-spinner" aria-hidden="true"></span> Reading again: @string.Join(", ", _reading)</p>
     }
-    else if (_split is null && _active is { } only && PoppedOut(only) is { } away)
+    <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
+    @if (_split is null && _active is { } only && PoppedOut(only) is { } away)
     {
         @* The table in front is live in a window of its own: its place is blank but for Reattach and Show window. *@
         <PopOutPlaceholder Entry="away" />
@@ -78,7 +52,7 @@
                     <Banner>
                         @if (shown.Query is { } query)
                         {
-                            <QueryShown @key="@($"built:{shown.Grid}")" Sql="@query" Table="@shown.Dataset" Connection="@shown.QueryConnection" Language="@shown.QueryLanguage" ComposedSql="@shown.QuerySql" OnMade="MadeShown" />
+                            <QueryShown @key="@($"built:{shown.Grid}")" OnScript="OnScript" Sql="@query" Table="@shown.Dataset" Connection="@shown.QueryConnection" Language="@shown.QueryLanguage" ComposedSql="@shown.QuerySql" OnMade="MadeShown" />
                         }
                         @if (_changedOnDisk.Contains(shown.Dataset))
                         {
@@ -171,18 +145,8 @@
 }
 @switch (_dialog)
 {
-    case TablesList:
-        <TablesDialog OnClose="CloseDialog" />
-        break;
-    case PasteData:
-        <PasteDataDialog OnClose="CloseDialog" OnPasted="PastedAsync" />
-        break;
     default:
         break;
-}
-@if (_sheets is { } asking)
-{
-    <SheetsDialog File="@asking.File" Sheets="asking.Sheets" OnPicked="SheetsPicked" />
 }
 @if (_repointing is { } repointing)
 {
@@ -195,10 +159,6 @@
 @if (Palette.Open == "find")
 {
     <FindDataDialog OnClose="Palette.Close" />
-}
-@if (_pasted is { } pasted)
-{
-    <PastedNote Name="@pasted" OnRename="to => RenameAsync((pasted, to))" OnClose="() => _pasted = null" />
 }
 @if (_menu is { } menu)
 {

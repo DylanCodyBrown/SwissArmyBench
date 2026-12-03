@@ -38,6 +38,12 @@
             }
         </div>
     </div>
+    @* The slim band under the tabs (the owner, 2026-12-03: "it should be below the tab"): the document in front's
+       Script | Output slider, only for a tab that has an output. *@
+    @if (Band is not null && Group.Active is { } banded)
+    {
+        @Band(Documents[banded])
+    }
     <div class="wb-gbody">
         @foreach (var key in Group.Tabs)
         {
@@ -86,6 +92,10 @@
 
     [Parameter, EditorRequired]
     public RenderFragment<OpenDocument> Controls { get; set; } = default!;
+
+    /// <summary>The band under the tabs for the document in front (its slider); nothing drawn for one without.</summary>
+    [Parameter]
+    public RenderFragment<OpenDocument>? Band { get; set; }
 
     [Parameter]
     public EventCallback<int> OnShow { get; set; }

@@ -7,7 +7,7 @@ using SwissArmyBench.Web.State;
 namespace SwissArmyBench.Web.Pages.Grids;
 
 /// <summary>
-/// The grid page's commands for the palette (the classic gridCommands.ts): the ribbon's rows by their names, the
+/// A table's view's commands for the palette (the Workbench's beside its own: State/Commands' inner slot) (the classic gridCommands.ts): the ribbon's rows by their names, the
 /// steps, the cell in front, the tabs (Compare with…, Rename, Close, Go to, Next and Previous tab, Reopen the last
 /// closed tab), Find data… (Ctrl+K).
 /// </summary>
@@ -26,7 +26,7 @@ public partial class GridsPage
     private void OfferCommands()
     {
         Palette.FindData = true;
-        Palette.SetPageCommands(PageCommands);
+        Palette.SetInnerCommands(PageCommands);
         Palette.Changed += PaletteChanged;
         _ = ReadAnalysesAsync();
     }
@@ -47,7 +47,7 @@ public partial class GridsPage
     private void WithdrawCommands()
     {
         Palette.FindData = false;
-        Palette.WithdrawPageCommands(PageCommands);
+        Palette.WithdrawInnerCommands(PageCommands);
         Palette.Changed -= PaletteChanged;
     }
 
@@ -69,21 +69,17 @@ public partial class GridsPage
                 .Select(e => new PaletteCommand($"cell.{Slug(e.Label)}", "Cell", e.Label, e.Run, WhyNot: cell is null ? "Click a cell first" : e.Disabled)));
             var many = _tabs.Count > 1;
             all.Add(new("tabs.compare-with", "Tabs", $"Compare {info.Dataset} with…", () => CompareWithAsync(info.Grid, 0, 0), WhyNot: many ? null : "Open another table to compare with"));
-            all.Add(new("tabs.rename", "Tabs", $"Rename {info.Dataset}", () => _tabRow?.StartRenameAsync(info.Grid) ?? Task.CompletedTask, "F2"));
+            all.Add(new("tabs.rename", "Tabs", $"Rename {info.Dataset}", () => AskRenameAsync(info.Grid)));
             all.Add(new("tabs.close", "Tabs", $"Close {info.Dataset}", () => CloseGridAsync(info.Grid), "Delete"));
             all.AddRange(QueryCommands(info.Dataset));
         }
         all.AddRange(_tabs.Select(t => new PaletteCommand($"tabs.go.{t.Grid}", "Tabs", $"Go to {TabOrder.Label(t, _tabs, _order)}", () => ActivateAsync(t.Grid))));
         all.Add(new("tabs.analyze", "Tabs", "Go to Analyze", () => Navigate("analyze")));
         all.Add(new("tabs.erd", "Tabs", "Go to ERD", () => Navigate("erd")));
-        all.Add(new("tabs.workbench", "Tabs", "Open the Workbench", () => Navigate("notebooks")));
         all.Add(new("tabs.closeTab", "Tabs", "Close the tab", () => _active is { } a ? CloseGridAsync(a) : Task.CompletedTask, WhyNot: _tabs.Count > 0 ? null : "no tab is open"));
         all.Add(new("tabs.next", "Tabs", "Next tab", () => CycleAsync(1), WhyNot: _tabs.Count > 1 ? null : "one table or none is open"));
         all.Add(new("tabs.previous", "Tabs", "Previous tab", () => CycleAsync(-1), WhyNot: _tabs.Count > 1 ? null : "one table or none is open"));
         all.Add(new("tabs.reopen", "Tabs", "Reopen the last closed tab", ReopenAsync));
-        all.Add(new("tabs.new-query", "Tabs", "New SQL file: on the Scripts page", () => Navigate(Query.TablesEmpty.NewQueryAddress)));
-        all.Add(new(EverywhereCommands.OpenTable, "Tables", "Open a file as a table…", OpenFileAsync));
-        all.Add(new(EverywhereCommands.PasteData, "Tables", "Paste data…", () => { _dialog = PasteData; StateHasChanged(); return Task.CompletedTask; }));
         all.Add(new("application.zoom-reset", "Application", "Zoom 100%", () => Js.InvokeVoidAsync("sab.zoomReset").AsTask(), "Ctrl+0"));
         all.Add(new("application.find-data", "Application", "Find data…", () => { Palette.Show("find"); return Task.CompletedTask; }, "Ctrl+K"));
         all.AddRange(_analyses.Select(a => new PaletteCommand(

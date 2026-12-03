@@ -4,10 +4,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
-using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Pages.Grids.Query;
-using SwissArmyBench.Web.Pages.Grids.Tabs;
 using SwissArmyBench.Web.Pages.Workbench;
 using SwissArmyBench.Web.Pages.Workbench.Tabs;
 
@@ -16,8 +14,8 @@ using Xunit;
 namespace SwissArmyBench.Web.Tests;
 
 /// <summary>.sql files on the Scripts page and a tab's Rename… (the owner, 2026-11-24): the header line the dropdown
-/// beside Run file writes, the table a run makes, the tab's menu and F2, and the Tables page's "+" and empty state
-/// that go to a new SQL file (SQL is written only on the Scripts page).</summary>
+/// beside Run file writes, the table a run makes, the tab's menu and F2, and the Workbench's landing (SQL is written
+/// only in the Workbench).</summary>
 public sealed class SqlFilesTests : AppTestContext
 {
     [Fact]
@@ -96,23 +94,12 @@ public sealed class SqlFilesTests : AppTestContext
     }
 
     [Fact]
-    public void The_tables_pages_plus_opens_a_new_sql_file_on_the_scripts_page()
-    {
-        var tabs = Render<GridTabs>(p => p.Add(x => x.Tabs, Array.Empty<GridListItem>()));
-        var plus = tabs.Find("a.new-tab");
-        Assert.Equal("scripts?new=sql", plus.GetAttribute("href"));
-        Assert.Equal("New SQL file", plus.GetAttribute("aria-label"));
-        Assert.Empty(tabs.FindAll(".tab-draft")); // no draft tab: SQL is written on the Scripts page
-    }
-
-    [Fact]
-    public void With_no_table_open_the_page_says_what_to_do_and_repeats_no_button()
+    public void With_every_table_back_the_workbench_landing_adds_nothing_of_its_own()
     {
         var empty = Render<TablesEmpty>();
         empty.WaitForElement(".error-note"); // the project's tables to fix asked of a server that is not there
-        Assert.Contains("New SQL file", empty.Find(".empty-state").TextContent);
-        Assert.Empty(empty.FindAll(".empty-state a, .empty-state button")); // the header holds them
-        Assert.Empty(empty.FindAll(".new-query-choice")); // no connection cards
+        Assert.Empty(empty.FindAll(".empty-state")); // the landing's own words say what to do
+        Assert.Empty(empty.FindAll(".landing-fixes")); // no table to bring back
     }
 
     [Fact]

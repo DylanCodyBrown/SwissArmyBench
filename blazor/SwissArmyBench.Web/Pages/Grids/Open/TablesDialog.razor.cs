@@ -28,6 +28,10 @@ public partial class TablesDialog
     [Parameter]
     public EventCallback OnClose { get; set; }
 
+    /// <summary>An open table's Open: shown where it is, by its name (the Workbench: its script's tab on Output).</summary>
+    [Parameter]
+    public EventCallback<string> OnShow { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
         Live.NoticeArrived += OnNotice;
@@ -63,6 +67,12 @@ public partial class TablesDialog
     {
         try
         {
+            if (d.Grids.Count > 0 && OnShow.HasDelegate)
+            {
+                await OnShow.InvokeAsync(d.Name); // an open table: shown where it is
+                await OnClose.InvokeAsync();
+                return;
+            }
             await Api.PostAsync("/grids", new { dataset = d.Name });
             await OnClose.InvokeAsync();
         }

@@ -156,21 +156,22 @@ window.sab = {
   },
 
   /** Files dropped anywhere on the page: each kept here by a number and told to the C# listener, which asks for
-   *  a workbook's sheets (droppedSheets) and sends each table (dropAs). A tab dragged between tabs is not a file. */
+   *  a workbook's sheets (droppedSheets) and sends each table (dropAs, imported into the project's data/ or kept
+   *  in memory: its mode). A tab dragged between tabs is not a file. Returns what stops listening. */
   fileDrop(listener) {
     const dropped = new Map();
     let next = 0;
     const hasFiles = (event) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
-    document.addEventListener("dragover", (event) => {
+    const over = (event) => {
       if (!hasFiles(event)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "copy";
       document.body.classList.add("dropping-file");
-    });
-    document.addEventListener("dragleave", (event) => {
+    };
+    const left = (event) => {
       if (!event.relatedTarget) document.body.classList.remove("dropping-file");
-    });
-    document.addEventListener("drop", (event) => {
+    };
+    const drop = (event) => {
       if (!hasFiles(event)) return;
       event.preventDefault();
       document.body.classList.remove("dropping-file");
@@ -179,7 +180,10 @@ window.sab = {
         dropped.set(next, file);
         listener.invokeMethodAsync("Dropped", next, file.name);
       }
-    });
+    };
+    document.addEventListener("dragover", over);
+    document.addEventListener("dragleave", left);
+    document.addEventListener("drop", drop);
     const send = async (url, file) => {
       const answer = await fetch(url, { method: "POST", body: await file.arrayBuffer() });
       if (!answer.ok) throw new Error(await refusalWords(answer));
@@ -189,12 +193,19 @@ window.sab = {
       const file = dropped.get(id);
       return (await (await send(`/files/dropped-sheets?filename=${encodeURIComponent(file.name)}`, file)).json()).sheets;
     };
-    window.sab.dropAs = async (id, name, sheet) => {
+    window.sab.dropAs = async (id, name, sheet, mode) => {
       const file = dropped.get(id);
-      const part = sheet ? `&sheet=${encodeURIComponent(sheet)}` : "";
+      const part = (sheet ? `&sheet=${encodeURIComponent(sheet)}` : "") + (mode ? `&mode=${encodeURIComponent(mode)}` : "");
       await send(`/datasets/${encodeURIComponent(name)}/drop?filename=${encodeURIComponent(file.name)}${part}`, file);
     };
     window.sab.forgetDropped = (id) => dropped.delete(id);
+    return {
+      stop: () => {
+        document.removeEventListener("dragover", over);
+        document.removeEventListener("dragleave", left);
+        document.removeEventListener("drop", drop);
+      },
+    };
   },
 
   /** Whether the keys are going to a text box or an editor (the page's own shortcuts leave them alone). */

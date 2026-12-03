@@ -131,7 +131,7 @@ public partial class EnvironmentView
         }
         if (got.Link?.Grid is { } grid)
         {
-            Nav.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}");
+            Nav.NavigateTo($"workbench?grid={Uri.EscapeDataString(grid)}");
         }
     });
 
@@ -145,7 +145,7 @@ public partial class EnvironmentView
                 Select($"table:{name}", true);
                 break;
             case "grid" when link.Grid is { } grid:
-                Nav.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}");
+                Nav.NavigateTo($"workbench?grid={Uri.EscapeDataString(grid)}");
                 break;
             case "document" when link.Path is { } path:
                 Nav.NavigateTo($"{(path.EndsWith(".py", StringComparison.OrdinalIgnoreCase) ? "scripts" : "notebooks")}?path={Uri.EscapeDataString(path)}");

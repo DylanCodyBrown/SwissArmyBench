@@ -18,13 +18,13 @@ public static class AgentPlace
     {
         ["home"] = string.Empty,
         ["projects"] = "?view=projects",
-        ["tables"] = "tables",
+        ["tables"] = Areas.WorkbenchRoute,
         ["structures"] = Areas.Structures.Route,
-        ["blades"] = "scripts?pane=blades",
-        ["new_blade"] = "scripts?pane=blades",
+        ["blades"] = "workbench?pane=blades",
+        ["new_blade"] = "workbench?pane=blades",
         ["add_connection"] = "connections?add=1",
         ["add_api"] = "apis?add=1",
-        ["new_sql"] = "scripts?new=sql",
+        ["new_sql"] = "workbench?new=sql",
     };
 
     public const string WorkbenchWindow = "workbench";
@@ -48,11 +48,11 @@ public static class AgentPlace
         switch (to)
         {
             case "grid":
-                return notice.Text("grid") is { Length: > 0 } grid ? $"tables?grid={Uri.EscapeDataString(grid)}" : null;
+                return notice.Text("grid") is { Length: > 0 } grid ? $"workbench?grid={Uri.EscapeDataString(grid)}" : null;
             case "connection":
                 return name is { Length: > 0 } ? $"connections?name={Uri.EscapeDataString(name)}" : null;
             case "blade":
-                return name is { Length: > 0 } ? $"scripts?blade={Uri.EscapeDataString(name)}" : null;
+                return name is { Length: > 0 } ? $"workbench?blade={Uri.EscapeDataString(name)}" : null;
             default:
                 break;
         }

@@ -1,7 +1,7 @@
 @* A .sql file (the owner, 2026-11-24: "as new scripts with the full ide experience ... and running"): Monaco in SQL
    with the SQL cell's completion of connections, tables and columns and the lint (DuckDB's parser, else sqlglot in
    the connection's dialect), Run file (F5) and Run selection (Ctrl+Enter: the selected text, else the statement at
-   the cursor), and its Output under it: the open table it built (named after the file) with Show in Tables, or the
+   the cursor), and its Output under it: the open table it built (named after the file) with Show the output (the slider's Output), or the
    failure with its line marked in the code. Where it runs is the dropdown beside Run file (the page's bar), kept in
    the file as its `-- connection:` line. Logic in SqlFileView.razor.cs. *@
 
@@ -16,7 +16,7 @@
             <span class="wb-grow"></span>
             @if (_built is { } built)
             {
-                <button type="button" class="btn small wb-sql-open" @onclick="() => OnOpenTable.InvokeAsync(built)"><Icon Name="table" /> Show in Tables</button>
+                <button type="button" class="btn small wb-sql-open" @onclick="() => OnOpenTable.InvokeAsync(built)"><Icon Name="table" /> Show the output</button>
             }
             <button type="button" class="btn small ghost" @onclick="ClearAsync">Clear</button>
         </div>

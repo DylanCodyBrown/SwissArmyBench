@@ -1,9 +1,16 @@
-@* The Scripts page (/scripts, the classic window sab-scripts: the Python IDE): ?path= opens a script, a SQL file or
-   a document; ?new=<type> opens the New file dialog for that type (?new=1 a script, ?new=sql the Tables page's "+"):
-   its name first, never an untitled tab. *@
+@* The Workbench (/workbench; the owner, 2026-12-03: "just move all the script functionality to this page for tables
+   and scripts and call it the workbench"): the Scripts page and the Tables page made one, the window sab-scripts. Its
+   old addresses land here: /scripts, /tables and /grids (a bookmark, a pushed table, the desktop app). ?path= opens a
+   script, a SQL file or a document; ?new=<type> opens the New file dialog for that type (?new=sql a SQL file): its
+   name first, never an untitled tab. ?grid= (or ?table=) opens that table's script's tab on Output (&split= two side
+   by side; &view=script its Script); ?tables=1 the Tables list. *@
+@page "/workbench"
 @page "/scripts"
+@page "/tables"
+@page "/grids"
 
-<WorkbenchPage Page="scripts" Path="@PathParameter" New="@(NewParameter is not null)" NewKind="@NewParameter" NewFrom="@FromParameter" Blade="@BladeParameter" Line="@LineParameter" Cell="@CellParameter" />
+<WorkbenchPage Page="scripts" Path="@PathParameter" New="@(NewParameter is not null)" NewKind="@NewParameter" NewFrom="@FromParameter" Blade="@BladeParameter" Line="@LineParameter" Cell="@CellParameter"
+               Grid="@GridParameter" Table="@TableParameter" Split="@SplitParameter" View="@ViewParameter" TablesList="@(TablesParameter is not null)" />
 
 @code {
     [SupplyParameterFromQuery(Name = "path")]
@@ -26,4 +33,24 @@
 
     [SupplyParameterFromQuery(Name = "cell")]
     public int? CellParameter { get; set; }
+
+    /// <summary>A table (its grid's id): its script's tab, on Output.</summary>
+    [SupplyParameterFromQuery(Name = "grid")]
+    public string? GridParameter { get; set; }
+
+    /// <summary>A table by its name (a Session entry's link, Home's summary).</summary>
+    [SupplyParameterFromQuery(Name = "table")]
+    public string? TableParameter { get; set; }
+
+    /// <summary>Two tables side by side: "left,right".</summary>
+    [SupplyParameterFromQuery(Name = "split")]
+    public string? SplitParameter { get; set; }
+
+    /// <summary>The side of the slider: script or output (a table's: output unless asked).</summary>
+    [SupplyParameterFromQuery(Name = "view")]
+    public string? ViewParameter { get; set; }
+
+    /// <summary>The Tables list open (the status bar's memory meter links here).</summary>
+    [SupplyParameterFromQuery(Name = "tables")]
+    public string? TablesParameter { get; set; }
 }

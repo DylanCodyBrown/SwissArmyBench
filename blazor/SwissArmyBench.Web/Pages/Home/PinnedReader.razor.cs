@@ -197,7 +197,7 @@ public partial class PinnedReader
         {
             await SaveAsync();
         }
-        await PopOuts.PopAsync(PopOutKeys.DocumentKey(WholePath), Title, $"scripts?path={Uri.EscapeDataString(WholePath)}");
+        await PopOuts.PopAsync(PopOutKeys.DocumentKey(WholePath), Title, $"workbench?path={Uri.EscapeDataString(WholePath)}");
         await CloseAsync();
     }
 

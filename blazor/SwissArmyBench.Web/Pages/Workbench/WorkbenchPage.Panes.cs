@@ -96,7 +96,7 @@ public partial class WorkbenchPage
         }
         if (result.Grid is { } grid)
         {
-            Nav.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}");
+            Nav.NavigateTo($"workbench?grid={Uri.EscapeDataString(grid)}");
             return;
         }
         if (result.Connection is { } connection && result.Place is { } place)

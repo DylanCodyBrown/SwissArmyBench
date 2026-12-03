@@ -24,9 +24,6 @@ public partial class GridsPage
     private HashSet<string> _changedOnDisk = [];
     private bool _diskMarksRead;
 
-    /// <summary>Each sandbox grid's designation ("orders · sandbox"), for its tab.</summary>
-    private IReadOnlyDictionary<string, string> Designations => _sandbox.ToDictionary(t => t.Key, t => t.Value.Title);
-
     private SandboxTable? SandboxOf(string dataset) => _sandbox.GetValueOrDefault(dataset);
 
     /// <summary>What the sandbox holds, and (once, as the page opens) which files changed on disk: the notices keep

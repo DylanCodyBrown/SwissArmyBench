@@ -15,9 +15,10 @@ public static class EverywhereCommands
     public const string PasteData = "tables.paste";
 
     private const string Home = "./?view=projects";
-    private const string Scripts = "scripts";
+    // The Workbench (2026-12-03: the Scripts and Tables pages in one).
+    private const string Scripts = "workbench";
     private const string Notebooks = "notebooks";
-    private const string Tables = "tables";
+    private const string Tables = Scripts;
 
     /// <summary>Each command: its palette id here, its group and words, the page it runs on, that page's command id,
     /// and its keys there.</summary>
@@ -40,6 +41,6 @@ public static class EverywhereCommands
     public static string PageOf(string relative)
     {
         var first = relative.Split('?', '#')[0].Split('/')[0];
-        return first is "" or "." ? string.Empty : first == "grids" ? Tables : first;
+        return first is "" or "." ? string.Empty : first is "grids" or "tables" or "scripts" ? Scripts : first;
     }
 }

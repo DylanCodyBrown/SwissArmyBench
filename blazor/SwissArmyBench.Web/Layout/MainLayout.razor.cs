@@ -82,7 +82,7 @@ public partial class MainLayout : IDisposable
         var grid = await Js.InvokeAsync<string>("sab.takeStartGrid");
         if (!string.IsNullOrEmpty(grid))
         {
-            Navigation.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}", replace: true);
+            Navigation.NavigateTo($"workbench?grid={Uri.EscapeDataString(grid)}", replace: true);
         }
     }
 

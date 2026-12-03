@@ -44,10 +44,10 @@ public partial class WorkbenchPage
         // A notebook on the Notebooks page; on the Scripts page a Python file, named by its type as SQL and Power Query
         // files are (the owner, 2026-12-02: one name for each kind of file; "New script…" went).
         new("file.new", "File", IsNotebooks ? "New notebook… (its name first)" : "New Python file… (its name first)", AskNewAsync),
-        new("file.newSql", "File", "New SQL file… (its name first)", () => AskNewAsync("sql"), WhyNot: IsNotebooks ? "SQL files are the Scripts page's" : null),
-        new("file.newPowerQuery", "File", "New Power Query file… (its name first)", () => AskNewAsync("powerquery"), WhyNot: IsNotebooks ? "Power Query files are the Scripts page's" : null),
+        new("file.newSql", "File", "New SQL file… (its name first)", () => AskNewAsync("sql"), WhyNot: IsNotebooks ? "SQL files are the Workbench's" : null),
+        new("file.newPowerQuery", "File", "New Power Query file… (its name first)", () => AskNewAsync("powerquery"), WhyNot: IsNotebooks ? "Power Query files are the Workbench's" : null),
         new("file.editWorkbookQueries", "File", "Edit workbook queries… (an Excel workbook's Power Query as one file)", () => AskNewAsync("powerquery_workbook")),
-        new("file.importPowerBiQueries", "File", "Import Power BI queries… (a dataset's queries as one file)", () => AskNewAsync("powerquery_import"), WhyNot: IsNotebooks ? "Power Query files are the Scripts page's" : null),
+        new("file.importPowerBiQueries", "File", "Import Power BI queries… (a dataset's queries as one file)", () => AskNewAsync("powerquery_import"), WhyNot: IsNotebooks ? "Power Query files are the Workbench's" : null),
         // The desktop app's Ctrl+N and Ctrl+T run the page's "tabs.new-query" (Layout/DesktopKeys): here, New file.
         new("tabs.new-query", "File", "New file… (pick its type, then its name)", () => _newFileButton?.OpenList() ?? Task.CompletedTask, "Ctrl+N"),
         new("file.open", "File", "Open a notebook or script…", OpenAsync, "Ctrl+O"),

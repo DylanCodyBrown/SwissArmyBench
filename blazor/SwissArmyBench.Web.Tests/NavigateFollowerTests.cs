@@ -26,14 +26,14 @@ public sealed class NavigateFollowerTests : AppTestContext
     [InlineData("""{"type":"navigate","window":"home","to":"projects"}""", "?view=projects")]
     [InlineData("""{"type":"navigate","window":"home","to":"analyze"}""", "analyze")]
     [InlineData("""{"type":"navigate","window":"home","to":"data"}""", "catalog")]
-    [InlineData("""{"type":"navigate","window":"home","to":"tables"}""", "tables")]
+    [InlineData("""{"type":"navigate","window":"home","to":"tables"}""", "workbench")]
     [InlineData("""{"type":"navigate","window":"home","to":"notebooks"}""", "notebooks")]
     [InlineData("""{"type":"navigate","window":"home","to":"structures"}""", "structures")]
-    [InlineData("""{"type":"navigate","window":"home","to":"grid","grid":"g 7"}""", "tables?grid=g%207")]
+    [InlineData("""{"type":"navigate","window":"home","to":"grid","grid":"g 7"}""", "workbench?grid=g%207")]
     [InlineData("""{"type":"navigate","window":"home","to":"connection","name":"Finance Captive"}""", "connections?name=Finance%20Captive")]
     [InlineData("""{"type":"navigate","window":"home","to":"add_connection"}""", "connections?add=1")]
     [InlineData("""{"type":"navigate","window":"home","to":"add_api"}""", "apis?add=1")]
-    [InlineData("""{"type":"navigate","window":"home","to":"new_sql"}""", "scripts?new=sql")]
+    [InlineData("""{"type":"navigate","window":"home","to":"new_sql"}""", "workbench?new=sql")]
     public void APlaceIsThisAppsAddress(string notice, string address)
     {
         Assert.Equal(address, AgentPlace.AddressOf(NoticeOf(notice)));
@@ -69,14 +69,15 @@ public sealed class NavigateFollowerTests : AppTestContext
 
         Get<LiveUpdates>().Notice("""{"type":"navigate","window":"workbench","to":"blade","name":"made_up","by":"agent"}""");
 
-        follower.WaitForAssertion(() => Assert.EndsWith("/scripts?blade=made_up", nav.Uri, StringComparison.Ordinal));
+        follower.WaitForAssertion(() => Assert.EndsWith("/workbench?blade=made_up", nav.Uri, StringComparison.Ordinal));
     }
 
     [Theory]
     [InlineData("", "home")]
     [InlineData("notebooks?path=x.ipynb", "notebooks")]
     [InlineData("scripts", "scripts")]
-    [InlineData("grids?grid=g1", "tables")]
+    [InlineData("grids?grid=g1", "scripts")]
+    [InlineData("workbench?grid=g1", "scripts")]
     [InlineData("x-scm", "x-scm")]
     public void APageSaysWhichWindowItIs(string address, string kind)
     {

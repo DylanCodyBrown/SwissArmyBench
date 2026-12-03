@@ -4,19 +4,26 @@
    ScriptView.razor.cs. *@
 
 <ErrorNote Error="_error" OnClose="() => _error = null" />
-<div class="wb-script">
-    <div class="wb-script-editor">
+<div class="wb-script @(Output ? "on-output" : null)">
+    <div class="wb-script-editor" hidden="@Output">
         <CodeEditor HistoryPath="@Path" @ref="_editor" Value="@Text" Language="python" Label="Script" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" OnIde="OnIde" OnGutter="GutterAsync"
                     Inline="Inline" InlineDocument="InlineDocument" AgentWhere="@DocumentName" MenuActions="_lineageMenu" OnMenuAction="MenuActionAsync" />
     </div>
     <ScriptHtmlCells Cells="HtmlCells" OnGoTo="RevealCellAsync" OnRun="RunHtmlAsync" />
     <DebugPanel @ref="_debug" Editor="_editor" Path="@Path" />
-    <section class="wb-console" aria-label="Console" hidden="@ConsoleHidden">
+    <section class="wb-console" aria-label="@(Output ? "Output" : "Console")" hidden="@(ConsoleHidden && !Output)">
         <div class="wb-console-head">
-            <strong>Console</strong>
+            <strong>@(Output ? "Output" : "Console")</strong>
             <button type="button" class="btn small ghost" @onclick="Clear">Clear</button>
         </div>
         <div class="wb-console-body">
+            @if (Output && _console.Outputs.Count == 0)
+            {
+                <div class="empty-state wb-output-empty">
+                    <p>Nothing has run yet. Run the file (F5) to see its output here.</p>
+                    <button type="button" class="btn primary small" @onclick="RunFileAsync"><Icon Name="play" /> Run file</button>
+                </div>
+            }
             <OutputArea Outputs="_console.Outputs" ErrorDetail="_console.ErrorDetail" Asking="_console.Asking" OnAnswer="AnswerAsync"
                         Document="@(Path is null ? "the script" : FilePaths.Name(Path))" OnFix="FixAsync" OnGoTo="GoToAsync" />
         </div>

@@ -182,7 +182,7 @@ public partial class StructuresPage
 
     // New: a new JSON file through the one New file dialog (the Scripts page's: its name first, written by the
     // server, opened there as a structure's tab). There is no untitled structure.
-    private const string NewAddress = "scripts?new=json";
+    private const string NewAddress = "workbench?new=json";
 
     // A file is edited in one place, its Scripts tab (2026-12-02): Open…, a card and ?path= go there.
     private async Task OpenFileAsync()
@@ -195,7 +195,7 @@ public partial class StructuresPage
     }
 
     private void OpenInScripts(string path, bool replace = false) =>
-        Nav.NavigateTo($"scripts?path={Uri.EscapeDataString(path)}", replace: replace);
+        Nav.NavigateTo($"workbench?path={Uri.EscapeDataString(path)}", replace: replace);
 
     private async Task PastedAsync(string? id)
     {

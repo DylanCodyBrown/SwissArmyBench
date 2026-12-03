@@ -1,0 +1,44 @@
+@* The band under a tab strip (the owner, 2026-12-03: "it should be below the tab"): the Script | Output slider of a
+   tab that has an output, and on a table's Output its name, its Table menu and Pop out. No output, no band. *@
+
+@if (Doc.HasOutput)
+{
+    <div class="wb-gband">
+        <OutputToggle Side="@Doc.Side" OutputWord="@(Doc.IsNotebook ? "Tables" : "Output")" OutputIcon="@IconOf(Doc)" Ran="@(Doc.Ran is not null || Doc.Grid is not null)"
+                      Stale="Doc.OutputStale" RunWords="@(Doc.IsNotebook ? "Run its cells (F5 runs all)" : "Run the file (F5)")" OnChange="OnSlide" />
+        @if (Doc.OnOutput && Doc.Grid is not null && Table is { } shown && shown.Grid == Doc.Grid)
+        {
+            <span class="wb-band-note" title="@shown.Title"><Icon Name="table" /> @shown.Title</span>
+            <span class="wb-grow"></span>
+            <button type="button" class="btn small ghost wb-table-menu" aria-haspopup="menu" title="The table's menu" @onclick="OnTableMenu">Table <Icon Name="down" /></button>
+            @if (CanPopOut)
+            {
+                <button type="button" class="btn small ghost wb-table-pop" title="The table in its own window" @onclick="OnPopOut"><Icon Name="popout" /> Pop out</button>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public OpenDocument Doc { get; set; } = default!;
+
+    /// <summary>The table the tab's Output draws, once drawn (its name for the band).</summary>
+    [Parameter]
+    public SwissArmyBench.Web.Api.Grids.GridInfo? Table { get; set; }
+
+    [Parameter]
+    public bool CanPopOut { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSlide { get; set; }
+
+    [Parameter]
+    public EventCallback<MouseEventArgs> OnTableMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnPopOut { get; set; }
+
+    /// <summary>The Output's icon: a table for a query file's and a notebook's, the console's for a script's.</summary>
+    public static string IconOf(OpenDocument doc) => doc.IsQueryFile || doc.IsNotebook ? "table" : "bottom";
+}

@@ -1,7 +1,9 @@
-@* The Notebooks page (/notebooks, the classic window sab-notebooks): ?path= opens a notebook, ?new=1 asks a new one's name (the New file dialog). *@
+@* The Notebooks page (/notebooks, the classic window sab-notebooks): ?path= opens a notebook, ?new=1 asks a new one's
+   name (the New file dialog). Its tabs have the Workbench's Script | Output slider (the owner, 2026-12-03: "notebooks
+   page should stay the way it is but get the same toggle"): ?grid= shows that table on the notebook's Output. *@
 @page "/notebooks"
 
-<WorkbenchPage Page="notebooks" Path="@PathParameter" New="@(NewParameter is not null)" Line="@LineParameter" Cell="@CellParameter" />
+<WorkbenchPage Page="notebooks" Path="@PathParameter" New="@(NewParameter is not null)" Line="@LineParameter" Cell="@CellParameter" Grid="@GridParameter" Split="@SplitParameter" />
 
 @code {
     [SupplyParameterFromQuery(Name = "path")]
@@ -16,4 +18,11 @@
 
     [SupplyParameterFromQuery(Name = "cell")]
     public int? CellParameter { get; set; }
+
+    /// <summary>A table the notebook made, on its Output (a table's view's own address).</summary>
+    [SupplyParameterFromQuery(Name = "grid")]
+    public string? GridParameter { get; set; }
+
+    [SupplyParameterFromQuery(Name = "split")]
+    public string? SplitParameter { get; set; }
 }

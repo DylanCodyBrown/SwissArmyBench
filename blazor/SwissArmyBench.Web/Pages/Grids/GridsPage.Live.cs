@@ -3,8 +3,8 @@ using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Grids;
 
-/// <summary>The live notices the Tables page follows (the classic main.ts onLiveNotice): a table opened, closed or
-/// renamed elsewhere (the tabs again), a grid changed by the agent or another window (its view again, said), a
+/// <summary>The live notices a table's view follows (the classic main.ts onLiveNotice): a table opened, closed or
+/// renamed elsewhere (the list again), a grid changed by the agent or another window (its view again, said), a
 /// compare started by the Key Finder or the agent (the two grids side by side).</summary>
 public partial class GridsPage
 {
@@ -13,7 +13,6 @@ public partial class GridsPage
     private const int SettleMilliseconds = 120;
 
     private CancellationTokenSource? _settling;
-    private string? _arrived;
 
     private async Task SettleAsync()
     {
@@ -27,13 +26,6 @@ public partial class GridsPage
         {
             return;
         }
-        if (_arrived is { } arrived)
-        {
-            _arrived = null;
-            _tabs = await Grids.ListAsync();
-            Nav.NavigateTo(Address(arrived, null));
-            return;
-        }
         await LoadAsync();
         StateHasChanged();
     }
@@ -44,11 +36,10 @@ public partial class GridsPage
         HeardHistory(notice);
         HeardSwap(notice);
         var mine = notice.Text("grid") is { } grid && _infos.ContainsKey(grid);
-        if (notice.Type == "grid_shown" && notice.Text("grid") is { } arrived && PopOuts.Own is null)
+        if (notice.Type == "grid_shown")
         {
-            // A push, a file opened, a paste or the agent: the new grid arrives as a tab and comes to the front (the
-            // last of many arriving together: a project opening reads every table).
-            _arrived = arrived;
+            // A table arrived (its script's tab comes forward on the Workbench, its host's): the list of tables
+            // again, for Compare with….
             _ = InvokeAsync(SettleAsync);
         }
         else if (notice.Type.StartsWith("dataset_", StringComparison.Ordinal) || notice.Type is "grid_closed" or "table_connection")

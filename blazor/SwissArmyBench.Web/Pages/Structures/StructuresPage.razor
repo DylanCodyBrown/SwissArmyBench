@@ -3,7 +3,7 @@
    is a tab (×, asked when unsaved); the heading's New structure (a new file, named first, opened in Scripts), Open…
    (a file, opened in Scripts) and Paste, never repeated by the empty state; with none open the project's structure
    files as cards, each opening in Scripts; ?path= goes to Scripts too. One structure: its Format, Tree | Both | Text,
-   Search, Undo, Redo, Run again (an API's answer), Lineage, Save (a file's: Open in Scripts, its text read-only
+   Search, Undo, Redo, Run again (an API's answer), Lineage, Save (a file's: Open in the Workbench, its text read-only
    here), Save as…; where an answer came from; the steps strip (each ×); the selected node's
    path and its actions (Copy path, Pick, Filter…, Sort…, Flatten, Open as table, Make a sandbox variant, Return as
    table…, Add key…, Rename key…, Set value…, Remove); the tree and the text side by side. Logic in
@@ -50,7 +50,7 @@
                     <div class="structures-cards" role="list">
                         @foreach (var file in withFiles.Files)
                         {
-                            <button type="button" class="structures-card" role="listitem" data-file="@file.File" title="Open in Scripts" @onclick="() => OpenInScripts(file.Path)">
+                            <button type="button" class="structures-card" role="listitem" data-file="@file.File" title="Open in the Workbench" @onclick="() => OpenInScripts(file.Path)">
                                 <span class="structures-card-name"><Icon Name="json" /> @file.Name</span>
                                 <span class="structures-card-meta muted">@FormatWords(file.Format) · @SizeWords(file.Size)</span>
                                 <span class="structures-card-used muted">@UsedWords(file.Name)</span>
@@ -130,7 +130,7 @@
             <button type="button" class="btn" @onclick="LineageAsync"><Icon Name="lineage" /> Lineage</button>
             @if (doc.Origin.Kind == "file" && doc.Path is { } file)
             {
-                <button type="button" class="btn structures-in-scripts" title="The file is edited in Scripts" @onclick="() => OpenInScripts(file)"><Icon Name="code" /> Open in Scripts</button>
+                <button type="button" class="btn structures-in-scripts" title="The file is edited in the Workbench" @onclick="() => OpenInScripts(file)"><Icon Name="code" /> Open in the Workbench</button>
             }
             else
             {

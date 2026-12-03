@@ -162,7 +162,7 @@ public partial class ConnectionDetail : IDisposable
     {
         if (reference.Kind == "grid" && reference.Grid is { } grid)
         {
-            Nav.NavigateTo($"tables?grid={Uri.EscapeDataString(grid)}");
+            Nav.NavigateTo($"workbench?grid={Uri.EscapeDataString(grid)}");
             return;
         }
         var page = reference.Kind == "script" ? "scripts" : "notebooks";

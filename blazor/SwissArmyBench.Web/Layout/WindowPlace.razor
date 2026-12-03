@@ -1,6 +1,6 @@
 @* Which window this page is, said on the live socket as the page moves (State/LiveUpdates.PlaceAsync): the first
-   word of its address (home for the first page; grids, the Tables page's old address, as tables). The server tells
-   the Notebooks and Scripts pages apart by it. Nothing is drawn. *@
+   word of its address (home for the first page; the Workbench's addresses as scripts, its id). The server tells
+   the Notebooks page and the Workbench apart by it. Nothing is drawn. *@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject LiveUpdates Live
@@ -18,7 +18,7 @@
     public static string KindOf(string relativePath)
     {
         var first = relativePath.Split('?', '#')[0].Split('/')[0];
-        return first.Length == 0 ? Home : first == Areas.OldTablesRoute ? "tables" : first;
+        return first.Length == 0 ? Home : first == Areas.WorkbenchRoute || Areas.OldWorkbenchRoutes.Contains(first) ? Areas.Workbench : first;
     }
 
     // An event handler returns nothing: the saying goes on as a Task of its own.

@@ -1,7 +1,7 @@
 @* A Power Query file (the owner, 2026-11-27: "Wish I had it as a supported language" / "I just want a run button and
    the power query runs"): Monaco in M with its colours, the problems underlined before a run (what cannot run, with
    its line: the server's, nothing read), Run file (F5: every query that is a table) and Run query (Ctrl+Enter: the
-   one under the cursor), and its Output under it: each open table it built with Show in Tables, the failure with its
+   one under the cursor), and its Output under it: each open table it built with Show the output (the slider's Output), the failure with its
    line marked in the code, or the DuckDB SQL composed (Show as SQL). A file linked to an Excel workbook (its first
    line `// workbook: <file>`; the owner, 2026-11-28: "Excel's own Power Query") shows "Saves into <workbook>" over
    the editor, and its Save's result or preview in the Output: each workbook query changed, added, kept or the same.
@@ -74,7 +74,7 @@
                     <li class="wb-pq-table" @key="table.Table">
                         <Icon Name="table" /> <strong>@table.Table</strong>
                         <span class="muted">@SqlFileView.Rows(table.Rows)</span>
-                        <button type="button" class="btn small wb-sql-open" @onclick="() => OnOpenTable.InvokeAsync(table)">Show in Tables</button>
+                        <button type="button" class="btn small wb-sql-open" @onclick="() => OnOpenTable.InvokeAsync(table)">Show the output</button>
                     </li>
                 }
             </ul>

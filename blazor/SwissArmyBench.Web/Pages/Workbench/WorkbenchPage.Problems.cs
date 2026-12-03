@@ -66,4 +66,13 @@ public partial class WorkbenchPage
         await EnvironmentApi.InstallAsync("ruff");
         await Notes.SayAsync("Ruff is installed: the code is checked with it too.");
     });
+
+    private void Problems(OpenDocument doc, int count) => _problems[doc.Key] = count;
+
+    private string ProblemWords(OpenDocument doc) => _problems.GetValueOrDefault(doc.Key) switch
+    {
+        0 => string.Empty,
+        1 => "1 problem",
+        var n => $"{n} problems",
+    };
 }

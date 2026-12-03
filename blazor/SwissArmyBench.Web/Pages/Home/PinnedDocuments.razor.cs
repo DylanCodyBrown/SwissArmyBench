@@ -61,7 +61,7 @@ public partial class PinnedDocuments
         _menu = (card.Title, at.ClientX, at.ClientY,
         [
             new("Open", "eye", () => Done(() => Open(card.Path))),
-            new("Open in Scripts", "code", () => Done(() => Nav.NavigateTo($"scripts?path={Uri.EscapeDataString(Pins.WholeOf(card.Path))}"))),
+            new("Open in the Workbench", "code", () => Done(() => Nav.NavigateTo($"workbench?path={Uri.EscapeDataString(Pins.WholeOf(card.Path))}"))),
             MenuEntry.Separator,
             new("Move left", "back", () => Pins.MoveAsync(card.Path, "left"), first),
             new("Move right", "forward", () => Pins.MoveAsync(card.Path, "right"), last),

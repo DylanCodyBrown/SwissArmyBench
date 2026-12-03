@@ -17,7 +17,6 @@ public partial class WorkbenchPage
 {
     private const string NothingSaves = "Nothing that saves is in front";
 
-
     private readonly TabLayout _layout = new();
     private readonly List<OpenDocument> _documents = [];
     private readonly Dictionary<int, OpenDocument> _byKey = [];
@@ -121,7 +120,7 @@ public partial class WorkbenchPage
     /// <summary>The document in front of the focused group.</summary>
     private OpenDocument? Front => _layout.Current is { } key && _byKey.TryGetValue(key, out var doc) ? doc : null;
 
-    private string Title => Front?.Title ?? (IsNotebooks ? "Notebooks" : "Scripts");
+    private string Title => Front?.Title ?? (IsNotebooks ? "Notebooks" : "Workbench");
 
     protected override async Task OnInitializedAsync()
     {
@@ -136,6 +135,7 @@ public partial class WorkbenchPage
         Live.NoticeArrived += OnInlineNotice;
         Live.NoticeArrived += OnFileNotice;
         Live.NoticeArrived += OnPythonNotice;
+        Live.NoticeArrived += OnTableNotice;
         await Task.WhenAll(LoadTreeAsync(), LoadConnectionsAsync(), LoadSqlConnectionsAsync(), LoadNewFileOptionsAsync(), LoadInlineAsync(), LoadPythonsAsync(), LoadVaultsAsync());
     }
 
@@ -149,17 +149,22 @@ public partial class WorkbenchPage
             await ReadWindowAsync();
         }
         await RevealPendingAsync();
+        if (_askTables && _intake is not null)
+        {
+            _askTables = false;
+            _intake.ShowTables();
+        }
         ShowFront();
         await AskOnceDrawnAsync();
     }
 
     /// <summary>What an address asks for, as one key: the one the page last acted on is not acted on again.</summary>
-    private static string AddressKey(string? path, string fresh, string? blade, int? line, int? cell) =>
-        $"{path}|{fresh}|{blade}|{line}|{cell}";
+    private static string AddressKey(string? path, string fresh, string? blade, int? line, int? cell, string? grid = null, string? table = null, string? split = null, string? view = null) =>
+        $"{path}|{fresh}|{blade}|{line}|{cell}|{grid}|{table}|{split}|{view}";
 
     protected override async Task OnParametersSetAsync()
     {
-        var wanted = AddressKey(Path, New ? NewKind ?? "1" : string.Empty, Blade, Line, Cell);
+        var wanted = AddressKey(Path, New ? NewKind ?? "1" : string.Empty, Blade, Line, Cell, Grid, Table, Split, View);
         if (wanted == _shownFor)
         {
             return;
@@ -174,6 +179,18 @@ public partial class WorkbenchPage
         {
             await OpenPathAsync(path);
             RevealAfterOpen(path);
+        }
+        else if (IsNotebooks && Grid is { Length: > 0 } notebookGrid)
+        {
+            await ShowNotebookTableAsync(notebookGrid);
+        }
+        else if (!IsNotebooks && (Grid is { Length: > 0 } || Table is { Length: > 0 }))
+        {
+            await OpenTableAsync(Grid, Table); // a table: its script's tab, on Output
+        }
+        else if (!IsNotebooks && TablesList)
+        {
+            _askTables = true; // the Tables list, once the page is drawn
         }
         else
         {
@@ -340,15 +357,6 @@ public partial class WorkbenchPage
         }
     }
 
-    private void Problems(OpenDocument doc, int count) => _problems[doc.Key] = count;
-
-    private string ProblemWords(OpenDocument doc) => _problems.GetValueOrDefault(doc.Key) switch
-    {
-        0 => string.Empty,
-        1 => "1 problem",
-        var n => $"{n} problems",
-    };
-
     private void Redraw() => _ = InvokeAsync(StateHasChanged);
 
     public async ValueTask DisposeAsync()
@@ -361,6 +369,8 @@ public partial class WorkbenchPage
         Live.NoticeArrived -= OnInlineNotice;
         Live.NoticeArrived -= OnFileNotice;
         Live.NoticeArrived -= OnPythonNotice;
+        Live.NoticeArrived -= OnTableNotice;
+        StopTables();
         try
         {
             if (_keys is not null)

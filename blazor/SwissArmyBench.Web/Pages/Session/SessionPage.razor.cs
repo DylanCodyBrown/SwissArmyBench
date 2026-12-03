@@ -129,8 +129,8 @@ public partial class SessionPage : IDisposable
     /// <summary>Where an entry's link goes in this front end: its area's page, with the object named.</summary>
     internal static string? LinkOf(SessionEntry entry) => entry.Area switch
     {
-        "grids" when entry.Target?.Grid is { } grid => $"tables?grid={Uri.EscapeDataString(grid)}",
-        "grids" when entry.Target?.Dataset is { } dataset => $"tables?table={Uri.EscapeDataString(dataset)}",
+        "grids" when entry.Target?.Grid is { } grid => $"workbench?grid={Uri.EscapeDataString(grid)}",
+        "grids" when entry.Target?.Dataset is { } dataset => $"workbench?table={Uri.EscapeDataString(dataset)}",
         "connections" when entry.Target?.Connection is { } name => $"connections?name={Uri.EscapeDataString(name)}",
         "grids" => "tables",
         "connections" or "analyze" or "erd" or "environment" or "apis" or "notebooks" or "scripts" => entry.Area,
@@ -152,6 +152,7 @@ public partial class SessionPage : IDisposable
             "variables" => "environment",
             "project" => "projects",
             "blades" => "scripts",
+            "grids" or "tables" => Areas.Workbench, // the Tables page went into the Workbench (2026-12-03)
             _ => area,
         };
         return Areas.All.FirstOrDefault(a => a.Area == page);

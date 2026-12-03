@@ -75,7 +75,7 @@
                 @foreach (var table in Summary.Tables)
                 {
                     <li>
-                        <a href="@($"tables?table={Uri.EscapeDataString(table.Name)}")" class="summary-link">@table.Name</a>
+                        <a href="@($"workbench?table={Uri.EscapeDataString(table.Name)}")" class="summary-link">@table.Name</a>
                         <span class="muted">@TableWords(table)</span>
                     </li>
                 }
@@ -87,7 +87,7 @@
         <div class="section-head">
             <h2><Icon Name="notebook" /> Documents <span class="summary-count">@Summary.Documents.Count</span></h2>
             <a class="btn small ghost" href="notebooks">Notebooks</a>
-            <a class="btn small ghost" href="scripts">Scripts</a>
+            <a class="btn small ghost" href="workbench">Workbench</a>
         </div>
         @if (Summary.Documents.Count == 0)
         {

@@ -1,0 +1,63 @@
+@* A tab's Output (the Workbench's slider, 2026-12-03): a query file's table (the Tables page's view of it, the
+   embedded GridsPage), a notebook's tables (a chip each, the one chosen drawn), else how to make it. The table is
+   drawn only for the tab in front. A script's Output is its own console (ScriptView). *@
+
+<div class="wb-output">
+    @if (Doc.IsNotebook && Made.Count > 0)
+    {
+        <div class="wb-output-tables" role="group" aria-label="Tables this notebook made">
+            @foreach (var table in Made)
+            {
+                var chosen = table.Grid;
+                <button type="button" class="btn small wb-output-table" aria-pressed="@(Doc.Grid == table.Grid ? "true" : "false")" @onclick="() => OnPick.InvokeAsync(chosen)">@table.Name</button>
+            }
+        </div>
+    }
+    @if (Front && Doc.Grid is { } grid)
+    {
+        <SwissArmyBench.Web.Pages.Grids.GridsPage @key="@($"{Doc.Key}:{grid}")" @ref="View" Shows="@grid" Split="@Doc.Split" Place="@Route" OnScript="OnScript" OnInfo="OnInfo" />
+    }
+    else if (Doc.Grid is null)
+    {
+        <div class="wb-output-empty empty-state">
+            <Icon Name="@OutputBand.IconOf(Doc)" />
+            <p>@(Doc.IsNotebook ? "No open table was made by this notebook yet. Run its cells to make one." : "No output yet. Run the file (F5) to make it.")</p>
+            @if (!Doc.IsNotebook)
+            {
+                <button type="button" class="btn primary wb-output-run" @onclick="OnRun"><Icon Name="play" /> Run</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public OpenDocument Doc { get; set; } = default!;
+
+    /// <summary>The open tables this notebook made.</summary>
+    [Parameter]
+    public IReadOnlyList<SwissArmyBench.Web.Api.Workbench.TableInfo> Made { get; set; } = [];
+
+    /// <summary>Whether its tab is the one in front: only that one draws its table.</summary>
+    [Parameter]
+    public bool Front { get; set; }
+
+    /// <summary>The page's address word, for the table's own links.</summary>
+    [Parameter]
+    public string Route { get; set; } = "workbench";
+
+    [Parameter]
+    public EventCallback OnScript { get; set; }
+
+    [Parameter]
+    public EventCallback OnRun { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnPick { get; set; }
+
+    [Parameter]
+    public EventCallback<SwissArmyBench.Web.Api.Grids.GridInfo?> OnInfo { get; set; }
+
+    /// <summary>The table's view drawn (its menu, Pop out), for the band.</summary>
+    public SwissArmyBench.Web.Pages.Grids.GridsPage? View { get; private set; }
+}

@@ -255,7 +255,7 @@ public partial class DataExplorer : IDisposable
     {
         if (r.Source == "grid" && r.Grid is { } grid)
         {
-            await GoAsync($"tables?grid={Uri.EscapeDataString(grid)}");
+            await GoAsync($"workbench?grid={Uri.EscapeDataString(grid)}");
             return;
         }
         if (r.Connection is { } connection && r.Place is { } place)

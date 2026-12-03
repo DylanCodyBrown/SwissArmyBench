@@ -2,19 +2,20 @@ using Microsoft.JSInterop;
 
 namespace SwissArmyBench.Web.Pages.Grids.Open;
 
-/// <summary>What shell.js's fileDrop calls when a file is dropped on the page, or a table pasted: the Tables page opens it.</summary>
+/// <summary>What shell.js's fileDrop calls when a file is dropped on the page, or a table pasted: the Workbench's
+/// TableIntake opens it.</summary>
 public sealed class DropTarget
 {
-    private readonly GridsPage _page;
+    private readonly TableIntake _intake;
 
-    public DropTarget(GridsPage page)
+    public DropTarget(TableIntake intake)
     {
-        _page = page;
+        _intake = intake;
     }
 
     [JSInvokable]
-    public Task Dropped(int id, string file) => _page.DroppedAsync(id, file);
+    public Task Dropped(int id, string file) => _intake.DroppedAsync(id, file);
 
     [JSInvokable]
-    public Task PastedTable(string text) => _page.PastedTableAsync(text);
+    public Task PastedTable(string text) => _intake.PastedTableAsync(text);
 }

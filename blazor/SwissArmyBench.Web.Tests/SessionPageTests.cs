@@ -40,12 +40,12 @@ public sealed class SessionPageTests : AppTestContext
         var pressed = page.Find("[role=radiogroup] [aria-pressed=true]");
         Assert.Equal("Everyone", pressed.TextContent);
         var where = page.FindAll(".session-where a");
-        Assert.Equal(["Scripts", "Tables"], where.Select(w => w.TextContent).ToArray());
-        Assert.Equal("tables", where[1].GetAttribute("href"));
+        Assert.Equal(["Workbench", "Workbench"], where.Select(w => w.TextContent).ToArray());
+        Assert.Equal("workbench", where[1].GetAttribute("href"));
     }
 
     [Theory]
-    [InlineData("grids", "Tables")]
+    [InlineData("grids", "Workbench")]
     [InlineData("variables", "Environment")]
     [InlineData("project", "Home")]
     public void AnAreaIsNamedAsTheRailNamesIt(string area, string name) => Assert.Equal(name, SessionPage.WhereOf(area));

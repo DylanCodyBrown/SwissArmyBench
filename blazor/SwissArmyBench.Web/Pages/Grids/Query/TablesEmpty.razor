@@ -1,13 +1,9 @@
-@* The Tables page with no table open (the owner, 2026-11-24: the New query page "isnt needed"): one sentence naming
-   the header's buttons (the owner, 2026-12-02: an empty state never repeats them), and the project's tables that did
-   not come back, each with its fix. *@
+@* The project's tables that did not come back, each with its fix: on the Workbench's landing (the Tables page's
+   empty state until 2026-12-03). Nothing drawn while every table came back. *@
 @inject ApiClient Api
 
 <div class="tables-empty">
     <ErrorNote Error="_error" OnClose="() => _error = null" />
-    <div class="empty-state">
-        <p>No table is open: make one with New SQL file, Open a file as a table… or Paste data… above, or drop a file here.</p>
-    </div>
     @if (_problems.Count > 0)
     {
         <section class="start-section landing-fixes" aria-label="Tables to bring back">
@@ -21,9 +17,6 @@
 </div>
 
 @code {
-    /// <summary>Where New SQL file goes: a new SQL file on the Scripts page (the tab row's "+" too).</summary>
-    public const string NewQueryAddress = "scripts?new=sql";
-
     private IReadOnlyList<SwissArmyBench.Web.Api.Projects.ProjectProblem> _problems = [];
     private Exception? _error;
 

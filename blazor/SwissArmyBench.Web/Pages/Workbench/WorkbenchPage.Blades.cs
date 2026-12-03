@@ -40,5 +40,5 @@ public partial class WorkbenchPage
         await FollowAddressAsync();
     }
 
-    private string? BladeAddress => Front?.Blade is { } blade ? $"{Page}?blade={Uri.EscapeDataString(blade)}" : null;
+    private string? BladeAddress => Front?.Blade is { } blade ? $"{Route}?blade={Uri.EscapeDataString(blade)}" : null;
 }

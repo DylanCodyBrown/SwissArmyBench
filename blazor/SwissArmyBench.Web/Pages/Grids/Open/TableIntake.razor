@@ -1,0 +1,267 @@
+@* Tables coming in, on the Workbench (the classic openFile.ts and openMenu.ts; the Tables page's until 2026-12-03):
+   Open a file as a table… (the app's file chooser, a real path; a workbook asks which sheets, each its own table), a
+   file dropped anywhere on the page (its bytes), Paste data… (the top bar's Open… menu, the palette; Ctrl+V on the
+   page too), and the Tables list. Asked once how it comes in (the owner, 2026-12-03: "we should be saving local
+   links for files drug in as a pointer. but I think we should ask the user if they want to import the data or save
+   as a live connection to the file"): a file with a path is a live connection to it (the default) or imported into
+   the open project's data/ folder; dropped bytes and a paste are kept in memory (the default) or imported there.
+   With no project open nothing is asked: live, or memory. The table arrives by itself (the server's grid_shown). *@
+@implements IDisposable
+@inject ApiClient Api
+@inject IJSRuntime Js
+@inject FileChooser Files
+@inject ProjectState Project
+@inject Notes Notes
+
+@if (_dialog == TablesList)
+{
+    <TablesDialog OnClose="Close" OnShow="OnShow" />
+}
+else if (_dialog == PasteData)
+{
+    <PasteDataDialog OnClose="Close" OnPasted="n => _pasted = n" Mode="AskPasteModeAsync" />
+}
+@if (_sheets is { } asking)
+{
+    <SheetsDialog File="@asking.File" Sheets="asking.Sheets" OnPicked="SheetsPicked" />
+}
+@if (_asking is { } how)
+{
+    <AppDialog Title="@($"How should {how.Name} come in?")" Class="intake-mode-dialog" OnClose="() => Answer(null)">
+        <ChildContent>
+            <div class="intake-modes new-blade-kinds" role="radiogroup" aria-label="How it comes in">
+                <label class="new-blade-kind">
+                    <input type="radio" name="intake-mode" value="live" checked="@(_mode == Live)" @onchange="() => _mode = Live" />
+                    <span><strong>@(how.HasPath ? "Live connection to the file" : "Keep in memory")</strong>
+                        <span class="hint">@(how.HasPath ? " Its script points at the file where it is: Run (F5) reads it again." : " The rows stay in this session only; nothing is written.")</span></span>
+                </label>
+                <label class="new-blade-kind">
+                    <input type="radio" name="intake-mode" value="import" checked="@(_mode == Import)" @onchange="() => _mode = Import" />
+                    <span><strong>Import into the project</strong>
+                        <span class="hint">@($" A copy goes in {Project.Current?.Name ?? "the project"}'s data/ folder; its script points at the copy.")</span></span>
+                </label>
+            </div>
+        </ChildContent>
+        <Foot>
+            <button type="button" class="btn" @onclick="() => Answer(null)">Cancel</button>
+            <button type="button" class="btn primary intake-mode-go" @onclick="() => Answer(_mode)"><Icon Name="table" /> Open</button>
+        </Foot>
+    </AppDialog>
+}
+@if (_pasted is { } pasted)
+{
+    <PastedNote Name="@pasted" OnRename="to => RenameAsync(pasted, to)" OnClose="() => _pasted = null" />
+}
+
+@code {
+    public const string Live = "live";
+    public const string Import = "import";
+    private const string TablesList = "tables";
+    private const string PasteData = "paste";
+
+    private string? _dialog;
+    private string _mode = Live;
+    private (string Name, bool HasPath, TaskCompletionSource<string?> Answer)? _asking;
+    private (string File, IReadOnlyList<string> Sheets, TaskCompletionSource<IReadOnlyList<string>> Answer)? _sheets;
+    private DotNetObjectReference<DropTarget>? _drop;
+    private IJSObjectReference? _dropListener;
+    private IJSObjectReference? _pasteListener;
+    private readonly HashSet<string> _pasting = [];
+
+    /// <summary>The table just pasted: its name in a box (the classic "Pasted as" toast), Enter renames it.</summary>
+    private string? _pasted;
+
+    /// <summary>Drops and Ctrl+V on the page are heard (the Workbench's own page; never a popped-out window's).</summary>
+    [Parameter]
+    public bool Listen { get; set; } = true;
+
+    /// <summary>An open table's Open in the Tables list: shown where it is (its name).</summary>
+    [Parameter]
+    public EventCallback<string> OnShow { get; set; }
+
+    /// <summary>A refusal, for the host's error note.</summary>
+    [Parameter]
+    public EventCallback<Exception> OnFailed { get; set; }
+
+    public void ShowTables() => Show(TablesList);
+
+    public void ShowPaste() => Show(PasteData);
+
+    private void Show(string dialog)
+    {
+        _dialog = dialog;
+        StateHasChanged();
+    }
+
+    private void Close() => _dialog = null;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && Listen)
+        {
+            _drop = DotNetObjectReference.Create(new DropTarget(this));
+            _dropListener = await Js.InvokeAsync<IJSObjectReference>("sab.fileDrop", _drop);
+            _pasteListener = await Js.InvokeAsync<IJSObjectReference>("sab.pagePaste", _drop);
+        }
+    }
+
+    /// <summary>How a table comes in: asked once while a project is open (live or memory first), else live.</summary>
+    private Task<string?> AskModeAsync(string name, bool hasPath)
+    {
+        if (Project.Current is null)
+        {
+            return Task.FromResult<string?>(Live);
+        }
+        var answer = new TaskCompletionSource<string?>();
+        _mode = Live;
+        _asking = (name, hasPath, answer);
+        StateHasChanged();
+        return answer.Task;
+    }
+
+    private Task<string?> AskPasteModeAsync(string name) => AskModeAsync(name, hasPath: false);
+
+    private void Answer(string? mode)
+    {
+        var asked = _asking;
+        _asking = null;
+        asked?.Answer.TrySetResult(mode);
+    }
+
+    /// <summary>Which sheets to open: none asked when there is one; else the list, the first ticked.</summary>
+    private Task<IReadOnlyList<string>> PickSheetsAsync(string file, IReadOnlyList<string> sheets)
+    {
+        if (sheets.Count <= 1)
+        {
+            return Task.FromResult(sheets);
+        }
+        var answer = new TaskCompletionSource<IReadOnlyList<string>>();
+        _sheets = (file, sheets, answer);
+        StateHasChanged();
+        return answer.Task;
+    }
+
+    private void SheetsPicked(IReadOnlyList<string> chosen)
+    {
+        var asked = _sheets;
+        _sheets = null;
+        asked?.Answer.TrySetResult(chosen);
+    }
+
+    /// <summary>Open a file as a table…: the chooser, how it comes in, then the file (each chosen sheet of a
+    /// workbook) as a table.</summary>
+    public async Task OpenFileAsync()
+    {
+        try
+        {
+            if (await Files.ChooseAsync("file", "Open a file as a table", null, "table") is not { } path)
+            {
+                return;
+            }
+            var workbook = TableNames.IsWorkbook(path);
+            var sheets = workbook ? (await Api.PostAsync<SheetsAnswer>("/files/sheets", new { path })).Sheets : [];
+            IReadOnlyList<string?> chosen = workbook ? [.. await PickSheetsAsync(path, sheets)] : [null];
+            if (chosen.Count == 0 || await AskModeAsync(FilePaths.Name(path), hasPath: true) is not { } mode)
+            {
+                return;
+            }
+            foreach (var sheet in chosen)
+            {
+                var name = TableNames.FromFile(path, sheets.Count > 1 ? sheet : null);
+                await Api.PostAsync($"/datasets/{ApiClient.Part(name)}/load", sheet is null ? new { path, mode } : new { path, sheet, mode });
+            }
+        }
+        catch (ApiException error)
+        {
+            await OnFailed.InvokeAsync(error);
+        }
+    }
+
+    /// <summary>Ctrl+V of a table: a new table named for the local time (never an open table's name), how it comes
+    /// in, then its name in the Pasted as box.</summary>
+    internal async Task PastedTableAsync(string text)
+    {
+        var stamp = DateTime.Now.ToString("HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        try
+        {
+            var taken = (await Api.GetAsync<DatasetsAnswer>("/datasets")).Datasets.Select(d => d.Name).ToHashSet();
+            var name = Enumerable.Range(2, 1000).Select(n => $"pasted_{stamp}_{n}").Prepend($"pasted_{stamp}").First(n => !taken.Contains(n) && !_pasting.Contains(n));
+            _pasting.Add(name); // a second paste before this one lands picks another name
+            if (await AskModeAsync(name, hasPath: false) is not { } mode)
+            {
+                return;
+            }
+            await Js.InvokeVoidAsync("sab.postText", $"/datasets/{name}/paste?mode={mode}", text);
+            _pasted = name;
+            StateHasChanged();
+        }
+        catch (JSException error)
+        {
+            _ = Notes.SayAsync(error.Message);
+        }
+        catch (ApiException error)
+        {
+            await OnFailed.InvokeAsync(error);
+        }
+    }
+
+    /// <summary>A file dropped on the page: its bytes (a page cannot see where it lives), each chosen sheet of a
+    /// workbook its own table, kept in memory or imported.</summary>
+    internal async Task DroppedAsync(int id, string file)
+    {
+        try
+        {
+            var workbook = TableNames.IsWorkbook(file);
+            IReadOnlyList<string> sheets = workbook ? await Js.InvokeAsync<List<string>>("sab.droppedSheets", id) : [];
+            IReadOnlyList<string?> chosen = workbook ? [.. await PickSheetsAsync(file, sheets)] : [null];
+            if (chosen.Count > 0 && await AskModeAsync(file, hasPath: false) is { } mode)
+            {
+                foreach (var sheet in chosen)
+                {
+                    await Js.InvokeVoidAsync("sab.dropAs", id, TableNames.FromFile(file, sheets.Count > 1 ? sheet : null), sheet, mode);
+                }
+            }
+        }
+        catch (JSException error)
+        {
+            _ = Notes.SayAsync($"{file}: {error.Message}");
+        }
+        await Js.InvokeVoidAsync("sab.forgetDropped", id);
+    }
+
+    private async Task RenameAsync(string table, string to)
+    {
+        try
+        {
+            await Api.PostAsync($"/datasets/{ApiClient.Part(table)}/rename", new { to });
+        }
+        catch (ApiException error)
+        {
+            await OnFailed.InvokeAsync(error);
+        }
+    }
+
+    public void Dispose()
+    {
+        _ = Stop(_dropListener);
+        _ = Stop(_pasteListener);
+        _drop?.Dispose();
+    }
+
+    private static async Task Stop(IJSObjectReference? listener)
+    {
+        if (listener is null)
+        {
+            return;
+        }
+        try
+        {
+            await listener.InvokeVoidAsync("stop");
+            await listener.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // the page is going
+        }
+    }
+}

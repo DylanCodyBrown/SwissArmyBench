@@ -23,7 +23,6 @@ public partial class GridsPage : IDisposable
     private bool _loaded;
     private Exception? _error;
     private string? _variantOf;
-    private GridTabs? _tabRow;
     private string? _dragging;
 
     [Inject]
@@ -56,25 +55,31 @@ public partial class GridsPage : IDisposable
     [Inject]
     private ApiClient Api { get; set; } = default!;
 
-    /// <summary>The tab shown (a grid's id); none: the first.</summary>
-    [SupplyParameterFromQuery(Name = "grid")]
-    public string? GridParameter { get; set; }
+    [Inject]
+    private Dialogs Dialogs { get; set; } = default!;
 
-    /// <summary>A table by its name (a Session entry's link).</summary>
-    [SupplyParameterFromQuery(Name = "table")]
-    public string? TableParameter { get; set; }
-
-    /// <summary>An old New query address (tables?new=1): a new SQL file on the Scripts page instead.</summary>
-    [SupplyParameterFromQuery(Name = "new")]
-    public string? NewParameter { get; set; }
-
-    /// <summary>The Tables list open (the status bar's memory meter links here).</summary>
-    [SupplyParameterFromQuery(Name = "tables")]
-    public string? TablesParameter { get; set; }
+    /// <summary>The table shown (a grid's id): its script's tab's Output on the Workbench, or a notebook's.</summary>
+    [Parameter]
+    public string? Shows { get; set; }
 
     /// <summary>Two grids side by side: "left,right".</summary>
-    [SupplyParameterFromQuery(Name = "split")]
-    public string? SplitParameter { get; set; }
+    [Parameter]
+    public string? Split { get; set; }
+
+    /// <summary>The page this view is drawn on (its addresses: workbench?grid=, notebooks?grid=).</summary>
+    [Parameter]
+    public string Place { get; set; } = "workbench";
+
+    /// <summary>The table's script, in front (a query's panel's Edit: the host's Script side); none: its .sql file
+    /// opened on the Workbench.</summary>
+    [Parameter]
+    public EventCallback OnScript { get; set; }
+
+    /// <summary>The table shown here, once read (its name, for the host's band).</summary>
+    [Parameter]
+    public EventCallback<GridInfo?> OnInfo { get; set; }
+
+    private string? SplitParameter => Split;
 
     /// <summary>The grid in front (the ribbon acts on it): the active pane's view.</summary>
     private GridInfo? _info
@@ -118,21 +123,12 @@ public partial class GridsPage : IDisposable
         var kept = await Js.InvokeAsync<string?>("sab.recall", OrderKey);
         _profilesOn = await Js.InvokeAsync<string?>("sab.recall", ProfilesKey) == "1";
         _order = kept is { Length: > 0 } ? kept.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
-        await ListenForDropsAsync();
     }
 
     protected override async Task OnParametersSetAsync()
     {
-        if (LeftForNewQuery())
-        {
-            return;
-        }
         await LoadAsync();
-        if (TablesParameter is not null)
-        {
-            _dialog = TablesList;
-        }
-        await Js.InvokeVoidAsync("sab.setTitle", _info?.Title ?? "Tables");
+        await OnInfo.InvokeAsync(_info);
     }
 
     private async Task LoadAsync()
@@ -155,10 +151,8 @@ public partial class GridsPage : IDisposable
             _infos.Remove(gone);
             Panes.Remove(gone);
         }
-        var wanted = GridParameter
-            ?? _tabs.FirstOrDefault(t => t.Dataset == TableParameter)?.Grid
-            ?? (open.Contains(_active ?? string.Empty) ? _active : _order.FirstOrDefault());
-        if (GridParameter is { } asked && !open.Contains(asked) && _error is null && _goneSaid != asked)
+        var wanted = Shows;
+        if (Shows is { } asked && !open.Contains(asked) && _error is null && _goneSaid != asked)
         {
             // A link to a grid that closed since (a Session entry, an old address): said once, as the classic does.
             _goneSaid = asked;
@@ -283,10 +277,8 @@ public partial class GridsPage : IDisposable
         OnPage.Clear();
         Screen.Hide(this);
         _scrollLock?.InvokeVoidAsync("release");
-        _drop?.Dispose();
         _settling?.Cancel();
         _settling?.Dispose();
-        _pasteListener?.InvokeVoidAsync("stop");
         GC.SuppressFinalize(this);
     }
 }

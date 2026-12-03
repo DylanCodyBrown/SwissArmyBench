@@ -86,7 +86,7 @@ public partial class GridsPage
             {
                 case "script":
                     var opened = await QueryHistory.ScriptAsync(made.Entry.Id);
-                    await Navigate($"scripts?path={Uri.EscapeDataString(opened.Path)}&line={opened.Line}");
+                    await Navigate($"workbench?path={Uri.EscapeDataString(opened.Path)}&line={opened.Line}");
                     break;
                 case "diff":
                     _queryDiff = (made.Table, await QueryHistory.DiffAsync(made.Entry.Id));

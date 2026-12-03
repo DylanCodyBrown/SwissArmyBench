@@ -44,6 +44,14 @@ public partial class ScriptView
     [Parameter]
     public EventCallback<string> OnTextChanged { get; set; }
 
+    /// <summary>The Workbench's slider on Output (2026-12-03): the console fills the tab, the editor hidden.</summary>
+    [Parameter]
+    public bool Output { get; set; }
+
+    /// <summary>A run starts (Run file, F5, or the statement at the cursor, Ctrl+Enter): the slider flips to Output.</summary>
+    [Parameter]
+    public EventCallback OnRun { get; set; }
+
     [Parameter]
     public EventCallback<string> OnPageKey { get; set; }
 
@@ -201,6 +209,7 @@ public partial class ScriptView
     {
         // The editor's text as it is now: typing not yet told to the page runs too.
         var text = _editor is null ? Text : await _editor.TextAsync();
+        await OnRun.InvokeAsync();
         var request = Saved && Path is not null && text == Text
             ? new RunRequest(string.Empty, "file", Path: Path, Document: Path)
             : new RunRequest(text, "file", Document: Path);
@@ -212,7 +221,9 @@ public partial class ScriptView
     {
         if (_editor is not null)
         {
-            await RunAsync(new RunRequest(await _editor.SelectionAsync(), Document: Path));
+            var selected = await _editor.SelectionAsync();
+            await OnRun.InvokeAsync();
+            await RunAsync(new RunRequest(selected, Document: Path));
         }
     }
 

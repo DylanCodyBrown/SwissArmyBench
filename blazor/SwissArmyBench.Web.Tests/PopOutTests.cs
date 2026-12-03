@@ -32,13 +32,14 @@ public sealed class PopOutTests : AppTestContext
         Services.AddScoped(_ => new HttpClient(_server) { BaseAddress = new Uri("http://127.0.0.1:9/") });
     }
 
-    private static PopOutEntry Orders => new("table:g1", "table", "orders", "tables?grid=g1", true, "orders is open in its own window");
+    private static PopOutEntry Orders => new("table:g1", "table", "orders", "workbench?grid=g1", true, "orders is open in its own window");
 
     [Theory]
     [InlineData("", "page:home")]
     [InlineData("connections?name=warehouse", "page:connections")]
-    [InlineData("grids?grid=g1", "page:tables", "table:g1")]
-    [InlineData("tables?grid=g%207&split=a,b", "page:tables", "table:g 7")]
+    [InlineData("grids?grid=g1", "page:scripts", "table:g1")]
+    [InlineData("workbench?grid=g%207&split=a,b", "page:scripts", "table:g 7")]
+    [InlineData("workbench?path=%2Fmade%2Fup%2Fload.py", "page:scripts", "doc:/made/up/load.py")]
     [InlineData("scripts?path=%2Fmade%2Fup%2Fload.py", "page:scripts", "doc:/made/up/load.py")]
     [InlineData("x-scm", "page:x-scm")]
     public void AnAddressShowsItsPageAndItsTableOrDocument(string address, params string[] keys)

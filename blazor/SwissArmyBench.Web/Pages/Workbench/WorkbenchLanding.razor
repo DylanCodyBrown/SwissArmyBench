@@ -18,7 +18,7 @@
             @foreach (var card in Documents)
             {
                 <div class="wb-doc-card-wrap" @key="card.Path">
-                    <a class="card wb-doc-card" href="@($"{Page}?path={Uri.EscapeDataString(card.Path)}")" title="@card.Path">
+                    <a class="card wb-doc-card" href="@($"{(Page == "scripts" ? "workbench" : Page)}?path={Uri.EscapeDataString(card.Path)}")" title="@card.Path">
                         <span class="card-title"><Icon Name="@(IsScripts ? "code" : "notebook")" /> @card.Name</span>
                         <span class="card-meta">@card.Where</span>
                     </a>

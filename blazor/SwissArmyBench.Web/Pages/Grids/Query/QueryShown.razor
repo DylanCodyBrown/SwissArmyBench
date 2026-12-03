@@ -1,7 +1,7 @@
 @* A table a query made: its query read-only (a Power Query file's: its M, with Show as SQL for the DuckDB SQL composed
    from it), where it runs, and Edit in Scripts (the owner, 2026-11-24: "sql
    authorship will have one place in scripts and not on the grid menu"): its .sql file (made from the query the first
-   time) opened on the Scripts page, where running it replaces this table. The query history (the owner, 2026-11-29):
+   time) opened on the Workbench, where running it replaces this table; there it is its tab's Script side. The query history (the owner, 2026-11-29):
    who made it and how out of date it is (the time since it ran, its script changed since, its source's newer data),
    Check now, and the history's actions (QueryActions). *@
 @using SwissArmyBench.Web.Api.QueryHistory
@@ -21,7 +21,11 @@
         {
             <button type="button" class="btn small ghost query-as-sql" aria-pressed="@(_asSql ? "true" : "false")" title="The DuckDB SQL composed from this query" @onclick="() => (_asSql, _open) = (!_asSql, true)"><Icon Name="sql" /> @(_asSql ? "Show the query" : "Show as SQL")</button>
         }
-        <button type="button" class="btn small query-edit" title="@(IsPowerQuery ? "Its Power Query file on the Scripts page: run it there to replace this table" : "Its .sql file on the Scripts page: run it there to replace this table")" @onclick="EditAsync"><Icon Name="edit" /> Edit in Scripts</button>
+        @* On the Workbench its script is the slider's Script side above (the owner, 2026-12-03): no button of its own. *@
+        @if (!OnScript.HasDelegate)
+        {
+            <button type="button" class="btn small query-edit" title="@(IsPowerQuery ? "Its Power Query file on the Workbench: run it there to replace this table" : "Its .sql file on the Workbench: run it there to replace this table")" @onclick="EditAsync"><Icon Name="edit" /> Edit in the Workbench</button>
+        }
         <ErrorNote Error="_error" OnClose="() => _error = null" />
     </div>
     @if (_made is { } made)
@@ -73,6 +77,10 @@
     private bool IsPowerQuery => Language == "powerquery";
 
     private TableQuery? _made;
+
+    /// <summary>The table's script in front (the Workbench's slider to Script); none: Edit in the Workbench.</summary>
+    [Parameter]
+    public EventCallback OnScript { get; set; }
 
     /// <summary>Told once the panel knows (the tab's state for the screen): its maker and lines.</summary>
     [Parameter]
@@ -129,7 +137,7 @@
         try
         {
             var file = await Ide.SqlForTableAsync(Table);
-            Nav.NavigateTo($"scripts?path={Uri.EscapeDataString(file.Path)}");
+            Nav.NavigateTo($"workbench?path={Uri.EscapeDataString(file.Path)}");
         }
         catch (ApiException error)
         {

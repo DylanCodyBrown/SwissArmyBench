@@ -6,10 +6,10 @@ using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Connections;
 using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Api.QueryHistory;
+using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.Components.QueryHistory;
 using SwissArmyBench.Web.Pages.Connections;
 using SwissArmyBench.Web.Pages.Grids.Query;
-using SwissArmyBench.Web.Pages.Grids.Tabs;
 
 using Xunit;
 
@@ -80,15 +80,15 @@ public sealed class QueryHistoryTests : AppTestContext
     }
 
     [Fact]
-    public void An_out_of_date_tab_carries_a_mark_with_the_reason()
+    public void An_out_of_date_output_carries_a_mark_with_the_reason()
     {
-        var tabs = Render<GridTabs>(p => p
-            .Add(x => x.Tabs, new[] { new GridListItem("g1", "north"), new GridListItem("g2", "orders") })
-            .Add(x => x.Order, new[] { "g1", "g2" })
-            .Add(x => x.Stale, new Dictionary<string, string> { ["north"] = "north.sql changed since this ran" }));
-        var mark = Assert.Single(tabs.FindAll(".tab-stale"));
-        Assert.Equal("Out of date: north.sql changed since this ran", mark.GetAttribute("title"));
-        Assert.NotNull(tabs.Find("[data-grid='g1'] .tab-stale"));
+        var toggle = Render<OutputToggle>(p => p
+            .Add(x => x.Side, OutputToggle.OutputSide)
+            .Add(x => x.Ran, true)
+            .Add(x => x.Stale, true));
+        var mark = toggle.Find(".output-toggle-output .tab-stale");
+        Assert.Equal("Out of date", mark.GetAttribute("aria-label"));
+        Assert.StartsWith("Out of date: the script changed since it ran.", toggle.Find(".output-toggle-output").GetAttribute("title"), StringComparison.Ordinal);
     }
 
     [Fact]
