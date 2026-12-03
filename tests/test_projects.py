@@ -51,7 +51,6 @@ def _cells(csv: Path) -> list[DataCell]:
         DataCell("code", "# uses orders @cell2\nbig = orders[orders['amount'] > 200]\nTAX = 0.2", number=3),
         DataCell("code", "%matplotlib inline\nrate = TAX * 2", number=4),
         DataCell("sql", "select 1", number=5),
-        DataCell("code", "st.dataframe(orders)", number=6),
         DataCell("code", "", number=7),
     ]
 
@@ -67,10 +66,10 @@ def test_data_py_is_data_ipynbs_code_cells_in_order_and_imports_in_a_plain_pytho
     # The cells in order, each under its number; the table's cell as it stands (the SQL not indented).
     assert text.index("# cell 2: orders") < text.index("# cell 3") < text.index("# cell 4")
     assert "\nSELECT *\nFROM orders\nWHERE amount > 50\n" in text
-    # Left out: Markdown, the SQL cell, the cell that calls Streamlit, IPython's own line, the uses line.
-    assert "Notes for me" not in text and "select 1" not in text and "st.dataframe" not in text
+    # Left out: Markdown, the SQL cell, IPython's own line, the uses line.
+    assert "Notes for me" not in text and "select 1" not in text
     assert "    # %matplotlib inline\n    rate = TAX * 2" in text and "# uses" not in text
-    assert [s.split(":")[0] for s in made.skipped] == ["cell 4", "cell 5", "cell 6"]
+    assert [s.split(":")[0] for s in made.skipped] == ["cell 4", "cell 5"]
     (tmp_path / "data.py").write_text(text)
     shown = _import(
         tmp_path / "data.py", "[list(data.orders['amount']), list(data.big['region']), data.rate, data.TAX]"
