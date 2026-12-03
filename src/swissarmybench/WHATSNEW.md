@@ -6,7 +6,7 @@
 - For data analysis and modeling only
 - Removed: the Canvas, Widgets and Streamlit apps
 - Removed: Power Apps code apps
-- Removed: the local sandbox API (API.py)
+- Removed: the local sandbox API, API.py
 - Removed: sharing a running app
 
 ### Bug fixes
