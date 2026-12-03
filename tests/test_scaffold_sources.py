@@ -97,16 +97,6 @@ def test_a_link_into_the_project_counts_as_inside(tmp_path: Path) -> None:
     )
 
 
-def test_api_py_s_endpoints_are_counted_and_a_broken_file_has_none() -> None:
-    text = (
-        "from sab_api import endpoint\n\n\n"
-        '@endpoint("GET", "/orders")\ndef orders() -> list[dict]:\n    return []\n'
-    )
-    assert Scaffold.endpoints(text) == 1
-    assert Scaffold.endpoints("def (:\n") == 0
-    assert Scaffold.endpoints("") == 0
-
-
 def test_the_deliverable_is_the_contract_of_the_project_s_own_type() -> None:
     shelves = {
         "type": "shelves",

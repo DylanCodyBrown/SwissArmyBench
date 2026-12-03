@@ -7,21 +7,10 @@ default: nothing held. The base never names the extension that fills one.
   documents         the files the Workbench windows hold open (the Connections page's references)
   unsaved           the titles of open documents holding unsaved changes (asked before an update)
   held              an open document as its window holds it now, saved or not (None: not held)
-  app_document      the Workbench's open and save of an app's own file (`.stapp.json`)
-  project_app       a new base project's own app files and requirements ({} with none)
-  app_pages         an app's pages and the cells their blocks link (the project's outline)
   github_login      the signed-in GitHub account's login, or None (the Git feature's; the Collaboration name)
-  share_targets     the app kinds that can be shared with the organization (services/sharing.py ShareTarget:
-                    an app's own 127.0.0.1 port opened and closed), by kind ({}: nothing to share)
-  sharing           the base's Sharing, for a target whose app stops (its link ends with it: app_stopped)
-  canvas_put        a widget put on a canvas page (Build on the APIs page)
   dataset_aliases   a project's one dataset connection name that resolves through a setting of its own (a
                     Power BI project's Read Power BI from): DuckDB SQL and a kernel's %%dax cell follow it
-  api_uses          the canvases' widget instances and Events that name a local sandbox API's endpoint
-                    (Payload shapes; [] with no extension making canvases)
   query_hints       tables worth one COUNTROWS per dataset name (an app registration's access report)
-  project_code      the code a project folder's canvases place, as (why, code): what the project needs
-                    installed as it opens (services/project_python.py ProjectInstalls; [] with none on)
 
 Seams, below, is the other direction (craft review 2026-11-22): what the base offers an extension's
 composition root, typed, so a base rename is a type error there instead of a feature going quiet:
@@ -35,8 +24,6 @@ composition root, typed, so a base rename is a type error there instead of a fea
   variable_names    this computer's variables, by name (never a value)
   connection_tables what a connection's tables are (services/connection_tables.py): names, kind, places,
                     listed, read_named, prepare
-  local_api         the project's local sandbox API's endpoints and pairings (services/local_api.py)
-  actions           every API's actions as the canvas names them, and what a built app carries
   ws, settings      the shared ports every use case has (the audit log, the live notices, the workers, the
                     open tables) and the limits
   approvals         the one way the agent asks for the user's Allow (services/ports.py Approvals)
@@ -74,14 +61,6 @@ from swissarmybench.services.workspace import Workspace
 from swissarmybench.settings import Settings
 
 
-class AppDocument(Protocol):
-    """An app's own file in the Workbench: read for a window, written from what the window sends."""
-
-    def open(self, text: str, full: str) -> dict[str, Any]: ...
-
-    def write(self, body: dict[str, Any], path: str) -> str: ...
-
-
 class DatasetAlias(Protocol):
     """A dataset connection name that is not a saved connection: what it reads now resolves through a
     project setting (Published, Local, the file). Its tables, a table read whole, DAX on it (Arrow tables)."""
@@ -108,13 +87,6 @@ class Hooks:
     documents: Callable[[], list[str]] = _no_list
     unsaved: Callable[[], list[str]] = _no_list
     held: Callable[[str], Any] = _none
-    app_document: AppDocument | None = None
-    project_app: Callable[[str], dict[str, Any]] = field(default=lambda name: {})
-    # An app's file (its whole path, its text) as its pages, each with the cells its blocks link (the
-    # document's whole path, the cell's number): the project's outline. None on here: no pages.
-    app_pages: Callable[[str, str], list[tuple[str, list[tuple[str, int]]]]] = field(
-        default=lambda path, text: []
-    )
     # Each built-in feature's rail area's state now, by area id: {"shown": bool, "action"?: {"title", "to"}}
     # (services/modes.py areas: the backend's `when`; the owner, 2026-11-29: "Show when relevant").
     area_state: dict[str, Callable[[], dict[str, Any]]] = field(default_factory=dict)
@@ -122,18 +94,8 @@ class Hooks:
     github_login: Callable[[], str | None] = field(default=lambda: None)
     # The open project's dataset connection names that resolve through its own setting ({} with none).
     dataset_aliases: Callable[[], dict[str, DatasetAlias]] = field(default=lambda: {})
-    # Share a running app (services/sharing.py): the kinds that can be; the base's Sharing for their stops.
-    share_targets: dict[str, Any] = field(default_factory=dict)
-    sharing: Any = None
-    # Build's widget (services/actions.py): {"canvas"?, "page"?, "widget", "values", "wire"} put on a page,
-    # answered {"canvas", "id"}. None: no extension makes canvases.
-    canvas_put: Callable[[dict[str, Any], str], Awaitable[dict[str, Any]]] | None = None
-    # The canvases' widget instances and Events naming an endpoint (services/local_api.py's Payload shapes).
-    api_uses: Callable[[], list[dict[str, Any]]] = field(default=lambda: [])
     # Tables worth one COUNTROWS, per dataset name (a Power BI project's tables: its app registration report).
     query_hints: Callable[[], dict[str, str]] = field(default=dict)
-    # The code a project folder's canvases place (their widgets'), as (why, code): what it needs installed.
-    project_code: Callable[[str], list[tuple[str, str]]] = field(default=lambda folder: [])
     # New file's types a project type adds (its mode's `new_files`): each one's maker by its id, the
     # extension's own "new" path: ({name, folder, check}, who) -> {path, relative, address?}.
     new_file_makers: dict[str, Callable[[dict[str, Any], str], Awaitable[dict[str, Any]]]] = field(
@@ -158,25 +120,6 @@ class ConnectionTablesSeam(Protocol):
     async def read_named(self, reference: str) -> Any: ...
 
     async def prepare(self, text: str) -> Any: ...
-
-
-class LocalApiSeam(Protocol):
-    """The project's local sandbox API (services/local_api.py LocalApi): its endpoints and their pairings."""
-
-    def endpoint_names(self) -> list[str]: ...
-
-    def endpoint_fields(self) -> dict[str, list[str]]: ...
-
-    def paired(self) -> list[dict[str, Any]]: ...
-
-
-class ActionsSeam(Protocol):
-    """Every API's actions (services/actions.py Actions): as the canvas's one picker names them, and the files
-    a built app carries."""
-
-    def refs(self) -> list[dict[str, Any]]: ...
-
-    def carried(self, used: str) -> dict[str, str]: ...
 
 
 class OriginsSeam(Protocol):
@@ -362,8 +305,6 @@ class Seams:
     live_listeners: list[Callable[[dict[str, Any]], None]]
     variable_names: Callable[[], list[str]]
     connection_tables: ConnectionTablesSeam
-    local_api: LocalApiSeam
-    actions: ActionsSeam
     ws: Workspace
     settings: Settings
     approvals: Approvals

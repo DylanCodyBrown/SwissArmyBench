@@ -118,22 +118,49 @@ def test_filters_by_type_and_words_in_name_folder_or_notebook() -> None:
 def test_the_types_are_explained_for_beginners_and_an_extension_brings_its_own() -> None:
     from swissarmybench import extensions
 
-    base = rules.kinds(extensions.modes(), extensions.STREAMLIT_KIND)
-    assert [k["type"] for k in base] == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+    base = rules.kinds(extensions.modes())
+    assert [k["type"] for k in base] == ["bi", "accounting", "powerbi"]
     assert all(k["title"] and k["for_whom"] and k["explain"] and k["example"] for k in base[:2])
-    # The Streamlit extension's own project type when it is on; else a base project with its app's canvas.
-    own_streamlit = any(m["type"] == "streamlit" for m in extensions.modes())
-    assert base[1]["make"] == ({"type": "streamlit"} if own_streamlit else {"type": "bi", "app": True})
+    assert base[1]["make"] == {"type": "accounting"}
     with_ledger = rules.kinds(
-        [*extensions.modes(), {"type": "ledger", "name": "Ledger", "title": "Ledger book",
-                               "explain": "Made up."}], extensions.STREAMLIT_KIND,
-    )  # fmt: skip
+        [
+            *extensions.modes(),
+            {"type": "ledger", "name": "Ledger", "title": "Ledger book", "explain": "Made up."},
+        ]
+    )
     assert [k["type"] for k in with_ledger][-1] == "ledger"
     assert with_ledger[-1]["make"] == {"type": "ledger"}
-    # The Streamlit extension's own mode, once it has one, says it instead of the base's words.
-    others = [m for m in extensions.modes() if m["type"] != "streamlit"]  # the real one left out here
-    own = rules.kinds([*others, {"type": "streamlit", "title": "Its own"}], extensions.STREAMLIT_KIND)
-    assert [k["title"] for k in own if k["type"] == "streamlit"] == ["Its own"]
+
+
+def test_an_app_projects_card_says_it_went_instead_of_open() -> None:
+    """The app builders went (the owner, 2026-12-03): a Streamlit or Power Apps project's card says so in one
+    sentence; its files are never touched."""
+    facts = {"type": "streamlit", "documents": [], "tables": 0}
+    card = rules.card("/w/dash", facts, {}, None, None, True)
+    assert card["gone"] == (
+        "This is a Streamlit app project; Swiss Army Bench no longer builds apps "
+        "(it is for data analysis and modeling only)."
+    )
+    assert (
+        "Power Apps code app"
+        in rules.card("/w/app", facts | {"type": "codeapp"}, {}, None, None, True)["gone"]
+    )
+    assert "gone" not in rules.card("/w/books", facts | {"type": "accounting"}, {}, None, None, True)
+
+
+def test_an_app_project_is_refused_when_opened_and_left_as_it_is(tmp_path: Path) -> None:
+    dash = _project(_projects_folder(tmp_path) / "Dash", kind="streamlit")
+    (dash / "dash.canvas.json").write_text('{"pages": []}', encoding="utf-8")
+    before = sorted((p.relative_to(dash).as_posix(), p.read_bytes()) for p in dash.rglob("*") if p.is_file())
+    with make_client(tmp_path) as client:
+        card = ok(client.get("/projects/explorer", headers=AUTH))["projects"][0]
+        assert card["name"] == "Dash" and card["gone"].startswith("This is a Streamlit app project;")
+        for who in (AUTH, AGENT):
+            refused = client.post("/project/open", json={"path": str(dash)}, headers=who)
+            assert refused.status_code == 403 and refused.json()["error"] == card["gone"]
+        assert ok(client.get("/project", headers=AUTH)).get("project") is None
+    after = sorted((p.relative_to(dash).as_posix(), p.read_bytes()) for p in dash.rglob("*") if p.is_file())
+    assert after == before
 
 
 # ===== on the running server =====
@@ -142,8 +169,6 @@ def test_the_types_are_explained_for_beginners_and_an_extension_brings_its_own()
 def test_cards_from_the_projects_folder_and_the_ones_opened_elsewhere(tmp_path: Path) -> None:
     folder = _projects_folder(tmp_path)
     sales = _project(folder / "Sales", notebooks_=("regions.ipynb",), tables=2)
-    (sales / "pages").mkdir()
-    (sales / "sales.stapp.json").write_text('{"pages": []}', encoding="utf-8")
     (sales / ".git").mkdir()
     (sales / ".git" / "HEAD").write_text("ref: refs/heads/q3-close\n", encoding="utf-8")
     _project(folder / "Books", kind="accounting")
@@ -155,20 +180,20 @@ def test_cards_from_the_projects_folder_and_the_ones_opened_elsewhere(tmp_path: 
         listed = ok(client.get("/projects/explorer?by=name", headers=AUTH))
         cards = {c["name"]: c for c in listed["projects"]}
         assert set(cards) == {"Sales", "Books", "Survey"} and listed["folder"] == str(folder)
-        assert cards["Sales"]["type"] == "streamlit" and cards["Sales"]["type_name"] == "Streamlit app"
-        assert cards["Sales"]["counts"] == {"notebooks": 2, "scripts": 0, "apps": 1, "tables": 2}
+        assert cards["Sales"]["type"] == "bi" and "gone" not in cards["Sales"]
+        assert cards["Sales"]["counts"] == {"notebooks": 2, "scripts": 0, "tables": 2}
         assert cards["Sales"]["git"] == {"repository": True, "branch": "q3-close"}
         assert cards["Survey"]["open"] is True and cards["Survey"]["in_folder"] is False
         assert cards["Survey"]["opened"] is not None and cards["Sales"]["opened"] is None
         # Accounting is built in: its project is one like any other, with nothing to install.
         assert cards["Books"]["type"] == "accounting" and "needs" not in cards["Books"]
-        assert [t["type"] for t in listed["types"]] == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+        assert [t["type"] for t in listed["types"]] == ["bi", "accounting", "powerbi"]
         assert [
             c["name"] for c in ok(client.get("/projects/explorer?q=regions", headers=AUTH))["projects"]
         ] == ["Sales"]
-        assert [
+        assert sorted(
             c["name"] for c in ok(client.get("/projects/explorer?type=bi", headers=AUTH))["projects"]
-        ] == ["Survey"]
+        ) == ["Sales", "Survey"]
         # A project opened from elsewhere, then moved away: missing, last, with Locate and Remove.
         ok(client.post("/project/close", json={"discard": True}, headers=AUTH))
         moved = elsewhere.with_name("Survey moved")
@@ -278,7 +303,7 @@ def test_the_projects_folder_is_where_new_goes_and_the_agents_change_waits_for_a
 def test_a_features_types_are_explained(tmp_path: Path) -> None:
     with make_client(tmp_path) as client:
         types = {t["type"]: t for t in ok(client.get("/projects/types", headers=AUTH))["types"]}
-        assert list(types) == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+        assert list(types) == ["bi", "accounting", "powerbi"]
         assert types["accounting"]["title"] == "Accounting workbook" and types["accounting"]["explain"]
         made = ok(client.post("/project/new", json={"name": "Books", "type": "accounting"}, headers=AUTH))
         assert made["project"]["type"] == "accounting"

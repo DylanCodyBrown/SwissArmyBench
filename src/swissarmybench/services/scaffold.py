@@ -9,7 +9,7 @@
            what the project never uses
   take     {"file"}: the app's text over a hand edit (Take the new one)
   soon     a refresh once the notices settle (a connection saved, a table opened, the sandbox changed, a
-           variable set, API.py or data.ipynb saved): the files grow as the user works, never all at once
+           variable set, data.ipynb saved): the files grow as the user works, never all at once
 
 The base reads what a project type adds from its contract.json (domain/project_contract.py): the core files
 are the base's, and it never names an extension's file. The agent's refresh and take are its own (no Allow:
@@ -24,7 +24,6 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
-from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import project_contract, project_paths
 from swissarmybench.domain import scaffold as rules
 from swissarmybench.domain.codegen import variable_name
@@ -43,8 +42,7 @@ HEARD: frozenset[str] = frozenset(
         "dataset_updated",
         "dataset_closed",
         "grid_shown",
-        "file_changed",  # API.py, data.ipynb, a script saved (never the scaffold's own: by "app")
-        "local_api_changed",
+        "file_changed",  # data.ipynb, a script saved (never the scaffold's own: by "app")
         "structures_changed",
     }
 )
@@ -108,9 +106,7 @@ class Scaffold:
         connections = rules.connections_py(str(made["text"])) if used and made.get("text") else None
         sandbox = await self._sources.sandbox() if self._sources.sandbox is not None else None
         tables: Mapping[str, Mapping[str, Any]] = (sandbox or {}).get("tables") or {}
-        api = self._files.read(folder, rules.API)
-        has_api = api is not None and self.endpoints(api) > 0
-        reads = connections is not None or has_api or bool(tables)
+        reads = connections is not None or bool(tables)
         wanted: dict[str, str | None] = {
             rules.ADAPTER: self._sources.adapter() if reads else None,
             rules.CONNECTIONS: connections,
@@ -177,14 +173,6 @@ class Scaffold:
             if relative is not None and relative.lower().endswith(rules.STRUCTURE_SUFFIXES):
                 out.add(rules.StructureGrid(variable_name(table), relative, origin.sql or "$"))
         return sorted(out, key=lambda s: s.variable)
-
-    @staticmethod
-    def endpoints(text: str) -> int:
-        """How many endpoints API.py's text has (none while it does not parse, or all are commented)."""
-        try:
-            return len(local_api_rules.parse(text).endpoints)
-        except Exception:
-            return 0
 
     def contract(self, folder: str) -> Mapping[str, Any] | None:
         """The project type's contract.json, from the extension (packaged or a folder) that adds the type."""

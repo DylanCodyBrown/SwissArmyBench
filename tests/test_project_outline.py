@@ -2,7 +2,7 @@
 project from an architectural standpoint"; domain/project_outline.py, services/project_outline.py).
 
 A made-up project (examples/sample_store.py's tables as CSV files inside it, a made-up SQLite connection, a
-data notebook with named cells, an app notebook, a script with run settings, a Streamlit canvas) outlined
+data notebook with named cells, an app notebook, a script with run settings) outlined
 and checked byte-for-byte against its golden file; every section's "None." case; the same bytes twice and
 no write when nothing changed; no value, secret or outside path in it; the agent's command; the two seams
 replaced. Made-up data only.
@@ -24,7 +24,6 @@ from starlette.testclient import TestClient
 from swissarmybench.domain import notebooks
 from swissarmybench.domain import project_outline as rules
 from swissarmybench.domain.context_md import RelationshipFacts
-from swissarmybench_streamlit.domain import canvas_model
 from tests.conftest import AUTH, TOKEN, make_client
 from tests.fake_keyring import memory_keyring
 from tests.test_cli import Live, live  # noqa: F401 (the running server)
@@ -157,11 +156,6 @@ def build(client: TestClient, tmp_path: Path) -> Path:
             headers=AUTH,
         )
     )
-    canvas = canvas_model.new_canvas("App")
-    canvas["pages"][0]["name"] = "Overview"
-    apps = list(folder.glob("*.canvas.json"))
-    app = apps[0] if apps else folder / "app.canvas.json"
-    app.write_text(canvas_model.write(canvas), encoding="utf-8")
     return folder
 
 
@@ -337,36 +331,24 @@ def test_the_agents_command_reads_and_writes_as_the_user_does(live: Live, tmp_pa
     assert command("project_outline", write=True)["written"] is False
 
 
-def test_apis_dashboards_and_app_pages_have_their_lines_and_their_lineage() -> None:
+def test_apis_and_dashboards_have_their_lines_and_their_lineage() -> None:
     api = rules.SourceFacts("Orders API", "api", "OpenAPI", calls=("list_orders",), used_by=("data.ipynb",))
     table = rules.TableFacts("list_orders", "from connection `Orders API`", "connection", "Orders API", ())
     board = rules.Deliverable("dashboard", "Weekly", ("list_orders",), ("chart", "note"))
-    app = rules.Deliverable(
-        "app",
-        "sales.stapp.json",
-        (),
-        (),
-        (rules.PageFacts("Home", ("app.ipynb @cell1 (Chart)",)),),
-        ("app.ipynb",),
-    )
     notebook = rules.Deliverable("notebook", "app.ipynb", ("list_orders",), ("chart",))
     outline = rules.Outline(
-        rules.Overview("P", "Streamlit app", "Streamlit", "a Streamlit app"),
+        rules.Overview("P", "BI", "BI", "a notebook"),
         sources=(api,),
         tables=(table,),
-        deliverables=(notebook, app, board),
+        deliverables=(notebook, board),
     )
     text = rules.render(outline)
     assert "### APIs\n\n- `Orders API`: OpenAPI" in text and "  - Web calls used: `list_orders`" in text
     assert "- `Weekly`: reads `list_orders`; shows chart, note cards" in text
-    assert "  - Page `Home`: `app.ipynb @cell1 (Chart)`" in text
     nodes, edges = rules.lineage_graph(outline)
     ids = {n.label: n.id for n in nodes}
     assert (ids["Orders API"], ids["list_orders"]) in edges
-    assert (ids["list_orders"], ids["Weekly"]) in edges and (
-        ids["app.ipynb"],
-        ids["sales.stapp.json"],
-    ) in edges
+    assert (ids["list_orders"], ids["Weekly"]) in edges
 
 
 def test_the_seams_wired_cards_portability_and_both_tables() -> None:

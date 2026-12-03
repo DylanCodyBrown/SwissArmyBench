@@ -2,12 +2,11 @@
 window and the agent alike.
 
   new       a project's folder: data.ipynb (a read-only cell for each open table), data.py (its
-            export), a Streamlit app's canvas, any notebooks asked for (each starting with
-            `from data import ...`), requirements.txt
-  open      the files of a project's folder the Workbench opens as tabs: data.ipynb first, the app's
-            canvas, the other notebooks, the scripts
-  export    data.py written again from data.ipynb (services/streamlit.py does it: it knows the open
-            documents; Play and Save as do it too)
+            export), any notebooks asked for (each starting with `from data import ...`),
+            requirements.txt
+  open      the files of a project's folder the Workbench opens as tabs: data.ipynb first, the other
+            notebooks, the scripts
+  export    data.py written again from data.ipynb (services/data_export.py)
   dictionary data.ipynb's tables, each column with its type in plain words, its description and where
             it comes from (domain/dictionary.py); the descriptions live in data.ipynb
 
@@ -25,7 +24,6 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from swissarmybench.domain import dictionary, notebooks
-from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import projects as rules
 from swissarmybench.domain.projects import DataCell, ProjectError
 from swissarmybench.services.ports import INTERACTIVE, Approvals
@@ -61,7 +59,6 @@ class Projects:
         remember: Callable[[str], None],
         approvals: Approvals,
         scaffold: Callable[[str], Scaffold | None] = lambda _type: None,
-        project_app: Callable[[str], dict[str, Any]] = lambda _name: {},
     ) -> None:
         self.ws = ws
         self._files = files
@@ -72,9 +69,6 @@ class Projects:
         self._remember = remember  # a file among the Workbench's recent ones
         # A project type's own files (an extension's: Plans/editions.plan.md), None for a type not on here.
         self._scaffold = scaffold
-        # A base project's app: {"files": {relative path: text}, "requirements": [...]} from the extension
-        # that makes apps (services/hooks.py), {} with none on.
-        self._project_app = project_app
         self.opened: str | None = None  # the folder project last made or opened (its type sets the mode)
 
     def _folder(self, body: Any) -> str:
@@ -98,9 +92,9 @@ class Projects:
     async def create(
         self, body: Any, who: str = "user", remember: bool = True, rows: bool = True
     ) -> dict[str, Any]:
-        """New project: {"folder": where, "name": its folder's name, "app"?: false for a project
-        without a Streamlit app, "notebooks"?: ["analysis", "mockups"], "tables"?: the open tables
-        data.ipynb starts with (default: every one)}."""
+        """New project: {"folder": where, "name": its folder's name, "notebooks"?: ["analysis", "mockups"],
+        "tables"?: the open tables data.ipynb starts with (default: every one)}. An older caller's "app" is
+        read as nothing: no app is made (the app builders went, 2026-12-03)."""
         if not isinstance(body, dict) or not isinstance(body.get("folder"), str):
             raise ProjectError('Send {"folder": where it goes, "name": the project\'s name}.')
         name = rules.check_folder_name(body.get("name") or "")
@@ -167,13 +161,9 @@ class Projects:
             )
             exported = await self._export_data(folder, name, False)
             own = scaffold(name, list(exported["names"])) if scaffold is not None else {}
-            with_app = body.get("app") is not False and own.get("app", True) is not False
             if kind != rules.BASE_TYPE:  # the base's type needs no file: a folder without one is the base's
                 self._files.write(folder, rules.TYPE_FILE, rules.type_file(kind))
             for relative, text in (own.get("files") or {}).items():
-                self._files.write(folder, relative, text)
-            made_app = self._project_app(name) if with_app else {}
-            for relative, text in (made_app.get("files") or {}).items():
                 self._files.write(folder, relative, text)
             given = exported["names"]
             first = f"from data import {', '.join(given)}" if given else "import data"
@@ -181,15 +171,8 @@ class Projects:
                 self._files.write(
                     folder, f"{stem}.ipynb", notebooks.write_notebook([notebooks.Cell("code", first)])
                 )
-            needed = (
-                list(made_app.get("requirements") or [])
-                + list(own.get("requirements") or [])
-                + exported["requirements"]
-            )
+            needed = list(own.get("requirements") or []) + exported["requirements"]
             self._files.write(folder, rules.REQUIREMENTS_FILE, rules.merged_requirements(None, needed))
-            # The project's local sandbox API (2026-11-21: "this project now needs a new file ... called
-            # API.py").
-            self._files.write(folder, local_api_rules.FILE, local_api_rules.scaffold(name))
         except PermissionError as error:
             raise Conflict(str(error)) from None
         self.ws.audit.write(who, "new_project", folder, type=kind)

@@ -5,7 +5,7 @@ bar"). Pure rules: nothing is run, nothing is read from disk here.
   code_of        a document's code: a notebook's code cells (IPython's lines made Python), or a script's text
   local_modules  the project's own module names (its .py files and the folders that hold them)
   needs          every pip package the project needs and why: requirements.txt, the type, the app's own
-                 machinery, the imports of its code, its connections' and its canvases' packages
+                 machinery, the imports of its code, its connections' packages
   missing        the needs its Python does not meet (not there, or a pin in requirements.txt not met)
   read_progress  an install's own output lines (uv's or pip's) as each package's status
   State          the `project_installs` notice: checking, installing, done, failed or none, and its words
@@ -173,7 +173,7 @@ def needs(
 ) -> list[Need]:
     """Every package the project needs, each once (by pip's name), with why: requirements.txt's lines (its
     own line wins: a pin is kept), the app's machinery, the type's (spec, why), each import of its code, and
-    the packages of what it uses (why, [pip, ...]): its connections, its canvases' widgets."""
+    the packages of what it uses (why, [pip, ...]): its connections."""
     found: dict[str, Need] = {}
     own = local or set()
 

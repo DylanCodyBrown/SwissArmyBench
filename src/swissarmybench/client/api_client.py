@@ -1,13 +1,10 @@
-"""sab.api(): the project's local sandbox API from a Workbench kernel or any Python on this computer.
+"""sab.run(api, action, inputs) and sab.records(answer): any API's action through api_adapter, by the app.
 
-    shop = sab.api()
-    shop.get("/orders/West", params={"limit": 10})      # the answer's JSON
-    shop.post("/orders", json={"order_id": 4, "region": "West", "amount": 2.5})
+    answer = sab.run("Orders", "GET /orders", {"limit": 10})
+    rows = sab.records(answer)       # its records as an Arrow table
 
-Each call goes through the app (POST /local-api/call), so it is timed and in the API's request log, and
-reaches
-only the project's sandbox. A refusal (a status of 400 or more) raises ApiCallError with its status and words.
-Standard library only.
+A refusal (a status of 400 or more) raises ApiCallError with its status and words. Standard library only
+(the project's local sandbox API and sab.api() went, the owner, 2026-12-03).
 """
 
 from __future__ import annotations
@@ -29,63 +26,11 @@ class ApiCallError(RuntimeError):
         self.message = message
 
 
-class LocalApi:
-    """The running local sandbox API (Run it on the APIs page, or api(run))."""
-
-    def __init__(self, name: str | None = None) -> None:
-        self.name = name
-
-    def _send(self, method: str, path: str, params: dict[str, Any] | None, body: Any) -> Any:
-        info = ensure_server()
-        sent = {"method": method, "path": path, "query": params or {}, "body": body}
-        request = urllib.request.Request(
-            f"http://127.0.0.1:{info['port']}/local-api/call",
-            data=json.dumps(sent, default=str).encode("utf-8"),
-            method="POST",
-            headers={"Authorization": f"Bearer {info['token']}", "Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:  # noqa: S310 (127.0.0.1)
-                answer = json.loads(response.read() or b"{}")
-        except urllib.error.HTTPError as error:
-            try:
-                said = json.loads(error.read() or b"{}").get("error") or error.reason
-            except ValueError:
-                said = error.reason
-            raise ApiCallError(int(error.code), str(said)) from None
-        status = int(answer.get("status") or 0)
-        if status >= 400:
-            body_said = answer.get("body")
-            words = body_said.get("error") if isinstance(body_said, dict) else body_said
-            raise ApiCallError(status, str(words))
-        return answer.get("body")
-
-    def get(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        return self._send("GET", path, params, None)
-
-    def post(self, path: str, json: Any = None, params: dict[str, Any] | None = None) -> Any:
-        return self._send("POST", path, params, json)
-
-    def put(self, path: str, json: Any = None, params: dict[str, Any] | None = None) -> Any:
-        return self._send("PUT", path, params, json)
-
-    def patch(self, path: str, json: Any = None, params: dict[str, Any] | None = None) -> Any:
-        return self._send("PATCH", path, params, json)
-
-    def delete(self, path: str, params: dict[str, Any] | None = None) -> Any:
-        return self._send("DELETE", path, params, None)
-
-
-def api(name: str | None = None) -> LocalApi:
-    """The project's local sandbox API (one per project: API.py; a name is for what is said only)."""
-    return LocalApi(name)
-
-
 def run(
     api: str, action: str, inputs: dict[str, Any] | None = None, required: list[str] | tuple[str, ...] = ()
 ) -> dict[str, Any]:
     """Any API's action through api_adapter (Plans/api-adapter.plan.md), through the app (POST /actions/run):
-    the library's APIs by name, the project's local sandbox API as "local". Its one envelope: ok, status,
+    the library's APIs by name. Its one envelope: ok, status,
     kind, records / record / value / file, paging, shape (with its drift), raw, error. `required`: field paths
     that must be there (only these fail a call when the API's answer changes)."""
     info = ensure_server()

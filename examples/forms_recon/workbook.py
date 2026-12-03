@@ -1,9 +1,9 @@
-"""workbook.py: a month's reconciliations as one Excel workbook, beside the app (made-up data).
+"""workbook.py: a month's reconciliations as one Excel workbook (made-up data).
 
     python workbook.py 2026-10            writes workbooks/forms_recon_2026_10.xlsx
 
-Any project may deliver a workbook beside its own deliverable (Plans/excel.plan.md): this Streamlit project's
-is its app; this is its monthly workbook. It reads the month's latest run of each reconciliation from the
+Any project may deliver a workbook beside its own deliverable (Plans/excel.plan.md): this is a forms and
+reconciliation project's monthly workbook. It reads the month's latest run of each reconciliation from the
 project's sandbox through the adapter (adapter.py), and sab_excel (sab_excel.py) lays it out: both are the
 project scaffold's files, beside this one. It runs without Swiss Army Bench.
 
@@ -19,7 +19,7 @@ from typing import Any
 # ===== settings =====
 
 HERE = Path(__file__).resolve().parent
-SANDBOX = HERE / ".sab" / "sandbox" / "sandbox.duckdb"  # the project's sandbox: where API.py keeps its runs
+SANDBOX = HERE / ".sab" / "sandbox" / "sandbox.duckdb"  # the project's sandbox: where its runs are kept
 FOLDER = HERE / "workbooks"
 
 # Each reconciliation's latest run of the month, and what did not match in those runs (DuckDB SQL).
@@ -114,7 +114,7 @@ def read_month(period: str, sandbox: Path = SANDBOX) -> dict[str, Any]:
     source = adapter.DuckDB.file(str(sandbox))
     runs = adapter.query(source, RUNS, [period]).read_all()
     if not runs.num_rows:
-        raise SystemExit(f"No reconciliation was run for {period}: run one in the app first.")
+        raise SystemExit(f"No reconciliation was run for {period}: run one first.")
     return {"runs": runs, "results": adapter.query(source, RESULTS, [period]).read_all()}
 
 

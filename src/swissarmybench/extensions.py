@@ -1,8 +1,9 @@
 """The built-in features and the library's folder extensions (Plans/editions.plan.md; the owner, 2026-11-27:
 "Also I think all extensions should be built in now", merged into the one package, with no Remove).
 
-Streamlit, Accounting, Power Apps, Power BI, Git and GitHub Copilot were packages of their own, installed and
-removed on the Extensions page. They are built in now: each still its own package in the one wheel
+Accounting, Power BI, Git and GitHub Copilot were packages of their own, installed and removed on the
+Extensions page (Streamlit and Power Apps went, the owner, 2026-12-03: "This is going to be for data analysis
+and modeling only"). They are built in now: each still its own package in the one wheel
 (`swissarmybench_<id>`, its module `swissarmybench_<id>.extension` declaring what it adds), always on, on
 every install. BUILT_IN names them; nothing else in the shared code names one. The user's own folder
 extensions (the
@@ -72,8 +73,6 @@ class Manifest:
     PAGE_ACTIONS: tuple[Any, ...] = ()  # the buttons it adds to the base's pages
     INLINE_COMPLETION: Any = None  # the editors' inline completion routes
     OPENS: Any = None  # the files it opens, {".suffix": a route}
-    API_TARGETS: tuple[Any, ...] = ()  # the local sandbox API's framework targets it adds
-    API_PATTERNS: tuple[Any, ...] = ()  # the endpoint wizard's patterns it adds
     REQUIRES: tuple[Any, ...] = ()  # a folder extension's packages
     CONTRACT: Any = None  # a folder extension's contract.json, as read
     FOLDER: str = ""  # a folder extension's folder
@@ -118,19 +117,16 @@ def manifest(module: ModuleType) -> Manifest:
 
 
 # The built-in features (the owner, 2026-11-27): {id: its module}. Each is its own package in the one wheel.
-# In the order their project types and rail areas are offered (Streamlit first, as when it alone came with
-# every install).
+# In the order their project types and rail areas are offered.
 BUILT_IN: dict[str, str] = {
-    "streamlit": "swissarmybench_streamlit.extension",
     "accounting": "swissarmybench_accounting.extension",
-    "powerapps": "swissarmybench_powerapps.extension",
     "git": "swissarmybench_git.extension",
     "powerbi": "swissarmybench_powerbi.extension",
     "copilot": "swissarmybench_copilot.extension",
 }
 
 # The base's own project type: a BI project (a notebook as its deliverable); every family shows (an empty
-# list: all). A feature may add to it (its BASE_MODE_ADDS: Streamlit's canvas, offered in a BI project too).
+# list: all). A feature may add to it (its BASE_MODE_ADDS).
 BASE_MODE: dict[str, Any] = {
     "type": "bi",
     "name": "BI",
@@ -170,21 +166,6 @@ BASE_MODE: dict[str, Any] = {
     "areas": [],
     "first_open": "",
     "tour": [],
-}
-# A Streamlit app, for beginners: a base project with its app's canvas (until the Streamlit extension brings
-# its own project type, whose mode then says it). `make` is what New project sends for it.
-STREAMLIT_KIND: dict[str, Any] = {
-    "type": "streamlit",
-    "name": "Streamlit app",
-    "title": "Streamlit app",
-    "deliverable": "a Streamlit app",
-    "for_whom": "For people who want others to click through their data in a small web app.",
-    "explain": (
-        "Make the tables in data.ipynb, then place your notebooks' cells on pages: charts, tables, filters "
-        "and buttons. You get data.ipynb, an app canvas and pages/*.py that run anywhere Streamlit runs."
-    ),
-    "example": "Example: a sales dashboard where each manager picks their region.",
-    "make": {"type": "bi", "app": True},
 }
 _ROUTE_FIELDS = ("name", "language", "run", "preview", "grid", "types", "install")
 _MODE_FIELDS = ("canvases", "families", "languages", "cell_kinds", "tools", "export")
@@ -523,7 +504,7 @@ def modes() -> list[dict[str, Any]]:
 def requirements_of(project_type: str | None) -> list[str]:
     """What a project of this type needs in its own `.venv` beyond its requirements.txt: its extension's
     contract.json requirements; the base's type, those of each on extension whose canvas it offers (its
-    BASE_MODE_ADDS' canvases: the Streamlit canvas in every BI project, so its widgets draw). A broken
+    BASE_MODE_ADDS' canvases, offered in every BI project). A broken
     contract adds nothing."""
     on = enabled()
     out: list[str] = []

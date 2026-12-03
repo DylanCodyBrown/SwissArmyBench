@@ -34,9 +34,8 @@ page, and SQL is written only on the Scripts page).
 - New ("file.newNotebook", "file.newScript", "file.newSql" on Scripts; "file.newApp" opens the Canvas page), Open…
   ("file.open") and Rename… ("file.rename", a tab's F2).
   Every notebook is a notebook (the owner, 2026-11-22: "we just have notebooks"): one tab kind `notebook`, one
-  Notebooks list (data.ipynb first: the notebook data.py is made from), no `role`. App notebooks, live Streamlit cells and the old `.stapp.json` canvases went (2026-11-21): an app
-  is widgets on the Canvas (the streamlit guide); a cell that calls Streamlit runs in the kernel like any
-  other, and "file.open" of a `.stapp.json` says so in one line.
+  Notebooks list (data.ipynb first: the notebook data.py is made from), no `role`. The app builders went (2026-12-03: data analysis and modeling only); a
+  cell that calls Streamlit runs in the kernel like any other, and an old app's canvas opens nowhere.
   The Files pane (the page's notebooks or scripts) and, on Scripts, the Blades pane are columns on the right
   of the code, each shown or hidden by its status bar button ("view.files", Ctrl+B; "view.blades").
   A JSON, YAML, XML or TOML file opens as a structure's tab beside the code, on either page ("structure.open";
@@ -76,7 +75,7 @@ page, and SQL is written only on the Scripts page).
 - `sab.table("orders", columns=[...], filters=[("amount", ">", 100)], sort=[("amount", "desc")], limit=50)`:
   an open table as its tab shows it, an Arrow table, read through the adapter (the plan done by the app's
   DuckDB); read again each time, the table stays the app's one copy.
-- A connection through the adapter in a kernel, as an exported API.py reads it: `from swissarmybench.adapters
+- A connection through the adapter in a kernel, as an exported connections.py reads it: `from swissarmybench.adapters
   import adapter`, `db = adapter.Connection(adapter.source_from(sab.connection("Warehouse"),
   name="Warehouse"))`, then `db.read(...)`, `db.query(sql, params)` (its own SQL), `db.write(...)` (a real write:
   the user's word first, as the Write starters), `db.tables()`.
@@ -152,8 +151,7 @@ page, and SQL is written only on the Scripts page).
   (none: refused in one sentence), `type` an id from `types`, `path` the folder inside the open project, or the
   folder's whole path with no project open; `types`: the list, which follows the open project's type (python, sql,
   json, yaml, toml, xml, markdown, text, html, diagram with `variant` flowchart, class, sequence, state, er or
-  gantt, readme, decision, dictionary, notebook; a Streamlit project adds widget and canvas, an Accounting one
-  workbook, a code app page) and the project's folders; a name already taken is refused;
+  gantt, readme, decision, dictionary, notebook; an Accounting project adds workbook) and the project's folders; a name already taken is refused;
   move: rename a module or
   package, its imports in the project following, a plan until `apply`; package: a new one; duplicate; rename:
   a notebook, a .sql file or a loose script renamed in its folder, a tab's Rename…). `workbench_sql`: run a .sql

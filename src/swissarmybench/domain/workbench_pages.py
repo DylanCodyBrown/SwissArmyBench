@@ -3,13 +3,12 @@ page they are seperate things" / "right now they all open tabbed beside each oth
 
 A notebook (.ipynb) opens only on the Notebooks page (/notebooks, the window named sab-notebooks), a .py
 script and a .sql file (2026-11-24) only on the Scripts page (/scripts, sab-scripts), from anywhere. A
-Streamlit app's canvas and a
-workbook design stay beside the notebooks, as before. A structure's file (.json, .yaml, .yml, .xml, .toml:
+workbook design stays beside the notebooks, as before. A structure's file (.json, .yaml, .yml, .xml, .toml:
 2026-11-22, the owner: "I want it beside the ide so you can search and explore") opens as a tab on either
 page, the one it was opened from; from outside (the desktop app, an address, the agent with no page) on the
-Scripts page. An app's canvas (*.canvas.json), a workbook design, an old .stapp.json and the app's own state
-(.sab/) are never a structure's tab. The pages hold no copy of these rules: they read them as data
-(rules(), GET /app/rules; the front end applies the tables it is given).
+Scripts page. An old app's canvas (*.canvas.json, .stapp.json: the app builders went, 2026-12-03), a
+workbook design and the app's own state (.sab/) are never a structure's tab. The pages hold no copy of these
+rules: they read them as data (rules(), GET /app/rules; the front end applies the tables it is given).
 Pure rules, no I/O.
 """
 
@@ -25,7 +24,6 @@ WINDOW_NAMES: dict[str, str] = {"notebooks": "sab-notebooks", "scripts": "sab-sc
 WORDS: dict[str, str] = {"notebooks": "Notebooks", "scripts": "Scripts"}
 _KIND_PAGE: dict[str, str] = {
     "notebook": "notebooks",
-    "app": "notebooks",
     "script": "scripts",
     "sql": "scripts",
     "powerquery": "scripts",  # a Power Query file (.pq, .m: domain/m_files.py, 2026-11-27)
@@ -34,7 +32,6 @@ _KIND_PAGE: dict[str, str] = {
 # A structure's tab opens on either page (the one it was opened from): it has no page of its own.
 _KIND_WORDS: dict[str, str] = {
     "notebook": "A notebook",
-    "app": "A Streamlit app",
     "script": "A script",
     "sql": "A SQL file",
     "powerquery": "A Power Query file",
@@ -42,8 +39,8 @@ _KIND_WORDS: dict[str, str] = {
 }
 
 
-# A file's page by its name's ending, the first that matches: .py the Scripts page; .ipynb, an old app's
-# .stapp.json and a workbook's .design.json the Notebooks page.
+# A file's page by its name's ending, the first that matches: .py the Scripts page; .ipynb and a workbook's
+# .design.json the Notebooks page.
 _PATH_PAGES: tuple[tuple[str, str], ...] = (
     (".py", "scripts"),
     (".sql", "scripts"),  # a SQL file (domain/sql_files.py, the owner 2026-11-24)
@@ -52,12 +49,10 @@ _PATH_PAGES: tuple[tuple[str, str], ...] = (
     # Text documents (Markdown, HTML, SVG, Mermaid, a chart's spec, plain text: domain/text_documents.py).
     *((ending, "scripts") for ending in text_documents.ENDINGS),
     (".ipynb", "notebooks"),
-    (".stapp.json", "notebooks"),
     (".design.json", "notebooks"),
 )
 # A document's kind by its file's ending (the landing pages, the Session page's links, a tab's colour).
 _PATH_KINDS: tuple[tuple[str, str], ...] = (
-    (".stapp.json", "app"),
     (".ipynb", "notebook"),
     (".py", "script"),
     (".sql", "sql"),
@@ -70,8 +65,8 @@ _STATE_FOLDER: str = ".sab"
 
 
 def page_of_path(path: Any) -> str | None:
-    """The page a file opens on: .py the Scripts page; .ipynb, an app's .stapp.json and a workbook's
-    .design.json the Notebooks page; anything else none."""
+    """The page a file opens on: .py the Scripts page; .ipynb and a workbook's .design.json the Notebooks
+    page; anything else none."""
     if not isinstance(path, str) or not path.strip():
         return None
     name = path.replace("\\", "/").rsplit("/", 1)[-1].lower()
@@ -79,7 +74,7 @@ def page_of_path(path: Any) -> str | None:
 
 
 def kind_of_path(path: Any) -> str | None:
-    """A document's kind by its file's ending (notebook, script; an old app's canvas "app"); else none."""
+    """A document's kind by its file's ending (notebook, script, sql, powerquery, text); else none."""
     if not isinstance(path, str):
         return None
     name = path.replace("\\", "/").rsplit("/", 1)[-1].lower()
@@ -87,7 +82,7 @@ def kind_of_path(path: Any) -> str | None:
 
 
 STRUCTURE_SUFFIXES: tuple[str, ...] = (".json", ".yaml", ".yml", ".xml", ".toml")
-# Files with a suffix of theirs that keep their own owners (the Canvas page, the Excel canvas, the old app).
+# Files with a suffix of theirs that are never a structure's tab (the Excel canvas; an old app's canvas).
 _NOT_STRUCTURES: tuple[str, ...] = (
     ".canvas.json",
     ".design.json",

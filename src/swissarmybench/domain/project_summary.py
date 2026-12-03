@@ -4,7 +4,7 @@ Pure rules, no I/O: the answers other services already give, joined into one.
 
   tables       the project's tables with their rows and columns (the store's) and where each came from
   documents    every kind the Files pane lists (the owner, 2026-11-29: "List every kind"): its notebooks
-               (data.ipynb first), scripts (API.py first), SQL files, Power Query files, canvases,
+               (data.ipynb first), scripts, SQL files, Power Query files,
                structures and docs, each with the page it opens on
   connections  the connections it uses (ProjectUse), each with its card's status word and its colour
   recent       the Session page's last entries, as it words them
@@ -17,20 +17,18 @@ from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 # The page each kind of document opens on (domain/workbench_pages.py's rule: a notebook on Notebooks,
-# every .py and a structure on Scripts, a canvas on the Canvas).
+# every .py and a structure on Scripts).
 PAGES: dict[str, str] = {
     "notebook": "notebooks",
     "script": "scripts",
     "sql": "scripts",
     "powerquery": "scripts",
-    "app": "canvas",
     "structure": "scripts",
     "text": "scripts",
 }
 # The order the kinds are listed in (the Files pane's groups); a doc (Markdown, HTML, a diagram) is "text".
-ORDER: tuple[str, ...] = ("notebook", "script", "sql", "powerquery", "app", "structure", "text")
+ORDER: tuple[str, ...] = ("notebook", "script", "sql", "powerquery", "structure", "text")
 DATA_NOTEBOOK = "data.ipynb"
-API_FILE = "API.py"
 RECENT = 6  # the Session entries shown; See all opens the Session page
 
 
@@ -57,8 +55,8 @@ def tables(kept: Iterable[Mapping[str, Any]], open_now: Iterable[Mapping[str, An
 def documents(
     listed: Iterable[Mapping[str, Any]], docs: Iterable[Mapping[str, Any]] = ()
 ) -> list[dict[str, Any]]:
-    """The project's documents by kind (ORDER: notebooks with data.ipynb first, scripts with API.py first,
-    SQL and Power Query files, canvases, structures, then its docs: project_scope's `docs`, by path), each
+    """The project's documents by kind (ORDER: notebooks with data.ipynb first, scripts,
+    SQL and Power Query files, structures, then its docs: project_scope's `docs`, by path), each
     with its page; the made files (data.py, adapter.py, ...) left out: they are the app's."""
     order = {kind: at for at, kind in enumerate(ORDER)}
     every = [
@@ -75,7 +73,7 @@ def documents(
     ]
 
     def first(document: Mapping[str, Any]) -> int:
-        return 0 if str(document["path"]) in (DATA_NOTEBOOK, API_FILE) else 1
+        return 0 if str(document["path"]) == DATA_NOTEBOOK else 1
 
     shown = [d for d in every if not d.get("made") and str(d.get("kind")) in PAGES]
     shown.sort(key=lambda d: (order[str(d["kind"])], first(d), str(d["path"]).casefold()))
@@ -86,7 +84,6 @@ def documents(
             "full": str(d.get("full") or d["path"]),
             "kind": str(d["kind"]),
             "page": PAGES[str(d["kind"])],
-            "api": str(d["path"]) == API_FILE,
         }
         for d in shown
     ]
@@ -120,7 +117,6 @@ def counts(answer: Mapping[str, Any]) -> dict[str, int]:
         "tables": len(answer.get("tables") or []),
         "notebooks": sum(1 for d in docs if d["kind"] == "notebook"),
         "scripts": sum(1 for d in docs if d["kind"] == "script"),
-        "apps": sum(1 for d in docs if d["kind"] == "app"),
         "sql": sum(1 for d in docs if d["kind"] == "sql"),
         "powerquery": sum(1 for d in docs if d["kind"] == "powerquery"),
         "structures": sum(1 for d in docs if d["kind"] == "structure"),

@@ -1,6 +1,6 @@
 """Every API's actions through api_adapter (services/actions.py), for the page and the agent alike.
 
-GET  /actions?api=            every API's actions (the library's; `local`: the project's sandbox API)
+GET  /actions?api=            every API's actions (the library's)
 GET  /actions/{api}/{action}  one action: its inputs, its learned contract, its kept shape, the last call
 POST /actions/run             {"api", "action", "inputs"?, "required"?}: one call, its one envelope (a write
                               by the agent waits for the user's Allow)
@@ -8,9 +8,8 @@ POST /actions/discover        {"api"}: the read-only probe, on the user's Allow 
                               remembered with it)
 POST /actions/allow           {"api", "allow": false}: Discover's Allow taken back
 POST /actions/offer           {"api", "action", "from", "to", "take"}: a rename offered once, answered
-POST /actions/build           {"api", "action", "as": cell | function | widget, "path"?, "insert"?, ...}: a
-                              cell into the project's data.ipynb, a function into the script `path` names, a
-                              widget on a canvas page
+POST /actions/build           {"api", "action", "as": cell | function, "path"?, "insert"?, ...}: a cell
+                              into the project's data.ipynb, a function into the script `path` names
 """
 
 from __future__ import annotations

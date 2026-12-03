@@ -24,7 +24,7 @@ with no Swiss Army Bench: on a schedule, in an Azure Function's timer trigger, a
                 table the app cannot read again (pasted, dropped, sent from Python) is a stub that
                 raises "FILL IN: ...". No rows are ever written
   cells         the code cells in order, Markdown as comments. What only shows something (HTML
-                cells, Streamlit's, display(), a cell's last bare expression, sab.push) is left
+                cells, display(), a cell's last bare expression, sab.push) is left
                 out with a line that says so. IPython's own lines are translated where Python has
                 the same (%pip, %env, %cd, %time) or refused, naming the cell
   check         the script compiles, holds no saved password's value and no row
@@ -51,7 +51,6 @@ from swissarmybench.domain.codegen import python_string, variable_name
 from swissarmybench.domain.connections import env_name_for
 from swissarmybench.domain.script_records import Block, ExportCell, Exported, Piece, Plan, Problem
 from swissarmybench.domain.script_runtime import Secret
-from swissarmybench.domain.streamlit_use import uses_streamlit, usual_name
 
 SUFFIX: str = "_automation.py"
 REQUIRES_PYTHON: str = ">=3.10"
@@ -688,8 +687,7 @@ def plan(
 
     In phases over one record (_Planning): each cell's block in order, then the key vaults the used
     pieces' passwords come from, then every setting the pieces and the inlined clients read."""
-    usual = usual_name(tuple(c.source for c in cells if c.kind == "code"))
-    planning = _Planning(pieces, code_names, stub, usual, (source or "").lower().endswith(".py"))
+    planning = _Planning(pieces, code_names, stub, (source or "").lower().endswith(".py"))
     for index, cell in enumerate(cells):
         planning.cell(cell, index)
     ordered = planning.ordered()
@@ -722,12 +720,11 @@ class _Planning:
         pieces: Mapping[str, Piece],
         code_names: Mapping[str, str],
         stub: bool,
-        usual: bool,
         script: bool,
     ) -> None:
         self.by_name = {name.casefold(): piece for name, piece in pieces.items()}
         self.code_names = code_names
-        self.stub, self.usual, self.script = stub, usual, script
+        self.stub, self.script = stub, script
         self.problems: list[Problem] = []
         self.stubs: list[str] = []
         self.skipped: list[str] = []
@@ -812,12 +809,6 @@ class _Planning:
             return True
         if held.lstrip().startswith("%%html"):
             self.skipped.append(f"{label}: an HTML cell only shows a design")
-            return True
-        if uses_streamlit(held, self.usual):
-            self.skipped.append(f"{label}: it calls Streamlit, so it shows a page")
-            self.blocks.append(
-                Block(label, (f"# {label}: it calls Streamlit (a page shown in the app): left out",))
-            )
             return True
         return False
 

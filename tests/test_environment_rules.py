@@ -54,30 +54,7 @@ def test_a_name_in_a_comment_is_not_a_use() -> None:
     assert rules.cell_uses([half], ["orders"])["orders"][0].words == "n.ipynb · cell 4"
 
 
-def test_a_canvas_widget_that_names_a_table_is_a_use() -> None:
-    canvas = (
-        '{"pages": [{"id": "p1", "name": "Sales page", "children": [{"kind": "container", "children": ['
-        '{"kind": "widget", "id": "w1", "widget": "revenue_chart", "values": {"table": "orders"}},'
-        '{"kind": "widget", "id": "w2", "widget": "region_picker", "wires": {"options": {"value": "regions"}'
-        "}}"
-        "]}]}]}"
-    )
-    found = rules.canvas_uses([("sales", canvas), ("broken", "{not json")], ["orders", "regions", "x"])
-    assert found["orders"][0].words == "Canvas · Sales page · revenue_chart"
-    assert found["orders"][0].link == {"to": "canvas", "canvas": "sales", "page": "Sales page", "item": "w1"}
-    assert found["regions"][0].kind == "widget"
-    assert "x" not in found
-
-
-def test_endpoints_analyses_the_erd_and_tables_made_from_a_table() -> None:
-    endpoint = SimpleNamespace(
-        method="GET",
-        path="/orders",
-        line=12,
-        connections=["Warehouse"],
-        sql=[{"text": "SELECT * FROM Orders"}],
-    )
-    assert rules.endpoint_uses([endpoint], ["orders"])["orders"][0].words == "API.py · GET /orders"
+def test_analyses_the_erd_and_tables_made_from_a_table() -> None:
     cards = [{"id": "c1", "grid": "g1", "title": "Outliers on amount"}, {"id": "c2", "kind": "note"}]
     assert rules.analysis_uses(cards, {"g1": "orders"})["orders"][0].words == "Analyze · Outliers on amount"
     relationship = SimpleNamespace(from_table="orders", to_table="customers")

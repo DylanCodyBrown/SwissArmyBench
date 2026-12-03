@@ -97,7 +97,6 @@ def test_free_names_and_the_documents_of_a_project() -> None:
         ("b.ipynb", "notebook", False),
         ("data.ipynb", "notebook", False),
         ("data.py", "script", True),
-        ("s.stapp.json", "app", False),
     ]
     # Test app one (BI review): the scaffold's own files are made too (the outline listed adapter.py's
     # every name as a deliverable script of the user's); a script of the user's is not.

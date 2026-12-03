@@ -24,7 +24,6 @@ from typing import Any, Protocol
 
 from swissarmybench.domain import code_tree, markdown_blocks, pins, project_paths, workbook_queries
 from swissarmybench.domain import connection_usage as usage_rules
-from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import project_scope as rules
 from swissarmybench.domain.blades import Blade
 from swissarmybench.domain.connections import connection_kind, opens_in_code
@@ -410,7 +409,6 @@ class UseSources:
     open_tables  the tables open in Grids
     connections  this computer's saved blades (their name, kind and template are read)
     references   a connection's references (services/connection_usage.py: (found, unread))
-    api_text     a project folder's API.py text (None: there is none)
     inside       whether a path is inside a folder (the caller's rule: it resolves links)
     code_texts   a folder's top notebooks and scripts as (whole path, file name, text)
     known        the connection names a shared project may name (this computer's and the shared catalog's)
@@ -422,7 +420,6 @@ class UseSources:
     open_tables: Callable[[], set[str]]
     connections: Callable[[], list[Blade]]
     references: Callable[[str], tuple[list[Any], list[str]]]
-    api_text: Callable[[str], str | None]
     inside: Callable[[str, str], bool]
     code_texts: Callable[[str], list[tuple[str, str, str]]] = lambda folder: []
     known: Callable[[], list[str]] = lambda: []
@@ -478,29 +475,13 @@ class ProjectUse:
                 out.append((ref.kind, ref.document))
         return out
 
-    def api_connections(self) -> list[str]:
-        """The connections the open project's API.py endpoints read ([]: none, or one that does not parse)."""
-        folder = self._folder()
-        text = self._s.api_text(folder) if folder else None
-        if not text:
-            return []
-        try:
-            api = local_api_rules.parse(text)
-        except Exception:
-            return []
-        return [n for e in api.endpoints for n in e.connections]
-
     def connections(self) -> list[str]:
-        """The connections the open project uses: its documents' cells and canvases, its open tables, API.py's
-        endpoints; in the library's order (the order they were made), each once."""
+        """The connections the open project uses: its documents' cells and its open tables; in the library's
+        order (the order they were made), each once."""
         folder = self._folder()
-        named = {n.casefold() for n in self.api_connections()}
         out: list[str] = []
         for blade in self._s.connections():
             if not opens_in_code(connection_kind(blade.kind, blade.template)):
-                continue
-            if blade.name.casefold() in named:
-                out.append(blade.name)
                 continue
             try:
                 references, _ = self._s.references(blade.name)

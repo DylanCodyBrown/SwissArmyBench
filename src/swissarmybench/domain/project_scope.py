@@ -5,8 +5,9 @@ scripts or apps will have to be imported from another project"). Pure rules, no 
               connections and blades (`.sab/blades/<name>.json`, the
               blade store's own files: names, code and where each password comes from, never a value)
               and its saved Visualizations dashboards (`.sab/dashboards/<name>.json`)
-  documents   the project's notebooks, scripts and apps: its files by their ending, the made ones marked
-              (data.py and pages/*.py are exports of data.ipynb and the canvas); every notebook is a notebook
+  documents   the project's notebooks and scripts: its files by their ending, the made ones marked
+              (data.py is data.ipynb's export; an older app's pages/*.py are made too); every notebook is a
+              notebook
               (the owner, 2026-11-22: "that concept is gone we just have notebooks": no data or app role)
   import      a copy into the project: a document from another project (its folder) or a
               loose file, a connection or blade from another project or from this computer's saved ones.
@@ -36,13 +37,12 @@ KINDS: tuple[str, ...] = (
     "script",
     "sql",
     "powerquery",
-    "app",
     "structure",
 )  # a structure: structures/<name>.json
 MAX_IMPORT: int = 200  # documents, connections or blades in one import
 # The project's own files the app writes from others: shown, marked, never imported on their own
 # (data.py and an older app's pages; the scaffold's core files and the sandbox mirror, domain/scaffold.py
-# MADE; a local sandbox API's exports).
+# MADE; an older project's local sandbox API exports).
 _MADE = re.compile(
     r"^(data\.py|pages/[^/]+\.py|adapter\.py|connections\.py|sandbox_(data|connections)\.py|exports/api/[^/]+/.*)$"
 )
@@ -53,18 +53,13 @@ class ScopeError(ValueError):
     """A request about the project's scope that cannot be done (why, in words)."""
 
 
-# An app's canvas (2026-11-21: the Canvas, `<app>.canvas.json`; an old .stapp.json is still the project's).
-CANVAS_SUFFIX: str = ".canvas.json"
-
-
 def kind_of(path: str) -> str:
-    """notebook, script or app by the file's ending, structure for a structures/ file (Structures); ""
-    for any other file."""
+    """notebook, script, sql or powerquery by the file's ending, structure for a structures/ file
+    (Structures); "" for any other file (an old app's canvas among them: the app builders went,
+    2026-12-03)."""
     parts = path.replace("\\", "/").split("/")
     if len(parts) == 2 and parts[0] == "structures" and structures.format_of(parts[1]):
         return "structure"
-    if parts[-1].lower().endswith(CANVAS_SUFFIX):
-        return "app"  # a canvas (the Streamlit extension's): the project's app
     try:
         return notebooks.kind_of(path)
     except notebooks.NotebookError:

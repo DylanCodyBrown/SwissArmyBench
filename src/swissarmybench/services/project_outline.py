@@ -4,8 +4,8 @@ the services, metadata only.
   build    the open project's outline as markdown: its files, the connections and APIs it uses (each one's
            kind, sign-in, portability and the variables it needs by name and source), the tables it uses
            (seam A) with their columns' names and types, their steps as one DuckDB query, the data
-           notebook's named cells, the lineage, the deliverables (an app's pages through services/hooks.py,
-           so the base never names the extension), what it needs to run, and what is open
+           notebook's named cells, the lineage, the deliverables (its notebooks, scripts and
+           dashboards), what it needs to run, and what is open
   write    the same text as ARCHITECTURE.md at the project folder's top, atomically and only when its
            bytes change (the user's Export outline, and the agent's `project_outline` with write)
 
@@ -15,7 +15,7 @@ Two seams, each a Protocol with a small default, so the branches building the re
                   ones .sab/project.json keeps, and the tables its documents name in DuckDB SQL
                   ([Connection].table). The relationship sets' "tables the project uses" replaces it.
   B. Portability  verdict(connection) -> {"portable": bool | None, "reason": str, "instead": str}: whether a
-                  connection runs unchanged on a Function App or a hosted Streamlit app. Today: "Not
+                  connection runs unchanged on a Function App. Today: "Not
                   checked yet" for every connection (portable None: no guessing). The drivers branch's rule
                   replaces it.
 """
@@ -35,7 +35,6 @@ from typing import Any, Protocol
 from swissarmybench.domain import connection_sql as sql_names
 from swissarmybench.domain import intellisense as lint_rules
 from swissarmybench.domain import lineage as lineage_rules
-from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import notebooks, project_paths, sab_files
 from swissarmybench.domain import packages as package_rules
 from swissarmybench.domain import project_outline as rules
@@ -257,7 +256,6 @@ class ProjectOutline:
         relationships: Callable[[], Mapping[str, Any]],
         dashboards: Callable[[], list[dict[str, Any]]],
         run_settings: Callable[[str], dict[str, Any]],
-        app_pages: Callable[[str, str], list[tuple[str, list[tuple[str, int]]]]],
         used_tables: UsedTables | None = None,
         portability: Portability | None = None,
         scope_tables: Callable[[], set[str] | None] | None = None,
@@ -274,8 +272,6 @@ class ProjectOutline:
         self._model = relationships
         self._dashboards = dashboards
         self._run_settings = run_settings
-        # SEAM (the Streamlit extension, services/hooks.py): an app's pages and the cells each block links.
-        self._app_pages = app_pages
         # SEAM A (relationship sets): the tables the project uses.
         self.used_tables: UsedTables = used_tables or ProjectTables(
             lambda: [i.name for i in ws.store.all()],
@@ -299,11 +295,7 @@ class ProjectOutline:
         return project
 
     def _listed(self, folder: str) -> list[dict[str, Any]]:
-        # API.py is the project's local sandbox API: its endpoints are a deliverable of their own, not a
-        # script.
-        listed = [
-            d for d in scope_rules.documents(self._files.files(folder)) if d["path"] != local_api_rules.FILE
-        ]
+        listed = list(scope_rules.documents(self._files.files(folder)))
         return listed[:MAX_DOCUMENTS]
 
     def _text(self, folder: str, relative: str) -> str | None:
@@ -602,52 +594,12 @@ class ProjectOutline:
                 continue
             reads, makes, sources = self._document_flow(cells)
             out.append(rules.Deliverable(str(d["kind"]), str(d["path"]), reads, makes, sources=sources))
-        for d in listed:
-            if d["kind"] != "app":
-                continue
-            text = self._text(folder, d["path"])
-            if text is None:
-                continue
-            full = scope_rules.inside(folder, d["path"])
-            try:
-                pages = self._app_pages(full, text)
-            except ValueError:
-                pages = []
-            linked: list[str] = []
-            page_facts: list[rules.PageFacts] = []
-            linked_cells: list[lineage_rules.DocCell] = []
-            for page_name, blocks in pages:
-                shown = []
-                for document, number in blocks:
-                    inside = _relative(document, folder) or posixpath.basename(document.replace("\\", "/"))
-                    linked.append(inside)
-                    shown.append(labels.get((inside, number), f"{inside} @cell{number}"))
-                    linked_cells += [c for c in flows.get(inside, ()) if c.number == number]
-                page_facts.append(rules.PageFacts(page_name, tuple(shown)))
-            reads, _, _ = self._document_flow(linked_cells)
-            out.append(
-                rules.Deliverable(
-                    "app",
-                    str(d["path"]),
-                    reads,
-                    (),
-                    tuple(page_facts),
-                    tuple(sorted(set(linked), key=str.casefold)),
-                )
-            )
         for board in sorted(self._dashboards(), key=lambda b: str(b.get("name")).casefold()):
             cards = [c for c in board.get("cards") or [] if isinstance(c, dict)]
             reads = tuple(sorted({str(c["dataset"]) for c in cards if c.get("dataset")}, key=str.casefold))
             kinds = tuple(sorted({str(c.get("kind") or "card") for c in cards}))
             out.append(rules.Deliverable("dashboard", str(board.get("name")), reads, kinds))
-        api_text = self._text(folder, local_api_rules.FILE)
-        if api_text is not None:
-            api = local_api_rules.parse(api_text)
-            if api.endpoints:
-                reads = tuple(sorted({n for e in api.endpoints for n in e.connections}, key=str.casefold))
-                said = tuple(f"{e.method} {api.settings.base_path}{e.path}" for e in api.endpoints)
-                out.append(rules.Deliverable("api", local_api_rules.FILE, reads, said))
-        order = {"notebook": 0, "script": 1, "app": 2, "api": 3, "dashboard": 4}
+        order = {"notebook": 0, "script": 1, "dashboard": 2}
         return sorted(out, key=lambda d: (order.get(d.kind, 9), d.name.casefold()))
 
     def _packages(self, folder: str) -> tuple[str, ...]:

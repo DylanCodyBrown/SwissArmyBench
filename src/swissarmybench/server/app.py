@@ -28,7 +28,7 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_file_dialogs.py   the system's own file dialog, on the user's click (403 for the agent)
   routes_workbench.py      the Workbench: notebooks, scripts and their kernels, the user's alone
   routes_table_cells.py    every table's read-only cell in a Workbench document, and its Tables group
-  routes_lineage.py        a cell's or a canvas block's lineage, back to the data, with each step's value
+  routes_lineage.py        a cell's or a block's lineage, back to the data, with each step's value
   routes_projects.py       projects: a new one, its files, Export data.py
   routes_sab_projects.py   a project is a folder: new, open, save, copy, close, a fix
   routes_project_explorer.py  the Project Explorer: every project as a card, sorted, the types explained
@@ -36,22 +36,20 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_project_outline.py  the project's outline: ARCHITECTURE.md, read or written
   routes_project_summary.py  Home's summary of the open project: one answer from the other services'
   routes_script_export.py  Export as one Python script: a notebook or script as one .py
-  routes_modes.py          project modes: the open project's type and its working set (canvases, families)
+  routes_modes.py          project modes: the open project's type and its working set (families, languages)
   (each feature's)         a built-in feature or a folder extension brings its own routes (extensions.py)
   routes_explorer.py       the Data Explorer's search: connections, catalogs, open tables, variables, blades
   routes_navigation.py     app_navigate: a window sent Home, Back, Forward or to a view (the page moves)
   frontend_pages.py        an old page's address answers with its Blazor page (OldAddresses)
   routes_library.py        the library: its folder (Settings), what is in it, the move's notice
   routes_app_registrations.py  app registrations (a library item) and their access reports
-  routes_team.py           Settings' Team box: join, start or leave a team (a GitHub repository or a team
-                           folder on a share), Find team folders
+  routes_team.py           Settings' Team box: join, start or leave a team (a team folder on a
+                           share), Find team folders
   routes_project_guard.py  a project guarded by the app: files changed outside it, Keep their change, Put
                            mine back, Show the difference
   routes_presence.py       who is in the open project now (.sab/presence/)
-  routes_local_api.py      the project's local sandbox API: API.py, Run, Stop, calls, its log
-  routes_sandbox.py        the project's sandbox: tables, Reset, checkpoints, an API's data calls
+  routes_sandbox.py        the project's sandbox: tables, Reset, checkpoints, its grid's edits
   routes_scaffold.py       the project scaffold's made files: their state, a refresh, Take the new one
-  routes_sharing.py        Share a running app with your organization (Microsoft Dev Tunnels)
   routes_shared_catalog.py the shared catalog: the library's catalog/ (tables, keys, used_by), refreshed
   routes_connection_colours.py   each connection's colour (kept in its record), the cells' connections
   routes_session_log.py    the Session page: this session's log of what was made, Follow the agent
@@ -68,8 +66,6 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_updates.py        the update check, its Settings switch, Update to X
   routes_extensions.py     the Extensions page: the library's folder extensions, New extension
   routes_claude.py         Launch Claude: Claude Code in a terminal, or Claude Desktop (the user's only)
-  streamlit_proxy.py       live pages passed through under their own secret (the extensions' Streamlit and dev
-                           servers mount it with their own prefix)
   routes_relationships.py  the relationship model, the Key Finder, comparing two grids
   routes_processes.py      Python sessions offering tables: the Open list
   routes_snapshots.py      a PNG of the page the user sees, drawn by the page, for an agent
@@ -145,7 +141,6 @@ from swissarmybench.server import (
     routes_library,
     routes_lifecycle,
     routes_lineage,
-    routes_local_api,
     routes_modes,
     routes_navigation,
     routes_pop_outs,
@@ -170,7 +165,6 @@ from swissarmybench.server import (
     routes_script_runs,
     routes_session_log,
     routes_shared_catalog,
-    routes_sharing,
     routes_snapshots,
     routes_sql_files,
     routes_structures,
@@ -318,10 +312,7 @@ def create_app(
     session_secret = secrets.token_urlsafe(32)
     # Each extension that is on: its live pages' secret paths (the guard lets them through, the route checks
     # the secret) and its Session page words.
-    secret_paths = (
-        routes_sandbox.DATA_PREFIX,
-        *(p for extension in ctx.switched_on for p in manifest(extension).SECRET_PATHS),
-    )
+    secret_paths = tuple(p for extension in ctx.switched_on for p in manifest(extension).SECRET_PATHS)
     for extension in ctx.switched_on:
         session_log_rules.RULES.update(manifest(extension).SESSION_RULES or {})
     # Every request counted, the ones in flight named; the event loop's lag watched (each held past the mark
@@ -490,13 +481,11 @@ def create_app(
         autosave.cancel()
         pruner.cancel()
         checker.cancel()
-        await ctx.local_api.stop_all()  # no local sandbox API outlives the server
-        await ctx.sharing.stop_all()  # no share outlives the server (before the apps it tunnels to stop)
         await ctx.project_python.stop()  # a project's .venv being made is left as far as it got
         await ctx.workbench.stop_all()  # no kernel outlives the server
         await ctx.catalog_loading.stop()  # nor a warm catalog worker
         await ctx.sab_projects.stop()
-        for extension in ctx.switched_on:  # nor an extension's processes (a code app's dev server)
+        for extension in ctx.switched_on:  # nor an extension's processes (a child process of its own)
             stop = getattr(extension, "stop", None)
             if callable(stop):
                 await stop(ctx.seams)
@@ -571,10 +560,8 @@ def create_app(
                 *routes_pop_outs.routes(ctx.navigation.pop_outs),
                 *routes_library.routes(ctx.library, ctx.library_setup),
                 *routes_team.routes(ctx.team),
-                *routes_sharing.routes(ctx.sharing),
-                *routes_sandbox.routes(ctx.sandbox, ctx.local_api.data_keys),
+                *routes_sandbox.routes(ctx.sandbox),
                 *routes_scaffold.routes(ctx.scaffold),
-                *routes_local_api.routes(ctx.local_api, ctx.api_export),
                 *routes_app_registrations.routes(ctx.app_registrations),
                 *routes_shared_catalog.routes(ctx.shared_catalog),
                 *routes_connection_colours.routes(ctx.connection_colours),

@@ -193,10 +193,10 @@ class ScriptExports:
         return portability.export_notes(found)
 
     def connections_code(self, wanted: list[str]) -> dict[str, Any]:
-        """The connections a local sandbox API's export uses (services/api_export.py), each as its own code
-        (as a script export writes it: settings from the environment, a vault by managed identity), then
-        their registry and connection(name): {text, requirements, variables, notes}. Checked as an export
-        is: no saved password's value in it (Refused otherwise)."""
+        """The connections the project scaffold's connections.py holds (services/scaffold.py), each as its
+        own code (as a script export writes it: settings from the environment, a vault by managed identity),
+        then their registry and connection(name): {text, requirements, variables, notes}. Checked as an
+        export is: no saved password's value in it (Refused otherwise)."""
         # The project's Sandbox is never exported as a connection: it is local test data, never live.
         wanted = [w for w in wanted if not sandbox_rules.is_sandbox(w)]
         if not wanted:
@@ -215,7 +215,7 @@ class ScriptExports:
         cells = [ExportCell("code", source)]
         names = self._code_names()
         pieces, values = self._pieces(wanted)
-        made = rules.plan("API", "API.py", cells, pieces, names)
+        made = rules.plan("connections", "connections.py", cells, pieces, names)
         shared = rules.shared_parts(made)
         # One marked section per connection (and per key vault it reads), in the order asked: the project's
         # connections.py grows and shrinks by them (domain/scaffold.py); names only, never a value.

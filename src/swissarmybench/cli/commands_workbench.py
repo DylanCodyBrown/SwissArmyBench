@@ -634,7 +634,7 @@ def workbench_dax_add(a: dict[str, Any]) -> Any:
     "workbench_snippet_insert",
     "Insert a filled snippet into the front document. "
     "Insert a filled snippet into the front Workbench document: DAX, HTML or Markdown into a cell of its "
-    "kind, a Streamlit piece as a named Python cell",
+    "kind, Python as a Python cell",
     req("name", "The snippet."),
     opt("values", '{"placeholder": "value"} (default: each one\'s own)', "json"),
     opt("number", "The cell's own number (default: a new cell, or the selected one).", "int"),

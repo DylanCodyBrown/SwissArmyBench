@@ -7,7 +7,7 @@
 
 ## 1. Overview
 
-In short: `Store analysis` is an Analysis project whose deliverable is a notebook, with 4 documents and 5 tables.
+In short: `Store analysis` is an Analysis project whose deliverable is a notebook, with 3 documents and 5 tables.
 
 - **Name:** `Store analysis`
 - **Type:** Analysis (BI): its deliverable is a notebook
@@ -17,14 +17,12 @@ In short: `Store analysis` is an Analysis project whose deliverable is a noteboo
 
 ```text
 Store analysis/
-├── API.py                      the local sandbox API (its endpoints: Deliverables)
-├── app.ipynb                   a notebook
-├── daily.py                    a script
-├── data.ipynb                  a notebook: it makes the tables (data.py is made from it)
-├── data.py                     made by the app from another file: never edit it by hand
-├── README.md                   what the project is for
-├── requirements.txt            what to install
-├── store_analysis.canvas.json  an app (its canvas)
+├── app.ipynb         a notebook
+├── daily.py          a script
+├── data.ipynb        a notebook: it makes the tables (data.py is made from it)
+├── data.py           made by the app from another file: never edit it by hand
+├── README.md         what the project is for
+├── requirements.txt  what to install
 ```
 
 ## 2. Data sources
@@ -140,7 +138,6 @@ flowchart LR
   n12["Supplier list"]
   n13(["app.ipynb"])
   n14(["daily.py"])
-  n15(["store_analysis.canvas.json"])
   n2 --> n6
   n3 --> n7
   n4 --> n8
@@ -154,7 +151,7 @@ flowchart LR
 
 ## 6. Deliverables
 
-In short: 1 notebook, 1 script, 1 app.
+In short: 1 notebook, 1 script.
 
 ### Notebooks
 
@@ -164,11 +161,6 @@ In short: 1 notebook, 1 script, 1 app.
 
 - `daily.py`: reads nothing; makes `folder`, `orders`
 
-### Apps
-
-- `store_analysis.canvas.json`: reads nothing; links nothing
-  - Page `Overview`: no blocks yet
-
 ## 7. Running it
 
 In short: what to install, how each script runs, and whether it runs unchanged on an Azure Function App or a hosted Streamlit app.
@@ -177,7 +169,7 @@ In short: what to install, how each script runs, and whether it runs unchanged o
 
 - `duckdb`
 - `pandas`
-- `streamlit>=1.43`
+- `streamlit`
 
 ### Scripts
 

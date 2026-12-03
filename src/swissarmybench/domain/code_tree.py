@@ -21,14 +21,12 @@ from swissarmybench.domain import project_paths, text_documents, workbench_pages
 
 # The groups in their order, each a folder of the tree.
 SCRIPTS = "scripts"  # Your scripts: scripts/ and its packages
-PROJECT = "project"  # Project code: data.py, the scaffold's modules, pages/*.py, the canvas's export
-API = "api"  # Local sandbox API: API.py and its exports (exports/api/<target>/)
-GROUP_WORDS: dict[str, str] = {SCRIPTS: "Your scripts", PROJECT: "Project code", API: "Local sandbox API"}
+PROJECT = "project"  # Project code: data.py, the scaffold's modules, the project's other .py files
+GROUP_WORDS: dict[str, str] = {SCRIPTS: "Your scripts", PROJECT: "Project code"}
 # What the app makes in a project, and from where (said in the tab's bar: "Made from data.ipynb").
 _MADE_FROM: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^data\.py$"), "data.ipynb"),
-    (re.compile(r"^pages/[^/]+\.py$"), "the app's canvas"),
-    (re.compile(r"^exports/api/[^/]+/"), "API.py"),  # a local sandbox API's export (domain/api_targets.py)
+    (re.compile(r"^pages/[^/]+\.py$"), "an older app's canvas"),  # the app builders went, 2026-12-03
     # The project scaffold's core files and the sandbox mirror (domain/scaffold.py MADE).
     (re.compile(r"^adapter\.py$"), "Swiss Army Bench's adapter"),
     (re.compile(r"^connections\.py$"), "the library's connections"),
@@ -124,18 +122,12 @@ def script_tree(files: Iterable[tuple[str, str | None]], edited: Iterable[str] =
     read)): Your scripts (scripts/ and its packages, folders kept), then Project code. Each file: path,
     name, module, made_from (a made file), edited (made but edited by hand), outline."""
     hand = set(edited)
-    groups: dict[str, list[dict[str, Any]]] = {SCRIPTS: [], PROJECT: [], API: []}
+    groups: dict[str, list[dict[str, Any]]] = {SCRIPTS: [], PROJECT: []}
     for relative, text in files:
         relative = relative.replace("\\", "/")
         if not relative.endswith(".py") or not listed(relative):
             continue
-        group = (
-            SCRIPTS
-            if relative.startswith("scripts/")
-            else API
-            if relative == "API.py" or relative.startswith("exports/api/")
-            else PROJECT
-        )
+        group = SCRIPTS if relative.startswith("scripts/") else PROJECT
         source = made_from(relative)
         groups[group].append(
             {
@@ -150,9 +142,7 @@ def script_tree(files: Iterable[tuple[str, str | None]], edited: Iterable[str] =
             }
         )
     out = []
-    for key in (SCRIPTS, PROJECT, API):
-        if key == API and not groups[API]:
-            continue
+    for key in (SCRIPTS, PROJECT):
         items = sorted(groups[key], key=lambda f: (f["folder"].casefold(), f["name"].casefold()))
         out.append({"id": key, "name": GROUP_WORDS[key], "files": items})
     return out
@@ -297,14 +287,12 @@ LIBRARY_GROUPS: tuple[tuple[str, str], ...] = (
     ("connections", "Connections"),
     ("apis", "APIs"),
     ("vaults", "Key vaults"),
-    ("widgets", "Widgets"),
 )
 
 
 def library_tree(root: str | None, paths: Iterable[str]) -> list[dict[str, Any]]:
-    """The library's .py files (whole paths under `root`) as groups: Connections, APIs, Key vaults, Widgets
-    (the last once the library has the folder). Each file editable in place; the app reads it on its next
-    use."""
+    """The library's .py files (whole paths under `root`) as groups: Connections, APIs, Key vaults. Each
+    file editable in place; the app reads it on its next use."""
     if not root:
         return []
     found: dict[str, list[dict[str, Any]]] = {key: [] for key, _ in LIBRARY_GROUPS}
@@ -337,7 +325,6 @@ def library_tree(root: str | None, paths: Iterable[str]) -> list[dict[str, Any]]
             "files": sorted(found[key], key=lambda f: f["path"].casefold()),
         }
         for key, words in LIBRARY_GROUPS
-        if found[key] or key != "widgets"
     ]
 
 

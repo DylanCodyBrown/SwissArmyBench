@@ -35,7 +35,6 @@ def _use(project: dict[str, Any] | None = None, **given: Any) -> ProjectUse:
         "open_tables": lambda: {"orders"},
         "connections": lambda: [_blade("Warehouse"), _blade("Lake"), _blade("Api db")],
         "references": lambda name: (refs.get(name, []), []),
-        "api_text": lambda folder: None,
         "inside": lambda path, folder: path.startswith(folder + "/"),
     } | given
     return ProjectUse(UseSources(**sources))
@@ -91,21 +90,8 @@ def test_the_connections_used_in_the_library_s_order() -> None:
         "Warehouse": [Ref("grid", "", "orders")],
         "Api db": [Ref("script", "/elsewhere/x.py")],
     }
-    api = (
-        "# /// swissarmybench-api\n# name = 'Shop'\n# ///\n"
-        "from sab_api import endpoint, connection\n\n"
-        "@endpoint('GET', '/orders')\n"
-        "def orders():\n    return connection('Api db').read('orders')\n"
-    )
-    use = _use({"folder": FOLDER, "tables": []}, refs=refs, api_text=lambda folder: api)
-    assert use.connections() == ["Warehouse", "Lake", "Api db"]
-    without = _use({"folder": FOLDER, "tables": []}, refs=refs)
-    assert without.connections() == ["Warehouse", "Lake"]
-
-
-def test_an_api_py_that_does_not_parse_names_nothing() -> None:
-    use = _use({"folder": FOLDER, "tables": []}, api_text=lambda folder: "def (")
-    assert use.api_connections() == []
+    use = _use({"folder": FOLDER, "tables": []}, refs=refs)
+    assert use.connections() == ["Warehouse", "Lake"]
 
 
 def test_the_connections_a_folder_names() -> None:

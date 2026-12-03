@@ -21,8 +21,8 @@ tool, `environment(action, args)`. Five kinds, a tab each:
   CustomerKey); each row says how it matched: `{"own": true, "kids": [1]}` (itself, or the rows inside).
 - `environment(action="show", args={"kind": "table", "name": "orders"})`: one row whole; a table's columns
   with their ranges and blanks.
-- `used` kinds: `grid`, `cell` (a notebook's cells by number, a script), `widget` (a canvas page's widget),
-  `endpoint` (API.py), `analysis` (the Analyze board), `erd`, `table` (a table made from it), `connection`.
+- `used` kinds: `grid`, `cell` (a notebook's cells by number, a script), `analysis` (the Analyze board), `erd`,
+  `table` (a table made from it), `connection`.
 
 ## Doing
 | Action | Args | Notes |
@@ -56,7 +56,7 @@ by code; there is no add here. Interrupt and Restart are the Notebooks and Scrip
   `args={"offer": "<document>", "add": true}` installs an offer's libraries (waits for Allow), `"add": false`
   declines it.
 - `project_installs`: as a project opens (once its `.venv` is there), everything it needs is found (requirements.txt,
-  its type, the imports of its notebooks, scripts, API.py and widgets, its connections' and canvases' packages) and
+  its type, the imports of its notebooks and scripts, its connections' packages) and
   what its Python lacks is installed in ONE install, then added to requirements.txt; the page shows a progress bar.
   `action="state"` (default): `state` (`checking`, `installing`, `done`, `failed`, `none`), `total`, `done`,
   `current`, `packages` (`name`, `why`, `status`), `words`, `problem` (Try again), `restart` (a running session

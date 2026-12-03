@@ -17,14 +17,14 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>148 modules"]
+        domain["domain<br/>141 modules"]
         settings["settings<br/>1 module"]
-        services["services<br/>103 modules"]
-        adapters["adapters<br/>53 modules"]
-        cli["cli<br/>43 modules"]
+        services["services<br/>99 modules"]
+        adapters["adapters<br/>50 modules"]
+        cli["cli<br/>42 modules"]
         client["client<br/>24 modules"]
         root["root<br/>4 modules"]
-        server["server<br/>101 modules"]
+        server["server<br/>94 modules"]
         bootstrap["bootstrap<br/>1 module"]
         mcp["mcp<br/>3 modules"]
     end
@@ -32,19 +32,17 @@ flowchart TB
         ext_accounting["accounting<br/>9 modules"]
         ext_copilot["copilot<br/>9 modules"]
         ext_git["git<br/>10 modules"]
-        ext_powerapps["powerapps<br/>20 modules"]
         ext_powerbi["powerbi<br/>18 modules"]
-        ext_streamlit["streamlit<br/>32 modules"]
     end
-    adapters -->|66| domain
+    adapters -->|64| domain
     adapters -->|1| root
     adapters -->|3| services
-    bootstrap -->|49| adapters
+    bootstrap -->|46| adapters
     bootstrap -->|1| client
-    bootstrap -->|14| domain
+    bootstrap -->|11| domain
     bootstrap -->|2| root
-    bootstrap -->|15| server
-    bootstrap -->|92| services
+    bootstrap -->|12| server
+    bootstrap -->|89| services
     bootstrap -->|1| settings
     cli -->|2| client
     cli -->|1| root
@@ -68,21 +66,11 @@ flowchart TB
     ext_git -->|2| cli
     ext_git -->|1| server
     ext_git -->|6| services
-    ext_powerapps -->|2| adapters
-    ext_powerapps -->|2| cli
-    ext_powerapps -->|14| domain
-    ext_powerapps -->|2| server
-    ext_powerapps -->|5| services
     ext_powerbi -->|1| adapters
     ext_powerbi -->|2| cli
     ext_powerbi -->|21| domain
     ext_powerbi -->|4| server
     ext_powerbi -->|9| services
-    ext_streamlit -->|4| adapters
-    ext_streamlit -->|2| cli
-    ext_streamlit -->|7| domain
-    ext_streamlit -->|4| server
-    ext_streamlit -->|14| services
     mcp -->|1| adapters
     mcp -->|2| cli
     mcp -->|2| domain
@@ -92,14 +80,14 @@ flowchart TB
     root -->|9| client
     root -->|6| domain
     root -->|3| services
-    server -->|10| adapters
+    server -->|8| adapters
     server -.->|1| bootstrap
-    server -->|10| client
-    server -->|52| domain
-    server -->|10| root
-    server -->|99| services
+    server -->|8| client
+    server -->|50| domain
+    server -->|9| root
+    server -->|94| services
     server -->|3| settings
-    services -->|420| domain
+    services -->|402| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -128,42 +116,40 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 148 | 192 | 0 | 0.00 | 408 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 141 | 174 | 0 | 0.00 | 384 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 103 | 104 | 133 | 0.56 | 382 | 203 | 0.53 | 0.09 |
-| adapters | the driven edge: DuckDB, files, the keyring | 53 | 24 | 49 | 0.67 | 122 | 3 | 0.02 | 0.30 |
-| cli | the agent's commands | 43 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
-| client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 27 | 0 | 0.00 | 0.25 |
-| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 17 | 18 | 0.51 | 4 | 0 | 0.00 | 0.49 |
-| server | the HTTP door and what starts a process | 101 | 13 | 147 | 0.92 | 49 | 2 | 0.04 | 0.04 |
-| bootstrap | the composition root | 1 | 1 | 174 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| services | the use cases | 99 | 91 | 128 | 0.58 | 361 | 189 | 0.52 | 0.11 |
+| adapters | the driven edge: DuckDB, files, the keyring | 50 | 17 | 47 | 0.73 | 119 | 3 | 0.03 | 0.24 |
+| cli | the agent's commands | 42 | 5 | 3 | 0.38 | 5 | 0 | 0.00 | 0.62 |
+| client | the plain client and the kernel's helpers | 24 | 6 | 21 | 0.78 | 26 | 0 | 0.00 | 0.22 |
+| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
+| server | the HTTP door and what starts a process | 94 | 8 | 139 | 0.95 | 42 | 1 | 0.02 | 0.03 |
+| bootstrap | the composition root | 1 | 1 | 162 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
 | git | an extension | 10 | 0 | 9 | 1.00 | 23 | 8 | 0.35 | 0.35 |
-| powerapps | an extension | 20 | 0 | 22 | 1.00 | 39 | 15 | 0.38 | 0.38 |
 | powerbi | an extension | 18 | 0 | 24 | 1.00 | 50 | 9 | 0.18 | 0.18 |
-| streamlit | an extension | 32 | 0 | 17 | 1.00 | 58 | 3 | 0.05 | 0.05 |
 
 ### The modules most depended on
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 101 |
-| `swissarmybench.server.http` | 83 |
-| `swissarmybench.services.ports` | 62 |
-| `swissarmybench.domain.datasets` | 53 |
-| `swissarmybench.cli.api` | 48 |
-| `swissarmybench.domain.blades` | 45 |
-| `swissarmybench.adapters.atomic_files` | 42 |
-| `swissarmybench.cli.command_kit` | 39 |
+| `swissarmybench.services.workspace` | 90 |
+| `swissarmybench.server.http` | 77 |
+| `swissarmybench.services.ports` | 53 |
+| `swissarmybench.domain.datasets` | 51 |
+| `swissarmybench.cli.api` | 44 |
+| `swissarmybench.domain.blades` | 44 |
+| `swissarmybench.cli.command_kit` | 37 |
+| `swissarmybench.adapters.atomic_files` | 35 |
 | `swissarmybench.domain.steps` | 31 |
-| `swissarmybench.domain.grids` | 28 |
 | `swissarmybench.domain.connections` | 26 |
-| `swissarmybench.domain.notebooks` | 25 |
+| `swissarmybench.domain.grids` | 26 |
 | `swissarmybench.domain.table_cells` | 25 |
-| `swissarmybench.domain.project_paths` | 21 |
-| `swissarmybench.domain.packages` | 18 |
+| `swissarmybench.domain.notebooks` | 24 |
+| `swissarmybench.domain.project_paths` | 20 |
+| `swissarmybench.domain.variable_refs` | 17 |
 
 ## Import cycles between modules
 

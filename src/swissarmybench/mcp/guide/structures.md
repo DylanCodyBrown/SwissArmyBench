@@ -4,7 +4,7 @@ Nested data (JSON, YAML, XML, TOML) as documents, as the Tables page holds table
 Structures page: a tree and its text, steps replayed on the original (never changed until Save).
 
 ## Beside the code (2026-11-22)
-- A project's `.json`, `.yaml`, `.yml`, `.xml` or `.toml` file (its top and `structures/`; never an app's
+- A project's `.json`, `.yaml`, `.yml`, `.xml` or `.toml` file (its top and `structures/`; never an old app's
   `*.canvas.json`, a `.design.json` or `.sab/`) opens as a tab on the Notebooks or Scripts page, beside the
   code: the page it was opened from, else Scripts. The Files pane lists them under Structures.
 - It is an IDE: the file's text editable at all times (kept as typed; a parse error is its `text_error` with

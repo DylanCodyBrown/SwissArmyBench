@@ -16,7 +16,7 @@ from swissarmybench.cli.command_kit import command, opt
     "changes",
     "The open project's change log (never a value). "
     "The open project's change log: each change to a table (columns, source, steps), a connection, an API or "
-    "an endpoint's learned shape, API.py, a widget, a canvas page, a notebook or script, a variable or setting: "
+    "an endpoint's learned shape, a notebook or script, a variable or setting: "
     "when, who, what in words and as a difference by name, fingerprints before and after. Never a value",
     opt("action", "last (default: the object's last change), history, since or search."),
     opt(
@@ -24,9 +24,7 @@ from swissarmybench.cli.command_kit import command, opt
     ),
     opt("n", "How many (default 20).", "int"),
     opt("since", "An ISO time, for since (e.g. when you last looked)."),
-    opt(
-        "kind", "For search: table, connection, api, endpoint, widget, canvas, notebook, script, variable..."
-    ),
+    opt("kind", "For search: table, connection, api, notebook, script, variable..."),
     opt("who", "For search: user, agent or app."),
     opt("word", "For search: a word in the change's words."),
 )

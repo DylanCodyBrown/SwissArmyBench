@@ -446,11 +446,3 @@ def test_the_venv_carries_what_the_projects_type_needs() -> None:
         "streamlit>=1.43",
     ]
     assert rules.venv_packages("streamlit==1.50.0\n", ["streamlit>=1.43"])[-1] == "streamlit==1.50.0"
-
-
-def test_the_streamlit_canvas_asks_for_streamlit_in_every_project_that_offers_it() -> None:
-    from swissarmybench import extensions
-
-    assert "streamlit>=1.43" in extensions.requirements_of("streamlit")
-    assert "streamlit>=1.43" in extensions.requirements_of("bi")  # its canvas is offered in a BI project
-    assert extensions.requirements_of("no-such-type") == []

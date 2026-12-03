@@ -54,11 +54,9 @@ def app_screen(a: dict[str, Any]) -> Any:
     return api.call("GET", "/screen") | {"locked": locks["locks"]}
 
 
-# widgets on the Canvas (the Streamlit extension's canvas_* and widgets_*; app notebooks went, 2026-11-21).
 @command(
     "app_mode",
-    "The open project's mode: its type and working set. "
-    "The open project's mode: its type and working set (canvases, blade families, languages, cell kinds, "
+    "The open project's mode: its type and working set (blade families, languages, cell kinds, "
     "your tool group, the export); every with all: each type this app can make",
     opt("all", "true: every project type this app can make (New project's list).", "bool"),
     opt("areas", "true: the rail's areas the on extensions add.", "bool"),

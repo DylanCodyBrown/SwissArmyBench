@@ -587,7 +587,7 @@ GITIGNORE: str = """\
 # Swiss Army Bench: rows kept with "Keep its rows" stay on this computer (data is sensitive).
 # Remove this line to commit them on purpose.
 .sab/data/
-# The sandbox's rows (Add to sandbox): test data for the local sandbox API.
+# The sandbox's rows (Add to sandbox): local test data.
 sandbox/
 
 __pycache__/
@@ -609,7 +609,7 @@ in any editor. It is ordinary files, so it can be a Git repository.
   `visualizations.json` and `visualizations/` (the Analyze board and its saved dashboards), `model.json`
   (the relationships).
 - `.sab/data/` holds a table's rows only when you ticked Keep its rows; `sandbox/` the sandbox's tables
-  (Add to sandbox), for the local sandbox APIs, described by `sandbox_data.py` and stood in for by
+  (Add to sandbox), local test data described by `sandbox_data.py` and stood in for by
   `sandbox_connections.py` (Remove the sandbox deletes those three, and nothing else). Data is sensitive, so
   `.gitignore` and `.sab/.gitignore` keep the rows out of Git; remove those lines to commit data on purpose.
 - No password, token or secret is ever written here: a connection is named, and each computer finds its

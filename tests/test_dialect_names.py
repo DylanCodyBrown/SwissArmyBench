@@ -10,7 +10,6 @@ import pytest
 import sqlglot
 
 from swissarmybench.domain import (
-    api_pattern_code,
     catalogs,
     connection_sql,
     intellisense,
@@ -18,7 +17,6 @@ from swissarmybench.domain import (
     query_text,
     sandbox_dialects,
 )
-from swissarmybench.domain.api_scaffold import Source
 
 DOMAIN = Path(catalogs.__file__).parent
 ALIASES = sorted(catalogs._DIALECT_ALIASES.items())
@@ -50,8 +48,6 @@ def test_an_alias_is_its_dialect_everywhere(alias: str, word: str) -> None:
     text = "select a, b from t where a = 1"
     assert query_text.format_sql(text, alias) == query_text.format_sql(text, word)
     assert intellisense.sql_problems(BROKEN, alias) == intellisense.sql_problems(BROKEN, word)
-    source = Source("Warehouse", alias)
-    assert api_pattern_code._dialect(source) == api_pattern_code._dialect(Source("Warehouse", word))
 
 
 @pytest.mark.parametrize("word", sorted(catalogs._SQLGLOT_NAMES))

@@ -120,8 +120,8 @@ def test_the_agents_write_waits_for_the_users_allow(tmp_path: Path) -> None:
     """connections_write (POST /connections/{name}/write): sab.write for the agent, run in a child process
     as every connection run is. A dry run needs no Allow; a write to the live source waits for it. Rows are
     records or an open table's name (its grid's view)."""
+    from tests.approval_helpers import answering
     from tests.conftest import AGENT, AUTH, make_client, push
-    from tests.streamlit_helpers import answering
     from tests.test_connection_tables import sqlite_connection
 
     with make_client(tmp_path) as client:

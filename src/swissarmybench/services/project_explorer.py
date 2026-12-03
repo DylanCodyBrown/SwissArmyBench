@@ -71,7 +71,6 @@ class ProjectExplorer:
         approvals: Approvals,
         default_folder: str,
         modes: Callable[[], list[dict[str, Any]]],
-        streamlit: Mapping[str, Any],
     ) -> None:
         self.ws = ws
         self._files = files
@@ -81,7 +80,6 @@ class ProjectExplorer:
         self._approvals = approvals
         self._default = default_folder
         self._modes = modes  # every project type's mode (the base's, each feature's)
-        self._streamlit = streamlit  # the Streamlit app's words, the base's
 
     def folder(self) -> str:
         """The local projects folder: Settings' choice, else the default (~/Swiss Army Bench Projects)."""
@@ -99,7 +97,7 @@ class ProjectExplorer:
     def types(self) -> dict[str, Any]:
         """The project types New project can make, each explained for beginners; where New puts them."""
         return {
-            "types": rules.kinds(self._modes(), self._streamlit),
+            "types": rules.kinds(self._modes()),
             "folder": self.folder(),
             "shared_folder": self.shared_folder(),
         }
@@ -123,7 +121,7 @@ class ProjectExplorer:
             recent.setdefault(key(str(said["path"])), said)
         listed = [*inside, *(str(r["path"]) for r in recent.values())]
         paths = list({key(p): p for p in reversed(listed)}.values())[::-1]
-        kinds = {k["type"]: k for k in rules.kinds(self._modes(), self._streamlit)}
+        kinds = {k["type"]: k for k in rules.kinds(self._modes())}
         current = self._projects.current.folder if self._projects.current is not None else None
         cards = []
         for path in paths:
@@ -167,7 +165,7 @@ class ProjectExplorer:
             "projects": shown,
             "count": len(cards),
             "sort": sort,
-            "types": rules.kinds(self._modes(), self._streamlit),
+            "types": rules.kinds(self._modes()),
             "explained": settings["explained"],
         }
 

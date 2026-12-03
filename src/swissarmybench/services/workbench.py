@@ -27,7 +27,7 @@ from swissarmybench.domain import notebooks as rules
 from swissarmybench.domain import project_guard as guard_rules
 from swissarmybench.domain.datasets import validate_name
 from swissarmybench.services.changes import raised
-from swissarmybench.services.hooks import AppDocument, Hooks
+from swissarmybench.services.hooks import Hooks
 from swissarmybench.services.text_documents import TextDocuments
 from swissarmybench.services.workspace import Conflict, NotFound, Workspace
 
@@ -193,12 +193,6 @@ class Workbench:
 
     # ===== files =====
 
-    def _app_document(self) -> AppDocument:
-        """An app's own file is the feature's that makes apps (Streamlit, built in; none wired: said)."""
-        if self._hooks.app_document is None:
-            raise NotFound("A Streamlit app's file cannot be opened here: Streamlit did not start.")
-        return self._hooks.app_document
-
     def home(self) -> dict[str, Any]:
         """Where Save as starts, and the recent files, each with what its card may do (`delete`: "trash",
         "library" with its library_name and library_kind, or None: only Remove from Recent). Reads the disk:
@@ -233,8 +227,6 @@ class Workbench:
         if not isinstance(path, str) or not path.strip():
             raise ValueError('Send {"path": "C:\\\\...\\\\analysis.ipynb"}.')
         kind = rules.opened_kind_of(path)
-        if kind == "app":
-            self._app_document()  # said before the file is read or remembered
         try:
             text, full, modified = self._documents.read(path)
         except FileNotFoundError as error:
@@ -247,7 +239,7 @@ class Workbench:
         # it alone is read once, its libraries offered to the project, and said in one line.
         moved: dict[str, Any] | None = None
         project = self.project()
-        if project is not None and project_python.in_project(full, project[0]) and kind != "app":
+        if project is not None and project_python.in_project(full, project[0]):
             own = self._documents.environment(full)
             if own and self.moved_environment is not None:
                 moved = self.moved_environment(full, own)
@@ -266,10 +258,6 @@ class Workbench:
                 "python": python,
                 "next_cell": next_cell,  # the number the next new cell gets (never one used before)
             } | session
-        if kind == "app":
-            # An app's canvas (the Streamlit extension's): its pages and blocks, as the extension reads them.
-            opened: dict[str, Any] = self._app_document().open(text, full)
-            return {"path": full, "kind": kind, "modified": modified} | opened
         return {"path": full, "kind": kind, "modified": modified, "text": text, "python": python} | session
 
     def save(self, body: Any, who: str = "user") -> dict[str, Any]:
@@ -286,8 +274,6 @@ class Workbench:
                 next_number=following if isinstance(following, int) and following > 0 else None,
                 dictionary=dictionary.check(body.get("dictionary")),
             )
-        elif kind == "app":
-            text = self._app_document().write(body, path)
         else:
             script = body.get("text")
             if not isinstance(script, str) or len(script) > rules.MAX_CELL_CHARS * 5:
@@ -767,10 +753,8 @@ class Workbench:
         if not isinstance(body, dict) or not isinstance(body.get("document"), dict):
             raise ValueError('Send {"document": {...}, "kernel"?, "to"?}.')
         # The Data Explorer moves too (popped out, moved back): its search and filters, never a value.
-        if body["document"].get("kind") not in ("notebook", "script", "app", "explorer"):
-            raise ValueError(
-                "Only a notebook, a script, a Streamlit app or the Data Explorer moves to another window."
-            )
+        if body["document"].get("kind") not in ("notebook", "script", "explorer"):
+            raise ValueError("Only a notebook, a script or the Data Explorer moves to another window.")
         kernel = body.get("kernel")
         if kernel is not None and (not isinstance(kernel, str) or kernel not in self._running):
             raise NotFound("That kernel is not running: move the document without it.")

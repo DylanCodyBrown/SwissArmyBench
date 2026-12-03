@@ -51,12 +51,10 @@ _NAME_WORDS: dict[str, str] = {
     "data.ipynb": "a notebook: it makes the tables (data.py is made from it)",
     "readme.md": "what the project is for",
     "requirements.txt": "what to install",
-    "api.py": "the local sandbox API (its endpoints: Deliverables)",
 }
 _WORDS: dict[str, str] = {
     "notebook": "a notebook",
     "script": "a script",
-    "app": "an app (its canvas)",
     "structure": "a structure (nested data)",
     "file": "",
 }
@@ -75,9 +73,9 @@ class FileEntry:
 @dataclass(frozen=True)
 class Overview:
     name: str
-    title: str = ""  # the project type's words for people: Analysis, Streamlit app
-    mode: str = ""  # its mode's name: BI, Streamlit
-    deliverable: str = ""  # a notebook, a Streamlit app
+    title: str = ""  # the project type's words for people: Analysis, Accounting
+    mode: str = ""  # its mode's name: BI, Accounting
+    deliverable: str = ""  # a notebook, a workbook
     purpose: str | None = None  # README.md's first paragraph
     files: tuple[FileEntry, ...] = ()
 
@@ -149,19 +147,11 @@ class CellFacts:
 
 
 @dataclass(frozen=True)
-class PageFacts:
-    name: str
-    cells: tuple[str, ...] = ()  # each linked cell: "app.ipynb @cell3 (Region filter)"
-
-
-@dataclass(frozen=True)
 class Deliverable:
-    kind: str  # notebook, script, app, dashboard
+    kind: str  # notebook, script, dashboard
     name: str  # its path in the project; a dashboard's name
     reads: tuple[str, ...] = ()
     makes: tuple[str, ...] = ()
-    pages: tuple[PageFacts, ...] = ()  # an app's
-    links: tuple[str, ...] = ()  # the documents an app's blocks link (paths in the project)
     sources: tuple[tuple[str, str], ...] = ()  # (connection | file | blade, its name) its code names
 
 
@@ -343,9 +333,7 @@ def _plain(text: str) -> str:
 def _overview(o: Outline) -> list[str]:
     v = o.overview
     files = layout_files(v.files)
-    documents = [
-        f for f in files if f.kind in ("notebook", "script", "app") and not f.made and f.path != "API.py"
-    ]
+    documents = [f for f in files if f.kind in ("notebook", "script") and not f.made]
     title = v.title or v.mode or "Swiss Army Bench"
     article = "an" if title[:1].lower() in "aeiou" else "a"
     delivers = f" whose deliverable is {v.deliverable}" if v.deliverable else ""
@@ -613,9 +601,6 @@ def lineage_graph(o: Outline) -> tuple[tuple[Node, ...], tuple[tuple[str, str], 
                 edge(table_id(name), did)
         for kind, name in d.sources:
             edge(source_id(name) if kind != "file" else file_id(name), did)
-        for linked in d.links:
-            edge(keys.get(("deliverable", f"notebook:{linked}".casefold()), ""), did)
-            edge(keys.get(("deliverable", f"script:{linked}".casefold()), ""), did)
     return tuple(nodes), tuple(edges)
 
 
@@ -651,15 +636,12 @@ def _deliverables(o: Outline) -> list[str]:
     counts: dict[str, int] = {}
     for d in o.deliverables:
         counts[d.kind] = counts.get(d.kind, 0) + 1
-    order = ("notebook", "script", "app", "api", "dashboard")
-    words = {"api": "local sandbox API"}
-    said = ", ".join(_plural(counts[k], words.get(k, k)) for k in order if k in counts)
+    order = ("notebook", "script", "dashboard")
+    said = ", ".join(_plural(counts[k], k) for k in order if k in counts)
     lines = [f"In short: {said}.", ""]
     headings = {
         "notebook": "Notebooks",
         "script": "Scripts",
-        "app": "Apps",
-        "api": "Local sandbox API",
         "dashboard": "Analyze dashboards",
     }
     for kind in order:
@@ -671,17 +653,8 @@ def _deliverables(o: Outline) -> list[str]:
             if kind == "dashboard":
                 shows = ", ".join(d.makes) or "no cards"
                 lines.append(f"- {code(d.name)}: reads {_names(d.reads)}; shows {shows} cards")
-            elif kind == "api":
-                lines.append(f"- {code(d.name)}: mocks {_names(d.reads)} over the sandbox; answers:")
-                lines += [f"  - {code(m)}" for m in d.makes]
-            elif kind == "app":
-                lines.append(f"- {code(d.name)}: reads {_names(d.reads)}; links {_names(d.links)}")
             else:
                 lines.append(f"- {code(d.name)}: reads {_names(d.reads)}; makes {_names(d.makes)}")
-            for page in d.pages:
-                lines.append(
-                    f"  - Page {code(page.name)}: {_names(page.cells) if page.cells else 'no blocks yet'}"
-                )
         lines.append("")
     return lines[:-1]
 

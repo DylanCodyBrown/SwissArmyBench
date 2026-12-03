@@ -1,7 +1,8 @@
 """Every feature is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now",
-merged into the one package, with no Remove): the six that were packages of their own are always on, one wheel
-holds them, nothing of them is installed or removed, and the Extensions page lists the user's own folder
-extensions (and a built-in feature's own panel). The folder extension "ledger" is made up."""
+merged into the one package, with no Remove): the four left of the packages of their own (Streamlit and
+Power Apps went, 2026-12-03) are always on, one wheel holds them, nothing of them is installed or removed,
+and the Extensions page lists the user's own folder extensions (and a built-in feature's own panel). The
+folder extension "ledger" is made up."""
 
 from __future__ import annotations
 
@@ -24,9 +25,11 @@ from swissarmybench.services.workspace import Conflict, NotFound
 from tests.conftest import AGENT, AUTH, make_client
 
 ROOT = Path(__file__).resolve().parents[1]
-SIX = ["accounting", "copilot", "git", "powerapps", "powerbi", "streamlit"]
+FOUR = ["accounting", "copilot", "git", "powerbi"]
+# The empty wheels an older install's update still asks for (build.py): Streamlit's and Power Apps' too.
+OLD_WHEELS = ["accounting", "copilot", "git", "powerapps", "powerbi", "streamlit"]
 FEATURES = (
-    BuiltIn("streamlit", "Streamlit", "Apps from widgets."),
+    BuiltIn("accounting", "Accounting", "Workbooks from Python."),
     BuiltIn("copilot", "GitHub Copilot", "Ghost text.", ("Sign in with GitHub",), "/copilot/panel"),
 )
 LEDGER = Found("ledger", "0.1", "Ledger", "A made-up ledger.", ("Ledger pages",), path="/library/ledger")
@@ -35,33 +38,30 @@ LEDGER = Found("ledger", "0.1", "Ledger", "A made-up ledger.", ("Ledger pages",)
 # ===== always on =====
 
 
-def test_the_six_are_built_in_and_always_on() -> None:
-    assert sorted(loader.BUILT_IN) == SIX
+def test_the_four_are_built_in_and_always_on() -> None:
+    assert sorted(loader.BUILT_IN) == FOUR
     assert [loader.manifest(m).ID.lower() for m in loader.built_in()] == list(loader.BUILT_IN)  # each imports
-    assert all(loader.extension_on(i) and loader.load(i) is not None for i in SIX)
+    assert all(loader.extension_on(i) and loader.load(i) is not None for i in FOUR)
     assert not loader.extension_on("ledger") and loader.load("ledger") is None
     assert [m.__name__ for m in loader.enabled()] == list(loader.BUILT_IN.values())
 
 
 def test_no_switch_turns_one_off(monkeypatch: pytest.MonkeyPatch) -> None:
     """SWISSARMYBENCH_EXTENSIONS turned an extension on or off before they were built in: it is not read."""
-    monkeypatch.setenv("SWISSARMYBENCH_EXTENSIONS", "-streamlit,-git")
-    assert loader.extension_on("streamlit") and len(loader.enabled()) == len(SIX)
+    monkeypatch.setenv("SWISSARMYBENCH_EXTENSIONS", "-accounting,-git")
+    assert loader.extension_on("accounting") and len(loader.enabled()) == len(FOUR)
     assert "SWISSARMYBENCH_EXTENSIONS" not in (ROOT / "src/swissarmybench/extensions.py").read_text()
 
 
 def test_every_project_type_and_rail_area_is_there() -> None:
     types = [m["type"] for m in loader.modes()]
-    assert types == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+    assert types == ["bi", "accounting", "powerbi"]
     assert [(a["area"], a["name"]) for a in loader.areas()] == [("scm", "Releases"), ("powerbi", "Power BI")]
 
 
 def test_every_features_commands_are_the_agents() -> None:
     prefixes = (
-        "canvas_",
-        "widgets_",
         "workbook_",
-        "powerapps_",
         "powerbi_",
         "github_",
         "releases_",
@@ -72,7 +72,9 @@ def test_every_features_commands_are_the_agents() -> None:
     # The base's 377 (team_find and projects_guard, 2026-11-28) and every feature's (477 before
     # 2026-11-28, when the Source Control page's 13 went for Releases' 7; github_pull and github_push went
     # 2026-11-29 with a team held in GitHub); project_pins (2026-12-02: Home's pinned documents) made 378.
-    assert len(REGISTRY) == 473
+    # The app builders went (2026-12-03): the Canvas's, the widgets', Power Apps', sharing's and the local
+    # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410.
+    assert len(REGISTRY) == 410
 
 
 # ===== one wheel =====
@@ -83,7 +85,7 @@ def test_one_wheel_holds_every_package() -> None:
     packages = project["tool"]["hatch"]["build"]["targets"]["wheel"]["packages"]
     homes = sorted(p.name for p in (ROOT / "src").iterdir() if (p / "__init__.py").is_file())
     assert sorted(Path(p).name for p in packages) == homes
-    assert homes == ["swissarmybench", *(f"swissarmybench_{i}" for i in SIX)]
+    assert homes == ["swissarmybench", *(f"swissarmybench_{i}" for i in FOUR)]
     assert not (ROOT / "extensions").exists()
     assert not list((ROOT / "src").rglob("pyproject.toml"))
     assert "entry-points" not in (ROOT / "pyproject.toml").read_text()
@@ -95,7 +97,7 @@ def test_one_wheel_holds_every_package() -> None:
 
 def test_every_package_is_on_the_apps_version() -> None:
     base = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
-    for ident in SIX:
+    for ident in FOUR:
         init = (ROOT / "src" / f"swissarmybench_{ident}" / "__init__.py").read_text()
         assert re.search(rf'__version__(: str)? = "{re.escape(base)}"', init), ident
 
@@ -121,7 +123,7 @@ def test_an_older_installs_update_still_finds_each_packages_name(tmp_path: Path,
     monkeypatch.setattr(build, "HERE", tmp_path)
     (tmp_path / "dist").mkdir()
     made = build.transition_wheels("9.9.9")
-    assert [p.name for p in made] == [f"swissarmybench_{i}-9.9.9-py3-none-any.whl" for i in SIX]
+    assert [p.name for p in made] == [f"swissarmybench_{i}-9.9.9-py3-none-any.whl" for i in OLD_WHEELS]
     with zipfile.ZipFile(made[-1]) as wheel:
         names = wheel.namelist()
         said = wheel.read("swissarmybench_streamlit-9.9.9.dist-info/METADATA").decode()
@@ -182,17 +184,17 @@ def test_a_built_in_feature_is_never_installed_or_removed() -> None:
     assert extensions.state() == {"extensions": rules.listed(FEATURES, {}, "1.2.3")}
     assert extensions.names() == []
     for who in ("user", "agent"):
-        with pytest.raises(Conflict, match=r"^Streamlit is built in: .* nothing to install\.$"):
-            asyncio.run(extensions.install({"id": "streamlit"}, who))
+        with pytest.raises(Conflict, match=r"^Accounting is built in: .* nothing to install\.$"):
+            asyncio.run(extensions.install({"id": "accounting"}, who))
         with pytest.raises(Conflict, match=r"^GitHub Copilot is built in: .* cannot be removed\.$"):
             asyncio.run(extensions.remove({"id": "copilot", "confirmed": True}, who))
     assert fakes.asked == []  # no Allow asked for: nothing would happen
     with pytest.raises(NotFound, match="no extension 'nope'"):
         asyncio.run(extensions.remove({"id": "nope"}, "user"))
     with pytest.raises(NotFound, match="Only a folder extension"):
-        extensions.show({"id": "streamlit"}, "user")
-    with pytest.raises(ValueError, match="streamlit"):  # New extension never takes a built-in feature's id
-        asyncio.run(extensions.new({"id": "streamlit"}, "user"))
+        extensions.show({"id": "accounting"}, "user")
+    with pytest.raises(ValueError, match="accounting"):  # New extension never takes a built-in feature's id
+        asyncio.run(extensions.new({"id": "accounting"}, "user"))
 
 
 # ===== the routes and the agent =====
@@ -203,7 +205,7 @@ def test_the_routes_list_and_say_built_in(tmp_path: Path) -> None:
         said = client.get("/extensions", headers=AUTH).json()
         assert list(said) == ["extensions"]  # no installable, no change under way
         assert [(e["id"], e["status"]) for e in said["extensions"]] == [("copilot", "builtin")]
-        for ident in SIX:
+        for ident in FOUR:
             refused = client.post("/extensions/install", headers=AGENT, json={"id": ident})
             assert refused.status_code == 409 and "is built in" in refused.json()["error"], ident
             refused = client.post("/extensions/remove", headers=AUTH, json={"id": ident, "confirmed": True})
@@ -212,10 +214,10 @@ def test_the_routes_list_and_say_built_in(tmp_path: Path) -> None:
         assert client.get("/extensions").status_code == 401  # the token, as on every route
         # Each feature's door answers (none says "not installed here").
         modes = [m["type"] for m in client.get("/app/modes", headers=AUTH).json()["modes"]]
-        assert modes == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+        assert modes == ["bi", "accounting", "powerbi"]
         areas = [a["area"] for a in client.get("/app/areas", headers=AUTH).json()["areas"]]
         assert areas == ["scm", "powerbi"]
-        assert client.get("/streamlit/canvases", headers=AUTH).status_code == 200
+        assert client.get("/streamlit/canvases", headers=AUTH).status_code == 404  # went 2026-12-03
         assert client.get("/copilot/panel", headers=AUTH).status_code == 200
         assert client.get("/git/mark", headers=AUTH).status_code == 200
 

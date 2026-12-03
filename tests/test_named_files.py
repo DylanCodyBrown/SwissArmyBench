@@ -96,38 +96,37 @@ def test_with_no_project_open_a_file_is_written_in_the_folder_named(tmp_path: Pa
 # ===== the types follow the project =====
 
 
-def test_a_streamlit_projects_list_has_its_types_and_a_plain_ones_does_not(tmp_path: Path) -> None:
+def test_an_accounting_projects_list_has_its_type_and_a_plain_ones_does_not(tmp_path: Path) -> None:
     base = [t.id for t in new_files.TYPES]
     with make_client(tmp_path) as client:
         assert type_ids(client) == base  # no project: the base's, all of them made loose
         folder = project(client, tmp_path)
         assert type_ids(client) == base  # a plain (BI) project
-        refused = client.post(NEW, json={"type": "widget", "name": "kpi"}, headers=AUTH)
+        refused = client.post(NEW, json={"type": "workbook", "name": "statements"}, headers=AUTH)
         assert refused.status_code == 400 and "type is one of" in refused.json()["error"]
         ok(client.post("/project/close", json={}, headers=AUTH))
-        assert not list(folder.glob("widgets/*"))
+        assert not list(folder.glob("*.design.json"))
 
     with make_client(tmp_path / "second") as client:
-        folder = project(client, tmp_path / "second", "streamlit")
+        folder = project(client, tmp_path / "second", "accounting")
         listed = ok(client.get(NEW, headers=AUTH))["types"]
-        assert [t["id"] for t in listed] == [*base, "widget", "canvas"]
-        widget = next(t for t in listed if t["id"] == "widget")
-        assert widget["label"] == "Widget" and widget["asks"] == ["name"] and widget["loose"] is False
-        # Each is made by the extension's own "new" path: a widget in the project's widgets/, a canvas file.
-        would = ok(client.post(NEW, json={"type": "widget", "name": "kpi_tile", "check": True}, headers=AUTH))
-        assert would["relative"] == "widgets/kpi_tile.widget.py" and would["made"] is False
-        assert not (folder / "widgets" / "kpi_tile.widget.py").exists()
-        made = ok(client.post(NEW, json={"type": "widget", "name": "kpi_tile"}, headers=AUTH))
-        assert made["made"] is True and made["address"] == "widgets?name=kpi_tile"
-        text = (folder / "widgets" / "kpi_tile.widget.py").read_text(encoding="utf-8")
-        assert "swissarmybench-widget" in text
-        assert client.post(NEW, json={"type": "widget", "name": "kpi_tile"}, headers=AUTH).status_code == 409
-        assert client.post(NEW, json={"type": "widget", "name": "Not Valid"}, headers=AUTH).status_code == 400
-        assert client.post(NEW, json={"type": "widget"}, headers=AUTH).json()["error"] == new_files.NO_NAME
-        canvas = ok(client.post(NEW, json={"type": "canvas", "name": "Sales"}, headers=AUTH))
-        assert canvas["relative"] == "sales.canvas.json" and (folder / "sales.canvas.json").is_file()
-        assert canvas["address"].startswith("canvas?path=") and canvas["page"] == "canvas"
-        assert client.post(NEW, json={"type": "canvas", "name": "Sales"}, headers=AUTH).status_code == 409
+        assert [t["id"] for t in listed] == [*base, "workbook"]
+        workbook = next(t for t in listed if t["id"] == "workbook")
+        assert (
+            workbook["label"] == "Workbook design" and workbook["asks"] == ["name"] and not workbook["loose"]
+        )
+        # Made by the extension's own "new" path: a workbook's design beside the project's files.
+        would = ok(
+            client.post(NEW, json={"type": "workbook", "name": "cessions", "check": True}, headers=AUTH)
+        )
+        assert would["relative"] == "cessions.design.json" and would["made"] is False
+        assert not (folder / "cessions.design.json").exists()
+        made = ok(client.post(NEW, json={"type": "workbook", "name": "cessions"}, headers=AUTH))
+        assert made["made"] is True and (folder / "cessions.design.json").is_file()
+        assert (
+            client.post(NEW, json={"type": "workbook", "name": "cessions"}, headers=AUTH).status_code == 409
+        )
+        assert client.post(NEW, json={"type": "workbook"}, headers=AUTH).json()["error"] == new_files.NO_NAME
 
 
 def test_an_extensions_type_is_read_loosely_and_never_takes_a_base_types_id() -> None:
@@ -151,9 +150,9 @@ def test_the_agents_types_follow_the_project(tmp_path: Path, monkeypatch: pytest
 
         monkeypatch.setattr("swissarmybench.cli.api.call", call)
         run = commands.REGISTRY["workbench_file"].run
-        assert "widget" not in [t["id"] for t in run({"action": "types"})["types"]]
-        folder = project(client, tmp_path, "streamlit")
-        assert [t["id"] for t in run({"action": "types"})["types"]][-2:] == ["widget", "canvas"]
+        assert "workbook" not in [t["id"] for t in run({"action": "types"})["types"]]
+        folder = project(client, tmp_path, "accounting")
+        assert [t["id"] for t in run({"action": "types"})["types"]][-1:] == ["workbook"]
         made = run({"action": "new", "type": "diagram", "to": "flow", "variant": "sequence"})
         assert made["relative"] == "docs/diagrams/flow.mmd"
         assert (
@@ -161,7 +160,7 @@ def test_the_agents_types_follow_the_project(tmp_path: Path, monkeypatch: pytest
             .read_text(encoding="utf-8")
             .startswith("sequenceDiagram\n")
         )
-        assert run({"action": "new", "type": "widget"})["error"].startswith("Give the file a name")
+        assert run({"action": "new", "type": "workbook"})["error"].startswith("Give the file a name")
 
 
 # ===== the documentation starters =====

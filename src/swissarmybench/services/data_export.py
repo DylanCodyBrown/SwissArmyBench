@@ -1,9 +1,8 @@
 """A project's data: data.ipynb -> data.py (docs/ideas.md, projects; rules in domain/projects.py).
 
-The base's: New project and Export data.py write it, and the Streamlit extension's Save as and a page's
-tables import from it. data.ipynb is read as it is now: from the Workbench window that holds it (saved or
-not: a hook an extension fills, services/hooks.py), else from its file with each open table's read-only
-cell as the grid has it now.
+The base's: New project and Export data.py write it. data.ipynb is read as it is now: from the Workbench
+window that holds it (saved or not: a hook an extension fills, services/hooks.py), else from its file with
+each open table's read-only cell as the grid has it now.
 """
 
 from __future__ import annotations

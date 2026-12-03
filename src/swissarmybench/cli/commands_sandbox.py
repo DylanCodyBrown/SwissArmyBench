@@ -1,4 +1,4 @@
-"""The agent's sandbox_* commands: the project's sandbox: the tables a local sandbox API reads and writes, Reset, checkpoints.
+"""The agent's sandbox_* commands: the project's sandbox (local test data, never live), Reset, checkpoints.
 
 Registered into cli/commands.py's REGISTRY when it imports this module (the tool list's order is the areas',
 then each command's place here). Standard library only.

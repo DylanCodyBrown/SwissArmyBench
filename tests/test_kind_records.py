@@ -362,7 +362,6 @@ NAMES_A_LAKE_KIND = {
     "domain/lakes.py": "its code module: each kind's own code, sign-ins and words",
     "domain/sharepoint.py": "its code module: SharePoint's lists' and documents' code and sign-ins",
     "domain/lake_code.py": "the lakes' shared code (\"delta\" is a table's format there)",
-    "services/local_api_wizard.py": "a sandbox table mocked as a SharePoint list reads by the list's client",
 }
 
 

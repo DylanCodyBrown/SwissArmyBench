@@ -1,6 +1,7 @@
 """The old pages' addresses (the classic front end's, gone 2026-11-23; the owner: "we can swap over to full
-Blazer do not keep both in sync in parallel"): /workspace, /g/<grid>, /notebooks, /scripts, the Canvas, the
-Widgets window and the analyzer each answer with their Blazor page, their words kept. A bookmark, the desktop
+Blazer do not keep both in sync in parallel"): /workspace, /g/<grid>, /notebooks and /scripts
+each answer with their Blazor page, their words kept (the Canvas's, the Widgets window's and the analyzer's
+went with the app builders, 2026-12-03). A bookmark, the desktop
 app, a pushed grid's address and an agent's window all land on the Blazor pages. The #token stays with the
 browser."""
 

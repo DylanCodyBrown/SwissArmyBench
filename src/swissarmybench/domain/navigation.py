@@ -44,8 +44,6 @@ AREAS: tuple[str, ...] = (
     "erd",
     "scripts",  # Blades are its pane on the right (the owner, 2026-11-22: "remove blades rail icon")
     "notebooks",
-    "canvas",  # 2026-11-21: the Apps area is the Canvas (its own page)
-    "widgets",  # 2026-11-21: the Widgets window (its own, no rail)
     "analyze",
     "session",
     "extensions",
@@ -54,7 +52,6 @@ AREAS: tuple[str, ...] = (
 # The old names, one release (2026-11-18: the Start view is the Projects page).
 SAME: dict[str, str] = {
     "start": "projects",
-    "apps": "canvas",  # 2026-11-21: Apps is the Canvas
     "catalog": "data",  # 2026-11-21: the Data Catalog is the Catalog
     "variables": "environment",  # 2026-11-22: the settings are the Environment's Settings and secrets tab
     "grids": "tables",  # 2026-11-23: the Grids page is the Tables page
@@ -214,9 +211,7 @@ OLD_PAGES: dict[str, str] = {
     "/workspace": "",
     "/notebooks": "notebooks",
     "/scripts": "scripts",
-    "/streamlit/canvas": "canvas",
-    "/streamlit/widget": "widgets",
-    "/streamlit/perf": "perf",
+    # (The Canvas's, the Widgets window's and the analyzer's went with the app builders, 2026-12-03.)
 }
 # The home page's ?open= layers and ?view= views, each a Blazor page (an extension's area, unnamed here,
 # is the Blazor page of its own name: its panel's page).

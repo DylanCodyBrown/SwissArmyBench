@@ -41,7 +41,7 @@ from typing import Any, Protocol
 
 from swissarmybench.domain import notebooks
 from swissarmybench.domain import sab_files as rules
-from swissarmybench.domain.projects import DATA_NOTEBOOK, check_folder_name
+from swissarmybench.domain.projects import DATA_NOTEBOOK, check_folder_name, gone_type, read_type
 from swissarmybench.domain.relationships import Model, RelationshipSetError, read_set, write_set
 from swissarmybench.domain.sab_files import GridEntry, Manifest, Source, TableEntry
 from swissarmybench.domain.steps import ViewSettings, steps_from_json
@@ -456,7 +456,7 @@ class SabProjects:
 
     async def new(self, body: Any, who: str = "user") -> dict[str, Any]:
         """New project: {"name", "folder"?: where its folder goes, or "path": a new or empty folder,
-        "type"?, "app"?, "notebooks"?, "autosave"? (on unless false), "discard"?}. The folder is
+        "type"?, "notebooks"?, "autosave"? (on unless false), "discard"?}. The folder is
         scaffolded and the project opened, its .sab/ written at once. The tables open now (with no
         project) go into it: its data.ipynb starts with them."""
         body = body if isinstance(body, dict) else {}
@@ -471,15 +471,12 @@ class SabProjects:
         except OSError as error:
             raise NotFound(f"{target} cannot be made here ({error}).") from None
         kind = body.get("type")
-        app = body.get("app")
-        if app is None:  # a Streamlit project has its app's canvas; the others start with notebooks
-            app = kind == "streamlit"
         listing: dict[str, Any] = {}
         async with self._busy, self.ws.locks.held(f"Making the project {name}…", who=who):
             if self.current is not None:
                 await self._clear(who)
             listing = await self._projects.create(
-                {"folder": self._archive.folder_of(target), "name": name, "app": app is True, "type": kind}
+                {"folder": self._archive.folder_of(target), "name": name, "type": kind}
                 | ({"notebooks": body["notebooks"]} if body.get("notebooks") is not None else {}),
                 who,
                 remember=False,
@@ -528,6 +525,11 @@ class SabProjects:
         names = await asyncio.to_thread(self._archive.top_names, full)
         if not rules.is_project(names) and body.get("make") is not True:
             return self.state() | {"not_a_project": full}
+        if rules.MANIFEST_PATH in names:  # an app project of a type that went: refused, its files untouched
+            raw = await asyncio.to_thread(self._archive.read_state, full, rules.MANIFEST_PATH)
+            gone = gone_type(read_type(raw.decode("utf-8-sig", "replace") if raw is not None else None))
+            if gone is not None:
+                raise Refused(gone)
         if body.get("ask") is True and body.get("discard") is not True and self.dirty():
             self._asked = full
             await self._changed()

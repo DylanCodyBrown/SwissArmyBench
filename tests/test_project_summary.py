@@ -39,25 +39,22 @@ def test_the_tables_take_their_rows_from_the_store_and_keep_the_projects_order()
     ]
 
 
-def test_documents_put_data_ipynb_and_api_py_first_and_leave_the_made_files_out() -> None:
+def test_documents_put_data_ipynb_first_and_leave_the_made_files_out() -> None:
     listed: list[dict[str, Any]] = [
         {"path": "analysis.ipynb", "name": "analysis.ipynb", "kind": "notebook"},
         {"path": "data.ipynb", "name": "data.ipynb", "kind": "notebook"},
         {"path": "load.py", "name": "load.py", "kind": "script"},
         {"path": "API.py", "name": "API.py", "kind": "script"},
         {"path": "data.py", "name": "data.py", "kind": "script", "made": True},
-        {"path": "sales.canvas.json", "name": "sales.canvas.json", "kind": "app"},
+        {
+            "path": "sales.canvas.json",
+            "name": "sales.canvas.json",
+            "kind": "app",
+        },  # an older app's: not listed
     ]
     shown = rules.documents(listed)
-    assert [d["path"] for d in shown] == [
-        "data.ipynb",
-        "analysis.ipynb",
-        "API.py",
-        "load.py",
-        "sales.canvas.json",
-    ]
-    assert [d["page"] for d in shown] == ["notebooks", "notebooks", "scripts", "scripts", "canvas"]
-    assert [d["api"] for d in shown] == [False, False, True, False, False]
+    assert [d["path"] for d in shown] == ["data.ipynb", "analysis.ipynb", "API.py", "load.py"]
+    assert [d["page"] for d in shown] == ["notebooks", "notebooks", "scripts", "scripts"]
 
 
 def test_connections_take_their_status_and_colour_and_counts_each_section() -> None:
@@ -73,7 +70,6 @@ def test_connections_take_their_status_and_colour_and_counts_each_section() -> N
         "tables": 1,
         "notebooks": 0,
         "scripts": 0,
-        "apps": 0,
         "sql": 0,
         "powerquery": 0,
         "structures": 0,

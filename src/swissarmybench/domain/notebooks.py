@@ -11,17 +11,14 @@ owner, 2026-11-15: "a new kind of cell, a DAX cell") is the same with `%%dax <co
 code cell that starts with `%%html`, IPython's own cell magic, so plain Jupyter draws it when run; the
 height of its pane is kept in the cell's metadata.
 
-There is no Streamlit kind of cell (the Streamlit canvas, 2026-11-15): a Python cell that calls
-Streamlit is shown live in its cell (domain/streamlit_use.py), and its pane's height is kept in its
-metadata too. A notebook saved when there was such a kind (a code cell marked `"kind": "streamlit"`,
-its first line the comment `# %% [streamlit]`) opens with that cell as a Python cell: the marker line
-goes, the code and the height stay. Pages once kept in a notebook's metadata
-(`swissarmybench.streamlit.pages`) are not read and not written: an app is a file of its own now
-(domain/streamlit_cells.py).
+There is no Streamlit kind of cell (the app builders went, 2026-12-03). A notebook saved when there was
+such a kind (a code cell marked `"kind": "streamlit"`, its first line the comment `# %% [streamlit]`)
+opens with that cell as a Python cell: the marker line goes, the code and the height stay. Pages once kept
+in a notebook's metadata (`swissarmybench.streamlit.pages`) are not read and not written.
 
-A TypeScript or TSX cell (a kind an extension's kernel runs, OTHER_KERNEL: the Power Apps extension's data
-notebook, 2026-11-17) is a code cell kept as it is, marked with its kind in its metadata; the Python
-kernel never runs it, and plain Jupyter shows it as text in a code cell.
+A TypeScript or TSX cell (a kind another kernel ran, OTHER_KERNEL: the Power Apps data notebook, gone
+2026-12-03) is a code cell kept as it is, marked with its kind in its metadata; the Python kernel never runs
+it, and plain Jupyter shows it as text in a code cell.
 
 Any cell may have a name (the owner, 2026-11-15): a short label of one line, kept in the cell's
 metadata (`swissarmybench.name`), so plain Jupyter keeps it. The number stays the cell's identity: a
@@ -46,7 +43,11 @@ from swissarmybench.domain import text_documents
 from swissarmybench.domain.html_cells import check_height
 
 APP_SUFFIX: str = ".stapp.json"  # an old app canvas (went 2026-11-21): said gone in one line when opened
-CANVAS_SUFFIX: str = ".canvas.json"  # an app's canvas: the Canvas page's, never a code page's document
+CANVAS_SUFFIX: str = ".canvas.json"  # a Streamlit app's canvas (went 2026-12-03): said gone in one line
+APPS_GONE: str = (
+    "Swiss Army Bench no longer builds apps (it is for data analysis and modeling only): an app's canvas "
+    "does not open here."
+)
 MAX_CELLS: int = 2_000
 MAX_CELL_CHARS: int = 1_000_000
 MAX_OUTPUTS_PER_CELL: int = 200
@@ -408,11 +409,11 @@ TEXT_SUFFIXES: tuple[str, ...] = text_documents.ENDINGS
 
 
 def kind_of(path: str) -> str:
-    """ "notebook", "script", "sql" (a .sql file), "powerquery" (a .pq or .m file) or "app" (a Streamlit app:
-    sales.stapp.json), by the file's ending."""
+    """ "notebook", "script", "sql" (a .sql file) or "powerquery" (a .pq or .m file), by the file's ending. An
+    app's canvas (.stapp.json, .canvas.json) is refused in one sentence."""
     lowered = path.lower()
-    if lowered.endswith(APP_SUFFIX):
-        return "app"
+    if lowered.endswith((APP_SUFFIX, CANVAS_SUFFIX)):
+        raise NotebookError(APPS_GONE)
     if lowered.endswith(".ipynb"):
         return "notebook"
     if lowered.endswith(".py"):
@@ -421,8 +422,6 @@ def kind_of(path: str) -> str:
         return "sql"  # a SQL file (domain/sql_files.py): the Scripts page's, beside the .py files
     if lowered.endswith((".pq", ".m")):
         return "powerquery"  # a Power Query file (domain/m_files.py): the Scripts page's too
-    if lowered.endswith(CANVAS_SUFFIX):
-        raise NotebookError("An app's canvas (.canvas.json) opens on the Canvas page, not in a code page.")
     raise NotebookError(
         "The Notebooks and Scripts pages open notebooks (.ipynb), Python scripts (.py), SQL files (.sql) and "
         "Power Query files (.pq)."

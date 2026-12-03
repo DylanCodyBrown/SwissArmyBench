@@ -1,6 +1,6 @@
 """A workbook beside a project's own deliverable (Plans/excel.plan.md: "a workbook is a file any contract.json
-may declare"): the contract's checker takes it, and the forms and reconciliation example (a Streamlit project)
-emits its monthly workbook from its sandbox with only the scaffold's files beside it. Made-up data only."""
+may declare"): the contract's checker takes it, and the forms and reconciliation example emits its monthly
+workbook from its sandbox with only the scaffold's files beside it. Made-up data only."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from swissarmybench.domain import project_contract as contracts
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "forms_recon"
-STREAMLIT = ROOT / "src/swissarmybench_streamlit/contract.json"
+ACCOUNTING = ROOT / "src/swissarmybench_accounting/contract.json"
 MONTHLY: dict[str, Any] = {
     "path": "workbooks/{slug}.xlsx",
     "owner": "app",
@@ -31,17 +31,17 @@ MONTHLY: dict[str, Any] = {
 
 
 def test_any_project_type_may_declare_a_workbook_in_its_contract() -> None:
-    raw = json.loads(STREAMLIT.read_text(encoding="utf-8"))
+    raw = json.loads(ACCOUNTING.read_text(encoding="utf-8"))
     raw["files"].append(MONTHLY)
     raw["requirements"] = ["openpyxl>=3.1"]
     contract = contracts.read(contracts.write(raw))  # checked, written and read back the same
     assert contracts.workbooks(contract) == ["workbooks/{slug}.xlsx"]
-    assert contract["deliverable"] == "a Streamlit app"  # its own deliverable stays what it was
+    assert contract["deliverable"] == raw["deliverable"]  # its own deliverable stays what it was
     assert contracts.matches("workbooks/forms_recon_2026_10.xlsx", "workbooks/{slug}.xlsx")
     assert (
         "workbooks/forms_recon.xlsx" not in contracts.scaffold(contract, "Forms recon")["files"]
     )  # made later
-    for ident in ("accounting", "powerbi", "powerapps"):  # every packaged type's contract takes one too
+    for ident in ("accounting", "powerbi"):  # every packaged type's contract takes one too
         other = json.loads((ROOT / f"src/swissarmybench_{ident}/contract.json").read_text())
         other["files"].append(MONTHLY)
         assert contracts.workbooks(contracts.check(other)) == ["workbooks/{slug}.xlsx"]
@@ -50,7 +50,7 @@ def test_any_project_type_may_declare_a_workbook_in_its_contract() -> None:
 
 
 def sandbox(path: Path) -> None:
-    """A made-up sandbox as API.py leaves it: two reconciliations run for October, one of them twice."""
+    """A made-up sandbox as the runs leave it: two reconciliations run for October, one of them twice."""
     path.parent.mkdir(parents=True)
     con = duckdb.connect(str(path))
     con.execute(
@@ -86,7 +86,9 @@ def sandbox(path: Path) -> None:
     con.close()
 
 
-def test_the_forms_and_reconciliation_app_emits_its_monthly_workbook_without_the_app(tmp_path: Path) -> None:
+def test_the_forms_and_reconciliation_example_emits_its_monthly_workbook_without_the_app(
+    tmp_path: Path,
+) -> None:
     project = tmp_path / "forms_recon"
     sandbox(project / ".sab" / "sandbox" / "sandbox.duckdb")
     (project / "workbook.py").write_bytes((EXAMPLE / "workbook.py").read_bytes())

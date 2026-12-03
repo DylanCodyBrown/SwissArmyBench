@@ -1,8 +1,9 @@
 """The Extensions page's rules (Plans/editions.plan.md, Plans/folder-extensions.plan.md).
 
 The owner, 2026-11-27: "Also I think all extensions should be built in now"; merged into the one package, with
-no Remove. Streamlit, Accounting, Power Apps, Power BI, Git and GitHub Copilot are built in: on every install,
-never installed, never removed, so the page has no catalog of them and no status to tell apart.
+no Remove. Accounting, Power BI, Git and GitHub Copilot are built in (Streamlit and Power Apps went,
+2026-12-03): on every install, never installed, never removed, so the page has no catalog of them and no
+status to tell apart.
 
 What the page lists:
     a folder extension  the user's own, a folder in the library (`library/extensions/<id>/`; its rules are

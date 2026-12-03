@@ -71,7 +71,7 @@ def test_the_tree_is_every_py_by_module_with_its_outline_and_never_a_notebook(tm
         assert found["scripts/etl/__init__.py"]["module"] == "etl"
         data = found["data.py"]
         assert data["group"] == "project" and data["made_from"] == "data.ipynb" and data["read_only"]
-        assert found["pages/home.py"]["made_from"] == "the app's canvas"
+        assert found["pages/home.py"]["made_from"] == "an older app's canvas"
         assert found["functions.py"]["read_only"] is False
         assert {g["id"] for g in tree["groups"]} >= {"scripts", "project", "library-connections", "generated"}
         notebooks = ok(client.get("/project/tree?page=notebooks", headers=AUTH))

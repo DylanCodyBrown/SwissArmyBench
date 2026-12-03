@@ -65,6 +65,8 @@ def build_blazor() -> None:
 # version from this version's GitHub release (`--with <address>`), and fails when one is not there. So each
 # release still carries a wheel of each name: EMPTY (no code, no entry point), needing only the app at this
 # version. The app never asks for them; an update made by this version or a newer one leaves them out.
+# swissarmybench_streamlit and swissarmybench_powerapps stay on the list after those features went
+# (2026-12-03): such an install still asks for them, and an empty wheel is all it needs to land here.
 TRANSITION_PACKAGES = (
     "swissarmybench_accounting",
     "swissarmybench_copilot",

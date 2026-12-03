@@ -16,15 +16,12 @@ from starlette.testclient import TestClient
 
 from swissarmybench.domain import html_cells, snippets
 from swissarmybench.domain.blades import FAMILIES, STARTERS, parse_blade, read_blade, write_blade
-from swissarmybench.domain.cell_facts import facts
 from swissarmybench.domain.snippets import SnippetError, fill, placeholders
 from tests.conftest import AUTH, push
 
 FOLDER = Path(__file__).resolve().parents[1] / "src" / "swissarmybench" / "starters"
-# The base's starters and Streamlit's (built in): one pack, as the app lists it.
-EXTENSION = Path(__file__).resolve().parents[1] / "src"
-STREAMLIT_STARTERS = EXTENSION / "swissarmybench_streamlit" / "starters"
-FILES = sorted([*FOLDER.glob("*.blade.py"), *STREAMLIT_STARTERS.glob("*.blade.py")], key=lambda p: p.name)
+# The base's starters: one pack, as the app lists it (Streamlit's went with it, 2026-12-03).
+FILES = sorted(FOLDER.glob("*.blade.py"), key=lambda p: p.name)
 
 # What a starter's placeholders are filled with in these tests: the made-up `orders` table's columns,
 # the same names the Streamlit run tests make (tests/test_starters_streamlit.py).
@@ -61,7 +58,7 @@ def filled(blade: dict[str, Any]) -> str:
 
 def test_every_starter_reads_and_is_in_one_of_the_families_in_order() -> None:
     found = blades()
-    assert len(found) == 142
+    assert len(found) == 90
     counts = Counter(b["family"] for b in found)
     assert counts == {
         "Power BI": 13,
@@ -72,10 +69,6 @@ def test_every_starter_reads_and_is_in_one_of_the_families_in_order() -> None:
         "DAX": 11,
         "HTML": 10,
         "Markdown": 10,
-        "Streamlit": 29,
-        "Controllers": 5,
-        "Text and layout": 9,
-        "Components": 9,
         "Write": 33,
     }
     assert set(counts) == set(FAMILIES)
@@ -263,76 +256,6 @@ def _header(text: str, word: str) -> list[str]:
     return [] if words.strip() == "nothing" else [w.strip() for w in words.split(",")]
 
 
-def _streamlit_calls(tree: ast.AST) -> set[str]:
-    """Every st.<function> (and st.column_config.<function>, st.session_state) the code uses; a
-    component's by its whole name (st.components.v2.component, not st.components)."""
-    found: set[str] = set()
-    for node in ast.walk(tree):
-        chain: list[str] = []
-        part: ast.AST = node
-        while isinstance(part, ast.Attribute):
-            chain.insert(0, part.attr)
-            part = part.value
-        if isinstance(part, ast.Name) and part.id == "st" and chain[:1] == ["components"]:
-            if len(chain) == 3:
-                found.add(".".join(["st", *chain]))
-            continue
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "st":
-            found.add(f"st.{node.attr}")
-        if (
-            isinstance(node, ast.Attribute)
-            and isinstance(node.value, ast.Attribute)
-            and isinstance(node.value.value, ast.Name)
-            and node.value.value.id == "st"
-        ):
-            found.add(f"st.{node.value.attr}.{node.attr}")
-    return found - {"st.column_config"}
-
-
-STREAMLIT = [b for b in blades() if b.get("language") == "streamlit"]
-
-
-@pytest.mark.parametrize("blade", STREAMLIT, ids=lambda b: b["name"])
-def test_a_streamlit_piece_is_python_and_its_header_says_what_it_makes_reads_and_uses(
-    blade: dict[str, Any],
-) -> None:
-    text = filled(blade)
-    tree = ast.parse(text)
-    found = facts(text)
-    imported = {
-        (a.asname or a.name.split(".")[0])
-        for node in tree.body
-        if isinstance(node, ast.Import | ast.ImportFrom)
-        for a in node.names
-    }
-    makes = [n for n in found.makes if n not in imported and not n.startswith("_")]
-    assert sorted(makes) == sorted(_header(text, "Makes"))
-    assert [n for n in found.reads if not n.startswith("_")] == _header(text, "Reads")
-    listed = set(re.findall(r"^#   (st\.[\w.]+)", text, re.MULTILINE))
-    assert _streamlit_calls(tree) == listed
-    assert text.startswith(f"# {blade['name'].removeprefix('Streamlit ')[:1].upper()}") or text.startswith(
-        "# "
-    )
-    # the lines a learner trips on are explained where they stand
-    if re.search(r"key=", text):
-        assert "duplicate widget" in text
-    if "cache_data" in text:
-        assert "forgets" in text
-    if "session_state[" in text:
-        assert "survives the reruns" in text
-
-
-def test_every_streamlit_piece_names_its_cell() -> None:
-    for blade in STREAMLIT:
-        given = snippets.resolved(blade["code"], "streamlit", VALUES)
-        named = snippets.cell_name(blade.get("cell_name", ""), given, blade["name"])
-        assert named and "<<" not in named, blade["name"]
-    selectbox = next(b for b in STREAMLIT if b["name"] == "Streamlit selectbox filter")
-    given = snippets.resolved(selectbox["code"], "streamlit", {"table": "orders", "column": "region"})
-    assert snippets.cell_name(selectbox["cell_name"], given, "x") == "Region filter"
-    assert given["name"] == "by_region"
-
-
 # ===== the pack in the app =====
 
 
@@ -341,8 +264,7 @@ def test_the_pack_is_listed_by_family_and_kept_apart_from_your_blades(client: Te
     assert listed["pack"] == STARTERS
     families = [f["family"] for f in listed["families"]]
     assert families[: len(FAMILIES)] == list(FAMILIES)
-    # Power Apps' starters, built in too, in families of their own after the pack's.
-    assert sorted(families[len(FAMILIES) :]) == ["Connectors", "React", "TypeScript"]
+    assert families[len(FAMILIES) :] == []  # Power Apps' went with it (2026-12-03)
     first = listed["families"][0]["blades"][0]
     assert first["source"] == "starter" and first["pack"] == STARTERS
     dax = next(f for f in listed["families"] if f["family"] == "DAX")["blades"]
@@ -388,17 +310,8 @@ def test_a_starter_is_read_only_and_copies_as_your_own(client: TestClient) -> No
 def test_a_snippet_gives_its_form_and_its_filled_text(client: TestClient) -> None:
     pushed = push(client, "orders", pa.table({"region": ["North", "South"], "amount": [1.5, 2.0]}))
     assert pushed.status_code == 200, pushed.text
-    form = client.get("/blades/Streamlit%20selectbox%20filter/snippet", headers=AUTH).json()
-    assert (
-        form["language"] == "streamlit" and form["cell"] == "code" and form["cell_words"] == "a Python cell"
-    )
-    assert {"name": "orders", "columns": ["region", "amount"], "measures": []} in form["options"]["tables"]
-    done = client.post(
-        "/blades/Streamlit%20selectbox%20filter/snippet",
-        json={"values": {"table": "orders", "column": "region"}},
-        headers=AUTH,
-    ).json()
-    assert done["cell_name"] == "Region filter" and "by_region = orders if _pick" in done["text"]
+    form = client.get("/blades/DAX%20year%20to%20date/snippet", headers=AUTH).json()
+    assert form["language"] == "dax"
     refused = client.post("/blades/DAX%20year%20to%20date/snippet", json={"values": {}}, headers=AUTH)
     assert refused.status_code == 400 and "Fill in Measure, Table, Date table, Date column" in refused.text
     dax = client.get("/blades/DAX%20year%20to%20date/snippet?dataset=Finance/Sales%20model", headers=AUTH)

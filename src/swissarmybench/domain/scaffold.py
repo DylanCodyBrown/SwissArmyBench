@@ -10,7 +10,6 @@ marked section:
   adapter.py               the app's own adapter, the same bytes (written once something reads through it)
   connections.py           one section per connection the project uses: its own code (list, read and write
                            are the adapter's calls on it), its variables by name only, never a value
-  API.py                   the user's (services/local_api.py), never written here
   data.py                  data.ipynb's export (domain/projects.py), with a structure's line when a
                            structure is read as a grid (structure_lines)
   README.md                the user's; only its Variables block is the app's: each variable's name, where it
@@ -42,7 +41,6 @@ from swissarmybench.domain import script_runtime
 
 ADAPTER = "adapter.py"
 CONNECTIONS = "connections.py"
-API = "API.py"
 DATA = "data.py"
 README = "README.md"
 SANDBOX_DATA = "sandbox_data.py"
@@ -311,7 +309,7 @@ def stand_ins(tables: Mapping[str, Mapping[str, Any]]) -> dict[str, list[str]]:
 
 SANDBOX_CONNECTIONS_HEAD = '''"""sandbox_connections.py: connections.py's mirror for testing (written by
 Swiss Army Bench). Each connection the project uses is stood in for by the sandbox's tables read from it
-(sandbox/sandbox.duckdb): the same names, so API.py and the app run unchanged on either side, but never a
+(sandbox/sandbox.duckdb): the same names, so the project's code runs unchanged on either side, but never a
 connection's real code, variable or secret.
 Import this instead of connections.py to run the project on its sandbox: `import sandbox_connections`.
 The two never import each other; Remove the sandbox deletes this file."""

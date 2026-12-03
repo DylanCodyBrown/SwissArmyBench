@@ -106,7 +106,7 @@ or added outside Swiss Army Bench is said in one line. A release opened as a cop
 - Every change to the open project's objects is one change of the project's history (`.sab/history/`, never a
   value; `guide(topic="history")`): the change log is its view, kept for the agent's quick look:
   a table's steps, columns or source; a connection's settings or sign-in; an API's specification or an endpoint's
-  learned shape (the app saw it); API.py's endpoints; a widget's code or properties; a canvas page; a notebook's
+  learned shape (the app saw it); a notebook's
   cells, a script's definitions; a variable by name; a setting; a library added.
 - `changes(action="last", object="table:orders")` (or a name alone): the last change, with its words, the
   difference by name (a column's type said) and the fingerprints before and after. `"history"` with `n`,

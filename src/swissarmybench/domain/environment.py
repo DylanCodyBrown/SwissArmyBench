@@ -24,7 +24,6 @@ Names, types, sizes and short looks only; a secret's value is never in an item (
 from __future__ import annotations
 
 import io
-import json
 import re
 import tokenize
 from collections.abc import Iterable, Mapping, Sequence
@@ -265,65 +264,6 @@ def cell_uses(
     return found
 
 
-def canvas_uses(canvases: Iterable[tuple[str, str]], names: Iterable[str]) -> dict[str, list[Used]]:
-    """The canvas widgets whose values or wires name a table or a variable: "Canvas · <page> · <widget>".
-    `canvases`: (the canvas's name, its file's text); one that does not read is skipped."""
-    wanted = set(names)
-    found: dict[str, list[Used]] = {}
-
-    def strings(node: Any) -> Iterable[str]:
-        if isinstance(node, str):
-            yield node
-        elif isinstance(node, dict):
-            for value in node.values():
-                yield from strings(value)
-        elif isinstance(node, list):
-            for value in node:
-                yield from strings(value)
-
-    def walk(canvas: str, page: str, node: Any) -> None:
-        if not isinstance(node, dict):
-            return
-        if node.get("kind") == "widget":
-            said: set[str] = set()
-            for text in strings([node.get("values"), node.get("wires")]):
-                said |= words_in(text) | {text}
-            for name in sorted(wanted & said):
-                words = f"Canvas · {page} · {node.get('widget') or 'widget'}"
-                link = {"to": "canvas", "canvas": canvas, "page": page, "item": node.get("id")}
-                found.setdefault(name, []).append(Used("widget", words, link))
-        for child in node.get("children") or []:
-            walk(canvas, page, child)
-
-    for canvas, text in canvases:
-        try:
-            pages = json.loads(text).get("pages", [])
-        except (ValueError, AttributeError):
-            continue
-        for page in pages if isinstance(pages, list) else []:
-            if isinstance(page, dict):
-                for child in page.get("children") or []:
-                    walk(canvas, str(page.get("name") or page.get("id") or ""), child)
-    return found
-
-
-def endpoint_uses(endpoints: Iterable[Any], names: Iterable[str], path: str = "") -> dict[str, list[Used]]:
-    """The API.py endpoints (domain/local_api.py's Endpoint) whose SQL or connections name a table, in any
-    case: "API.py · GET /orders"."""
-    wanted = {n.casefold(): n for n in names}
-    found: dict[str, list[Used]] = {}
-    for endpoint in endpoints:
-        said: set[str] = {str(c).casefold() for c in endpoint.connections}
-        for sql in endpoint.sql:
-            said |= {w.casefold() for w in words_in(str(sql.get("text", "")))}
-        for key in sorted(said & set(wanted)):
-            link = {"to": "document", "path": path, "line": endpoint.line}
-            found.setdefault(wanted[key], []).append(
-                Used("endpoint", f"API.py · {endpoint.method} {endpoint.path}", link)
-            )
-    return found
-
-
 def analysis_uses(
     cards: Iterable[Mapping[str, Any]], table_of_grid: Mapping[str, str]
 ) -> dict[str, list[Used]]:
@@ -541,7 +481,7 @@ PURPOSES: dict[str, str] = {
     "openpyxl": "Excel files",
     "xlrd": "Old Excel files",
     "xlsxwriter": "Excel files",
-    "streamlit": "The canvas's apps",
+    "streamlit": "Web apps",
     "plotly": "Charts",
     "matplotlib": "Charts",
     "seaborn": "Charts",

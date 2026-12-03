@@ -21,14 +21,13 @@ _ACTIONS = ("list", "describe", "run", "shape", "discover", "allow", "offer", "b
     "Every API's actions through api_adapter, one envelope (guide: apis); a run that writes and discover wait "
     "for Allow",
     req("action", ", ".join(_ACTIONS) + "."),
-    opt("api", "The API's name (the library's), or local (the project's sandbox API)."),
+    opt("api", "The API's name (the library's)."),
     opt("name", "The action's name (describe, run, shape, offer, build)."),
     opt(
         "args",
         "The action's arguments, an object (guide: apis). "
         'run: {"inputs": {...}, "required"?: [paths]}; allow: {"allow": false} (Discover\'s, taken back); offer: {"from", "to", "take": bool}; build: {"as": '
-        'cell (into data.ipynb)|function ("path": its script)|widget, "inputs"?, "insert"?: false, "canvas"?, '
-        '"page"?}.',
+        'cell (into data.ipynb)|function ("path": its script), "inputs"?, "insert"?: false}.',
         "json",
     ),
 )

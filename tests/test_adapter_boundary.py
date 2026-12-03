@@ -2,16 +2,14 @@
 api payload in and out should travel through the adapter"): every place outside adapter.py that opens a
 database driver or turns JSON into rows, found with ast.
 
-Enforced for what moved: a local sandbox API's own process (api_host.py, sab_api) opens no driver and reaches
-the sandbox only through the adapter (phase 3: the mock clients and the JSON op door went; connection(name) is
-the adapter's Connection), and the endpoints the app writes and its example call only the adapter. The rest is
-listed (run with -s to print it) for the later steps to move; docs/ideas.md has it."""
+Enforced for what moved: the engine's paths read rows only through the adapter (the local sandbox API, which
+reached the sandbox only through it, went 2026-12-03). The rest is listed (run with -s to print it) for the
+later steps to move; docs/ideas.md has it."""
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
-from typing import Any
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "swissarmybench"
 ROOTS = [PACKAGE, *sorted(PACKAGE.parent.glob("swissarmybench_*"))]
@@ -78,48 +76,6 @@ def test_the_places_outside_the_adapter_are_listed() -> None:
         print(f"{name}: drivers {said}; JSON to rows {rows}; in SQL {', '.join(sorted(found['sql'])) or '-'}")
     assert "swissarmybench/adapters/adapter.py" not in listed
     assert listed, "the scan finds the places the later steps move"
-
-
-def test_a_local_sandbox_apis_process_opens_no_driver() -> None:
-    listed = places()
-    for name in ("server/api_host.py", "server/api_runtime.py"):
-        assert not listed.get(f"swissarmybench/{name}", {}).get("drivers"), name
-    assert not (PACKAGE / "server" / "sandbox_clients.py").exists()  # the mock clients went (phase 3)
-
-
-OLD_CLIENT = {"cursor", "execute", "executemany", "fetchone", "fetchall", "read_arrow", "rows", "fetch"}
-
-
-def _client_calls(text: str) -> set[str]:
-    return {
-        n.func.attr
-        for n in ast.walk(ast.parse(text))
-        if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in OLD_CLIENT
-    }
-
-
-def test_a_sandbox_api_reaches_its_data_only_through_the_adapter() -> None:
-    """Phase 3: the sandbox's data door is the adapter's four calls (tables, read, query, write as Arrow), and
-    the endpoints the app writes (New endpoint from a table) and its example app call only the adapter."""
-    from swissarmybench.domain import api_scaffold as scaffold
-    from swissarmybench.domain import local_api as rules
-
-    routes = (PACKAGE / "server" / "routes_sandbox.py").read_text(encoding="utf-8")
-    assert 'Route("/sandbox/data"' not in routes and 'DATA_PREFIX + "{key}",' not in routes
-    columns: list[dict[str, Any]] = [
-        {"name": "order_id", "type": "BIGINT", "key": True},
-        {"name": "region", "type": "VARCHAR"},
-    ]
-    for source in (
-        scaffold.Source("duckdb", "Sandbox"),
-        scaffold.Source("database", "Warehouse", "sqlserver", "dbo"),
-        scaffold.Source("dataverse", "Sales CRM", "dataverse"),
-        scaffold.Source("sharepoint", "Team site"),
-    ):
-        block = scaffold.crud("orders", columns, source)
-        assert not _client_calls(rules.scaffold("x") + block), source
-    example = PACKAGE.parents[1] / "examples" / "forms_recon" / "API.py"
-    assert not _client_calls(example.read_text(encoding="utf-8"))
 
 
 ENGINE_MOVED = {

@@ -37,13 +37,12 @@ def project_tree(a: dict[str, Any]) -> Any:
     opt("path", "The project's own folder: new or empty."),
     opt("where", "local (default) or shared: which projects folder its folder goes in."),
     opt("type", "bi (default) or an extension's (project_types lists them)."),
-    opt("app", "true: a Streamlit app's canvas too.", "bool"),
     opt("notebooks", 'Notebooks to make: ["analysis"].', "json"),
     opt("autosave", "false: save only on project_save.", "bool"),
     opt("discard", "true: let the open project's unsaved changes go.", "bool"),
 )
 def project_new(a: dict[str, Any]) -> Any:
-    keys = ("name", "folder", "where", "path", "type", "app", "notebooks", "autosave", "discard")
+    keys = ("name", "folder", "where", "path", "type", "notebooks", "autosave", "discard")
     return api.call("POST", "/project/new", {k: a[k] for k in keys if a.get(k) is not None})
 
 

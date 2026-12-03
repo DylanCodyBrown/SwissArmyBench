@@ -51,7 +51,7 @@ class UpdateHelper(Protocol):
 OpenWork = Callable[[], Awaitable[dict[str, Any]]]
 
 # The kinds of a Workbench window's document whose unsaved changes an update would lose.
-DOCUMENT_KINDS = ("notebook", "script", "app")
+DOCUMENT_KINDS = ("notebook", "script")
 
 
 async def what_is_open(

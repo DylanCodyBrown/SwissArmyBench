@@ -15,9 +15,7 @@ from swissarmybench.services import background
 
 ROOT = Path(__file__).resolve().parents[1]
 STARTERS = (
-    "src/swissarmybench/server/api_runs.py",
     "src/swissarmybench/services/debugger.py",
-    "src/swissarmybench/services/sharing.py",
     "src/swissarmybench/services/connection_slots.py",
     "src/swissarmybench_copilot/services/copilot.py",
 )

@@ -24,7 +24,7 @@ from, when). APIs are not on the Connections page: the APIs page is their home.
 - Making one: `connections_api_add` (an OpenAPI document by address, file or text, or a form).
 
 ## Any call through the API adapter: `actions(action)`
-Every API's actions (the library's by name, the project's local sandbox API as `local`), read from its
+Every API's actions (the library's, by name), read from its
 specification only, one envelope for every call: `ok`, `status`, `kind` (records, record, value, file, empty,
 text), the answer in that shape (records flattened by path: `customer.id`), `paging`, `shape` (each field's
 detected type; `drift`: added, missing, retyped, moved; `offers`: a rename offered once), `raw`, `error` (the
@@ -39,12 +39,10 @@ one refusal shape), `facts` (times and sizes, never a value).
   back: `actions(action="allow", api, args={"allow": false})` (it only takes back; giving it is the user's
   answer). Never a write. The shapes are kept (types only), never a value.
 - `actions(action="offer", api, name, args={"from", "to", "take"})`: answer a rename offered once.
-- `actions(action="build", api, name, args={"as": "cell"|"function"|"widget"})`: `cell` is put at the end of
+- `actions(action="build", api, name, args={"as": "cell"|"function"})`: `cell` is put at the end of
   the open project's data.ipynb (`path`, `cell`: its number); `function` with `"path": "scripts/orders.py"` at
-  the end of that script (`path`, `line`, `name`; made when not there; never API.py or a file the app
-  writes); `opened` says whether its page showed it. No project, no `path`, or `"insert": false`: the `code`
-  alone. `widget`: put on the project's canvas (records a data table, a value or record an API metric, a
-  write an API form: any API's action).
+  the end of that script (`path`, `line`, `name`; made when not there; never a file the app writes);
+  `opened` says whether its page showed it. No project, no `path`, or `"insert": false`: the `code` alone.
 
 ## Return as table: the one gate to DuckDB SQL
 - `apis_save_call(name, operation, inputs?, body?)` saves the web call blade. `as_table=true` makes it one

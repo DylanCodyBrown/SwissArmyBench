@@ -19,7 +19,7 @@ from tests.conftest import AGENT, AUTH, make_client
     [
         ("C:\\work\\sales\\data.ipynb", "notebooks"),
         ("/home/u/sales/report.IPYNB", "notebooks"),
-        ("/home/u/sales/app.stapp.json", "notebooks"),
+        ("/home/u/sales/app.stapp.json", None),  # an old app's canvas: the app builders went (2026-12-03)
         ("/home/u/sales/workbook.design.json", "notebooks"),
         ("/home/u/sales/scripts/etl/load.py", "scripts"),
         ("functions.py", "scripts"),
@@ -35,7 +35,7 @@ def test_page_of_path(path: str, page: str | None) -> None:
 
 def test_page_of_kind() -> None:
     assert pages.page_of_kind("notebook") == "notebooks"
-    assert pages.page_of_kind("app") == "notebooks"  # the canvas stays beside the notebooks, as today
+    assert pages.page_of_kind("app") is None  # the app builders went (2026-12-03)
     assert pages.page_of_kind("script") == "scripts"
     assert pages.page_of_kind("blade") is None
 

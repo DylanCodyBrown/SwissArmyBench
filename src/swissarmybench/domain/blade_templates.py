@@ -19,10 +19,6 @@ FAMILIES: tuple[str, ...] = (
     "DAX",
     "HTML",
     "Markdown",
-    "Streamlit",
-    "Controllers",
-    "Text and layout",
-    "Components",
     "Write",
 )
 # Starters of other families listed in the Write family too (docs/ideas.md, "Writing data"): Excel's

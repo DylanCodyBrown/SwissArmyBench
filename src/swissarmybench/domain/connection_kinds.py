@@ -661,8 +661,8 @@ _RECORDS: tuple[Kind, ...] = (
         whole_listing="the site's lists come from Microsoft Graph in one call",
     ),
     # The open project's sandbox (domain/sandbox.py): local test data, never live; never exported as a
-    # connection (an export names the real connection a table is Mocked as, or none). It writes only by
-    # itself (a local sandbox API's mock clients, its grid's edits).
+    # connection (an export names the real connection a table is Mocked as, or none). It is written only
+    # by its own edits (its grid's on the Tables page, the adapter's door).
     Kind(
         "sandbox",
         "Sandbox",
@@ -670,10 +670,7 @@ _RECORDS: tuple[Kind, ...] = (
         reads="the table whole, from the sandbox (following every write)",
         reads_with="own",
         naming="single",
-        read_only=(
-            "the sandbox is written by its local sandbox API and its edits on the Tables page, "
-            "not a Write starter"
-        ),
+        read_only="the sandbox is written by its edits on the Tables page, not a Write starter",
         unchanged="the sandbox changes only by your own writes",
     ),
     Kind(

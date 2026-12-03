@@ -4,7 +4,7 @@ One write for every source: `sab.write(connection, table, rows, mode, key=None, 
 `connections_write` for you. `rows`: a DataFrame, Arrow, a list of dicts, or an open table's name (the
 rows its tab shows; for you `from_table`). `mode`: insert, update, merge, delete (by `key`) or truncate (cleared,
 then the rows; none: only cleared). It is the adapter's write (adapter.write on the connection's own
-client), the same an exported API.py's `connection(name).write(...)` makes.
+client), the same an exported project's `adapter.Connection(...).write(...)` makes.
 
 The Write starters are the same write with each target's words: a Write function (`Write to PostgreSQL`,
 one a target) and its call (`PostgreSQL write`, its `mode` a placeholder):

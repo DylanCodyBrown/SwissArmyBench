@@ -305,9 +305,3 @@ def test_the_agents_reset_waits_for_the_users_allow(tmp_path: Path) -> None:
         assert answer["r"].status_code == 403
         found = adapter.Connection(TestRemote(client, "Sandbox")).read("t").read_all()
         assert found.to_pylist() == [{"id": 1}]
-
-
-def test_a_running_apis_key_path_needs_its_own_key(tmp_path: Path) -> None:
-    with make_client(tmp_path) as client:
-        refused = client.post("/sandbox/data/not-a-key/tables", json={"connection": "Sandbox"})
-        assert refused.status_code == 403

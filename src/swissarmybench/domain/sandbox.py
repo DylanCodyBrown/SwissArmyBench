@@ -14,8 +14,7 @@ back to it in one step; named **checkpoints** are copies too (`checkpoints/<name
 holds
 where each table came from, the baseline's time, the checkpoints and the change log (rows inserted, updated
 and
-deleted per table since the baseline). A local sandbox API reads and writes only here; a connection is never
-written.
+deleted per table since the baseline). Local test data, never live: a connection is never written.
 
 Pure rules: names, the meta file's text, the change log, the column types of an empty table, and the SQL a
 write

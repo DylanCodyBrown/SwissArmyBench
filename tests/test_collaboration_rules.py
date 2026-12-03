@@ -191,7 +191,7 @@ def test_unread_filters_and_search() -> None:
     assert rules.title_of("## [@orders](sab:table/orders) looks off\nmore") == "orders looks off"
 
 
-def test_cell_numbers_and_widgets_for_the_picker() -> None:
+def test_cell_numbers_for_the_picker() -> None:
     notebook = {
         "cells": [
             {"source": ["orders = load()\n"], "metadata": {"swissarmybench": {"number": 7}}},
@@ -199,8 +199,6 @@ def test_cell_numbers_and_widgets_for_the_picker() -> None:
         ]
     }
     assert rules.cell_numbers(notebook) == {7: "orders = load()"}
-    canvas = {"pages": [{"children": [{"kind": "widget", "id": "w1", "widget": "kpi_card"}]}]}
-    assert rules.widget_ids(canvas) == {"w1": "kpi_card"}
 
 
 def test_the_first_note_stays_first_when_a_reply_shares_its_moment() -> None:

@@ -76,7 +76,6 @@ def test_a_script_is_a_py_of_the_users_inside_the_project() -> None:
         ("C:/orders.py", "inside the project"),
         ("../orders.py", "inside the project"),
         ("orders.txt", "a .py file"),
-        ("API.py", "the app's to write"),
         ("data.py", "the app's to write"),
         ("lib/api_adapter.py", "the app's to write"),
         ("API_Orders.py", "the app's to write"),
@@ -147,7 +146,6 @@ def test_build_puts_the_cell_in_data_ipynb_and_the_function_in_the_script(
     for body, said in (
         (one | {"path": "scripts/orders.py"}, "has get_order already"),
         (one | {"path": "../outside.py"}, "inside the project"),
-        (one | {"path": "API.py"}, "the app's to write"),
     ):
         with pytest.raises(AssertionError, match=said):
             ask(live, "POST", "/actions/build", body)

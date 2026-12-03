@@ -56,10 +56,12 @@ REFERENCE_KINDS = {
     "table": "an open table",
     "column": "a table's column",
     "connection": "a connection",
-    "endpoint": "an endpoint of API.py",
-    "widget": "a canvas widget",
+    "endpoint": "an endpoint of API.py (an old message's: it went 2026-12-03)",
+    "widget": "a canvas widget (an old message's: it went 2026-12-03)",
     "analysis": "a saved analysis (a dashboard of the Analyze page)",
 }
+# Kinds an old message may still name that are never offered again (the app builders went, 2026-12-03).
+GONE_KINDS = ("endpoint", "widget")
 FILTERS = ("all", "mentions", "page", "unresolved")
 MAX_EMOJI = 32  # a reaction's characters (a family or a flag is several code points)
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
@@ -669,7 +671,7 @@ def href(ref: Reference, folder: str, line: int | None = None) -> str | None:
     if ref.kind == "connection":
         return f"connections?name={quote(ref.path, safe='')}"
     if ref.kind == "widget":
-        return f"canvas?path={at}"
+        return f"scripts?path={at}"
     return "analyze"
 
 
@@ -686,22 +688,4 @@ def cell_numbers(notebook: Mapping[str, Any]) -> dict[int, str]:
             text = "".join(source) if isinstance(source, list) else str(source or "")
             first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
             out[number] = str(marks.get("name") or first)[:80]
-    return out
-
-
-def widget_ids(canvas: Any) -> dict[str, str]:
-    """A canvas file's widget instances: id -> its widget's name."""
-    out: dict[str, str] = {}
-
-    def walk(node: Any) -> None:
-        if isinstance(node, Mapping):
-            if node.get("kind") == "widget" and isinstance(node.get("id"), str):
-                out[str(node["id"])] = str(node.get("widget") or "widget")
-            for value in node.values():
-                walk(value)
-        elif isinstance(node, list):
-            for value in node:
-                walk(value)
-
-    walk(canvas)
     return out

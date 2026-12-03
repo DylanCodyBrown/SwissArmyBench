@@ -1,17 +1,18 @@
 # Making an extension
 
 An extension adds to Swiss Army Bench without changing it: a project type, a page on the rail, commands, routes,
-starter blades, a deploy target. It is backend and data only: Python and its manifest. The front end draws what
-the manifest says; an extension never ships `.ts`, `.tsx`, `.css` or `.html`. Usually an extension adds three
-things: blades, language support (a cell kind, its completion, a runtime) and a canvas; the data and the APIs
+starter blades. It is backend and data only: Python and its manifest. The front end draws what
+the manifest says; an extension never ships `.ts`, `.tsx`, `.css` or `.html`. Usually an extension adds
+blades, language support (a cell kind, its completion, a runtime) or a deliverable; the data and the APIs
 underneath stay the same (design principles 1.0 and 13a).
 
 Read the built-in features before writing one, they have the same shape: `src/swissarmybench_copilot/` is the
 smallest (a panel, three commands), `src/swissarmybench_powerbi/` adds a project type and a rail page,
-`src/swissarmybench_streamlit/` a canvas.
+`src/swissarmybench_accounting/` a deliverable (an Excel workbook).
 
 ## Built in, and your own
-Streamlit, Accounting, Power Apps, Power BI, Git and GitHub Copilot are **built in** (the owner, 2026-11-27): each
+Accounting, Power BI, Git and GitHub Copilot are **built in** (the owner, 2026-11-27; Streamlit and Power Apps
+went 2026-12-03, "This is going to be for data analysis and modeling only"): each
 a package of its own in the app's one wheel, on every install, never installed and never removed
 (`extensions_install` or `extensions_remove` with one's id answers in one sentence that it is built in). An
 extension you make is **a folder in the library**: no package, no install, no restart. Both have the same module
@@ -82,12 +83,12 @@ key, an unknown key, a newer format, a path out of the project or a core file.
 - `files` is the deliverable: files and folders (a path ending in `/`) the type adds. `owner` is `user` (the user's,
   written once from `starter`; `{name}` is the project's name, `{slug}` in a path the name as a file name) or `app`
   (made by the app: `made_from`, `grows_on`, `section`).
-- The core files (`adapter.py`, `connections.py`, `API.py`, `data.py`, `data.ipynb`, `requirements.txt`) are the
+- The core files (`adapter.py`, `connections.py`, `data.py`, `data.ipynb`, `requirements.txt`) are the
   base's in every type: a contract adds to them, never names one. The back end is always Python; data and APIs go
   through the base's adapters.
 - `languages` maps file patterns to the IDE's languages; `cells` the notebook's cell kinds (beyond python, sql,
   dax, html and markdown they are the mode's extra cell kinds).
-- The built-in features with a project type each carry one (Streamlit, Accounting, Power Apps, Power BI); Copilot
+- The built-in features with a project type each carry one (Accounting, Power BI); Copilot
   and Git add none and have none.
 
 ## The layout
@@ -120,7 +121,6 @@ Plain module values the base reads; leave out what you do not use.
 | `INLINE_COMPLETION` | the editors' ghost-text routes |
 | `OPENS` | `{".ext": "/<id>/opened"}`: files it opens when one is dropped on the app |
 | `STARTERS` | its starter folder's path |
-| `API_TARGETS` | more deploy targets for a local sandbox API |
 | `SECRET_PATHS` | route prefixes that carry their own secret (a live page's) |
 | `SESSION_RULES` | `{audit action: (detail, extra) -> (words, area, place)}`: the Session page's words |
 | `BASE_MODE_ADDS` | what it adds to the base's BI project type |
@@ -132,8 +132,8 @@ Rules for `routes(services)`:
 - take what you need from `services` (`settings.state_dir`, `ws.audit`, `agent.approvals`, `live`,
   `sab_projects`, `connections`, `connection_tables`, `variables`); keep your service on it
   (`services.<id> = service`) only for `stop` and tests;
-- reach data only through the base's tools (connections and their tables, the sandbox, the local sandbox API,
-  the widget contract): never your own reader, writer or client for something a shared tool does. If one is
+- reach data only through the base's tools (connections and their tables, the sandbox, the API adapter):
+  never your own reader, writer or client for something a shared tool does. If one is
   missing, it is added to the shared tool for every extension.
 
 ## commands.py: the golden rule

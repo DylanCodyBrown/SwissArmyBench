@@ -47,7 +47,6 @@ __all__ = [
     "ServerNotRunningError",
     "__version__",
     "analyze",
-    "api",
     "blade",
     "blades",
     "complete",
@@ -71,7 +70,6 @@ __all__ = [
 # Public name -> (module, attribute), imported when first asked for.
 _LAZY: dict[str, tuple[str, str]] = {
     "push": ("swissarmybench.client.push_client", "push"),
-    "api": ("swissarmybench.client.api_client", "api"),
     # Any API's action through api_adapter, its one envelope: sab.run("Orders", "list_orders", {...}).
     "run": ("swissarmybench.client.api_client", "run"),
     "records": ("swissarmybench.client.api_client", "records"),

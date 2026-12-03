@@ -1,6 +1,6 @@
 """Every API's actions through api_adapter in the app (services/actions.py; Plans/api-adapter.plan.md), over
-HTTP on a live server: a library API added from its specification (tests/api_standins.py, made up)
-and the project's local sandbox API. Run through the API blade's child process; the shape kept in the library
+HTTP on a live server: a library API added from its specification (tests/api_standins.py, made up).
+Run through the API blade's child process; the shape kept in the library
 (types only, never a value); a drift said once; discover on the user's Allow, once; a write by the agent waits
 for Allow; Build's cell and function; sab.run from Python. Every row is made up."""
 
@@ -239,25 +239,6 @@ def test_discovers_allow_is_kept_with_the_api_until_it_is_taken_back(
     assert "Allowed Discover for the API Orders" in log and "Took back Discover" in log
 
 
-def test_the_local_sandbox_apis_allow_is_kept_in_the_project(live: int, tmp_path: Path) -> None:
-    from tests.test_local_api import API_PY
-
-    folder = tmp_path / "shop"
-    ask(live, "POST", "/project/new", {"path": str(folder)})
-    (folder / "API.py").write_text(API_PY, encoding="utf-8")
-    ask(live, "POST", "/local-api/run", {})
-    thread, out = in_background(lambda: ask(live, "POST", "/actions/discover", {"api": "local"}))
-    answer_next(live, True)
-    thread.join(120)
-    assert "answer" in out, out
-    kept = folder / ".sab" / "api-discover.json"
-    assert json.loads(kept.read_text(encoding="utf-8"))["allowed"] is True
-    assert ask(live, "GET", "/actions?api=local")["apis"][0]["allowed"] is True
-    ask(live, "POST", "/actions/allow", {"api": "local", "allow": False})
-    assert not kept.exists()
-    ask(live, "POST", "/local-api/stop", {})
-
-
 def test_a_write_by_the_agent_waits_for_allow(live: int, service: Service) -> None:
     add_orders(live, service)
     body = {
@@ -298,101 +279,3 @@ def test_build_a_cell_and_a_function_and_sab_run(live: int, service: Service) ->
     namespace: dict[str, Any] = {}
     exec(function["code"], namespace)  # noqa: S102 (the code Build made, over made-up orders)
     assert namespace["get_order"](5)["order_id"] == 5
-
-
-def test_the_local_sandbox_apis_endpoints_are_actions_too(live: int, tmp_path: Path) -> None:
-    from tests.test_local_api import API_PY, ORDERS
-
-    folder = tmp_path / "shop"
-    ask(live, "POST", "/project/new", {"path": str(folder)})
-    csv = tmp_path / "orders.csv"
-    csv.write_text(ORDERS, encoding="utf-8")
-    ask(live, "POST", "/sandbox/tables", {"from": "file", "path": str(csv)})
-    (folder / "API.py").write_text(API_PY, encoding="utf-8")
-    ask(live, "POST", "/local-api/run", {})
-    listed = ask(live, "GET", "/actions?api=local")["apis"][0]
-    assert listed["local"] and {a["name"] for a in listed["actions"]} >= {
-        "orders_in",
-        "add_order",
-        "one_order",
-    }
-    west = ask(
-        live, "POST", "/actions/run", {"api": "local", "action": "orders_in", "inputs": {"region": "West"}}
-    )
-    assert west["ok"] and [r["order_id"] for r in west["records"]] == [1, 3]
-    kept = folder / ".sab" / "api-shapes" / "orders_in.json"
-    assert "West" not in kept.read_text(encoding="utf-8")
-    missing = ask(
-        live, "POST", "/actions/run", {"api": "local", "action": "one_order", "inputs": {"order_id": 99}}
-    )
-    assert missing["status"] == 404 and missing["error"]["details"] == "No order 99."
-    ask(live, "POST", "/local-api/stop", {})
-
-
-def test_try_it_fills_its_form_from_the_learned_shape(live: int, tmp_path: Path) -> None:
-    """A body the definition does not spell out (a plain dict): once the endpoint was called, Try it's form
-    names the fields it was sent, with made-up values of their learned types. No value is kept anywhere."""
-    from tests.test_local_api import API_PY
-
-    folder = tmp_path / "shop"
-    ask(live, "POST", "/project/new", {"path": str(folder)})
-    noted = API_PY + (
-        '\n\n@endpoint("POST", "/notes")\ndef add_note(note: dict) -> dict:\n'
-        '    """A note, kept nowhere."""\n    return {"fields": len(note)}\n'
-    )
-    (folder / "API.py").write_text(noted, encoding="utf-8")
-    before = next(e for e in ask(live, "GET", "/local-api")["endpoints"] if e["name"] == "add_note")
-    assert before["try"]["body"] == {} and before["try"]["learned"] is False
-    ask(live, "POST", "/local-api/run", {})
-    body = {"subject": "fragile parcel", "pieces": 3, "due": "2026-12-24", "to": {"store": "Larkfield"}}
-    done = ask(live, "POST", "/actions/run", {"api": "local", "action": "add_note", "inputs": {"body": body}})
-    assert done["ok"], done
-    state = ask(live, "GET", "/local-api")
-    after = next(e for e in state["endpoints"] if e["name"] == "add_note")
-    assert after["try"]["learned"] is True
-    assert after["try"]["body"] == {
-        "due": "2026-01-15",
-        "pieces": 1,
-        "subject": "made-up subject",
-        "to": {"store": "made-up store"},
-    }
-    kept = (folder / ".sab" / "api-shapes" / "add_note.json").read_text(encoding="utf-8")
-    for value in ("fragile", "Larkfield", "2026-12-24"):
-        assert value not in kept and value not in json.dumps(state)
-    assert not (folder / ".sab" / "api_examples.json").exists()
-    ask(live, "POST", "/local-api/stop", {})
-
-
-def test_build_a_widget_on_the_projects_canvas(live: int, service: Service, tmp_path: Path) -> None:
-    add_orders(live, service)
-    ask(live, "POST", "/project/new", {"path": str(tmp_path / "shop"), "type": "streamlit"})
-    if not ask(live, "GET", "/streamlit/canvases")["canvases"]:
-        ask(live, "POST", "/streamlit/canvases", {"name": "app"})
-    ask(live, "POST", "/actions/run", {"api": "Orders", "action": "list_orders"})
-    # "insert": false is the plan alone, for a widget as for a cell: nothing placed, nothing switched on.
-    asked = {"api": "Orders", "action": "list_orders", "as": "widget", "insert": False}
-    planned = ask(live, "POST", "/actions/build", asked)
-    assert planned["widget"] == "data_table" and "id" not in planned and planned["plan"]["widget"]
-    assert not ask(live, "GET", "/blades/Orders.list_orders")["web_call"].get("as_table")
-    built = ask(live, "POST", "/actions/build", {"api": "Orders", "action": "list_orders", "as": "widget"})
-    assert built["widget"] == "data_table" and built["id"]
-    canvas = json.dumps(ask(live, "GET", f"/streamlit/canvases/{built['canvas_id']}"))
-    assert "[Orders].list_orders" in canvas
-    # The table the widget names reads (the sweep, 2026-11-22: Return as table was switched on with its
-    # records at "$" though the answer keeps them in $.items, so the API's tables failed to list and the
-    # widget showed nothing): its records are where the learned shape says.
-    opened = ask(live, "POST", "/connections/Orders/open", {"table": "list_orders"})
-    assert opened["shown"] == 25, opened
-    # A call the user already set as a table keeps the user's settings when a widget is built on it again.
-    mine = {"as_table": True, "records": "$.items", "paging": "first"}
-    ask(live, "PUT", "/apis/Orders/calls/list_orders", mine)
-    ask(live, "POST", "/actions/build", {"api": "Orders", "action": "list_orders", "as": "widget"})
-    kept = ask(live, "GET", "/blades/Orders.list_orders")["web_call"]
-    assert kept["paging"] == "first" and kept["records"] == "$.items"
-    # Another API's record is an API metric and its write an API form: any API's action, through api_adapter.
-    one = ask(live, "POST", "/actions/build", {"api": "Orders", "action": "get_order", "as": "widget"})
-    assert one["widget"] == "api_metric"
-    form = ask(live, "POST", "/actions/build", {"api": "Orders", "action": "create_order", "as": "widget"})
-    assert form["widget"] == "api_form"
-    placed = json.dumps(ask(live, "GET", f"/streamlit/canvases/{form['canvas_id']}"))
-    assert "[Orders] GET /orders/{order_id}" in placed and "[Orders] POST /orders" in placed

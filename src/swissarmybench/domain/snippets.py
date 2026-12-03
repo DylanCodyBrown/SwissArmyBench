@@ -56,8 +56,8 @@ CELL_KIND: dict[str, str] = {
     "markdown": "markdown",
     "streamlit": "code",
     "python": "code",
-    # TypeScript and React (a code app's: the Power Apps extension's mode): a .ts or .tsx file, or (phase 2)
-    # a TypeScript cell.
+    # TypeScript and React (the Power Apps code apps', gone 2026-12-03): kept so a user's own snippet still
+    # reads.
     "typescript": "typescript",
     "tsx": "tsx",
 }

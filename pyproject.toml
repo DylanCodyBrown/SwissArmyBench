@@ -89,15 +89,14 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 # One wheel (the owner, 2026-11-27: "all extensions should be built in now"): the app's package and each built-in
-# feature's own package beside it (Streamlit, Accounting, Power Apps, Power BI, Git, GitHub Copilot).
+# feature's own package beside it (Accounting, Power BI, Git, GitHub Copilot; Streamlit and Power Apps went,
+# 2026-12-03: "This is going to be for data analysis and modeling only").
 packages = [
     "src/swissarmybench",
     "src/swissarmybench_accounting",
     "src/swissarmybench_copilot",
     "src/swissarmybench_git",
-    "src/swissarmybench_powerapps",
     "src/swissarmybench_powerbi",
-    "src/swissarmybench_streamlit",
 ]
 
 # The front end's published files (build.py copies blazor/publish/wwwroot here): ignored by Git, so named as
@@ -114,8 +113,8 @@ strict = true
 python_version = "3.12"
 files = ["src", "tests", "examples", "tools", "build.py"]
 mypy_path = "src"
-# The prebuilt widgets are a Streamlit app's code (Streamlit is never the app's dependency): run by AppTest instead.
-exclude = ["src/swissarmybench_streamlit/widgets/", "examples/forms_recon/", "examples/field_service/"]
+# The workbook example imports adapter and sab_excel as the scaffold's files beside it: run by its test instead.
+exclude = ["examples/forms_recon/"]
 
 [[tool.mypy.overrides]]
 # These ship no type information.
@@ -130,12 +129,6 @@ ignore_missing_imports = true
 follow_imports = "skip"
 
 [[tool.mypy.overrides]]
-# The canvas runtime (the Streamlit extension's server/sab_canvas.py: a built app's own file, checked here as a
-# real module) imports what sits beside it in the app it is copied into, and Streamlit, never the app's own.
-module = ["swissarmybench_streamlit.server.sab_canvas"]
-disable_error_code = ["import-not-found"]
-
-[[tool.mypy.overrides]]
 # The Write starters' drivers: imported by the functions for the notebook's own environment, not the app's.
 module = ["pyodbc", "pyodbc.*", "mssql_python", "mssql_python.*", "pytds", "pytds.*", "oracledb", "oracledb.*", "trino", "trino.*", "psycopg", "psycopg.*"]
 ignore_missing_imports = true
@@ -148,21 +141,16 @@ ignore_missing_imports = true
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-# A project made by the app (its API.py and its widget are the user's own files, formatted by the app's Format:
-# Ruff's defaults, not this repository's), checked by running it: tests/e2e/blazor/test_forms_recon_app.py and
-# tests/test_field_service_app.py.
-extend-exclude = ["examples/forms_recon", "examples/field_service"]
 src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-# The stress test and the app's browser test read made-up Parquet files with DuckDB by their own paths.
-"tests/stress/test_local_api_stress.py" = ["S608", "S310"]
-"tests/e2e/blazor/test_forms_recon_app.py" = ["S608"]
 # Tests use assert and fixed fake tokens; golden cases hold deliberate Greek letters.
 "tests/**" = ["S101", "S105", "S106", "RUF001"]
+# The workbook example's SQL: a fixed statement of its own, the month a bound parameter.
+"examples/forms_recon/workbook.py" = ["S608"]
 # These modules build SQL text by design (domain/codegen.py also holds the templates for generated
 # code, whose lines are the lines the user will read, hence E501). Every value goes through steps.literal() and every
 # name through quote(); no caller text is ever spliced in. S608 cannot see that, so it is off
@@ -179,11 +167,6 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 # A Power Query file's tests: their lines are M as a person writes it.
 "tests/test_m_files.py" = ["E501", "S608"]
 "tests/e2e/blazor/test_workbench_power_query.py" = ["E501"]
-# The canvas runtime: its bookkeeping (the analyzer's marks, the viewer's values, Play's stamp) must never
-# stop a page, and a built app has nowhere to log to.
-"src/swissarmybench_streamlit/server/sab_canvas.py" = ["S110"]
-# New endpoint from a table: the CRUD set's code as text, its SQL the user's own to read (checked names).
-"src/swissarmybench/domain/api_scaffold.py" = ["E501", "S608"]
 "src/swissarmybench/adapters/views.py" = ["S608"]
 "src/swissarmybench/services/profile.py" = ["S608"]
 "src/swissarmybench/domain/charts.py" = ["S608"]
@@ -223,18 +206,9 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 # The made-up business: its SQL is built from fixed table names and whole numbers, never a caller's text.
 "tools/testbed/large_company.py" = ["S608"]
 "tests/test_large_company.py" = ["S608"]
-# The packs' viewer cases are kept one per line as a viewer would do them.
-"tests/test_widget_packs.py" = ["E501"]
-"tests/test_widget_contract.py" = ["E501", "S603"]
 # The starter pack: its Power BI blades reach the REST API at the address their workspace connection holds,
 # and a snippet's lines (DAX, HTML, a piece for a Python cell) are kept as the cell will hold them.
 "src/swissarmybench/starters/**" = ["S310", "E501"]
-# An extension's starters too (their snippets' lines are the lines the user gets).
-"src/swissarmybench_powerapps/starters/**" = ["E501"]
-"src/swissarmybench_streamlit/starters/**" = ["S310", "E501"]
-# The prebuilt widgets: the code a user gets, its markup on one line as written.
-"src/swissarmybench_streamlit/widgets/**" = ["S310", "E501"]
-"src/swissarmybench_streamlit/commands.py" = ["E501"]
 # The command catalog: one-line help prose per command and argument, read by the agent as written.
 "src/swissarmybench/cli/commands.py" = ["E501"]
 "src/swissarmybench/cli/commands_*.py" = ["E501"]
@@ -250,7 +224,6 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 "tests/test_scm*.py" = ["E501"]
 "tests/github_standin.py" = ["E501"]
 "tests/test_accounting_*.py" = ["E501", "S603", "S608"]
-"tests/test_streamlit_extension.py" = ["E501", "S603", "S607", "RUF012"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -553,9 +553,3 @@ class SandboxFiles:
     def delete_checkpoint(self, name: str) -> None:
         with self._gate.exclusive():
             (self.points / rules.checkpoint_file(name)).unlink(missing_ok=True)
-
-    def copy_to(self, target: Path) -> None:
-        """The sandbox as it is now, copied whole (an export's bundled data)."""
-        with self._gate.exclusive():
-            self._open()
-            self._copy(self.db, target)

@@ -1,6 +1,6 @@
 """Rules the pages used to copy, served as data instead (the front end / back end rule; the craft review of
-2026-11-22, item 11): what the Connections pages draw for a connection's kind, what an In's source picker
-offers on the Canvas, a vault secret's variable name. Made-up names only."""
+2026-11-22, item 11): what the Connections pages draw for a connection's kind and a vault secret's variable
+name. Made-up names only."""
 
 from __future__ import annotations
 
@@ -11,9 +11,6 @@ from starlette.testclient import TestClient
 
 from swissarmybench.domain import connection_usage as usage
 from swissarmybench.domain.variable_refs import env_name_for_secret
-from swissarmybench_streamlit.domain import canvas_wiring as wiring
-from swissarmybench_streamlit.domain import widget_contract as contract
-from swissarmybench_streamlit.domain.widget_contract import ContractError, Port
 from tests.conftest import AUTH
 
 # ===== a connection's kind, as the pages draw it =====
@@ -142,58 +139,3 @@ def test_a_typed_secrets_variable_is_asked_never_worked_out_by_the_page(client: 
     assert {n["secret"]: n["env"] for n in answered.json()["names"]} == {
         n: env_name_for_secret(n) for n in names
     }
-
-
-# ===== an In's source picker on the Canvas =====
-
-TYPES = ["Table", "str", "int", "float", "bool", "date", "datetime", "dict", "list", "list[str]", "list[int]"]
-TYPES += ["list[float]", "list[dict]", "File", "list[Table]"]
-EVERY = {
-    f"w{at}.out": {"type": kind, "instance": f"w{at}", "widget": "made_up", "port": "out"}
-    for at, kind in enumerate(TYPES)
-}
-SAMPLE: dict[str, Any] = {
-    "table": "orders",
-    "endpoint": "GET /orders",
-    "variable": "REGION",
-    "page": "last_visit",
-}
-
-
-@pytest.mark.parametrize("wanted", TYPES)
-def test_what_the_picker_offers_is_what_the_check_accepts(wanted: str) -> None:
-    port = Port("source", "in", wanted)
-    offered = wiring.sources(port, "w0", EVERY)
-    context = wiring.Context(
-        {ref: out["type"] for ref, out in EVERY.items() if out["instance"] != "w0"},
-        {"GET /orders"},
-        {"REGION"},
-        {"orders"},
-    )
-    target = "Table" if wanted.startswith("list[Table") else wanted
-    # The Outs offered are exactly those whose type fits (never its own instance's), and each is accepted.
-    fitting = [r for r, o in EVERY.items() if o["instance"] != "w0" and contract.fits(o["type"], target)]
-    assert offered["outs"] == fitting
-    for ref in EVERY:
-        if EVERY[ref]["instance"] == "w0":
-            continue
-        wire: dict[str, Any] = {"tables": [{"out": ref}]} if offered["kinds"] == ["tables"] else {"out": ref}
-        if ref in offered["outs"]:
-            wiring.check_in(port, wire, context)
-        else:
-            with pytest.raises(ContractError):
-                wiring.check_in(port, wire, context)
-    # Each kind of source: offered means accepted, not offered means refused (a typed value apart: a
-    # table's is accepted by the check but never typed into the picker).
-    if offered["kinds"] == ["tables"]:
-        wiring.check_in(port, {"tables": [{"table": "orders"}, {"page": "last_visit"}]}, context)
-        return
-    for kind, value in SAMPLE.items():
-        if kind in offered["kinds"]:
-            wiring.check_in(port, {kind: value}, context)
-        elif kind != "page":
-            with pytest.raises(ContractError):
-                wiring.check_in(port, {kind: value}, context)
-    assert ("value" in offered["kinds"]) is (wanted != "Table")
-    with pytest.raises(ContractError):
-        wiring.check_in(port, {"tables": [{"table": "orders"}]}, context)

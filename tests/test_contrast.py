@@ -134,9 +134,6 @@ MAIN = {
     ("app.css", ".btn.primary"),
     ("app.css", ".nav-rail-item.current::before"),
     ("app.css", ".analyze-big-verb"),
-    ("canvas.css", ".cvs-run .cvs-play"),
-    ("canvas.css", ".cvs-run .cvs-play-more"),
-    ("canvas.css", ".cvs-run .cvs-play.running"),
 }
 
 

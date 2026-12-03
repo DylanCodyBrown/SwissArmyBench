@@ -28,8 +28,7 @@ in the panel.
 - An object is a link: `[@data.ipynb cell 7](sab:cell/data.ipynb#7)`, `[@orders](sab:table/orders)`,
   `[@orders.amount](sab:column/orders#amount)`. Take them from `collaboration_objects(words, page)`: the page's
   objects first (`page`), then people, then the rest of the project: cells (by their number, which never changes),
-  notebooks, scripts and their functions, .sql files, API.py's endpoints, canvas widgets, saved analyses, open
-  tables and columns, connections.
+  notebooks, scripts and their functions, .sql files, saved analyses, open tables and columns, connections.
 - A person is `@login` (the logins `collaboration_objects` lists under people); a mention counts toward their
   unread badge.
 

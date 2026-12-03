@@ -26,7 +26,6 @@ AREAS: tuple[str, ...] = (
     "erd",
     "notebooks",
     "scripts",
-    "apps",
     "blades",
     "connections",
     "variables",
@@ -74,8 +73,6 @@ def _file(value: Any) -> str:
 
 def _area_of_document(path: Any) -> str:
     text = str(path or "").lower()
-    if text.endswith((".canvas.json", ".stapp.json")):
-        return "apps"
     if text.endswith(".ipynb"):
         return "notebooks"
     return "scripts"
@@ -195,7 +192,6 @@ _WINDOW_WORDS: dict[str, str] = {
     "file.newScript": "Made a new script",
     "file.newSql": "Made a new SQL file",
     "file.rename": "Renamed {t}",
-    "file.newApp": "Opened the Canvas",
     "file.save": "Saved {t}",
     "file.saveAs": "Saved a copy of {t}",
     "file.exportScript": "Exported {t} as one script",
@@ -213,19 +209,6 @@ def _window(d: str, x: dict[str, Any]) -> Said | None:
     title = _name(x.get("title")) or _file(path) or "the document"
     target = _document(path, x.get("cell") if command.startswith(("cell.", "html.", "snippet.")) else None)
     return words.format(t=title), _area_of_document(path or x.get("title")), target
-
-
-def _app_page(verb: str) -> Rule:
-    def said(d: str, x: dict[str, Any]) -> Said:
-        title = _name(x.get("title")) or d.split(": ")[0]
-        detail = _name(x.get("detail"))
-        return (
-            f"{verb} {detail} in {title}" if detail else f"{verb} in {title}",
-            "apps",
-            _document(x.get("path")),
-        )
-
-    return said
 
 
 def _export(d: str, x: dict[str, Any]) -> Said:
@@ -452,15 +435,6 @@ RULES: dict[str, Rule] = {
     ),
     "export_notebook": lambda d, x: (f"Exported {_file(d)}", "notebooks", _document(d)),
     "export_script": lambda d, x: (f"Exported {_file(d)}", "scripts", _document(d)),
-    # Streamlit apps: the canvas's pages and blocks.
-    "streamlit_add_page": _app_page("Added the page"),
-    "streamlit_change_page": _app_page("Changed the page"),
-    "streamlit_remove_page": _app_page("Removed the page"),
-    "streamlit_place_block": _app_page("Placed the block"),
-    "streamlit_change_block": _app_page("Changed the block"),
-    "streamlit_remove_block": _app_page("Removed the block"),
-    "export_streamlit_app": lambda d, x: (f"Exported a Streamlit app to {_file(d)}", "apps", None),
-    "save_streamlit_app_as": lambda d, x: (f"Saved a Streamlit app as {_file(d)}", "apps", None),
     # Variables (the Variables page): names only, never a value.
     "add_variable": lambda d, x: (f"Added the variable {d}", "variables", _area("variables")),
     "change_variable": lambda d, x: (f"Changed the variable {d}", "variables", _area("variables")),
@@ -482,20 +456,10 @@ RULES: dict[str, Rule] = {
     "project_import": lambda d, x: ("Imported into the project", "project", _area("project")),
     "new_project": lambda d, x: (f"Made the project folder {_file(d)}", "project", _area("project")),
     "export_data": lambda d, x: ("Exported data.py", "notebooks", _document(d)),
-    # Settings' Team box (one GitHub repository for the team library and its projects).
+    # Settings' Team box (a team folder on a share).
     "team_join": lambda d, x: ("Joined a team", "project", None),
     "team_start": lambda d, x: (f"Started a team ({x.get('files')} files pushed)", "project", None),
     "team_leave": lambda d, x: ("Left the team", "project", None),
-    # Share a running app with the organization (Microsoft Dev Tunnels): which app, never its link.
-    "share_install": lambda d, x: ("Installed devtunnel (for sharing apps)", "apps", None),
-    "share_sign_in": lambda d, x: ("Signed in to share apps with the organization", "apps", None),
-    "share_start": lambda d, x: (f"Shared {d} with the organization", "apps", None),
-    "share_stop": lambda d, x: (
-        f"Stopped sharing {d}"
-        + (f" ({_name(x.get('why'))})" if x.get("why") not in (None, "stopped") else ""),
-        "apps",
-        None,
-    ),
 }
 
 
@@ -505,8 +469,6 @@ _CHANGE_AREAS = {
     "connection": "connections",
     "api": "apis",
     "endpoint": "apis",
-    "widget": "apps",
-    "canvas": "apps",
     "notebook": "notebooks",
     "script": "scripts",
     "variable": "variables",
@@ -514,7 +476,7 @@ _CHANGE_AREAS = {
 
 
 def _changed(d: str, x: dict[str, Any]) -> Said | None:
-    """A change no other entry says (the change log's own event: an API's drift, API.py's endpoints)."""
+    """A change no other entry says (the change log's own event: an API's drift)."""
     change = x.get("change")
     if not isinstance(change, dict):
         return None

@@ -1,15 +1,11 @@
 # forms_recon
 
-A Swiss Army Bench project: open this folder with Swiss Army Bench (Open project), or work on its files
-in any editor. It is ordinary files, so it can be a Git repository.
+A month's reconciliations as one Excel workbook, made with no Swiss Army Bench: `workbook.py` reads the
+month's latest run of each reconciliation from a project's sandbox (`.sab/sandbox/sandbox.duckdb`) through
+`adapter.py` and lays it out with `sab_excel.py`, the project scaffold's two files beside it.
 
-- `data.ipynb` makes the tables; `data.py` is its export (do not edit it by hand).
-- `.sab/` is the app's own state: `project.json` (each table's source and steps, the tabs and windows),
-  `visualizations.json` and `visualizations/` (Visualizations and its saved dashboards), `model.json`
-  (the relationships).
-- `.sab/data/` holds a table's rows only when you ticked Keep its rows; `sandbox/` the sandbox's tables
-  (Add to sandbox), for the local sandbox APIs. Data is sensitive, so
-  `.gitignore` and `.sab/.gitignore` keep it out of Git; remove those lines to commit data on purpose.
-- No password, token or secret is ever written here: a connection is named, and each computer finds its
-  password in its own keyring, environment or key vault.
-- Export outline (the project's menu) writes `ARCHITECTURE.md`: the project for someone joining it.
+    python workbook.py 2026-10            writes workbooks/forms_recon_2026_10.xlsx
+
+It was the owner's first app proof of concept (a local sandbox API, a canvas and widgets); the app parts went
+on 2026-12-03, when Swiss Army Bench became for data analysis and modeling only. The workbook stays: any
+project may deliver one (Plans/excel.plan.md). tests/test_workbook_deliverable.py runs it on made-up data.

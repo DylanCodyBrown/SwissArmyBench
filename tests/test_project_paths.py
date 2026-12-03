@@ -108,7 +108,6 @@ ASKERS = (
     "services/project_outline.py",
     "services/context_md.py",
     "services/project_scope.py",
-    "services/api_export.py",
     "domain/script_ide.py",
     "domain/code_tree.py",
     "domain/project_python.py",

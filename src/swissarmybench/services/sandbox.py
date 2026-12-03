@@ -1,4 +1,4 @@
-"""A project's sandbox (domain/sandbox.py): the data a local sandbox API reads and writes, and nothing else.
+"""A project's sandbox (domain/sandbox.py): a DuckDB file of tables to try changes on, apart from live data.
 
   list        the tables (rows, columns, where each came from), the baseline, the checkpoints, the change log
   add         a table in, on the user's action: an open grid's view (after its steps), a connection's table
@@ -103,8 +103,6 @@ class Files(Protocol):
     def restore_checkpoint(self, name: str) -> bool: ...
 
     def delete_checkpoint(self, name: str) -> None: ...
-
-    def copy_to(self, target: Any) -> None: ...
 
 
 class Sources(Protocol):
@@ -231,7 +229,7 @@ class Sandbox:
         self.version = 0  # every change: [Sandbox]'s reads in DuckDB SQL are read again
         self.changed: list[Callable[[list[str]], Awaitable[None]]] = []  # tables a write touched
         self._key_note = ""  # why a table came in without its key (add's answer)
-        # The adapter's door: a local sandbox API's reads, queries and writes (DataDoor, below).
+        # The adapter's door: adapter.Remote's reads, queries and writes on it (DataDoor, below).
         self.door = DataDoor(self)
 
     # ===== which sandbox =====
@@ -392,48 +390,6 @@ class Sandbox:
         if self._project() is None:
             return []
         return [str(t["name"]) for t in await self._run(self._files().tables)]
-
-    def table_columns(self) -> list[tuple[str, list[str]]]:
-        """Each sandbox table and its columns (API.py's SQL completion; off the loop is not needed: small)."""
-        if self._project() is None:
-            return []
-        files = self._files()
-        if not files.exists():
-            return []
-        return [(str(t["name"]), [str(c["name"]) for c in t["columns"]]) for t in files.tables()]
-
-    def mock_dialects(self) -> dict[str, tuple[str, list[str]]]:
-        """Each name connection("…") takes in API.py, with its mock's dialect and the sandbox tables it reads
-        (API.py's squiggles: the SQL the mock would refuse). From sandbox.json and the file's names."""
-        if self._project() is None:
-            return {}
-        files = self._files()
-        if not files.exists():
-            return {}
-        meta = files.read_meta()
-        names = files.table_names()
-        out: dict[str, tuple[str, list[str]]] = {rules.NAME: ("duckdb", names)}
-        for table, info in meta.tables.items():
-            client = info.get("client") or {}
-            connection = str(client.get("connection") or "")
-            if connection and not rules.is_sandbox(connection):
-                dialect, mine = out.get(connection, (str(client.get("dialect") or "duckdb"), []))
-                out[connection] = (dialect, [*mine, table])
-        return out
-
-    def mock_names(self) -> list[tuple[str, str]]:
-        """The names connection("…") takes in API.py: Sandbox, and each connection a sandbox table came
-        from, with the client it is mocked as (read from sandbox.json: no query)."""
-        if self._project() is None:
-            return []
-        meta = self._files().read_meta()
-        out = {rules.NAME: "the sandbox (plain DuckDB)"}
-        for info in meta.tables.values():
-            client = info.get("client") or {}
-            if client.get("connection"):
-                what = client.get("template") or client.get("dialect") or client.get("kind")
-                out.setdefault(str(client["connection"]), f"mock of its client ({what})")
-        return sorted(out.items(), key=lambda kv: (kv[0] != rules.NAME, kv[0].casefold()))
 
     async def names_and_columns(self) -> list[dict[str, Any]]:
         """The Catalog's Sandbox section: each table as the listing has it (rows, columns, designation,
@@ -804,12 +760,6 @@ class Sandbox:
             return f"{table} in the {rules.NAME}"
         return f"{variant.get('title') or table}: {rules.origin_words(variant)}"
 
-    def copy_now(self, target: Any) -> None:
-        """The sandbox as it is now, copied whole (a local sandbox API's export, on the user's tick; called
-        off
-        the loop: the file's own lock keeps it whole)."""
-        self._files().copy_to(target)
-
     async def read_table(self, name: str) -> Any:
         """A sandbox table whole, as Arrow ([Sandbox].orders in DuckDB SQL)."""
         files = self._files()
@@ -818,7 +768,7 @@ class Sandbox:
             raise LookupError(f"The sandbox has no table named {name}.")
         return await self._run(files.arrow, real)
 
-    # ===== the API's data door (DataDoor, below), and what it asks of the sandbox =====
+    # ===== the adapter's data door (DataDoor, below), and what it asks of the sandbox =====
 
     def open_files(self) -> Files:
         """The open project's sandbox file (Conflict: no project open)."""
@@ -1049,9 +999,9 @@ class SandboxCore(Protocol):
 
 
 class DataDoor:
-    """The adapter's door into the project's sandbox (Plans/adapter.plan.md): what a local sandbox API's
-    adapter.Remote reads, queries and writes through /sandbox/data/<key>/ (tables, read, query, write,
-    write_all), each table one a connection is mocked over; every write counted in the change log as any API
+    """The adapter's door into the project's sandbox (Plans/adapter.plan.md): what adapter.Remote reads,
+    queries and writes through /sandbox/adapter/ (tables, read, query, write, write_all; the token's), each
+    table one a connection is mocked over; every write counted in the change log as any API
     write is (Reset undoes it). Split from Sandbox (craft review 2026-11-22), which keeps the tables, Reset,
     checkpoints and the grid."""
 

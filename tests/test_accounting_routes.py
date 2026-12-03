@@ -33,7 +33,7 @@ def test_an_accounting_project_sets_its_mode(on: TestClient, tmp_path: Path) -> 
     about = on.get("/accounting", headers=AUTH).json()
     assert about["mode"]["canvases"] == ["excel"] and "pivot" in about["kinds"]
     modes = [m["type"] for m in on.get("/app/modes", headers=AUTH).json()["modes"]]
-    assert modes == ["bi", "streamlit", "accounting", "codeapp", "powerbi"]
+    assert modes == ["bi", "accounting", "powerbi"]
     assert on.get("/app/mode", headers=AUTH).json()["mode"]["type"] == "bi"  # no project: the base's
     made = on.post(
         "/projects", json={"folder": str(tmp_path), "name": "books", "type": "accounting"}, headers=AUTH
@@ -42,7 +42,6 @@ def test_an_accounting_project_sets_its_mode(on: TestClient, tmp_path: Path) -> 
     folder = Path(made.json()["folder"])
     assert json.loads((folder / ".sab" / "project.json").read_text()) == {"type": "accounting"}
     assert (folder / "workbook.design.json").exists() and (folder / "workbook.py").exists()
-    assert not list(folder.glob("*.stapp.json"))  # no Streamlit app in an Accounting project
     assert any(p.endswith("workbook.design.json") for p in made.json()["files"])
     mode = on.get("/app/mode", headers=AUTH).json()
     assert mode["project_type"] == "accounting"
@@ -50,7 +49,7 @@ def test_an_accounting_project_sets_its_mode(on: TestClient, tmp_path: Path) -> 
     # Another project (the base's type): the base's mode, the Excel canvas not offered.
     other = on.post("/projects", json={"folder": str(tmp_path), "name": "analysis"}, headers=AUTH).json()
     assert not (Path(other["folder"]) / ".sab" / "project.json").exists()  # the base's type: no file
-    assert on.get("/app/mode", headers=AUTH).json()["mode"]["canvases"] == ["streamlit"]
+    assert on.get("/app/mode", headers=AUTH).json()["mode"]["canvases"] == []
 
 
 def test_design_play_download_and_export(on: TestClient, tmp_path: Path) -> None:

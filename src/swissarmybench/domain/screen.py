@@ -120,17 +120,6 @@ PARTS: dict[str, dict[str, Any]] = {
     # A script or a .sql file: its language and whether it runs.
     # A Power Query file linked to an Excel workbook: the workbook's name (its Save writes into it).
     "script": {"language": NAME, "running": FLAG, "workbook": NAME},
-    "canvas": {
-        "path": NAME,
-        "page": NAME,
-        "pages": NAMES,
-        "layout": NAME,  # desktop or phone
-        "selection": Many({"id": NAME, "kind": NAME, "widget": NAME, "title": NAME}),
-        "items": COUNT,
-        "zoom": COUNT,
-        "playing": FLAG,
-        "full_screen": FLAG,
-    },
     "analyze": {
         "analysis": NAME,
         "table": NAME,
@@ -203,8 +192,6 @@ KINDS: dict[str, str] = {
     "grids": "tables",
     "tables": "tables",
     "workspace": "tables",
-    "widget": "widgets",
-    "apps": "canvas",
     "session": "history",  # 2026-12-02: the Session page is History
 }
 
@@ -256,7 +243,7 @@ TRIMS: tuple[tuple[str, str], ...] = (
 
 
 def kind_of(page: str) -> str:
-    """The kind of window a page makes: its first path part (tables, notebooks, scripts, canvas...)."""
+    """The kind of window a page makes: its first path part (tables, notebooks, scripts, analyze...)."""
     first = page.strip("/").split("/", 1)[0].split("?", 1)[0].lower()
     return KINDS.get(first, first or "home")
 
@@ -466,9 +453,6 @@ def shows(state: dict[str, Any]) -> str:
         said.append(f"cursor at line {state['cursor'].get('line', 0)}")
     if state.get("notebook", {}).get("focused"):
         said.append(f"cell [{state['notebook']['focused']}] in focus")
-    canvas = state.get("canvas", {})
-    if canvas:
-        said.append(f"canvas {canvas.get('path', '')} page {canvas.get('page', '')}".rstrip())
     analyze = state.get("analyze", {})
     if analyze:
         said.append(

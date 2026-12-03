@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from swissarmybench.domain import blades as blade_rules
@@ -30,7 +30,6 @@ from swissarmybench.domain import environment as requirements_rules
 from swissarmybench.domain import project_needs as needs_rules
 from swissarmybench.domain import project_python as rules
 from swissarmybench.domain.blades import Blade
-from swissarmybench.services.hooks import Hooks
 from swissarmybench.services.ports import Approvals
 from swissarmybench.services.workspace import Conflict, Workspace
 
@@ -79,8 +78,8 @@ class ProjectPython:
         self.end_session: Callable[[], Awaitable[Any]] | None = end_session
         self.session_kernel: Callable[[], str | None] = session_kernel
         self.forget_environment: Callable[[str], None] | None = forget_environment
-        # What the project's type needs in its `.venv` beyond requirements.txt (extensions.requirements_of:
-        # Streamlit for a canvas), by the project's folder.
+        # What the project's type needs in its `.venv` beyond requirements.txt (extensions.requirements_of),
+        # by the project's folder.
         self.type_requirements: Callable[[str], list[str]] = type_requirements
         # What the project needs, installed at once as it opens (ProjectInstalls; the composition root's).
         self.installs: ProjectInstalls | None = None
@@ -260,13 +259,11 @@ class NeedSources:
 
     connections  the names of the connections the open project uses (services/project_scope.py ProjectUse)
     blade_of     a connection's saved blade by its name (its code: the packages it imports)
-    hooks        what an extension adds: hooks.project_code, the canvases' widgets as (why, code)
     touched      requirements.txt written: the code files' watch told
     """
 
     connections: Callable[[], list[str]] = lambda: []
     blade_of: Callable[[str], Blade] | None = None
-    hooks: Hooks = field(default_factory=Hooks)
     touched: Callable[[str], Awaitable[Any]] | None = None
 
 
@@ -411,7 +408,6 @@ class ProjectInstalls:
             for where, text in files
             for piece in needs_rules.code_of(where, text)
         ]
-        code += [needs_rules.Code(why, text) for why, text in self._sources.hooks.project_code(folder)]
         found = needs_rules.needs(
             self.files.read_requirements(folder),
             [(spec, TYPE_WHY) for spec in self._python.type_requirements(folder)],

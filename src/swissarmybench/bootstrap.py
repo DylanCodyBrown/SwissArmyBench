@@ -34,7 +34,6 @@ from swissarmybench.adapters import environment as environment_files
 from swissarmybench.adapters import export as export_writer
 from swissarmybench.adapters import history as history_files
 from swissarmybench.adapters import sandbox as sandbox_disk
-from swissarmybench.adapters.api_export import ExportFolder
 from swissarmybench.adapters.apis import ApiFiles, ApiLibrary, SpecSource
 from swissarmybench.adapters.app_registrations import MicrosoftProbe, RegistrationFiles
 from swissarmybench.adapters.atomic_files import freeze as freeze_folder
@@ -59,7 +58,6 @@ from swissarmybench.adapters.found_connections import ConnectionFinder
 from swissarmybench.adapters.intellisense import JediWorld, Linters, ProjectModules
 from swissarmybench.adapters.library import LibraryFolder
 from swissarmybench.adapters.live_updates import LiveUpdates
-from swissarmybench.adapters.local_api import LocalApiFiles
 from swissarmybench.adapters.pins import PinFiles
 from swissarmybench.adapters.presence import PresenceFiles
 from swissarmybench.adapters.project_explorer import ExplorerFiles, ExplorerSettings
@@ -83,26 +81,21 @@ from swissarmybench.adapters.structure_files import Codecs as StructureCodecs
 from swissarmybench.adapters.structure_files import StructureFiles, rows_to_table
 from swissarmybench.adapters.team import TeamFiles
 from swissarmybench.adapters.team_scan import TeamFinder
-from swissarmybench.adapters.tunnels import TunnelFiles
 from swissarmybench.adapters.updates import HttpFeed, UpdateSwitchFile, WhatsNewFiles, take_failure_note
 from swissarmybench.adapters.variables import (
     ProcessEnvironment,
     VariableFiles,
     VariableKeyring,
     backup_copies,
-    publish_api,
 )
 from swissarmybench.adapters.vault_names import VaultNameFiles
 from swissarmybench.adapters.views import ViewEngine
 from swissarmybench.adapters.workbench import Documents
 from swissarmybench.client import kernel_intel
-from swissarmybench.domain import api_patterns as api_pattern_rules
-from swissarmybench.domain import api_targets as api_target_rules
 from swissarmybench.domain import blade_tables, project_paths
 from swissarmybench.domain import connection_slots as slot_rules
 from swissarmybench.domain import library as library_rules
 from swissarmybench.domain import library_setup as setup_rules
-from swissarmybench.domain import local_api as local_api_rules
 from swissarmybench.domain import sandbox as sandbox_rules
 from swissarmybench.domain import variables as variable_rules
 from swissarmybench.domain.grids import GridRegistry
@@ -110,7 +103,7 @@ from swissarmybench.domain.project_scope import APP_FOLDER
 from swissarmybench.domain.sab_files import APP_GITIGNORE, APP_IGNORE_FILE
 from swissarmybench.domain.steps import describe_steps
 from swissarmybench.extensions import manifest
-from swissarmybench.server import api_runs, api_runtime, blade_runner, dialog_runner, file_manager
+from swissarmybench.server import blade_runner, dialog_runner, file_manager
 from swissarmybench.server.blade_templates import OLD_POWERBI_CATALOGS, TEMPLATES
 from swissarmybench.server.claude_finder import Finder as ClaudeFinder
 from swissarmybench.server.claude_finder import RecordingStarter, StandinFinder, own_command
@@ -121,7 +114,6 @@ from swissarmybench.server.kernels import Launcher
 from swissarmybench.server.lifecycle import process_alive as lifecycle_process_alive
 from swissarmybench.server.script_check import lint as script_lint
 from swissarmybench.server.text_process import run_text
-from swissarmybench.server.tunnels import DevTunnelProgram
 from swissarmybench.server.updater import Helper as UpdateHelper
 from swissarmybench.services import explorer as explorer_providers
 from swissarmybench.services.actions import Actions
@@ -130,7 +122,6 @@ from swissarmybench.services.analysis import Analysis
 from swissarmybench.services.analyze import Analyze
 from swissarmybench.services.annotations import Annotations
 from swissarmybench.services.api_explorer import Explorer as ApiExplorer
-from swissarmybench.services.api_export import ApiExport
 from swissarmybench.services.apis import Apis
 from swissarmybench.services.app_registrations import AppRegistrations
 from swissarmybench.services.background import keep
@@ -175,7 +166,6 @@ from swissarmybench.services.library import Library
 from swissarmybench.services.library_setup import LibrarySetup, SharedProjects
 from swissarmybench.services.lifecycle import Lifecycle
 from swissarmybench.services.lineage import Lineage
-from swissarmybench.services.local_api import LocalApi
 from swissarmybench.services.modes import Modes
 from swissarmybench.services.navigation import Navigation
 from swissarmybench.services.pins import Pins
@@ -203,7 +193,6 @@ from swissarmybench.services.script_ide import ScriptIde
 from swissarmybench.services.script_runs import ScriptRuns
 from swissarmybench.services.session_log import Heard, SessionLog
 from swissarmybench.services.shared_catalog import Here, SharedCatalog, connections_here
-from swissarmybench.services.sharing import Sharing
 from swissarmybench.services.snapshots import Snapshots
 from swissarmybench.services.sql import SqlBox
 from swissarmybench.services.sql_files import SqlFiles
@@ -303,10 +292,7 @@ class Services:
     library: Library
     library_setup: LibrarySetup
     team: Team
-    sharing: Sharing
     sandbox: Sandbox
-    local_api: LocalApi
-    api_export: ApiExport
     scaffold: Scaffold
     shared_catalog: SharedCatalog
     app_registrations: AppRegistrations
@@ -427,7 +413,7 @@ def _beta_log(
     )
 
 
-# ----- the app's own life: extensions, the Team box, sharing, updates (bootstrap's order) -----
+# ----- the app's own life: extensions, the Team box, updates (bootstrap's order) -----
 
 
 def _extensions(ws: Workspace, live: LiveUpdates, approvals: Approvals, install_packages: Any) -> Extensions:
@@ -457,20 +443,6 @@ def _team(b: Built, file_manager: Any) -> Team:
         TeamFiles(file_manager.show), str(b.state_dir), b.approvals, finder=finder,
         me=lambda: b.collaboration.me().name if b.has("collaboration") else "",
     )  # fmt: skip
-
-
-def _sharing(ws: Workspace, hooks: Hooks, approvals: Approvals, state_dir: Path, port: int) -> Sharing:
-    """Share a running app with your organization (Microsoft Dev Tunnels; the third way data leaves this
-    computer, on the user's click): devtunnel in the state folder's devtunnel/, got on the first share."""
-    sharing = Sharing(
-        ws,
-        DevTunnelProgram(TunnelFiles(state_dir / "devtunnel")),
-        lambda: hooks.share_targets,
-        approvals,
-        port,
-    )
-    hooks.sharing = sharing
-    return sharing
 
 
 def _updates(
@@ -676,8 +648,6 @@ class Built:
     explorer: Explorer
     sandbox: Sandbox
     sandbox_alias: SandboxAlias
-    api_targets: api_target_rules.Registry
-    local_api: LocalApi
     sessions: Sessions
     environment: Environment
     project_python: ProjectPython
@@ -691,7 +661,6 @@ class Built:
     pins: Pins
     presence: Presence
     project_guard: ProjectGuard
-    sharing: Sharing
     updates: Updates
     claude_files: ClaudeFiles
     agent: AgentService
@@ -708,7 +677,6 @@ class Built:
     keys: KeyFinder
     tie_out: TieOut
     script_exports: ScriptExports
-    api_export: ApiExport
     scaffold: Scaffold
     # ----- what only the doors use (_doors) -----
     profiles: Profiles
@@ -794,7 +762,6 @@ def bootstrap(
 # none is its service's constructor argument). Each is checked at the end of bootstrap(), so a part moved
 # before what it needs fails at start, not on a click.
 LATE_BOUND = (
-    "hooks.sharing",  # Hooks <-> Sharing: Sharing reads the hooks' share targets, a target's stop tells it
     "datasets.changed_on_disk",  # DatasetService <-> FileWatch: the watch reads the tables' origins
     "datasets.not_now",  # the same cycle
     "datasets.origins.document_of",  # DatasetService -> Workbench -> BladeService (Open as grid) -> it
@@ -808,7 +775,6 @@ LATE_BOUND = (
     "workbench.project",  # Workbench <-> ProjectPython: the session's Python; the project's session ended
     "workbench.moved_environment",  # the same cycle
     "connection_colours.fixed",  # ConnectionColours -> Sandbox -> ConnectionService (a new colour) -> it
-    "local_api.learned",  # LocalApi <-> Actions: Try it's form from the shape Actions learned of its calls
 )
 
 
@@ -1005,7 +971,7 @@ def _models_and_cells(b: Built) -> None:
         table_reader.planned_arrow_stream,  # type: ignore[arg-type]
     )
     b.project_files = ProjectFiles()
-    # What the extensions hand back once built (services/hooks.py): documents, a canvas, what stops with what.
+    # What the extensions hand back once built (services/hooks.py): documents, what stops with what.
     b.hooks = hooks = Hooks()
     b.data_export = DataExport(
         b.project_files,
@@ -1125,7 +1091,6 @@ def _connections(b: Built) -> None:
         b.project_files,
         b.table_cells.group_cells,
         export_data=b.data_export.export_data,
-        project_app=lambda name: b.hooks.project_app(name),
         remember=lambda path: b.documents.remember(path, time.time()),
         approvals=b.approvals,
         scaffold=_scaffold_of,
@@ -1205,7 +1170,6 @@ def _projects(b: Built) -> None:
         b.approvals,
         default_folder=str(settings.projects_dir),
         modes=extension_modules.modes,
-        streamlit=extension_modules.STREAMLIT_KIND,
     )
     sab_projects.shared_folder = b.project_explorer.shared_folder
 
@@ -1309,7 +1273,6 @@ def _structures_and_apis(b: Built) -> None:
             open_tables=lambda: {i.name for i in b.store.all()},
             connections=b.blade_store.all,
             references=b.connection_usage.references,
-            api_text=lambda folder: LocalApiFiles.read(str(Path(folder) / local_api_rules.FILE)),
             inside=_inside,
             code_texts=ProjectFiles.code_texts,
             known=lambda: [h.name for h in b.connections_here()] + list(b.shared_catalog.catalogs()),
@@ -1449,7 +1412,7 @@ def _found_and_setup(b: Built) -> None:
             datasets=b.datasets, sab_projects=b.sab_projects, workbench=b.workbench, sessions=b.sessions,
             structures=b.structures, settings=variables, cards=b.cards, models=b.models,
             document_paths=partial(usage_documents, b),
-            read=b.documents.read, project_names=b.project_files.names, project_file=b.project_files.read,
+            read=b.documents.read,
             remove_file=environment_files.remove_structure_file, touched=b.code_files.touched,
         ),
         ProjectLibraries(environment_files),
@@ -1457,7 +1420,7 @@ def _found_and_setup(b: Built) -> None:
         b.project_python,
     )  # fmt: skip
     b.live.listeners.append(b.environment.heard)  # then what the project needs: as it opens, as code is saved
-    needs = NeedSources(b.project_use.connections, blade_store.get, b.hooks, b.code_files.touched)
+    needs = NeedSources(b.project_use.connections, blade_store.get, b.code_files.touched)
     installs = ProjectInstalls(b.project_python, install, b.approvals, needs, b.environment.changed)
     b.live.listeners.append(installs.heard)
     # Shared projects: each one's connections that do not work here, and one opened that only works here.
@@ -1502,11 +1465,11 @@ def _setup_and_explorer(b: Built) -> None:
     )  # fmt: skip
 
 
-# ----- the project's sandbox and its local sandbox API -----
+# ----- the project's sandbox -----
 
 
 def _sandbox_part(b: Built) -> None:
-    """The project's sandbox (domain/sandbox.py): the data a local sandbox API reads and writes, mocked as the
+    """The project's sandbox (domain/sandbox.py): local test data, never live, mocked as the
     client of the connection each table came from; [Sandbox].orders in DuckDB SQL; a Catalog section."""
     ws, datasets, connections, connection_tables = b.ws, b.datasets, b.connections, b.connection_tables
 
@@ -1536,47 +1499,20 @@ def _sandbox_part(b: Built) -> None:
 
     b.live.listeners.append(sandbox.heard)  # a project closed: its sandbox's file let go
     b.connection_colours.fixed = sandbox.colours  # the Sandbox as a connection: its own colour
-    # The local sandbox API's framework targets: the base's three, then each extension's that is on.
-    b.api_targets = api_targets = api_target_rules.Registry()
-    for extension in b.on_extensions:
-        declared = extension_modules.manifest(extension)
-        for raw in declared.API_TARGETS:
-            api_targets.add(api_target_rules.from_extension(raw, declared.ID))
-    # The project's local sandbox API (API.py): hosted in a process of its own that gets only the sandbox.
-    b.local_api = LocalApi(
-        ws,
-        sandbox.folder,
-        LocalApiFiles(),
-        api_runs.start,
-        sandbox,
-        b.approvals,
-        data_url=lambda key: f"http://127.0.0.1:{b.port}/sandbox/data/{key}",
-        catalog=b.catalogs,
-        publish=publish_api,
-        api_uses=lambda: b.hooks.api_uses(),  # the canvases' (an extension's), through the hooks
-        target_ids=api_targets.ids,
-        targets=api_targets.listing,
-    )
-    for extension in b.on_extensions:  # the endpoint wizard's patterns an extension adds
-        declared = extension_modules.manifest(extension)
-        for raw in declared.API_PATTERNS:
-            b.local_api.patterns.add(api_pattern_rules.from_extension(raw, declared.ID))
     b.explorer.register("sandbox", explorer_providers.sandbox_provider(sandbox.names_and_columns))
-    # Every API's actions through api_adapter (Plans/api-adapter.plan.md): the library's and the local one's.
+    # Every API's actions through api_adapter (Plans/api-adapter.plan.md): the library's.
     b.actions = Actions(
-        ws, b.api_explorer, b.local_api, ApiFiles(), sandbox.folder, b.approvals,
-        lambda: datetime.now(UTC).date().isoformat(), hooks=b.hooks, api_adapter=api_adapter,
-        adapter_text=lambda: Path(api_adapter.__file__).read_text(encoding="utf-8"),
+        ws, b.api_explorer, ApiFiles(), sandbox.folder, b.approvals,
+        lambda: datetime.now(UTC).date().isoformat(), api_adapter=api_adapter,
         changed=b.code_files.touched,
         show=lambda path, at: b.workbench_window.ask(
             "file.openCell" if "cell" in at else "file.openAt", {"path": path, **at}, "app"
         ),
         stats=b.call_stats,
     )  # fmt: skip
-    b.local_api.learned = b.actions.local_learned  # Try it fills its form from the learned shape
 
 
-# ----- the app's own life: what is open, extensions, the Team box, sharing, updates -----
+# ----- the app's own life: what is open, extensions, the Team box, updates -----
 
 
 def _app_life(b: Built) -> None:
@@ -1587,7 +1523,6 @@ def _app_life(b: Built) -> None:
     # The Extensions page: the library's folder extensions (the built-in features have nothing to install).
     b.extensions = _extensions(ws, live, approvals, b.blades.install)
     b.team = _team(b, file_manager)
-    b.sharing = _sharing(ws, b.hooks, approvals, state_dir, b.port)
     open_work = partial(
         what_is_open,
         lambda: [{"grid": g.id, "name": g.dataset} for g in ws.grids.all() if b.store.get(g.dataset)],
@@ -1624,8 +1559,7 @@ def _editors_and_claude(b: Built) -> None:
         dialect_of=lambda name: next(
             (x.dialect for x in b.blade_store.all() if x.name.casefold() == name.casefold()), None
         ),
-        read_file=lambda path: b.documents.read(path)[0], sandbox_clients=b.sandbox.mock_names,
-        sandbox_tables=b.sandbox.table_columns, sandbox_mocks=b.sandbox.mock_dialects,
+        read_file=lambda path: b.documents.read(path)[0],
     )  # fmt: skip
     b.script_ide = ScriptIde(
         ws,
@@ -1712,7 +1646,7 @@ def _outline_dialogs_and_life(b: Built) -> None:
         usage=b.connection_usage.usage, table_cells=b.table_cells.listing, origin_of=b.datasets.origins.get,
         kernel_document=b.workbench.document_of, relationships=b.models.current,
         dashboards=lambda: saved_dashboards(b.dashboards),
-        run_settings=b.script_runs.settings, app_pages=lambda path, text: b.hooks.app_pages(path, text),
+        run_settings=b.script_runs.settings,
         scope_tables=b.project_tables.used,
         portability=CardPortability(lambda: b.connection_usage.overview()["connections"]),
     )  # fmt: skip
@@ -1741,7 +1675,7 @@ def _outline_dialogs_and_life(b: Built) -> None:
     b.tie_out = TieOut(b.compares)
 
 
-# ----- exports: a document as one script, a local sandbox API for its framework target -----
+# ----- exports: a document as one script -----
 
 
 _CARRIED_FILES = {"sab_excel": "sab_excel.py", "adapter": "adapters/adapter.py"}
@@ -1754,7 +1688,7 @@ def _carried_file(module: str) -> str | None:
 
 
 def _exports(b: Built) -> None:
-    ws, sandbox = b.ws, b.sandbox
+    ws = b.ws
     # Export as one Python script: the document's cells, its connections' own code, ruff's check.
     b.script_exports = ScriptExports(
         ws,
@@ -1767,20 +1701,6 @@ def _exports(b: Built) -> None:
         join=lambda folder, name: str(Path(folder) / name),
         inline=b.apis.inline,  # an API_<name>.py the document imports travels inside the export
         carried=_carried_file,  # sab_excel.py or adapter.py, for a blade that imports it by that name
-    )
-    # A local sandbox API exported for its framework target: the real connections' own code.
-    b.api_export = ApiExport(
-        ws,
-        sandbox.folder,
-        lambda folder: LocalApiFiles.read(str(Path(folder) / local_api_rules.FILE)),
-        lambda: Path(api_runtime.__file__).read_text(encoding="utf-8"),
-        b.script_exports,
-        ExportFolder(sandbox.copy_now),
-        b.project_scope.edited_in,
-        b.approvals,
-        adapter_text=lambda: Path(adapter.__file__).read_text(encoding="utf-8"),
-        api_adapter_text=lambda: Path(api_adapter.__file__).read_text(encoding="utf-8"),
-        registry=b.api_targets,
     )
     b.scaffold = _scaffold(b)
 
@@ -1934,8 +1854,6 @@ def _seams(b: Built) -> Seams:
         live_listeners=b.live.listeners,
         variable_names=variable_names,
         connection_tables=b.connection_tables,
-        local_api=b.local_api,
-        actions=b.actions,
         ws=b.ws,
         settings=b.settings,
         approvals=b.agent.approvals,

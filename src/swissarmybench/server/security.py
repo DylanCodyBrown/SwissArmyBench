@@ -27,7 +27,7 @@ request and either short-circuits with a status code or passes it on. Two checks
 A page asked for in the browser (GET, Accept: text/html) with no token and no valid cookie gets a
 plain page that says how to open the app (its launcher, `swissarmybench open`), not the 401 text.
 
-A notebook's live Streamlit pages (/streamlit/live/<app>-<secret>/..., server/streamlit_proxy.py)
+A route prefix an extension declares in its SECRET_PATHS (a live page an extension serves) would
 skip the token check too, for any method and for their websocket: a frame's address cannot carry a
 header, so the path carries that app's own secret instead (random, made when the app is opened, never
 the server's token), which the route checks. Those frames are sandboxed without this server's origin,
@@ -108,7 +108,7 @@ class LocalOnlyGuard:
         self._app = app
         # The server's life (services/lifecycle.py): each request let in, (path, who, by token, started).
         self._activity = activity
-        # Live pages whose path carries their own secret (an extension's: Streamlit's, a dev server's).
+        # Live pages whose path carries their own secret (an extension's SECRET_PATHS; none built in now).
         self._secret_paths: tuple[str, ...] = tuple(secret_paths)
         self._token: bytes = token.encode("ascii")
         # The page's cookie value: a secret of this start's own (None: no cookie is accepted).

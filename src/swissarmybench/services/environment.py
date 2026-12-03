@@ -23,12 +23,11 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from swissarmybench.domain import environment as rules
-from swissarmybench.domain import local_api, notebooks
+from swissarmybench.domain import notebooks
 from swissarmybench.domain.datasets import quote
 from swissarmybench.domain.dictionary import plain_type
 from swissarmybench.domain.environment import Document, Item, Used
 from swissarmybench.domain.environments import LIBRARIES
-from swissarmybench.domain.project_scope import CANVAS_SUFFIX
 from swissarmybench.services.changes import raised
 from swissarmybench.services.ports import BACKGROUND, Approvals
 from swissarmybench.services.workspace import Conflict, NotFound, Refused, Workspace
@@ -51,8 +50,6 @@ HEARD: frozenset[str] = frozenset(
         "relationships_updated",
         "project_changed",
         "project_documents_changed",
-        "local_api_changed",
-        "canvas_changed",
         "sandbox_changed",
         "file_changed",
     }
@@ -113,11 +110,8 @@ class Sources:
     # Their variables (names, types and sizes only: the watcher's report), each with the kernel it is.
     session_values: Callable[[], list[dict[str, Any]]] = list
     open_python: Callable[[str, str], bool] | None = None
-    # The code to look for names in, canvases as (name, text), API.py's endpoints, the board's cards.
+    # The code to look for names in, the board's cards.
     documents: Callable[[], list[Document]] = list
-    canvases: Callable[[], list[tuple[str, str]]] = list
-    # API.py's path and its endpoints (domain/local_api.py's).
-    endpoints: Callable[[], tuple[str, list[Any]]] = lambda: ("", [])
     cards: Callable[[], list[Mapping[str, Any]]] = list
     relationships: Callable[[], Iterable[Any]] = list
     # Structures (services/structures.py) and the `${NAME}` settings (services/variables.py).
@@ -478,12 +472,9 @@ class Environment:
         }
         tables = {i.name for i in infos}
         grids = {g.id: g.dataset for g in self.ws.grids.all()}
-        api_path, api_endpoints = self._s.endpoints()
         uses = rules.merged(
             rules.cell_uses(documents, tables - python_names, fold=True),
             rules.cell_uses(documents, python_names),
-            rules.canvas_uses(self._s.canvases(), tables | python_names),
-            rules.endpoint_uses(api_endpoints, tables, api_path),
             rules.analysis_uses(self._s.cards(), grids),
             rules.erd_uses(self._s.relationships()),
             rules.made_from({i.name: i.query for i in infos}),
@@ -1003,8 +994,6 @@ def sources_from(
     models: Any,
     document_paths: Callable[[], list[str]],
     read: Callable[[str], tuple[str, str, float]],
-    project_names: Callable[[str], list[str]],
-    project_file: Callable[[str, str], str | None],
     remove_file: Callable[[str], None] | None = None,
     touched: Callable[[str], Awaitable[Any]] | None = None,
 ) -> Sources:
@@ -1018,32 +1007,6 @@ def sources_from(
         current = project()
         return str(current["folder"]) if current and current.get("folder") else None
 
-    def canvases() -> list[tuple[str, str]]:
-        where = folder()
-        if where is None:
-            return []
-        found = []
-        try:
-            names = [n for n in project_names(where) if n.endswith(CANVAS_SUFFIX)]
-        except OSError:
-            return []
-        for name in names:
-            text = project_file(where, name)
-            if text is not None:
-                found.append((name[: -len(CANVAS_SUFFIX)], text))
-        return found
-
-    def endpoints() -> tuple[str, list[Any]]:
-        where = folder()
-        text = project_file(where, "API.py") if where else None
-        if where is None or text is None:
-            return "", []
-        path = where.rstrip("/\\") + "/API.py"
-        try:
-            return path, list(local_api.parse(text).endpoints)
-        except (ValueError, SyntaxError):
-            return path, []
-
     return Sources(
         origin_of=datasets.origins.get,
         kernel_document=workbench.document_of,
@@ -1056,8 +1019,6 @@ def sources_from(
         session_values=sessions.values,
         open_python=sessions.open_table,
         documents=lambda: read_documents(document_paths(), read),
-        canvases=canvases,
-        endpoints=endpoints,
         cards=cards.on_tables,
         relationships=lambda: models.model.relationships,
         structures=structures,

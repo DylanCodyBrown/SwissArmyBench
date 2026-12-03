@@ -12,7 +12,7 @@ by pyflakes when this Python has it, else by Ruff's own pyflakes rules, and alwa
 What is checked: each starter of the Add connection forms in each way it signs in (with its List the tables
 and Read a table boxes, which run in the same names), SQL Server's and Azure SQL's sign-ins, Dataverse's, the
 lakes' and SharePoint's, Add API's made file for a made-up API in every auth type, the starter pack's
-Python blades, connections.py as the project scaffold and an API's export write it for saved connections,
+Python blades, connections.py as the project scaffold writes it for saved connections,
 and the sandbox mirror.
 """
 
@@ -30,7 +30,6 @@ from starlette.testclient import TestClient
 
 from swissarmybench.domain import (
     api_clients,
-    api_targets,
     apis,
     dataverse,
     intellisense,
@@ -334,8 +333,8 @@ SAVED = ("postgres", "sqlserver", "dataverse", "onelake", "delta", "sharepoint",
 
 
 def test_connections_py_for_saved_connections_is_clean_code(client: TestClient, tmp_path: Path) -> None:
-    """A connection of each family saved from its starter, then connections.py as an export and the
-    project scaffold make it (services/script_export.py connections_code, domain/scaffold.py)."""
+    """A connection of each family saved from its starter, then connections.py as the project scaffold
+    makes it (services/script_export.py connections_code, domain/scaffold.py)."""
     by_id = {t.id: t for t in TEMPLATES}
     names = []
     for template_id in SAVED:
@@ -357,10 +356,6 @@ def test_connections_py_for_saved_connections_is_clean_code(client: TestClient, 
     folder.mkdir()
     # `adapter` is the file beside it in a project; everything else it names it must define or import.
     codes = [Code("connections.py", text, frozenset())]
-    # The same connections as a local sandbox API's export carries them, with and without the sandbox's copy.
-    for sandbox in (False, True):
-        exported = api_targets.connections_module(str(made["text"]), sandbox, names)
-        codes.append(Code(f"an export's connections.py (sandbox {sandbox})", exported, frozenset()))
     found = problems(codes, folder)
     assert not found, said(found)
     # Only what its own connections read is imported: the one list of a made file's head, cut to them.

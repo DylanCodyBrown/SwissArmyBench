@@ -1,12 +1,10 @@
-"""What an update would lose (services/updates.py what_is_open) on fakes, and the local sandbox API's
-address put in an environment (adapters/variables.py publish_api) on a plain dict (craft review, item 8)."""
+"""What an update would lose (services/updates.py what_is_open) on fakes (craft review, item 8)."""
 
 from __future__ import annotations
 
 import asyncio
 from typing import Any
 
-from swissarmybench.adapters.variables import publish_api
 from swissarmybench.services.updates import what_is_open
 
 TABLES = [{"grid": "g1", "name": "orders"}]
@@ -46,11 +44,3 @@ def test_the_window_s_documents_and_their_unsaved_titles_once() -> None:
 def test_a_window_that_does_not_answer_lists_nothing() -> None:
     found = asyncio.run(what_is_open(lambda: [], lambda: True, _ask(TimeoutError()), lambda: [], lambda: 0))
     assert found["documents"] == []
-
-
-def test_publish_puts_the_address_in_and_takes_a_name_not_given_out() -> None:
-    environ = {"SAB_API_KEY": "old", "PATH": "/bin"}
-    publish_api({"SAB_API_URL": "http://127.0.0.1:9", "SAB_API_BASE": "/api"}, environ)
-    assert environ == {"PATH": "/bin", "SAB_API_URL": "http://127.0.0.1:9", "SAB_API_BASE": "/api"}
-    publish_api({}, environ)
-    assert environ == {"PATH": "/bin"}

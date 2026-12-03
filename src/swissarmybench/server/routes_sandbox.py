@@ -14,25 +14,20 @@ POST  /sandbox/drop                  Remove the sandbox: sandbox/, its two files
 POST  /sandbox/baseline              the sandbox as it is now made the baseline     sandbox_checkpoint
 POST  /sandbox/checkpoints           {"name", "action": save | delete}                      sandbox_checkpoint
 POST  /sandbox/checkpoints/restore   {"name"}                                                 sandbox_restore
-POST  /sandbox/adapter/{tables|read|query|write|write_all}  the five below with the token (an in-app caller)
-POST  /sandbox/data/{key}/tables     adapter.Remote's tables(source): {"connection"}; a running local
-                                     sandbox API's own key in the path instead of the token
-                                     (server/security.py's secret paths)
-POST  /sandbox/data/{key}/read       its read: {"connection", "table", "plan"}; an Arrow IPC stream
+POST  /sandbox/adapter/tables      adapter.Remote's tables(source): {"connection"}, with the token
+POST  /sandbox/adapter/read        its read: {"connection", "table", "plan"}; an Arrow IPC stream
                                      (X-Sab-Folded: the plan's parts folded)
-POST  /sandbox/data/{key}/query      its query: {"connection", "sql", "params"}: the connection's own SQL made
-                                     DuckDB SQL over its sandbox tables; an Arrow IPC stream
-POST  /sandbox/data/{key}/write      its write: an Arrow IPC stream; ?connection&table&key&mode; the counts
-POST  /sandbox/data/{key}/write_all  several writes all or none: a JSON line {"connection", "writes":
-                                     [{"table", "key", "mode", "bytes"}]}, then each one's Arrow IPC stream
+POST  /sandbox/adapter/query       its query: {"connection", "sql", "params"}: the connection's own SQL
+                                     made DuckDB SQL over its sandbox tables; an Arrow IPC stream
+POST  /sandbox/adapter/write       its write: an Arrow IPC stream; ?connection&table&key&mode; the counts
+POST  /sandbox/adapter/write_all   several writes all or none: a JSON line, then each one's Arrow stream
 """
 
 from __future__ import annotations
 
 import io
 import json
-import secrets
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from typing import Any
 
 import pyarrow.ipc as ipc
@@ -48,26 +43,16 @@ from swissarmybench.server.http import (
 )
 from swissarmybench.services.sandbox import Sandbox
 
-DATA_PREFIX = "/sandbox/data/"
 ARROW_STREAM = "application/vnd.apache.arrow.stream"
-ADAPTER = "/sandbox/adapter"  # the adapter's calls with the token (the key'd ones: DATA_PREFIX + key)
+ADAPTER = "/sandbox/adapter"  # the adapter's calls, with the token
 
 
-def routes(sandbox: Sandbox, keys: Callable[[], set[str]] = set) -> list[BaseRoute]:
-    def allowed(request: Request) -> bool:
-        """A key'd path: a running local sandbox API's own key; the token's path: the guard checked it."""
-        key = request.path_params.get("key")
-        return key is None or any(secrets.compare_digest(str(key), k) for k in keys())
-
+def routes(sandbox: Sandbox) -> list[BaseRoute]:
     async def adapter_tables(request: Request) -> Response:
-        if not allowed(request):
-            return error_as(PermissionError("That key is not a running local sandbox API's."), 403)
         return json_response(await sandbox.door.source_tables(await read_json(request)))
 
     async def adapter_read(request: Request) -> Response:
         """adapter.Remote's read: the batches streamed as an Arrow IPC stream, as DuckDB makes them."""
-        if not allowed(request):
-            return error_as(PermissionError("That key is not a running local sandbox API's."), 403)
         reader, folded = await sandbox.door.read_arrow(await read_json(request))
         return StreamingResponse(
             _ipc(reader), media_type=ARROW_STREAM, headers={"X-Sab-Folded": ",".join(folded)}
@@ -75,23 +60,17 @@ def routes(sandbox: Sandbox, keys: Callable[[], set[str]] = set) -> list[BaseRou
 
     async def adapter_query(request: Request) -> Response:
         """adapter.Remote's query: the connection's own SQL, its answer an Arrow IPC stream."""
-        if not allowed(request):
-            return error_as(PermissionError("That key is not a running local sandbox API's."), 403)
         reader = await sandbox.door.query_arrow(await read_json(request), "api")
         return StreamingResponse(_ipc(reader), media_type=ARROW_STREAM)
 
     async def adapter_write(request: Request) -> Response:
         """adapter.Remote's write: an Arrow IPC stream's rows; the names in the query string."""
-        if not allowed(request):
-            return error_as(PermissionError("That key is not a running local sandbox API's."), 403)
         given = {k: str(v) for k, v in request.query_params.items()}
         return json_response(await sandbox.door.write_arrow(given, await request.body(), "api"))
 
     async def adapter_write_all(request: Request) -> Response:
         """adapter.Remote's write_all: a JSON line naming each write and its stream's bytes, then the Arrow
         IPC streams one after another; all of them or none."""
-        if not allowed(request):
-            return error_as(PermissionError("That key is not a running local sandbox API's."), 403)
         body = await request.body()
         head, _, rest = body.partition(b"\n")
         try:
@@ -132,11 +111,6 @@ def routes(sandbox: Sandbox, keys: Callable[[], set[str]] = set) -> list[BaseRou
         Route(ADAPTER + "/query", adapter_query, methods=["POST"]),
         Route(ADAPTER + "/write", adapter_write, methods=["POST"]),
         Route(ADAPTER + "/write_all", adapter_write_all, methods=["POST"]),
-        Route(DATA_PREFIX + "{key}/tables", adapter_tables, methods=["POST"]),
-        Route(DATA_PREFIX + "{key}/read", adapter_read, methods=["POST"]),
-        Route(DATA_PREFIX + "{key}/query", adapter_query, methods=["POST"]),
-        Route(DATA_PREFIX + "{key}/write", adapter_write, methods=["POST"]),
-        Route(DATA_PREFIX + "{key}/write_all", adapter_write_all, methods=["POST"]),
     ]
 
 

@@ -75,10 +75,7 @@ def test_each_kind_of_action_names_its_object() -> None:
     )
     assert cell["what"] == "Added a cell to sales.ipynb" and cell["area"] == "notebooks"
     assert cell["target"] == {"place": "cell", "path": "/p/sales.ipynb", "cell": 4}
-    page = said(
-        "streamlit_add_page", "Sales: Overview", title="Sales", detail="Overview", path="/p/sales.stapp.json"
-    )
-    assert page["what"] == "Added the page Overview in Sales" and page["area"] == "apps"
+    assert rules.entry("agent", "streamlit_add_page", "Sales: Overview", {"title": "Sales"}) is None  # went
     exported = said("export", "orders", file="orders.csv", format="csv", rows=12)
     assert exported["what"] == "Exported orders to orders.csv"
     assert said("save_sab_project", None, rows=1)["what"] == "Saved the project with its rows"

@@ -75,14 +75,11 @@ def test_each_old_address_has_its_blazor_page() -> None:
         ("/notebooks", (("kind", "notebook"), ("view", "list"))): "/blazor/notebooks",
         ("/scripts", (("path", "etl/load.py"),)): "/blazor/scripts?path=etl%2Fload.py",
         ("/notebooks", (("file", "a.ipynb"),)): "/blazor/notebooks?path=a.ipynb",
-        ("/streamlit/canvas", (("path", "app.canvas.json"),)): "/blazor/canvas?path=app.canvas.json",
-        ("/streamlit/widget", (("name", "kpi"),)): "/blazor/widgets?name=kpi",
-        ("/streamlit/perf", (("canvas", "app"),)): "/blazor/perf?canvas=app",
     }
     for (path, words), blazor in cases.items():
         assert navigation.is_old_page(path)
         assert blazor_address(path, dict(words)) == blazor, path
-    for other in ("/blazor/", "/g/", "/datasets", "/static/build/main.js", "/session"):
+    for other in ("/blazor/", "/g/", "/datasets", "/static/build/main.js", "/session", "/streamlit/canvas"):
         assert not navigation.is_old_page(other)
 
 

@@ -9,15 +9,14 @@ page sortable by card with explanations of project types for beginners"). Pure r
   where           a card is Shared when its folder is under the shared projects folder, else Local (one
                   opened from elsewhere too); a filter All / Local / Shared
   cards           each project's card from its facts: name (its folder's), type, last opened, last changed,
-                  created, its folder, what it holds (notebooks, scripts, apps, tables), Git (a repository,
+                  created, its folder, what it holds (notebooks, scripts, tables), Git (a repository,
                   its branch from .git/HEAD:
                   never running git), moved or deleted
   sort            Last opened, Name, Type, Last changed, Created (ascending or descending), or Custom (the
                   cards' own order, dragged or moved left and right)
   filter          by type, and words in the name, the folder or a notebook's name
   kinds           the project types for beginners: each one's title, for whom, what you get, an example (the
-                  modes' words: the base's, each on extension's; Streamlit's is the base's until its extension
-                  brings its own)
+                  modes' words: the base's, each on extension's)
 """
 
 from __future__ import annotations
@@ -27,13 +26,13 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from swissarmybench.domain import projects
+
 SORTS: tuple[str, ...] = ("opened", "name", "type", "changed", "created", "custom")
 DEFAULT_SORT: dict[str, Any] = {"by": "opened", "descending": True}
 MAX_ORDER: int = 2_000
 MAX_QUERY: int = 200
 MAX_DOCUMENT_NAMES: int = 200
-# A Streamlit app (until the Streamlit extension brings its own type): a base project with its app's canvas.
-STREAMLIT: str = "streamlit"
 _SHA = re.compile(r"^[0-9a-f]{7,64}$")
 _EXPLAIN_FIELDS = ("title", "for_whom", "explain", "example", "deliverable")
 
@@ -144,24 +143,15 @@ def branch_of(head: str | None) -> str | None:
 
 
 def counts(documents: Iterable[Mapping[str, Any]], tables: int) -> dict[str, int]:
-    """What a project holds: its notebooks, scripts and apps (not the made exports), and its tables."""
-    found = {"notebooks": 0, "scripts": 0, "apps": 0, "tables": tables}
+    """What a project holds: its notebooks and scripts (not the made exports), and its tables."""
+    found = {"notebooks": 0, "scripts": 0, "tables": tables}
     for document in documents:
         if document.get("made"):
             continue
-        key = {"notebook": "notebooks", "script": "scripts", "app": "apps"}.get(str(document.get("kind")))
+        key = {"notebook": "notebooks", "script": "scripts"}.get(str(document.get("kind")))
         if key:
             found[key] += 1
     return found
-
-
-def kind_of(project_type: str, documents: Iterable[Mapping[str, Any]]) -> str:
-    """The card's kind: the project's type, a base project with an app's canvas shown as a Streamlit app."""
-    if project_type == "bi" and any(
-        str(d.get("path", "")).endswith((".canvas.json", ".stapp.json")) for d in documents
-    ):
-        return STREAMLIT
-    return project_type
 
 
 def card(
@@ -197,11 +187,12 @@ def card(
         }
     documents = list(facts.get("documents") or [])
     project_type = str(facts.get("type") or "bi")
-    kind = kind_of(project_type, documents)
-    known = kinds.get(kind) or kinds.get(project_type)
+    known = kinds.get(project_type)
+    gone = projects.gone_type(project_type)  # an app project: said instead of Open (it is refused there)
     out |= {
-        "type": kind,
-        "type_name": str((known or {}).get("title") or (known or {}).get("name") or kind),
+        "type": project_type,
+        "type_name": str((known or {}).get("title") or (known or {}).get("name") or project_type),
+        **({"gone": gone} if gone else {}),
         "changed": facts.get("changed"),
         "created": facts.get("created"),
         "counts": counts(documents, int(facts.get("tables") or 0)),
@@ -275,18 +266,15 @@ def filtered(
 # ===== the project types, for beginners =====
 
 
-def kinds(modes: Sequence[Mapping[str, Any]], streamlit: Mapping[str, Any]) -> list[dict[str, Any]]:
-    """Every type New project can make, with its explanation: the base's (BI), Streamlit's (the base's words
-    until a mode of that type brings its own), then each on extension's. `make`: what New project sends."""
+def kinds(modes: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Every type New project can make, with its explanation: the base's (BI), then each feature's.
+    `make`: what New project sends."""
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
-    listed = [*modes[:1], streamlit, *modes[1:]] if modes else [streamlit]
-    for mode in listed:
+    for mode in modes:
         kind = str(mode.get("type") or "")
         if not kind or kind in seen:
             continue
-        if mode is streamlit and any(m.get("type") == STREAMLIT for m in modes):
-            continue  # the Streamlit extension's own mode says it
         seen.add(kind)
         entry: dict[str, Any] = {"type": kind, "name": str(mode.get("name") or kind)}
         entry |= {f: str(mode.get(f) or "") for f in _EXPLAIN_FIELDS}

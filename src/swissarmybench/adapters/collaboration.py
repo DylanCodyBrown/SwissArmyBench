@@ -16,7 +16,6 @@ from typing import Any
 
 from swissarmybench.adapters.atomic_files import write_atomic
 from swissarmybench.domain import collaboration as rules
-from swissarmybench.domain import local_api
 
 Stamp = tuple[int, int]
 SKIPPED = {".venv", "__pycache__", "node_modules", "sandbox", "builds", "exports", ".ipynb_checkpoints"}
@@ -113,7 +112,7 @@ def _project_files(folder: Path) -> Iterator[Path]:
         depth = len(here.relative_to(folder).parts)
         dirs[:] = sorted(d for d in dirs if d not in SKIPPED and not d.startswith(".") and depth < DEEPEST)
         for name in sorted(files):
-            if name.endswith((".ipynb", ".py", ".sql", ".canvas.json")):
+            if name.endswith((".ipynb", ".py", ".sql")):
                 count += 1
                 if count > MOST_FILES:
                     return
@@ -172,23 +171,13 @@ class ProjectObjects:
         if ref.kind == "function":
             line = _functions(path.read_text(encoding="utf-8", errors="replace")).get(ref.id)
             return line is not None, line
-        if ref.kind == "endpoint":
-            return self._endpoint(path, ref.id)
-        if ref.kind == "widget":
-            return ref.id in rules.widget_ids(_json(path)), None
-        return True, None
-
-    def _endpoint(self, path: Path, name: str) -> tuple[bool, int | None]:
-        try:
-            api = local_api.parse(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, SyntaxError):
+        if ref.kind in rules.GONE_KINDS:  # an old message's API.py endpoint or widget: gone
             return False, None
-        found = next((e for e in api.endpoints if e.name == name), None)
-        return found is not None, found.line if found else None
+        return True, None
 
     def candidates(self, folder: str | None) -> list[rules.Reference]:
         """Every object of the project `@` offers: its notebooks and their cells, scripts and their functions,
-        .sql files, API.py's endpoints, canvas widgets, saved analyses, the open tables and their columns, the
+        .sql files, saved analyses, the open tables and their columns, the
         connections."""
         out: list[rules.Reference] = []
         for name, columns in sorted(self._tables().items()):
@@ -206,9 +195,6 @@ class ProjectObjects:
 
     def _of_file(self, root: Path, path: Path) -> list[rules.Reference]:
         place = path.relative_to(root).as_posix()
-        if path.name.endswith(".canvas.json"):
-            widgets = rules.widget_ids(_json(path))
-            return [rules.Reference("widget", place, i, f"{w} ({place})") for i, w in sorted(widgets.items())]
         if path.suffix == ".ipynb":
             notebook = _json(path)
             cells = rules.cell_numbers(notebook) if isinstance(notebook, dict) else {}
@@ -221,12 +207,6 @@ class ProjectObjects:
         text = path.read_text(encoding="utf-8", errors="replace")
         made = [rules.Reference("script", place, "", place)]
         made += [rules.Reference("function", place, n, f"{place} {n}()") for n in sorted(_functions(text))]
-        if path.name == "API.py":
-            try:
-                endpoints = local_api.parse(text).endpoints
-            except (ValueError, SyntaxError):
-                endpoints = []
-            made += [rules.Reference("endpoint", place, e.name, f"{e.method} {e.path}") for e in endpoints]
         return made
 
 

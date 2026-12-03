@@ -1,8 +1,8 @@
 """The sandbox's gaps the owner approved (2026-11-21): sortable sandbox tables, the Sandbox a real connection
 kind (its card, the tables contract, [Sandbox] in DuckDB SQL, its own colour, never exported as a connection),
 sandbox variants (a designation, the origin kept, several of one origin named apart, never written back),
-Mocked as a connection, a sandbox grid edited (typed; counted in the change log; Reset undoes it),
-and Try it's body kept as an endpoint's example. Rules first, then the routes. Made-up data only."""
+Mocked as a connection and a sandbox grid edited (typed; counted in the change log; Reset undoes it).
+Rules first, then the routes. Made-up data only."""
 
 from __future__ import annotations
 
@@ -14,11 +14,9 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from swissarmybench.domain import local_api as api_rules
 from swissarmybench.domain import sandbox as rules
 from swissarmybench.domain.sandbox import SandboxError
 from tests.conftest import AGENT, AUTH, make_client
-from tests.test_local_api import API_PY
 from tests.test_sandbox_query import arrow_rows, query
 
 ORDERS = "order_id,region,amount\n1,West,10.5\n2,East,7.25\n3,West,3.0\n4,North,12.0\n"
@@ -140,48 +138,6 @@ def test_an_edit_names_its_row_by_every_value_and_casts_to_its_type() -> None:
     with pytest.raises(SandboxError, match="through the API"):
         rules.editable_type("tags", "STRUCT(a INTEGER); DROP TABLE t")
     assert rules.not_a("amount", "abc", "DOUBLE") == "'abc' is not a number: amount is DOUBLE."
-
-
-def test_try_it_is_filled_from_the_learned_shape_and_no_example_is_kept() -> None:
-    """The owner, 2026-11-22: "No need to ever keep values". Keep as its example went; Try it's form starts
-    from the endpoint's definition with what its learned shape knows over it (made-up values by type)."""
-    from swissarmybench.domain import api_actions
-
-    for gone in ("EXAMPLES_FILE", "read_examples", "examples_text", "check_example", "with_examples"):
-        assert not hasattr(api_rules, gone), gone
-    start = {"path": {"region": "made-up region"}, "query": {"limit": 100}, "body": {}}
-    sent = {
-        "fields": {
-            "path.region": {"type": "text"},
-            "query.limit": {"type": "integer"},
-            "query.since": {"type": "date"},
-            "body.amount": {"type": "number"},
-            "body.customer.id": {"type": "integer"},
-            "body.rush": {"type": "boolean"},
-        }
-    }
-    filled = api_actions.tried(start, None, sent)
-    assert filled == {
-        "path": {"region": "made-up region"},
-        "query": {"limit": 100, "since": "2026-01-15"},  # the definition's own default stays
-        "body": {"amount": 12.5, "customer": {"id": 1}, "rush": True},
-        "learned": True,
-    }
-    assert start["body"] == {} and start["query"] == {"limit": 100}  # the definition's request is not changed
-    # A field the definition already names keeps its made-up value; a closed set starts from its first choice.
-    model = {"path": {}, "query": {"status": "made-up status"}, "body": {"amount": 12.5, "status": "x"}}
-    contract = {
-        "inputs": [{"name": "status", "in": "query", "choices": ["open", "shipped"]}],
-        "body": [{"name": "status", "choices": ["open", "shipped"]}],
-    }
-    chosen = api_actions.tried(model, contract, {"fields": {"body.amount": {"type": "integer"}}})
-    assert chosen["query"] == {"status": "open"} and chosen["body"] == {"amount": 12.5, "status": "open"}
-    # Nothing learned: the definition's request, as it is.
-    plain = api_actions.tried(start, None, None)
-    assert plain == start | {"learned": False}
-    # A body that is not an object (a list, a text) is left alone.
-    listed = api_actions.tried({"path": {}, "query": {}, "body": []}, None, sent)
-    assert listed["body"] == []
 
 
 # ===== the routes =====
@@ -525,35 +481,3 @@ def test_the_agents_catalog_commands_sort_the_sandbox_as_the_catalog_does(tmp_pa
             wrong.status_code == 400 and "Sort by one of: name, rows, source, created, changed" in wrong.text
         )
         assert {"sort", "order"} <= {x.name for x in commands.REGISTRY["explorer_browse"].args}
-
-
-def test_keep_as_its_example_is_gone_and_no_value_is_kept(tmp_path: Path) -> None:
-    from swissarmybench.cli import commands
-
-    with make_client(tmp_path) as client:
-        folder = _project(client, tmp_path)
-        (folder / "API.py").write_text(API_PY, encoding="utf-8")
-        body = {"order_id": 9, "region": "West", "amount": 1.5}
-        gone = client.post(
-            "/local-api/example", json={"endpoint": "POST /orders", "body": body}, headers=AUTH
-        )
-        assert gone.status_code in (404, 405)
-        assert not (folder / ".sab" / "api_examples.json").exists()
-        # A file an earlier version kept is not read any more: Try it starts from the definition.
-        (folder / ".sab").mkdir(exist_ok=True)
-        (folder / ".sab" / "api_examples.json").write_text(
-            json.dumps({"format": 1, "examples": {"POST /orders": {"order_id": 4242}}}), encoding="utf-8"
-        )
-        brief = ok(client.get("/local-api", headers=AGENT))
-        assert "openapi" not in brief  # the agent's state is brief: the document on asking (full)
-        state = ok(client.get("/local-api?full=true", headers=AUTH))
-        assert len(json.dumps(brief)) < len(json.dumps(state))
-        [post] = [e for e in state["endpoints"] if e["method"] == "POST"]
-        assert "example" not in post and "examples_file" not in state and "4242" not in json.dumps(state)
-        assert (
-            set(post["try"]["body"]) == {"order_id", "region", "amount"} and post["try"]["learned"] is False
-        )
-        sent = state["openapi"]["paths"]["/orders"]["post"]["requestBody"]["content"]["application/json"]
-        assert "example" not in sent
-        with pytest.raises(commands.CommandError, match="Keep as its example went"):
-            commands.REGISTRY["api"].run({"action": "example", "args": {}})

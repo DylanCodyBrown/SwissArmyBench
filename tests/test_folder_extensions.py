@@ -25,9 +25,7 @@ from tests.conftest import AGENT, AUTH, make_client
 EXAMPLE = Path(__file__).parent / "folder_extension_example" / "stockroom"
 SOURCE = Path(__file__).resolve().parents[1] / "src"
 PACKAGED = {
-    "streamlit": "swissarmybench_streamlit",
     "accounting": "swissarmybench_accounting",
-    "powerapps": "swissarmybench_powerapps",
     "powerbi": "swissarmybench_powerbi",
 }
 
@@ -282,11 +280,11 @@ def test_a_missing_import_is_offered_as_a_package(library: Path) -> None:
 
 
 def test_a_folder_with_a_built_in_features_id_loses_to_it(library: Path) -> None:
-    (library / "streamlit").mkdir()
-    (library / "streamlit" / "extension.py").write_text('raise SystemExit("never run")\n')
-    found = loader.folders()["streamlit"]
-    assert found.shadowed and found.module is None and "streamlit is built in, and that wins" in found.error
-    assert loader.load("streamlit").__name__ == "swissarmybench_streamlit.extension"  # type: ignore[union-attr]
+    (library / "accounting").mkdir()
+    (library / "accounting" / "extension.py").write_text('raise SystemExit("never run")\n')
+    found = loader.folders()["accounting"]
+    assert found.shadowed and found.module is None and "accounting is built in, and that wins" in found.error
+    assert loader.load("accounting").__name__ == "swissarmybench_accounting.extension"  # type: ignore[union-attr]
 
 
 def test_its_commands_join_the_agents_tools_and_one_in_no_area_is_left_out(library: Path) -> None:

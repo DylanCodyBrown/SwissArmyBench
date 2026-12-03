@@ -1,4 +1,4 @@
-"""Projects: data first (docs/ideas.md, "Projects: a data-first IDE for Streamlit", 2026-11-15).
+"""Projects: data first (docs/ideas.md, "Projects: a data-first IDE", 2026-11-15).
 
 A project is a folder. It always starts with the data:
 
@@ -6,21 +6,17 @@ A project is a folder. It always starts with the data:
       data.ipynb         the data's canvas: the tables' read-only cells, blade cells, and the user's
                          own code cells that shape variables. The user works here
       data.py            its EXPORT: data.ipynb's code cells in order. Never edited by hand
-      sales.stapp.json   the app's canvas: pages, blocks, links (domain/streamlit_cells.py)
-      pages/*.py         its EXPORT: one module a page, each starting with `from data import ...`
       *.ipynb, *.py      any number of other notebooks and scripts (analysis, mock-ups): optional
       requirements.txt
 
-The symmetry: data.ipynb -> data.py, and the app's canvas -> pages/*.py. A table's read-only cell
-lives in data.ipynb; every other notebook and every page starts with `from data import ...`, so a
-table has one text. Pure rules, no I/O:
+A table's read-only cell lives in data.ipynb; every other notebook and script starts with
+`from data import ...`, so a table has one text. Pure rules, no I/O:
 
   export    data.py from data.ipynb's cells: the code cells in order (a table's cell as it stands:
             its load, then the grid's steps as one DuckDB query); Markdown, outputs, SQL, DAX and HTML
-            cells, cells that call Streamlit and IPython's own lines (%magic, !command) left out. A
-            table the app cannot read again (pasted, dropped, sent from Python) is a clearly marked
-            stub: no rows are ever written. It imports in a plain kernel with no Streamlit, and under
-            Streamlit it runs once and is kept (st.cache_resource)
+            cells and IPython's own lines (%magic, !command) left out. A table the app cannot read
+            again (pasted, dropped, sent from Python) is a clearly marked stub: no rows are ever
+            written. It runs once and is kept (functools.cache)
   names     what `from data import` can give: the names its cells make
   zip       a notebook for a zip: its outputs dropped and a pasted table's rows taken out
   rows      which tables' rows a notebook's cells hold (a small paste written out): what the agent
@@ -41,11 +37,9 @@ from typing import Any
 from swissarmybench.domain import cell_facts, dictionary, table_cells
 from swissarmybench.domain.code_tree import made_from
 from swissarmybench.domain.codegen import variable_name
-from swissarmybench.domain.streamlit_use import uses_streamlit, usual_name
 
 DATA_NOTEBOOK: str = "data.ipynb"
 DATA_FILE: str = "data.py"
-# The Streamlit pages' text helper beside data.py (the Streamlit extension writes it): never opened.
 REQUIREMENTS_FILE: str = "requirements.txt"
 # The project's type (Plans/editions.plan.md: "a project folder's .sab/project.json records its type"):
 # the base's "bi", a built-in feature's (accounting) or a folder extension's. It sets the project's mode.
@@ -82,8 +76,26 @@ def check_type(value: object) -> str:
     if value is None or value == "":
         return BASE_TYPE
     if not isinstance(value, str) or not _TYPE.match(value.strip().lower()):
-        raise ProjectError("A project's type is its id: bi, streamlit, accounting, or a folder extension's.")
+        raise ProjectError("A project's type is its id: bi, accounting, powerbi, or a folder extension's.")
     return value.strip().lower()
+
+
+# The app types that went (the owner, 2026-12-03: "Pull the streamlit and powerapps canvas out of the app.
+# This is going to be for data analysis and modeling only."): such a project is refused when opened, its
+# files never touched.
+GONE_TYPES: dict[str, str] = {
+    "streamlit": "a Streamlit app project",
+    "codeapp": "a Power Apps code app project",
+}
+APPS_GONE = "Swiss Army Bench no longer builds apps (it is for data analysis and modeling only)"
+
+
+def gone_type(project_type: str | None) -> str | None:
+    """The one sentence a project of a type that went is refused with; None: its type is still here."""
+    words = GONE_TYPES.get(str(project_type or ""))
+    if words is None:
+        return None
+    return f"This is {words}; {APPS_GONE}."
 
 
 def type_file(project_type: str) -> str:
@@ -131,12 +143,7 @@ No rows and no passwords are kept here: each table is read again the way it was 
 """
 import functools
 
-try:  # under Streamlit this runs once and is kept; in a plain kernel Python keeps it
-    import streamlit as _st
-
-    _once = _st.cache_resource(show_spinner=False) if _st.runtime.exists() else functools.cache
-except ImportError:  # no Streamlit here (a notebook's kernel): nothing of it is needed
-    _once = functools.cache
+_once = functools.cache  # it runs once and is kept
 '''
 
 
@@ -200,7 +207,6 @@ def data_module(
     skipped: list[str] = []
     fill_in: list[str] = []
     code_cells = [c for c in cells if c.kind == "code" and c.role not in ("tables", "table")]
-    usual = usual_name(tuple(c.source for c in code_cells))
     for cell in cells:
         label = f"cell {cell.number}" if cell.number is not None else "a cell"
         if cell.kind == "markdown" or cell.role in ("tables", "table") or not cell.source.strip():
@@ -239,9 +245,6 @@ def data_module(
                     parts.append(_stub(cell.table, variable, why.split("\n")[0]))
                     fill_in.append(cell.table)
                     continue
-        elif uses_streamlit(source, usual):
-            skipped.append(f"{label}: it calls Streamlit, so it belongs on a page, not in the data.")
-            continue
         lines = source.split("\n")
         if any(_IPYTHON.match(line) for line in lines):
             try:
@@ -270,7 +273,7 @@ def data_module(
         )
     else:
         # Code that cannot sit in a function runs as the module itself: Python keeps a module once
-        # it is imported, under Streamlit too.
+        # it is imported.
         text = f"{head}\n\n{body}\n"
     return DataModule(text, tuple(names), tuple(fill_in), tuple(skipped))
 

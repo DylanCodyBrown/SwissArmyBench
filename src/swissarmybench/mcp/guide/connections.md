@@ -10,13 +10,13 @@ a variable by its name.
   its catalog failed), its calls this session. A cheap check: nothing runs.
 - `connections_usage(name)`: a card's detail. `references`: every notebook or script cell (`%%sql`,
   `%%dax`, `sab.sql`, `sab.dax`, `sab.read`, `sab.blade`, `sab.connection`; marked as a table's
-  read-only cell), every canvas block on such a cell, every open table read from it; `configuration`:
+  read-only cell), every open table read from it; `configuration`:
   type, settings, sign-in, each password's source (keyring, vault, environment, missing) by name, never
   a value; `calls`: by kind (catalog, query, read, test, connect), the last one. Calls count what runs
   through the app and Workbench kernels, not the user's own Jupyter.
 - `connections_colours`: each connection's colour (this computer's: the same in every project) and the
   palette; `connections_colours(name, colour)` sets one (`#rrggbb`; null: the next free one). The rail's
-  colours (the kind colours, the red accent) and amber are refused. Its tabs, cells, canvas blocks
+  colours (the kind colours, the red accent) and amber are refused. Its tabs, cells
   and Session entries wear it as a stripe; the home page's tabs are grouped by connection.
 - `app_navigate(to="connection:<name>")` shows that detail to the user; `workbench_window
   file.openCell` opens a reference's cell.
@@ -136,8 +136,8 @@ cell with no connection, `sab.sql(query)`. Joins across connections work.
   its rows and origin.
 - `connections_move_tables(name, to)`: every table read from `name` (a deleted connection's waiting
   tables too) moved at once; queries come back in `review` unless `run_as_is`.
-- `connections_repoint(name)` lists the cells that name it (`pickable`: a table's read-only cell and
-  a canvas block follow on their own); with `to` (and `picks` [{document, cell}]) the name changes in
+- `connections_repoint(name)` lists the cells that name it (`pickable`: a table's read-only cell
+  follows on its own); with `to` (and `picks` [{document, cell}]) the name changes in
   those cells only: inside the client's call or a `%%sql`/`%%dax` line, never another string. An open
   document changes in the Workbench window, unsaved until Save; another's file is written.
 
@@ -283,4 +283,4 @@ cell with no connection, `sab.sql(query)`. Joins across connections work.
   source folded and what DuckDB did after, outcome, who and where, the result's fingerprint. Never a value.
 - `stats(action="hints")`: what to change, in words: filter at the source (a read of millions of rows naming no
   columns, or filtered after), ask for larger pages, keep it as a table (the same read again and again), a
-  connection's line, a failing object. Use it before tuning a widget, a table or an endpoint.
+  connection's line, a failing object. Use it before tuning a table or a query.

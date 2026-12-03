@@ -52,7 +52,6 @@ PAGE_NAMES: dict[str, str] = {
     "catalog": "Catalog",
     "tables": "Tables",
     "erd": "ERD",
-    "codeapp": "Code App",
 }
 
 

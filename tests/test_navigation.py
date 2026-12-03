@@ -76,8 +76,6 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
         "erd",
         "scripts",  # its Blades pane on the right: no Blades icon (2026-11-22)
         "notebooks",
-        "canvas",  # the Apps area renamed (2026-11-21)
-        "widgets",  # the Widgets window (2026-11-21)
         "analyze",
         "session",
         "extensions",
@@ -97,11 +95,10 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             assert rules.place(window, code, True) == {"window": window, "to": code, "new_window": True}
             assert rules.place(window, code, False) == {"window": window, "to": code}
     assert rules.said(rules.place("home", "scripts", True)) == "home window to scripts, in a new window"
-    assert rules.place("home", "apps") == {"window": "home", "to": "canvas"}  # the old word, one release
     with pytest.raises(rules.NavigationError, match="Only notebooks, scripts open in a new window"):
         rules.place("home", "analyze", True)
     with pytest.raises(rules.NavigationError, match="new_window is true or false"):
-        rules.place("home", "apps", "yes")
+        rules.place("home", "analyze", "yes")
 
 
 @pytest.mark.parametrize(

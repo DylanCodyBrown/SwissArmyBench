@@ -1,7 +1,7 @@
 """The sandbox keeps its keys (the owner approved the critic's proposal 5, 2026-11-21): a table's primary key
-from where it came (a column list's, the one asked for, its connection's in the shared catalog) or from the
-endpoint New endpoint from a table made; a write that repeats or blanks it refused in one sentence, as the
-real database would; Reset and an older checkpoint keep it. Made-up data."""
+from where it came (a column list's, the one asked for, its connection's in the shared catalog); a write that
+repeats or blanks it refused in one sentence, as the real database would; Reset and an older checkpoint keep
+it. Made-up data."""
 
 from __future__ import annotations
 
@@ -105,16 +105,3 @@ def test_a_key_set_later_is_kept_by_reset_and_an_older_checkpoint(tmp_path: Path
             )
         )
         assert "key" not in came and "came in without its key (sku)" in came["note"]
-
-
-def test_new_endpoint_from_a_table_keeps_its_key_in_the_sandbox(tmp_path: Path) -> None:
-    csv = tmp_path / "visits.csv"
-    csv.write_text("visit_id,store\n1,Larkfield Shop\n2,Marshby Depot\n", encoding="utf-8")
-    with make_client(tmp_path) as client:
-        _project(client, tmp_path)
-        ok(client.post("/sandbox/tables", json={"from": "file", "path": str(csv)}, headers=AUTH))
-        made = ok(
-            client.post("/local-api/scaffold", json={"table": "visits", "key": "visit_id"}, headers=AUTH)
-        )
-        assert "note" not in made
-        assert _sql(client, "INSERT INTO visits VALUES (2, 'Fernhaven Shop')").status_code == 400

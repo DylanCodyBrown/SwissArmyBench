@@ -34,7 +34,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from swissarmybench.cli import api
+from swissarmybench.cli import api, gone
 from swissarmybench.cli.api import CommandError
 from swissarmybench.cli.command_kit import (
     _BLOCK_TAG as _BLOCK_TAG,
@@ -112,19 +112,17 @@ GUIDE_TOPICS: dict[str, str] = {
     "apis": "APIs: the library's API and web call blades, the explorer, calls, Return as table, Refresh",
     "structures": "Structures: JSON, YAML, XML and TOML as documents, their steps, lineage, tables, saving",
     "environment": "The Environment: tables, variables, structures, settings and secrets, libraries; Used in",
-    "sandbox": "Local sandbox APIs: the project's sandbox, API.py, mock clients, Run, Try it, Export",
+    "sandbox": "The project's sandbox: a DuckDB file of tables to try changes on, variants, Reset, checkpoints",
     "blades": "Blades and starters: saved code, the starter pack",
     "workbench": "The Workbench: notebooks, scripts, kernels, SQL, DAX, HTML and table cells, windows",
-    "streamlit": "Streamlit: the Canvas and widgets (the extension's)",
     "projects": "Projects as folders: open, save, the recent ones, tables that need a fix",
     "library": "The library: connections, APIs, vaults, blades, relationship sets, variables as a Git repo's files",
-    "accounting": "Accounting (an extension): the Excel canvas, Play, workbook.py, templates, statements",
+    "accounting": "Accounting (built in): the Excel canvas, Play, workbook.py, templates, statements",
     "writing": "Writing data: which connections write, the Write starters, a dry run first",
     "privacy": "Approvals and privacy: what waits for the user, passwords, untrusted data, the beta log",
-    "powerapps": "Power Apps (an extension): code apps with pa and pac, sources, connectors, Run live, Push",
-    "powerbi": "Power BI (an extension): the model exported as a Power BI Project from the ERD",
-    "git": "Git (an extension): GitHub sync of the team library and shared projects, Source Control, the graph",
-    "extensions": "Making an extension: the manifest, commands, routes, the rules, tests; folders planned",
+    "powerbi": "Power BI (built in): the model exported as a Power BI Project from the ERD",
+    "git": "Git (built in): Releases, a project's versions on GitHub",
+    "extensions": "Making a folder extension: the manifest, commands, routes, the rules, tests",
     "collaboration": "Collaboration: the team's notes, threads, @ references, reactions and activity in a project",
     "history": "The project's history: release, session, change, comment; one search (words and meaning); restore",
 }
@@ -174,7 +172,6 @@ from swissarmybench.cli import (  # noqa: E402, F401 (each registers its command
     commands_actions,
     commands_agent,
     commands_analyze,
-    commands_api,
     commands_apis,
     commands_app,
     commands_blades,
@@ -200,7 +197,6 @@ from swissarmybench.cli import (  # noqa: E402, F401 (each registers its command
     commands_relationships,
     commands_row,
     commands_sandbox,
-    commands_sharing,
     commands_stats,
     commands_steps,
     commands_structures,
@@ -230,10 +226,8 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("variables", "Settings and secrets (the Environment's tab): this computer's variables, sources, uses"),
     ("library", "The library: the folder of connections, APIs, vaults, blades, variables (a Git repository)"),
     ("team", "Settings' Team box: join, start or leave a team (one GitHub repository, its projects/)"),
-    ("sharing", "Share a running app with your organization (Microsoft Dev Tunnels)"),
-    ("api", "The project's local sandbox API (API.py): run it, call it, export it for its target"),
     ("actions", "Every API's actions through api_adapter: list, run, shapes and drift, discover, build"),
-    ("sandbox", "The project's sandbox: the tables a local sandbox API reads and writes, Reset, checkpoints"),
+    ("sandbox", "The project's sandbox: a DuckDB file of tables to try changes on, Reset, checkpoints"),
     ("environment", "The Environment: everything the project holds, where each is used, its libraries"),
     ("apis", "APIs: each API added with Add API, its operations' inputs and outputs, Try it, Refresh"),
     ("structures", "Structures: JSON, YAML, XML and TOML as documents, their steps, Open as table, Save"),
@@ -300,6 +294,8 @@ GONE_NAMES: dict[str, str] = {
     "server runs while the app is open (app_lifecycle says when it stops).",
     "app_frontend": "app_frontend went (2026-11-23): the Blazor front end is the only one, nothing to choose.",
 }
+
+GONE_NAMES |= gone.APP_BUILDERS  # the app builders went (2026-12-03): cli/gone.py
 
 
 def current_name(name: str) -> str:

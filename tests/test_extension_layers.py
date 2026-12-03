@@ -18,7 +18,7 @@ from tests.test_architecture import DOMAIN_FORBIDDEN, SERVICES_FORBIDDEN, _impor
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "src" / "swissarmybench"
-EXTENSIONS = ("accounting", "copilot", "git", "powerapps", "powerbi", "streamlit")
+EXTENSIONS = ("accounting", "copilot", "git", "powerbi")
 LAYERS = ("domain", "services", "adapters", "server")
 # The package's root: its manifest, composition root and commands (they may import any layer).
 ROOT_FILES = {"__init__.py", "extension.py", "commands.py"}

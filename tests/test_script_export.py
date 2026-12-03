@@ -307,7 +307,6 @@ def test_sql_dax_and_blade_calls_are_written_out_and_the_package_import_goes() -
 def test_what_only_shows_something_is_left_out_with_a_line_that_says_so() -> None:
     cells = [
         ExportCell("html", "<b>{{ total }}</b>", number=1),
-        ExportCell("code", "import streamlit as st\nst.metric('Total', 3)", number=2),
         ExportCell(
             "code",
             "import swissarmybench as sab\ntotal = 3\ndisplay(total)\nsab.push(total)\nif total:\n    display(total)\ntotal",
@@ -319,7 +318,6 @@ def test_what_only_shows_something_is_left_out_with_a_line_that_says_so() -> Non
     made = exported(cells)
     body = run_body(made.text)
     assert "# cell 1: an HTML cell, a design shown in the notebook: left out" in body
-    assert "# cell 2: it calls Streamlit (a page shown in the app): left out" in body
     assert "    # display(...): shown in the notebook only" in body
     assert "        pass  # display(...): shown in the notebook only" in body  # inside a block: pass
     assert (
@@ -327,7 +325,7 @@ def test_what_only_shows_something_is_left_out_with_a_line_that_says_so() -> Non
         and "# total: shown in the notebook only" in body
     )
     assert "# frame.head(): shown in the notebook only" in body and "    # ## Notes" in body
-    assert "st.metric" not in body and not made.problems
+    assert not made.problems
     # A cell whose first line is a comment the export left still has its heading and its log line.
     assert "# ----- cell 3 -----\n    log.info('cell 3')\n    # Swiss Army Bench" in body
     compile(made.text, "script", "exec")
