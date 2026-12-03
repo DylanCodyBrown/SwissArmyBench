@@ -89,8 +89,8 @@ public partial class WorkbenchPage
     {
         var path = Front?.Path;
         // The address this writes is the page's own: read back, it must not open or ask anything again.
-        _shownFor = AddressKey(BladeAddress is null && CodeFileAddress is null ? path : null, string.Empty, Front?.Blade, null, null, Front?.CodeFile);
-        Nav.NavigateTo(BladeAddress ?? CodeFileAddress ?? (path is null ? Page : $"{Page}?path={Uri.EscapeDataString(path)}"), replace: true);
+        _shownFor = AddressKey(BladeAddress is null ? path : null, string.Empty, Front?.Blade, null, null);
+        Nav.NavigateTo(BladeAddress ?? (path is null ? Page : $"{Page}?path={Uri.EscapeDataString(path)}"), replace: true);
         await Js.InvokeVoidAsync("sab.setTitle", Title);
     }
 
@@ -178,8 +178,7 @@ public partial class WorkbenchPage
         await Notes.SayAsync("Saved");
     }
 
-    private Task SaveAsync(OpenDocument? doc) => doc is { CodeFileView: { } codeFile } ? SaveCodeFileAsync(doc, codeFile)
-        : doc is { WorkbookView: { } workbook } ? workbook.SaveAsync()
+    private Task SaveAsync(OpenDocument? doc) => doc is { WorkbookView: { } workbook } ? workbook.SaveAsync()
         : doc is { StructureDoc: { } structure } ? structure.SaveAsync()
         : doc is null ? Task.CompletedTask : doc.Path is null ? SaveAsAsync(doc) : SaveToAsync(doc, doc.Path);
 
@@ -264,38 +263,6 @@ public partial class WorkbenchPage
         Front?.NotebookView?.InsertAsync(line) ?? Front?.ScriptView?.InsertAsync(line) ?? Front?.SqlView?.InsertAsync(line) ?? Task.CompletedTask;
 
     /// <summary>A group's main Run: Run all for a notebook, Run file for a script (F5).</summary>
-    private Task RunMainAsync(OpenDocument doc) => IsApiFile(doc) ? RunApiAsync(doc)
-        : doc.NotebookView?.RunAllAsync() ?? doc.SqlView?.RunFileAsync() ?? doc.PowerQueryView?.RunFileAsync() ?? doc.ScriptView?.RunFileAsync() ?? Task.CompletedTask;
-
-    /// <summary>API.py, the project's local sandbox API: its main Run is Run API.</summary>
-    private static bool IsApiFile(OpenDocument doc) =>
-        !doc.IsNotebook && doc.IsCode && doc.Path is { } path && (path.EndsWith("/API.py", StringComparison.Ordinal) || path.EndsWith("\\API.py", StringComparison.Ordinal) || path == "API.py");
-
-    /// <summary>Run API: saved first, then hosted as the APIs page's Run hosts it; another project's API.py runs as a plain file.</summary>
-    private Task RunApiAsync(OpenDocument doc) => GuardAsync(async () =>
-    {
-        if (doc.Dirty)
-        {
-            await SaveAsync(doc);
-        }
-        var now = await Workbench.LocalApiAsync();
-        if (now.File is null || !SamePath(now.File, doc.Path))
-        {
-            await (doc.ScriptView?.RunFileAsync() ?? Task.CompletedTask);
-            return;
-        }
-        var done = await Workbench.RunLocalApiAsync();
-        if (done.Failed is { } failed)
-        {
-            if (failed.Line is { } line)
-            {
-                await (doc.ScriptView?.RevealLineAsync(line) ?? Task.CompletedTask);
-            }
-            throw new InvalidOperationException(failed.Line is { } at ? $"{failed.Error} (API.py line {at})" : failed.Error);
-        }
-        if (done.Running is { } running)
-        {
-            await Notes.SayAsync($"Running on {running.Url} · {running.Endpoints} {(running.Endpoints == 1 ? "endpoint" : "endpoints")}");
-        }
-    });
+    private static Task RunMainAsync(OpenDocument doc) =>
+        doc.NotebookView?.RunAllAsync() ?? doc.SqlView?.RunFileAsync() ?? doc.PowerQueryView?.RunFileAsync() ?? doc.ScriptView?.RunFileAsync() ?? Task.CompletedTask;
 }

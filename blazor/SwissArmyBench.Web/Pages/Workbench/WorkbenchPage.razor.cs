@@ -154,12 +154,12 @@ public partial class WorkbenchPage
     }
 
     /// <summary>What an address asks for, as one key: the one the page last acted on is not acted on again.</summary>
-    private static string AddressKey(string? path, string fresh, string? blade, int? line, int? cell, string? codeFile) =>
-        $"{path}|{fresh}|{blade}|{line}|{cell}|{codeFile}";
+    private static string AddressKey(string? path, string fresh, string? blade, int? line, int? cell) =>
+        $"{path}|{fresh}|{blade}|{line}|{cell}";
 
     protected override async Task OnParametersSetAsync()
     {
-        var wanted = AddressKey(Path, New ? NewKind ?? "1" : string.Empty, Blade, Line, Cell, CodeFile);
+        var wanted = AddressKey(Path, New ? NewKind ?? "1" : string.Empty, Blade, Line, Cell);
         if (wanted == _shownFor)
         {
             return;
@@ -169,10 +169,6 @@ public partial class WorkbenchPage
         if (Blade is { Length: > 0 } blade && !IsNotebooks)
         {
             await OpenBladeAsync(blade);
-        }
-        else if (CodeFile is { Length: > 0 } file && !IsNotebooks)
-        {
-            await OpenCodeFileAsync(file);
         }
         else if (Path is { Length: > 0 } path)
         {

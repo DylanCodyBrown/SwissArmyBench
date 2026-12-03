@@ -37,18 +37,18 @@ public sealed class NoticeFollowersTests : AppTestContext
     {
         var rail = Get<RailState>();
         await rail.StartAsync();
-        Assert.False(rail.CodeAppOn);
-        _server.Answer("GET /app/modes", """{"modes": [{"type": "codeapp", "name": "Code app", "canvases": []}]}""");
+        Assert.DoesNotContain(rail.ExtensionAreas, a => a.Area == "powerbi");
+        _server.Answer("GET /app/areas", """{"areas": [{"area": "powerbi", "name": "Power BI", "icon": "powerbi", "shown": true}]}""");
         var changed = 0;
         rail.Changed += () => changed++;
 
         Get<LiveUpdates>().Notice("""{"type": "mode_changed"}""");
 
-        for (var tries = 0; tries < 50 && !rail.CodeAppOn; tries++)
+        for (var tries = 0; tries < 50 && !rail.ExtensionAreas.Any(a => a.Area == "powerbi"); tries++)
         {
             await Task.Delay(20, TestContext.Current.CancellationToken);
         }
-        Assert.True(rail.CodeAppOn);
+        Assert.Contains(rail.ExtensionAreas, a => a.Area == "powerbi");
         Assert.True(changed > 0);
     }
 }

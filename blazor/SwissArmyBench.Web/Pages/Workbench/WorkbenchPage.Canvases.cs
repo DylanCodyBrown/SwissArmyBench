@@ -1,14 +1,10 @@
-using Microsoft.JSInterop;
-
-using SwissArmyBench.Web.Components;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
 // The canvases' New entries (the classic workbenchPage.ts registerCanvasKinds), each offered only where the open
-// project's mode names it: New canvas (the Streamlit canvas, its page in a window of its own) and New Excel workbook
-// (the Accounting extension's Excel canvas, a tab of kind workbook on this page, the classic openWorkbook). The
-// palette's Workbook commands act on the workbook tab in front.
+// project's mode names it: New Excel workbook (the Accounting feature's Excel canvas, a tab of kind workbook on this
+// page, the classic openWorkbook). The palette's Workbook commands act on the workbook tab in front.
 public partial class WorkbenchPage
 {
     private const string NoWorkbook = "no workbook is in front";
@@ -20,14 +16,6 @@ public partial class WorkbenchPage
 
     // The cell kinds another kernel runs, as the open project's mode declares them (a code app's data notebook).
     private IReadOnlyDictionary<string, SwissArmyBench.Web.Api.App.CellRoute> _routes = new Dictionary<string, SwissArmyBench.Web.Api.App.CellRoute>();
-
-    private List<MenuEntry> CanvasEntries() =>
-    [
-        .. _canvases.Contains("streamlit") && IsNotebooks ? [new MenuEntry("New canvas", "page", NewCanvasAsync)] : Array.Empty<MenuEntry>(),
-    ];
-
-    // The Canvas in a window of its own (the classic opens /streamlit/canvas there): its landing offers New canvas.
-    private Task NewCanvasAsync() => Js.InvokeVoidAsync("open", "canvas", "_blank").AsTask();
 
     /// <summary>New Excel workbook: named first, as every new file is (the type the project's type adds; the
     /// server makes its design's file, and it opens as a tab).</summary>
@@ -59,46 +47,6 @@ public partial class WorkbenchPage
 
     private Task FrontWorkbookAsync(Func<SwissArmyBench.Web.Pages.Accounting.WorkbookPage, Task> act) =>
         Front?.WorkbookView is { } view ? act(view) : Task.CompletedTask;
-
-    private IReadOnlyList<string> _languages = [];
-
-    private static readonly Dictionary<string, string> _languageNames = new() { ["typescript"] = "TypeScript", ["tsx"] = "TSX", ["python"] = "Python" };
-
-    /// <summary>The mode's first language when it is not Python (a code app: TypeScript): New makes a file of it.</summary>
-    private string? ScriptLanguage => _languages.FirstOrDefault() is { } first && first != "python" ? first : null;
-
-    private List<MenuEntry> LanguageEntries() => ScriptLanguage is { } language && !IsNotebooks
-        ? [new MenuEntry($"New {_languageNames.GetValueOrDefault(language, language)} file", "code", () => NewModeFileAsync(language))]
-        : [];
-
-    /// <summary>A code app's new file (in src/shared, or a path under src/pages/&lt;Page&gt;/), opened here as a tab
-    /// with TypeScript's own language service (the classic newModeFile, then openCodeFileDoc).</summary>
-    private async Task NewModeFileAsync(string language)
-    {
-        var ending = language == "tsx" ? ".tsx" : ".ts";
-        if (await Dialogs.AskTextAsync($"New {_languageNames.GetValueOrDefault(language, language)} file (in src/shared, or a path under src/pages/<Page>/)",
-            "The file's name.", "Name", $"module{ending}", "Make it") is not { Length: > 0 } name)
-        {
-            return;
-        }
-        var clean = name.Trim().Replace('\\', '/').TrimStart('/');
-        if (clean.Contains("..", StringComparison.Ordinal))
-        {
-            _error = new InvalidOperationException("A file's name, such as orders.ts.");
-            return;
-        }
-        var file = clean.EndsWith(".ts", StringComparison.Ordinal) || clean.EndsWith(".tsx", StringComparison.Ordinal) ? clean : $"{clean}{ending}";
-        var path = file.StartsWith("src/", StringComparison.Ordinal) ? file : $"src/shared/{file}";
-        await GuardAsync(async () =>
-        {
-            if (await Workbench.CodeFileThereAsync(path))
-            {
-                throw new InvalidOperationException($"{path} is there already: open it from the Code App page.");
-            }
-            await Workbench.NewCodeFileAsync(path);
-            await OpenCodeFileAsync(path);
-        });
-    }
 
     private List<PaletteCommand> WorkbookCommands() =>
     [

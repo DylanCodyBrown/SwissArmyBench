@@ -153,7 +153,7 @@ public partial class EnvironmentView
             case "connection" when link.Name is { } connection:
                 Nav.NavigateTo($"connections?name={Uri.EscapeDataString(connection)}");
                 break;
-            case "analyze" or "erd" or "canvas":
+            case "analyze" or "erd":
                 Nav.NavigateTo(link.To);
                 break;
             default:

@@ -37,7 +37,6 @@ public partial class WorkbenchPage
             new("documents.open", "Documents", "What is open", () => ShowHelp("What is open", string.Join('\n', _documents.Select(d => $"{d.KindLabel}: {d.Path ?? d.Title}{(d.Dirty ? " (unsaved)" : string.Empty)}")))),
             new("documents.front", "Documents", "The front document's text or cells", FrontTextAsync, WhyNot: NeedsDocument),
             new("file.newBlade", "File", "New blade", () => Toggle(() => _newBlade = true), WhyNot: IsNotebooks ? "A blade opens on the Scripts page" : null),
-            new("file.newCanvas", "File", "New canvas (the Canvas page)", () => Go("canvas")),
             new("file.closeFront", "File", "Close the document in front (the window when none is open)", CloseFrontAsync),
             new("groups.focus", "Groups", "Focus a group", () => GroupMenuAsync(false), WhyNot: _layout.Groups.Count > 1 ? null : "There is one group: split first"),
             new("groups.moveTo", "Groups", "Move a tab to another group", () => GroupMenuAsync(true), WhyNot: _layout.Groups.Count > 1 ? NeedsDocument : "There is one group: split first"),

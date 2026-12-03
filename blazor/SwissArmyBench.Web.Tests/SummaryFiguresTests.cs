@@ -19,8 +19,7 @@ public sealed class SummaryFiguresTests : AppTestContext
             new SummaryDocument("data.ipynb", "data.ipynb", "/home/made-up/Shop/data.ipynb", "notebook", "notebooks"),
             new SummaryDocument("analysis.ipynb", "analysis.ipynb", "/home/made-up/Shop/analysis.ipynb", "notebook", "notebooks"),
             new SummaryDocument("checks.ipynb", "checks.ipynb", "/home/made-up/Shop/checks.ipynb", "notebook", "notebooks"),
-            new SummaryDocument("API.py", "API.py", "/home/made-up/Shop/API.py", "script", "scripts", Api: true),
-            new SummaryDocument("Shop.canvas.json", "Shop.canvas.json", "/home/made-up/Shop/Shop.canvas.json", "app", "canvas"),
+            new SummaryDocument("API.py", "API.py", "/home/made-up/Shop/API.py", "script", "scripts"),
         ],
         Connections = [new SummaryConnection("Warehouse", "DuckDB file", "Works", "#0e7c7b")],
     };

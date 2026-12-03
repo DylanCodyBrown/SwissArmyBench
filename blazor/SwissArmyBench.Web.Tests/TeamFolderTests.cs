@@ -175,7 +175,7 @@ public sealed class TeamFolderTests : AppTestContext
         line.WaitForAssertion(() => Assert.Empty(line.FindAll(".presence-line")));
 
         var card = new ProjectCard(
-            "/made-up/Close", "Close", null, false, "shared", false, "bi", "BI", null, null, new ProjectCounts(1, 1, 1, 1), [], Outside: true);
+            "/made-up/Close", "Close", null, false, "shared", false, "bi", "BI", null, null, new ProjectCounts(1, 1, 1), [], Outside: true);
         var view = Render<ProjectCardView>(p => p.Add(c => c.Card, card));
         Assert.Equal("Changed outside the app", view.Find("[data-fact=outside]").TextContent);
     }

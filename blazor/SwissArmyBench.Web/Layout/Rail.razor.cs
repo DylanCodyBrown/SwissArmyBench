@@ -24,8 +24,8 @@ public partial class Rail : IDisposable
     /// <summary>The area the address names (a page off the rail marks the area it belongs to).</summary>
     private string? Current => Areas.AreaOfPath(Nav.ToBaseRelativePath(Nav.Uri));
 
-    /// <summary>The base's areas, Canvas and Widgets only while a mode offers them, an extension's areas before
-    /// Session (each drawn as a page of its own from its data).</summary>
+    /// <summary>The base's areas, a built-in feature's shown areas before Session (each drawn as a page of its own
+    /// from its data).</summary>
     private IEnumerable<RailArea> Shown
     {
         get
@@ -33,10 +33,7 @@ public partial class Rail : IDisposable
             var extensions = RailState.ExtensionAreas
                 .Where(extra => extra.Shown)
                 .Select(extra => new RailArea(extra.Area, extra.Name, extra.Icon, extra.Route));
-            var shown = Areas.All
-                .Where(area => RailState.CanvasOn || area.Area is not (Areas.Canvas or Areas.Widgets))
-                .Where(area => RailState.CodeAppOn || area.Area != Areas.CodeApp)
-                .ToList();
+            var shown = Areas.All.ToList();
             var session = shown.FindIndex(area => area.Area == Areas.Session);
             return shown
                 .Take(session)

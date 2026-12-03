@@ -56,9 +56,6 @@ public partial class TourHost : IAsyncDisposable
     private TourState Tour { get; set; } = default!;
 
     [Inject]
-    private RailState Rail { get; set; } = default!;
-
-    [Inject]
     private ApiClient Api { get; set; } = default!;
 
     [Inject]
@@ -90,7 +87,7 @@ public partial class TourHost : IAsyncDisposable
         if (Tour.Open && !_shown)
         {
             _shown = true;
-            _stops = TourStops.All.Where(s => s.RailOnly is null || (s.RailOnly == Areas.Canvas && Rail.CanvasOn)).ToList();
+            _stops = TourStops.All.ToList();
             _startUrl = Nav.Uri;
             _opened.Clear();
             _sorted = null;

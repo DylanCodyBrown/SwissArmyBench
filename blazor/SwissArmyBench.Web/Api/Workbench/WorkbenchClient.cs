@@ -30,31 +30,8 @@ public sealed class WorkbenchClient
     /// <summary>A picture or a figure sent to the Analyze board as a card of its own.</summary>
     public Task<SentCard> SendCardAsync(string kind, string body, string title) => _api.PostAsync<SentCard>("/cards", new { kind, body, title });
 
-    /// <summary>The open project's API.py (its local sandbox API).</summary>
-    public Task<LocalApiFile> LocalApiAsync() => _api.GetAsync<LocalApiFile>("/local-api");
-
-    /// <summary>Run API: the local sandbox API hosted on 127.0.0.1 (only the sandbox).</summary>
-    public Task<LocalApiRun> RunLocalApiAsync() => _api.PostAsync<LocalApiRun>("/local-api/run", new { });
-
     /// <summary>Fine-tune as a script: a table's transformations as a new script in scripts/.</summary>
     public Task<FineTuned> FineTuneAsync(string table) => _api.PostAsync<FineTuned>("/scripts/fine-tune", new { table });
-
-    /// <summary>A code app's file is there already (the Power Apps extension's project, GET its file).</summary>
-    public async Task<bool> CodeFileThereAsync(string path)
-    {
-        try
-        {
-            await _api.GetTextAsync($"/powerapps/project/file?path={ApiClient.Part(path)}");
-            return true;
-        }
-        catch (ApiException)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>A new, empty code app file (the Power Apps extension's project).</summary>
-    public Task NewCodeFileAsync(string path) => _api.PutAsync("/powerapps/project/file", new { path, text = string.Empty });
 
     public Task<WorkbenchHome> HomeAsync() => _api.GetAsync<WorkbenchHome>("/workbench/home");
 

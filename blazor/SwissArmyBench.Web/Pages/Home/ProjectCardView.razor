@@ -37,6 +37,10 @@
     {
         <p class="explorer-missing">Moved or deleted</p>
     }
+    else if (Card.Gone is { } gone)
+    {
+        <p class="explorer-gone">@gone</p>
+    }
     @if (Card.CopiedFrom is { } from)
     {
         <p class="hint explorer-copied">Copied from @from</p>
@@ -47,11 +51,11 @@
         {
             <span class="chip">Open</span>
         }
-        else if (!Card.Missing)
+        else if (!Card.Missing && Card.Gone is null)
         {
             <button type="button" class="btn small primary" @onclick="OpenAsync">Open</button>
         }
-        else
+        else if (Card.Missing)
         {
             <button type="button" class="btn small" @onclick="LocateAsync">Locate…</button>
         }
@@ -69,7 +73,10 @@
             }
             @if (!Card.Missing)
             {
-                <button type="button" class="menu-item" role="menuitem" @onclick="OpenAsync">Open</button>
+                @if (Card.Gone is null)
+                {
+                    <button type="button" class="menu-item" role="menuitem" @onclick="OpenAsync">Open</button>
+                }
                 <button type="button" class="menu-item" role="menuitem" @onclick="ShowAsync">Show in folder</button>
                 <button type="button" class="menu-item" role="menuitem" @onclick="CopyToAsync">Copy project to…</button>
                 @if (Card.Where == "shared")

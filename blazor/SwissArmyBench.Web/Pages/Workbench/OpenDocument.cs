@@ -38,11 +38,6 @@ public sealed class OpenDocument
 
     public SwissArmyBench.Web.Pages.Accounting.WorkbookPage? WorkbookView { get; set; }
 
-    /// <summary>A code app's file (the Power Apps extension's; the classic tab kind codefile): its path in the app.</summary>
-    public string? CodeFile { get; init; }
-
-    public CodeFileView? CodeFileView { get; set; }
-
     /// <summary>A .sql file (the owner, 2026-11-24): SQL run on its connection, its result an open table.</summary>
     public bool IsSql => Path is { } path && path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
 
@@ -72,7 +67,7 @@ public sealed class OpenDocument
     public TextFileView? TextView { get; set; }
 
     /// <summary>A notebook or a script: code that runs in the session (not a blade, structure, workbook, SQL or text file).</summary>
-    public bool IsCode => !IsBlade && !IsStructure && !IsWorkbook && !IsQueryFile && !IsText && CodeFile is null;
+    public bool IsCode => !IsBlade && !IsStructure && !IsWorkbook && !IsQueryFile && !IsText;
 
     /// <summary>A project's data.ipynb's view: cells, lineage or dictionary.</summary>
     public string DataView { get; set; } = "cells";
@@ -83,7 +78,7 @@ public sealed class OpenDocument
     /// <summary>A notebook shown as a document (no code): Present.</summary>
     public bool Presenting { get; set; }
 
-    /// <summary>A script's side panel shown beside it: its Run settings (API.py: its Endpoints).</summary>
+    /// <summary>A script's side panel shown beside it: its Run settings.</summary>
     public bool RunSettingsOpen { get; set; }
 
     /// <summary>A project's data.ipynb: its Cells, Lineage and Dictionary views.</summary>
@@ -114,7 +109,7 @@ public sealed class OpenDocument
     public SwissArmyBench.Web.Components.ReviewPanel? ReviewPanel { get; set; }
 
     /// <summary>The document as a review names it to the agent: its path, else its tab's title.</summary>
-    public string ReviewPath => Path ?? CodeFile ?? Title;
+    public string ReviewPath => Path ?? Title;
 
     /// <summary>Its editors from the top, as the comments name them (a notebook's cells: "cell 3").</summary>
     public IReadOnlyList<string> ReviewParts() => NotebookView?.Editors().Select(e => e.Place).ToList() ?? [];
@@ -140,12 +135,12 @@ public sealed class OpenDocument
     public string KindWord => IsWorkbook ? "workbook" : IsStructure ? "structure" : IsNotebook ? "notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "document" : "script";
 
     /// <summary>Its tab's words: the blade's name, else its file's (every document is a named file).</summary>
-    public string Title => Blade ?? FilePaths.Name(CodeFile ?? Path ?? KindWord);
+    public string Title => Blade ?? FilePaths.Name(Path ?? KindWord);
 
     /// <summary>The kind's word on its tab's icon (the classic tab kinds: Notebook, Script).</summary>
-    public string KindLabel => IsBlade ? "Blade" : CodeFile is not null ? "Code file" : IsWorkbook ? "Workbook" : IsStructure ? "Structure" : IsNotebook ? "Notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "Document" : "Script";
+    public string KindLabel => IsBlade ? "Blade" : IsWorkbook ? "Workbook" : IsStructure ? "Structure" : IsNotebook ? "Notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "Document" : "Script";
 
     /// <summary>Renamed from its tab (Rename…): a notebook, a script, a SQL file or a text file; a blade, a
-    /// structure, a workbook and a code app's file keep their own ways.</summary>
+    /// structure and a workbook keep their own ways.</summary>
     public bool CanRename => IsCode || IsQueryFile || IsText;
 }

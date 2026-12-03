@@ -12,7 +12,6 @@ namespace SwissArmyBench.Web.Layout.Tour;
 /// {orders} is the tour's orders grid.</param>
 /// <param name="Code">A line of code, when it is something you type.</param>
 /// <param name="Practice">type or menu: a hands-on card's practice box; Next waits for it.</param>
-/// <param name="RailOnly">Shown only while the rail shows this area (an extension's or a mode's).</param>
 public sealed record TourStop(
     string Icon,
     string Word,
@@ -22,5 +21,4 @@ public sealed record TourStop(
     string? Form = null,
     IReadOnlyList<string>? Targets = null,
     string? Code = null,
-    string? Practice = null,
-    string? RailOnly = null);
+    string? Practice = null);

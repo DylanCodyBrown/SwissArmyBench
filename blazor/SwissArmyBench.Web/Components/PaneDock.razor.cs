@@ -107,7 +107,7 @@ public partial class PaneDock
     {
         _widthDrag = (side, Layout.Width(side), e.ClientX);
         _liveWidth = Layout.Width(side);
-        var module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/canvas.js");
+        var module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/paneDock.js");
         await module.InvokeVoidAsync("capture", _lineRefs[GripKey(side)], e.PointerId);
     }
 
@@ -148,7 +148,7 @@ public partial class PaneDock
         {
             return;
         }
-        var module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/canvas.js");
+        var module = await Js.InvokeAsync<IJSObjectReference>("import", "./js/paneDock.js");
         var top = await module.InvokeAsync<DockBox>("rect", _paneRefs[shown[upper].Pane.Id]);
         var bottom = await module.InvokeAsync<DockBox>("rect", _paneRefs[shown[upper + 1].Pane.Id]);
         _splitDrag = (side, upper, top.Top, bottom.Top + bottom.Height - top.Top);

@@ -1380,7 +1380,6 @@ body.queries-window {
   margin: 4px 0;
   font-size: 13px;
 }
-.local-api-said.bad,
 .sandbox-tables td.bad {
   color: var(--error);
 }

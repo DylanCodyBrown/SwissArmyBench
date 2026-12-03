@@ -3,14 +3,11 @@ namespace SwissArmyBench.Web.Navigation;
 /// <summary>
 /// The rail's areas in the order of the work (the classic rail.ts AREAS; domain/navigation.py holds the same): where
 /// the data comes from, getting and shaping it, building, presenting, then the log. Extensions and Settings sit at
-/// the bottom. Canvas and Widgets show only while a mode offers the Streamlit canvas; an extension's own areas
+/// the bottom. A built-in feature's own areas
 /// (GET /app/areas) go before History.
 /// </summary>
 public static class Areas
 {
-    public const string Canvas = "canvas";
-    public const string CodeApp = "codeapp";
-    public const string Widgets = "widgets";
     public const string Session = "session";
     public const string Extensions = "extensions";
 
@@ -31,10 +28,6 @@ public static class Areas
         new("erd", "ERD", "diagram", "erd"),
         new("scripts", "Scripts", "code", "scripts", Kind: "script"),
         new("notebooks", "Notebooks", "notebook", "notebooks", Kind: "notebook"),
-        // The Power Apps extension's area: shown while the app's modes list the code app type.
-        new(CodeApp, "Code App", "codeapp", "codeapp"),
-        new(Canvas, "Canvas", "page", "canvas"),
-        new(Widgets, "Widgets", "sliders", "widgets"),
         new("analyze", "Analyze", "sandbox", "analyze"),
         // History (the owner, 2026-12-02: "Change session page to history"): the area id stays session.
         new(Session, "History", "history", "history"),

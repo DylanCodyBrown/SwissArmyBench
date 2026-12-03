@@ -17,4 +17,5 @@ public sealed record ProjectCard(
     ProjectGit? Git = null,
     string? CopiedFrom = null,
     bool Outside = false,
-    bool Offline = false);
+    bool Offline = false,
+    string? Gone = null);

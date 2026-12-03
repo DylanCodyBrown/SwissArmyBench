@@ -23,7 +23,7 @@ public sealed class ProjectSummaryTests : AppTestContext
         [
             new SummaryDocument("data.ipynb", "data.ipynb", "/home/made-up/Captive_Unassigned/data.ipynb", "notebook", "notebooks"),
             new SummaryDocument("load.py", "load.py", "/home/made-up/Captive_Unassigned/load.py", "script", "scripts"),
-            new SummaryDocument("API.py", "API.py", "/home/made-up/Captive_Unassigned/API.py", "script", "scripts", Api: true),
+            new SummaryDocument("API.py", "API.py", "/home/made-up/Captive_Unassigned/API.py", "script", "scripts"),
             new SummaryDocument("top.sql", "scripts/top.sql", "/home/made-up/Captive_Unassigned/scripts/top.sql", "sql", "scripts"),
             new SummaryDocument("orders.pq", "orders.pq", "/home/made-up/Captive_Unassigned/orders.pq", "powerquery", "scripts"),
         ],
@@ -83,7 +83,6 @@ public sealed class ProjectSummaryTests : AppTestContext
         var documents = summary.Find("[data-section=documents]").QuerySelectorAll("a.summary-link");
         Assert.Equal("notebooks?path=%2Fhome%2Fmade-up%2FCaptive_Unassigned%2Fdata.ipynb", documents[0].GetAttribute("href"));
         Assert.StartsWith("scripts?path=", documents[1].GetAttribute("href"));
-        Assert.Contains("The local sandbox API", summary.Find("[data-section=documents]").TextContent);
 
         var connection = summary.Find("[data-section=connections] a.summary-link");
         Assert.Equal("connections?name=Warehouse", connection.GetAttribute("href"));

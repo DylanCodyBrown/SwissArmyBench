@@ -32,12 +32,6 @@ public sealed class RailState : IDisposable
     /// <summary>The ways to make an area relevant now (Connect to releases): Home's project card and the palette.</summary>
     public IReadOnlyList<AreaAction> Actions => ExtensionAreas.Select(a => a.Action).OfType<AreaAction>().ToList();
 
-    /// <summary>A mode of this app offers the Streamlit canvas (the Canvas and Widgets areas show).</summary>
-    public bool CanvasOn { get; private set; }
-
-    /// <summary>The Code App area: the app's modes list the code app type (the Power Apps extension is on).</summary>
-    public bool CodeAppOn { get; private set; }
-
     /// <summary>What the agent did that the user has not seen on the Session page yet.</summary>
     public int Unseen { get; private set; }
 
@@ -62,9 +56,6 @@ public sealed class RailState : IDisposable
         try
         {
             ExtensionAreas = await _app.AreasAsync();
-            var modes = (await _app.ModesAsync()).Modes;
-            CanvasOn = modes.Any(m => m.Canvases.Contains("streamlit"));
-            CodeAppOn = modes.Any(m => m.Type == "codeapp");
         }
         catch (Api.ApiException)
         {
@@ -109,7 +100,7 @@ public sealed class RailState : IDisposable
                 Changed?.Invoke();
                 break;
             case "mode_changed":
-                // An extension's project was made or opened: the areas its mode offers (the Canvas, the Code App).
+                // A built-in feature's project was made or opened: the areas it shows (Power BI).
                 await ReadAreasAsync();
                 Changed?.Invoke();
                 break;

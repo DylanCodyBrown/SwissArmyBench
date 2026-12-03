@@ -149,7 +149,6 @@ public partial class SessionPage : IDisposable
     {
         var page = area switch
         {
-            "apps" => Areas.Canvas,
             "variables" => "environment",
             "project" => "projects",
             "blades" => "scripts",

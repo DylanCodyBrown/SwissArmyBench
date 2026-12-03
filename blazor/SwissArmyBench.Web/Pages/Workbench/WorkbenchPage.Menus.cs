@@ -59,8 +59,6 @@ public partial class WorkbenchPage
     private List<MenuEntry> NewEntries() =>
     [
         .. NewFileEntries(),
-        .. CanvasEntries(),
-        .. LanguageEntries(),
         MenuEntry.Separator,
         new("Open…", "folder", OpenAsync, Keys: "Ctrl+O"),
         new("In this project…", "more", () => InThisProjectAsync(_lastClick)),

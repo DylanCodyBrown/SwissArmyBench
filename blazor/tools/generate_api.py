@@ -522,11 +522,9 @@ HAND_WRITTEN: dict[str, str] = {
     "Grids/ColumnProfile": "its fields are the column's family's (number, text, date)",
     "Connections/*": "each connection kind's form is data drawn by the page (its fields are the kind's)",
     "Environment/*": "each tab's rows carry the kind's own fields",
-    "Canvas/*, Widgets/*, Sharing/*, Git/*, PowerBi/*, Panels/*, PowerApps/*, Accounting/*": "need an "
-    "extension (Streamlit, Git with GitHub stood in for, Power BI, Power Apps with its command lines, "
-    "Accounting), "
-    "an open project and a canvas or a launch (the generator's made-up server has none); a value, a wire and "
-    "an action are free-form",
+    "Git/*, PowerBi/*, Panels/*, Accounting/*": "need a built-in feature (Git with GitHub stood in for, "
+    "Power BI, Accounting) and an open project (the generator's made-up server has none); a value and an "
+    "action are free-form",
     "Projects/*, Settings/*, SessionLog/*, Catalog/*, Relationships/*, App/*": "written before the "
     "generator; moved to it area by area",
 }

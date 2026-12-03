@@ -28,8 +28,8 @@ const entries = {
   snapshot: "snapshot.js",
   // What this window shows, read for the agent's app_screen (Layout/ScreenReporter).
   screen: "screen.js",
-  // The Canvas's pointer capture, keys and zoom (Pages/Canvas).
-  canvas: "canvas.js",
+  // A pane dock's pointer capture and pane boxes (Components/PaneDock).
+  paneDock: "paneDock.js",
   // A file saved from an answer's bytes (Export to Power BI's zip).
   files: "files.js",
   // The Excel canvas's built sheet: its charts placed over their anchor cells (Pages/Accounting).

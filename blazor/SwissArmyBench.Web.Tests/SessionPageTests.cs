@@ -46,7 +46,6 @@ public sealed class SessionPageTests : AppTestContext
 
     [Theory]
     [InlineData("grids", "Tables")]
-    [InlineData("apps", "Canvas")]
     [InlineData("variables", "Environment")]
     [InlineData("project", "Home")]
     public void AnAreaIsNamedAsTheRailNamesIt(string area, string name) => Assert.Equal(name, SessionPage.WhereOf(area));

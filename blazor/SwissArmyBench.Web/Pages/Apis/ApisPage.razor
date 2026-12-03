@@ -1,10 +1,8 @@
 @* The APIs page (the classic apisPage.ts): Add API and Search every API in its heading (the empty state repeats no
-   button: 2026-12-02); a line to the project's sandbox (its panel is the Connections page's), the Local sandbox
-   APIs, the library's APIs as cards (its name, title and version, base address, operations, tables, sign-in, calls
+   button: 2026-12-02); a line to the project's sandbox (its panel is the Connections page's), the library's APIs as cards (its name, title and version, base address, operations, tables, sign-in, calls
    this session, where its document came from; Refresh with what changed, Check for changes, Rename, Copy folder,
    Delete asked first), the older API connections (Make into blades); ?name= an API's explorer. Adding an API
-   (?add=: AddApiForm); authoring a call, writing rows, the learned shapes and the endpoint wizard are the classic
-   page's for now. Logic in ApisPage.razor.cs. *@
+   (?add=: AddApiForm); authoring a call, writing rows and the learned shapes are the classic page's for now. Logic in ApisPage.razor.cs. *@
 @page "/apis"
 @implements IDisposable
 
@@ -47,8 +45,7 @@
         }
         else if (NameParameter is null)
         {
-            <p class="apis-sandbox-link"><Icon Name="sandbox" /> The project's sandbox, the tables a local sandbox API reads and writes, is on <a class="link" href="connections?sandbox=1">the Connections page</a>.</p>
-            <LocalApiSection />
+            <p class="apis-sandbox-link"><Icon Name="sandbox" /> The project's sandbox, made-up copies of tables to try writes on, is on <a class="link" href="connections?sandbox=1">the Connections page</a>.</p>
             @if (_cards is { Apis.Count: 0, Older.Count: 0 })
             {
                 <div class="empty-state apis-none"><Icon Name="apis" /><p>No imported APIs yet. Add one with Add API above, from its OpenAPI document or a form: its calls become tables and actions.</p></div>
@@ -107,10 +104,6 @@
         }
     </div>
 </section>
-@if (EndpointParameter is { } endpointOf)
-{
-    <EndpointWizard Table="@(endpointOf.Length > 0 ? endpointOf : null)" OnClose='() => Nav.NavigateTo("apis")' />
-}
 @if (_diff is { } diff)
 {
     <AppDialog Title="@($"{diff.Name}: what changed")" OnClose="() => _diff = null">

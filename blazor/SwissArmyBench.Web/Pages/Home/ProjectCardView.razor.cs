@@ -57,7 +57,6 @@ public partial class ProjectCardView
             new(Card.Counts.Tables, "table", "table"),
             new(Card.Counts.Notebooks, "notebook", "notebook"),
             new(Card.Counts.Scripts, "script", "code"),
-            new(Card.Counts.Apps, "app", "page"),
         }
         .Where(c => c.Count > 0)
         .ToList();
@@ -119,9 +118,9 @@ public partial class ProjectCardView
     });
 
     /// <summary>A click on the card (not on a button) or Enter on it opens the project.</summary>
-    private Task ClickAsync(Microsoft.AspNetCore.Components.Web.MouseEventArgs e) => Card.Missing || _menu ? Task.CompletedTask : OpenAsync();
+    private Task ClickAsync(Microsoft.AspNetCore.Components.Web.MouseEventArgs e) => Card.Missing || Card.Gone is not null || _menu ? Task.CompletedTask : OpenAsync();
 
-    private Task KeyAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e) => e.Key == "Enter" && !Card.Missing && !_menu ? OpenAsync() : Task.CompletedTask;
+    private Task KeyAsync(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e) => e.Key == "Enter" && !Card.Missing && Card.Gone is null && !_menu ? OpenAsync() : Task.CompletedTask;
 
     private void MenuKey(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
     {

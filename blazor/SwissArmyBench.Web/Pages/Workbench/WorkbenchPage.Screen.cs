@@ -41,7 +41,7 @@ public partial class WorkbenchPage
         var tab = new Dictionary<string, object?>
         {
             ["title"] = doc.Title,
-            ["path"] = doc.Path ?? doc.CodeFile,
+            ["path"] = doc.Path,
             ["kind"] = doc.KindLabel.ToLowerInvariant(),
             ["dirty"] = doc.Dirty,
             // A text document's view (preview, split, source): which of them the tab is in.

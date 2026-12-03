@@ -257,11 +257,9 @@
     private static string DocumentWords(SummaryDocument document) => document.Kind switch
     {
         "notebook" => "Notebook",
-        "script" when document.Api => "The local sandbox API",
         "script" => "Script",
         "sql" => "SQL file",
         "powerquery" => "Power Query",
-        "app" => "Canvas",
         "structure" => "Structure",
         "text" => "Document",
         _ => document.Kind,
@@ -274,7 +272,6 @@
         "script" => "Scripts",
         "sql" => "SQL files",
         "powerquery" => "Power Query",
-        "app" => "Canvases",
         "structure" => "Structures",
         "text" => "Docs",
         _ => kind,
@@ -283,12 +280,10 @@
     private static string DocumentIcon(SummaryDocument document) => document.Kind switch
     {
         "notebook" => "notebook",
-        "script" when document.Api => "apis",
         "script" => "python",
         "sql" => "sql",
         "powerquery" => "powerquery",
         "text" => "markdown",
-        "app" => "page",
         "structure" => "structures",
         _ => "file",
     };
