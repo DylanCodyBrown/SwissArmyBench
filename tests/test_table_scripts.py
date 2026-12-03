@@ -1,5 +1,5 @@
-"""Every table has a script, and a file opened as a table is asked once (the owner, 2026-12-03: "every table
-should have a sql script of some kind to attach to even if that is a select * from" / "ask the user if they want
+"""Every table has a script, and a file opened as a table is asked once (the owner, 2026-12-03: "every
+table should have a sql script of some kind to attach to even if that is a select * from" / "ask the user if they want
 to import the data or save as a live connection to the file"): the rules, then the server."""
 
 from __future__ import annotations
@@ -51,7 +51,10 @@ def test_any_other_tables_script_shows_it_as_it_is() -> None:
 
 
 def test_the_files_a_query_names_are_read_under_aliases() -> None:
-    sql = "SELECT o.*, c.name FROM 'data/o.csv' o JOIN 'c.parquet' c ON o.id = c.id JOIN 'data/o.csv' x USING (id)"
+    sql = (
+        "SELECT o.*, c.name FROM 'data/o.csv' o JOIN 'c.parquet' c ON o.id = c.id "
+        "JOIN 'data/o.csv' x USING (id)"
+    )
     found = rules.file_names(sql)
     assert found == [rules.Pointer("data/o.csv"), rules.Pointer("c.parquet")]
     assert rules.with_aliases(sql, found) == (
