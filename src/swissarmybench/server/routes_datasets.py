@@ -15,6 +15,9 @@
   POST   /datasets/{name}/reload        {"not_now"?} its file changed on disk: read again (tabs_reload)
   POST   /datasets/{name}/query         {"sql": "SELECT ...", "replace": bool} the "+" tab's table
 
+load, drop and paste take a mode (2026-12-03): live (the default; a drop or a paste kept in memory) or
+import (the file, its bytes or the pasted rows written into the open project's data/ first).
+
 A push reuses the dataset's first grid (that grid hot-reloads in place) unless new_grid=1.
 The first grid on a dataset starts with no steps.
 """
@@ -123,9 +126,9 @@ def routes(datasets: DatasetService) -> list[BaseRoute]:
         if not isinstance(path, str):
             return Response('Send {"path": "<full path to the file>"}.', status_code=400)
         sheet = body.get("sheet") if isinstance(body.get("sheet"), str) else None
-        return json_response(
-            await datasets.load_file(name, path, sheet, bool(body.get("new_grid")), actor(request))
-        )
+        mode = body.get("mode") if isinstance(body.get("mode"), str) else None
+        new_grid = bool(body.get("new_grid"))
+        return json_response(await datasets.load_file(name, path, sheet, new_grid, actor(request), mode=mode))
 
     async def sheets(request: Request) -> Response:
         """The sheet names of a workbook, so VS Code can ask which to load."""
@@ -140,7 +143,8 @@ def routes(datasets: DatasetService) -> list[BaseRoute]:
         filename = request.query_params.get("filename") or ""
         sheet = request.query_params.get("sheet") or None
         data = await read_body(request, settings.max_push_body_bytes)
-        return json_response(await datasets.load_dropped(name, data, filename, sheet, actor(request)))
+        mode = request.query_params.get("mode") or None
+        return json_response(await datasets.load_dropped(name, data, filename, sheet, actor(request), mode))
 
     async def dropped_sheets(request: Request) -> Response:
         data = await read_body(request, settings.max_push_body_bytes)
@@ -149,7 +153,8 @@ def routes(datasets: DatasetService) -> list[BaseRoute]:
     async def paste(request: Request) -> Response:
         name = validate_name(request.path_params["name"])
         text = (await read_body(request, settings.max_push_body_bytes)).decode("utf-8", "replace")
-        return json_response(await datasets.paste(name, text, actor(request)))
+        mode = request.query_params.get("mode") or None
+        return json_response(await datasets.paste(name, text, actor(request), mode))
 
     async def reload(request: Request) -> Response:
         body = await read_json(request) if (await request.body()) else {}

@@ -199,8 +199,10 @@ def test_edit_in_scripts_makes_the_tables_sql_file_once(client: TestClient) -> N
     # Running it replaces the table it came from.
     ran = client.post("/scripts/sql/run", json={"path": str(path)}, headers=AUTH)
     assert (ran.status_code, ran.json()["table"], ran.json()["rows"]) == (200, "big", 3)
-    # A table that did not come from a query has none to edit.
-    assert client.post("/scripts/sql/for-table", json={"table": "orders"}, headers=AUTH).status_code == 403
+    # A table that did not come from a query gets one that shows it (2026-12-03: every table has a script).
+    pushed = client.post("/scripts/sql/for-table", json={"table": "orders"}, headers=AUTH)
+    assert pushed.status_code == 200, pushed.text
+    assert Path(pushed.json()["path"]).read_text().splitlines()[-1] == "SELECT * FROM orders"
 
 
 def test_a_document_is_renamed_and_its_recent_entry_follows(client: TestClient, tmp_path: Path) -> None:

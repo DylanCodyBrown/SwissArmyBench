@@ -46,6 +46,7 @@ from swissarmybench.adapters.claude import ClaudeFiles
 from swissarmybench.adapters.codegen import Verifier
 from swissarmybench.adapters.collaboration import CollaborationFiles, ProjectObjects, system_name
 from swissarmybench.adapters.connection_colours import ColoursFile
+from swissarmybench.adapters.data_imports import DataImports
 from swissarmybench.adapters.database import PriorityWorkers, duckdb_grammar, grammar_later, open_database
 from swissarmybench.adapters.datasets import DatasetStore, file_stamp
 from swissarmybench.adapters.extensions import FolderExtensions
@@ -905,6 +906,11 @@ def _data(b: Built) -> None:
     b.file_watch = FileWatch(ws, datasets.origins.get, file_stamp, settings.file_watch_seconds)
     datasets.changed_on_disk = b.file_watch.changed
     datasets.not_now = b.file_watch.not_now
+    # Import (2026-12-03): a file opened as a table copied into the open project's data/.
+    datasets.imports = DataImports()
+    datasets.project_folder = lambda: (
+        b.sab_projects.current.folder if b.has("sab_projects") and b.sab_projects.current else None
+    )
     store = CatalogStore(b.connection, settings.max_catalogs, settings.max_catalog_rows)
     b.catalogs = CatalogService(ws, store, table_reader, PriorityWorkers(1))  # the catalogs' own lane
     b.blades = blades = BladeService(
@@ -1764,6 +1770,7 @@ def _doors(b: Built) -> None:
         ws, b.datasets, b.connection_swap, b.documents, b.sab_projects, b.code_files, b.connections, b.hooks
     )
     b.query_history.bind(b.datasets, b.connections, b.sql_files, b.workbench, b.sab_projects)
+    b.sql_files.maker_of = b.query_history.maker_script  # every table's script: the file that made it
     b.exports = Exports(ws, export_writer, b.tickets, now=lambda: datetime.now(UTC))
     b.codes = CodeService(ws, b.verifier)
     b.inbox = Inbox(ws, b.variables.secret_values)

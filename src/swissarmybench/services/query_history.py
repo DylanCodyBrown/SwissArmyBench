@@ -306,6 +306,17 @@ class QueryHistory:
             "runs": len(runs),
         } | lines
 
+    def maker_script(self, table: str) -> str | None:
+        """The .sql or Power Query file whose run last made `table`, when it is still there (a table's
+        script)."""
+        found = rules.last_making(self.entries(), table)
+        if found is None or found.maker.get("kind") != "file":
+            return None
+        path = self._script_path(found)
+        if path is None or not path.lower().endswith((".sql", ".pq", ".m")):
+            return None
+        return path if self._files.digest(path) is not None else None
+
     def made_words(self, table: str) -> str:
         """context.md's line for a query's table, names only: made by orders.sql, line 3; out of date: why."""
         found = rules.last_making(self.entries(), table)

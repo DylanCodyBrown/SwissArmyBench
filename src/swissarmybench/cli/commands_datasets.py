@@ -50,9 +50,16 @@ def rename_dataset(a: dict[str, Any]) -> Any:
     req("path", "Full path to the file. Pass the path, never the contents."),
     opt("sheet", "Sheet name for a workbook with several sheets (the error lists them)."),
     opt("new_grid", "Open a new tab even when the dataset already has one.", "bool"),
+    opt(
+        "mode",
+        "live (the default: the table points at the file where it is) or import (copied into the open "
+        "project's data/ first).",
+    ),
 )
 def load(a: dict[str, Any]) -> Any:
     body: dict[str, Any] = {"path": a["path"]}
+    if a.get("mode"):
+        body["mode"] = a["mode"]
     if a.get("sheet"):
         body["sheet"] = a["sheet"]
     if a.get("new_grid") is not None:
@@ -74,9 +81,14 @@ def sheets(a: dict[str, Any]) -> Any:
     "Make a dataset from pasted text (CSV, TSV or a copied table), the Paste button.",
     req("name", "New dataset name."),
     req("text", "The pasted text."),
+    opt(
+        "mode",
+        "Leave it out to keep the rows in memory; import writes them as the open project's data/<name>.csv.",
+    ),
 )
 def paste(a: dict[str, Any]) -> Any:
-    return api.call("POST", f"/datasets/{_q(a['name'])}/paste", a["text"])
+    mode = f"?mode={_q(a['mode'])}" if a.get("mode") else ""
+    return api.call("POST", f"/datasets/{_q(a['name'])}/paste{mode}", a["text"])
 
 
 @command(

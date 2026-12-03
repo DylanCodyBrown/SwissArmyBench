@@ -12,7 +12,7 @@ import threading
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Protocol
 
-from swissarmybench.domain import sample_data, variable_refs
+from swissarmybench.domain import sample_data, table_scripts, variable_refs
 from swissarmybench.domain.datasets import DatasetError, DatasetInfo, Opened, mib, quote, validate_name
 from swissarmybench.domain.grids import Grid
 from swissarmybench.domain.sql_guard import SqlRefused, guard
@@ -62,6 +62,17 @@ class TableReader(Protocol):
     def file_name(self, path_text: str) -> str: ...
 
 
+class DataImports(Protocol):
+    """A file opened as a table and imported (2026-12-03): copied into the project's data/
+    (adapters/data_imports.py); each answer is the path written (a free name beside one that is there)."""
+
+    def copy(self, source: str, target: str) -> str: ...
+
+    def write_bytes(self, data: bytes, target: str) -> str: ...
+
+    def write_csv(self, table: Any, target: str) -> str: ...
+
+
 class DatasetService:
     def __init__(
         self,
@@ -90,6 +101,9 @@ class DatasetService:
         # A table read from a file that changed on disk since (services/file_watch.py), and its Not now.
         self.changed_on_disk: Callable[[str], bool] = lambda name: False
         self.not_now: Callable[[str, str], Awaitable[dict[str, Any]]] | None = None
+        # Import (2026-12-03): where a file's copy goes (the open project's folder, else None) and the writer.
+        self.project_folder: Callable[[], str | None] = lambda: None
+        self.imports: DataImports | None = None
 
     # ===== the server itself =====
 
@@ -409,13 +423,21 @@ class DatasetService:
         adapted: bool = False,
         connection: str = "",
         place: tuple[str, str, str] | None = None,
+        mode: str | None = None,
     ) -> dict[str, Any]:
         """A file as a table. `adapted`: a file connection's, read through the adapter's Files (DuckDB's own
         types), and read so again (Reload, the project opened again). `connection` and `place`: the file
-        connection it was opened from and its place there (a project reads it again through it)."""
+        connection it was opened from and its place there (a project reads it again through it). `mode`
+        (2026-12-03): live (the default) points at the file where it is; import copies it into the open
+        project's data/ first and the table points at the copy."""
         ws = self.ws
         used = await self.resolve_text(path, name)  # ${NAME} in a path (12.7); the origin keeps the text
         self._refuse_own_file(used)
+        if self._mode(mode) == table_scripts.IMPORT:
+            imports, project = self._import_place()
+            target = table_scripts.imported_path(project, name, used)
+            path = used = await ws.workers.run(BACKGROUND, imports.copy, used, target)
+            ws.audit.write(who, "data_imported", name, file=self._reader.file_name(used))
         load = self._reader.load_adapted if adapted else self._reader.load_file
         table, kind = await ws.workers.run(BACKGROUND, load, used, ws.settings.max_dataset_bytes, sheet)
         origin = Origin("file", path=path, sheet=sheet, adapted=adapted, connection=connection or None,
@@ -423,6 +445,19 @@ class DatasetService:
         result = await self.store_table(name, table, kind, new_grid, who, origin=origin)
         ws.audit.write(who, "load_file", name, file=self._reader.file_name(path), sheet=sheet)
         return result
+
+    def _mode(self, mode: str | None) -> str:
+        try:
+            return table_scripts.mode_of(mode)
+        except ValueError as error:
+            raise Refused(str(error)) from None
+
+    def _import_place(self) -> tuple[DataImports, str]:
+        """The writer and the open project's folder an import goes into; refused with no project open."""
+        project = self.project_folder()
+        if project is None or self.imports is None:
+            raise Refused(table_scripts.NO_PROJECT)
+        return self.imports, project
 
     async def resolve_text(self, text: str, where: str) -> str:
         """Typed text with its ${NAME} put in from this computer's sources (12.7; `$${X}` is the text ${X});
@@ -453,17 +488,35 @@ class DatasetService:
         )
         return table
 
+    async def read_pointer(self, path: str, sheet: str | None) -> Any:
+        """A file a script names (`SELECT * FROM 'orders.csv'`, 2026-12-03) as an Arrow table: its ${NAME} put
+        in, never one of the app's own files; nothing is kept."""
+        used = await self.resolve_text(path, "the file")
+        self._refuse_own_file(used)
+        ws = self.ws
+        table, _ = await ws.workers.run(
+            BACKGROUND, self._reader.load_file, used, ws.settings.max_dataset_bytes, sheet
+        )
+        return table
+
     async def sheets(self, path: str) -> dict[str, Any]:
         """The sheet names of a workbook, so VS Code can ask which to load."""
         self._refuse_own_file(path)
         return {"sheets": await self.ws.workers.run(BACKGROUND, self._reader.excel_sheets, path)}
 
     async def load_dropped(
-        self, name: str, data: bytes, filename: str, sheet: str | None, who: str
+        self, name: str, data: bytes, filename: str, sheet: str | None, who: str, mode: str | None = None
     ) -> dict[str, Any]:
         """A file dropped on the page: its bytes (the browser never gives its path), read in memory
-        as Open file reads a path; nothing is written to disk."""
+        as Open file reads a path; nothing is written to disk. `mode` import (2026-12-03): the bytes written
+        into the open project's data/ and the table read from there (a file the project keeps)."""
         ws = self.ws
+        if self._mode(mode) == table_scripts.IMPORT:
+            imports, project = self._import_place()
+            target = table_scripts.imported_path(project, name, filename)
+            written = await ws.workers.run(BACKGROUND, imports.write_bytes, data, target)
+            ws.audit.write(who, "data_imported", name, file=filename)
+            return await self.load_file(name, written, sheet, True, who)
         table, kind = await ws.workers.run(
             BACKGROUND, self._reader.load_bytes, data, filename, ws.settings.max_dataset_bytes, sheet
         )
@@ -477,11 +530,21 @@ class DatasetService:
         sheets = await self.ws.workers.run(BACKGROUND, self._reader.excel_sheets_bytes, data, filename)
         return {"sheets": sheets}
 
-    async def paste(self, name: str, text: str, who: str) -> dict[str, Any]:
+    async def paste(self, name: str, text: str, who: str, mode: str | None = None) -> dict[str, Any]:
+        """Pasted rows as a table, kept in memory; `mode` import (2026-12-03): written as the open project's
+        data/<name>.csv and the table read from there."""
         ws = self.ws
+        imported = self._mode(mode) == table_scripts.IMPORT
+        place = self._import_place() if imported else None
         table = await ws.workers.run(
             INTERACTIVE, self._reader.parse_pasted, text, ws.settings.max_dataset_bytes
         )
+        if place is not None:
+            imports, project = place
+            target = table_scripts.imported_path(project, name, "")
+            written = await ws.workers.run(BACKGROUND, imports.write_csv, table, target)
+            ws.audit.write(who, "data_imported", name, file=self._reader.file_name(written))
+            return await self.load_file(name, written, None, True, who)
         return await self.store_table(name, table, "clipboard", True, who, origin=Origin("paste"))
 
     # ===== the "+" tab: a table from a query =====
@@ -494,16 +557,18 @@ class DatasetService:
         who: str,
         tables: Mapping[str, Any] | None = None,
         origin: Origin | None = None,
+        own: bool = False,
     ) -> dict[str, Any]:
         """Dataset `name` from one SELECT over the open tables, each read as its tab shows it.
         `replace` is the tab's Run again; it rebuilds only a table a query made, so a pushed dataset
         (or another tab's table) is never overwritten by a name clash. `tables`: Arrow tables the query
         names besides (a Power Query file's sources, read by its service); `origin`: where the table
         says it came from when that is not this SQL alone (the Power Query that composed it: its M is what
-        the table shows as its query)."""
+        the table shows as its query). `own`: the table's own script runs it (scripts/<name>.sql, 2026-12-03:
+        every table has a script), so it replaces the table whatever made it."""
         ws = self.ws
         existing = ws.store.get(name)
-        if existing is not None and not (replace and existing.query is not None):
+        if existing is not None and not (replace and (existing.query is not None or own)):
             raise DatasetError(f"A dataset named {name!r} already exists; pick a new name.")
         shown = origin.m if origin is not None and origin.m else text
         language = "m" if origin is not None and origin.m else "sql"
