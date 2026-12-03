@@ -67,7 +67,8 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   were in the session's scratchpad, docs/ideas.md has its open questions).** The rules it left:
   - **Words.** "Delete…", asked first, when a file or a library item goes away for good (a connection, a key vault,
     a folder extension, a blade; the owner: "yes delete is good"); "Remove" only for taking something off a list or a
-    view. "Refresh" to read again, "Try again" after a failure, "Show in Tables" for a table already open, "Copy SQL
+    view. "Refresh" to read again, "Try again" after a failure, "Show in Tables" for a table already open (in the
+    Workbench a table's tab on its Output; a run's own line says "Show the output"), "Copy SQL
     name" everywhere a table's SQL name is copied ("Copy name" only for what is not one), "New SQL file" for a .sql
     file (never New query), "Open a file as a table…".
   - **The project's actions are Home's summary's**, the one place: Save, Autosave, Private, Copy project to…, Export
@@ -85,7 +86,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
     Structures page is where an API's answer, a kernel's value and a paste land, its New structure and Open… go to
     Scripts, and a file shown there another way says Open in Scripts. The project's sandbox panel is the Connections
     page's (the APIs page has one line to it).
-  - **Tables:** its header has New SQL file, Open a file as a table… and Paste data…; the Table row has Steps (the
+  - **Tables:** the Workbench's Open… holds Open a file…, Open a file as a table…, Paste data… and Tables… (the
+    Tables page's header went into it, 2026-12-03; New SQL file is New's); the band over a table's Output its name,
+    its Table menu and Pop out; the Table row has Steps (the
     steps window) and no Filter, Rename, Group by, Relationships or View steps (the Column row keeps the first three).
     The Key Finder (two tables) and the ERD's Find and Manage relationships (every table) are one family.
   - **One way in each:** What's new is the status bar's version button (the update dialog links "Release notes on
@@ -197,16 +200,44 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   doc ", pinned" (path and title only).
   **ARCHITECTURE.md stays the app's generated outline:** one edited by hand since the app wrote it is kept and
   said, replaced only on the user's word (`.sab/outline.json`: the hash of what the app last wrote).
-- **SQL is written only on the Scripts page (the owner, 2026-11-24: "sql authorship will have one place in scripts
+- **The Workbench: Tables and Scripts are one page, each tab a Script | Output slider (the owner, 2026-12-03: "I
+  think we need a slider at the top here and we can switch between the IDE script view and the output. We could do
+  this for all scripts and just move all the script functionality to this page for tables and scripts and call it
+  the workbench"; "every table should have a sql script of some kind to attach to even if that is a select * from";
+  after a run, "Flip to output"; "You were right it should be below the tab"; "notebooks page should stay the way it
+  is but get the same toggle"; "Make sure that toggle at the top looks good").** The rail's Workbench
+  (`/workbench`; its area and window ids stay `scripts`, sab-scripts) is the Scripts page with the Tables page
+  inside it: `/scripts`, `/tables`, `/grids`, `/g/<id>`, `?view=grids` and every `?grid=` land there, and
+  app_navigate's `tables`, `scripts`, `grids` and `workbench` go there; the Notebooks page stays its own page.
+  **The slider** is ONE component (Components/OutputToggle) in a slim band under the tab strip of a tab that has an
+  output (a .sql, .pq or .m file, a script, a notebook; none for a text document, a structure, a blade or a
+  workbook design, and then no band): a segmented control whose thumb slides (150 ms, none under reduced motion),
+  icons and words, tokens only, a radio group (Tab, Left and Right, a focus ring), F5 in its hover, "Run the file
+  (F5) to see its output" until it ran, the out-of-date ring while the script changed since; its side remembered
+  by the tab (this browser). A query file's Output is its table, drawn by the Tables page's view (Pages/Grids/
+  GridsPage, embedded: its steps, columns, Compare, Key Finder; "Edit in Scripts" is the slider now); a script's
+  is its run; a notebook's, the tables it made (a chip each). **Every table has a script** (domain/table_scripts.py,
+  services/sql_files.py `for_table`, POST /scripts/sql/for-table): the file whose run last made it, else
+  `scripts/<table>.sql`, made once: its query, a pointer to its file (`SELECT * FROM 'data/orders.csv'`: its run
+  reads the file again) or `SELECT * FROM <table>` (pushed, pasted: shown as it arrived). A table opened anywhere
+  (a push, a file, a paste, `?grid=`, the agent) is its script's tab on Output. **Run (F5) flips the tab in front
+  to its Output**; a notebook's runs never flip it (its cells show their own output). **A file opened as a table
+  is asked once** (the owner, 2026-12-03: "we should be saving local links for files drug in as a pointer. but I
+  think we should ask the user if they want to import the data or save as a live connection to the file"):
+  Live (the default: its script points at the file where it is) or Import (copied into the open project's
+  `data/`, its script pointing at the copy; a paste written as `data/<name>.csv`); with no project open it is
+  Live (a paste kept in memory) and nothing is asked (Pages/Grids/Open/TableIntake; adapters/data_imports.py;
+  the agent: `datasets_load`/`datasets_paste` `mode`). `app_screen` says each tab's `slider`.
+- **SQL is written only in the Workbench (was the Scripts page; the owner, 2026-11-24: "sql authorship will have one place in scripts
   and not on the grid menu"; "also we should allow .sql files" / "clicking the + in grids menu jumps to the scripts
   page with an open script" / "then when you run the file, it adds the table and opens the grid back on the grid
   menu").** A `.sql` file is a script of the Scripts page (Monaco in SQL, the SQL cell's completion and lint; its
   `-- connection: <name>` line, written by the dropdown beside Run file, else DuckDB over the open tables); Run
   file (F5) or the statement under the cursor (Ctrl+Enter) becomes the open table named after the file, run again
-  replaced, and the Tables page comes forward on its tab (domain/sql_files.py, services/sql_files.py over the
-  "+" tab's server paths; `workbench_sql`). The Tables page's "+", Ctrl+T, Ctrl+N and its empty state's New query
-  ask a new .sql file's name there (the New file dialog), then open it; its New query page and query tray went; a query's table shows its query read-only
-  with Edit in Scripts. A tab's right click has Rename… (F2: a module with its imports, a notebook, a SQL file or
+  replaced, and its tab flips to its Output, the table (2026-12-03; domain/sql_files.py, services/sql_files.py over the
+  "+" tab's server paths; `workbench_sql`). New SQL file, Ctrl+T and Ctrl+N ask a new .sql file's name (the New
+  file dialog), then open it; the New query page and query tray went; a query's table shows its query read-only
+  with Edit in Scripts (in the Workbench: the slider's Script). A tab's right click has Rename… (F2: a module with its imports, a notebook, a SQL file or
   an untitled one's Save as; `workbench_file` rename).
 - **Power Query (M) is a language of the Scripts page, run by our own compiler (the owner, 2026-11-27:
   "something we should have added a support for m code power query logic. Wish I had it as a supported language
@@ -652,7 +683,9 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   project, the owner 2026-11-21; uv or pip fetch its libraries from the package index then; and as a project opens,
   everything it needs, found without running anything, is installed into it in one install with a progress bar and
   added to its requirements.txt: the owner 2026-11-23, services/project_python.py ProjectInstalls), `.sab/data/` only on
-  the user's tick, the project scaffold's made files as the user works
+  the user's tick, `data/` at its top (a file opened as a table and imported, a paste imported as CSV: on the
+  user's Import, 2026-12-03, never over a file there; adapters/data_imports.py), a table's script
+  `scripts/<table>.sql` the first time its tab is opened (a pointer or a query, never a row), the project scaffold's made files as the user works
   (`adapter.py`, `connections.py`: names only, never a value; README.md's Variables block; data.py's structures;
   `.sab/scaffold.json`, their hashes; services/scaffold.py), `sandbox/` at its top (moved once from an older
   project's `.sab/sandbox/`, Git-ignored) only on the user's Add to sandbox or Make a sandbox variant (and its
@@ -1201,7 +1234,8 @@ src/swissarmybench/
                          inside strings (sab.connection("|"), os.environ["|"], secret("|"), sab.blade("|")),
                          the small lint (compile, undefined names, unused imports, f-strings, == None, bare
                          except) and its fixes, where an import goes, SQL's syntax by sqlglot, the ranking
-    workbench_pages.py   Notebooks and Scripts, two pages (2026-11-21): which page a file or a kind opens on, the
+    workbench_pages.py   Notebooks and the Workbench (the Scripts page, 2026-11-21; with the Tables page in it since
+                         2026-12-03: its old words read as it): which page a file or a kind opens on, the
                          one line a wrong-kind take is refused with, the old /workbench addresses, a command's page;
                          rules(): the same tables as data for the pages (GET /app/rules: the pages
                          applies them and keeps no copy: 2026-11-22);
@@ -1226,6 +1260,11 @@ src/swissarmybench/
     sql_files.py         a .sql file (2026-11-24): its `-- connection:` header read and written, its statements
                          (split outside strings and comments), the one at the cursor, Run file's one query, the
                          table named after the file, the line an error points at (DuckDB's LINE n, a quoted name)
+    table_scripts.py     every table's script (the owner, 2026-12-03): script_for (a pointer to its file, written
+                         relative to the open project, a workbook's sheet after `#`; else `SELECT * FROM <table>`),
+                         only_file and reads_only (what a run of it does), the files a query names read under
+                         aliases (file_names, with_aliases), resolved and written paths; a file opened as a
+                         table's mode (live, import: mode_of) and where an import goes (data/<name><ending>)
     m_files.py           a Power Query file (.pq, .m; 2026-11-27), the app's half of duckpq: the query named
                          after a plain file, the table a query makes, the query at the cursor, the starter;
                          SOURCES (one entry an M source function: its connection starters, where its server and
@@ -1669,7 +1708,9 @@ src/swissarmybench/
                          diagram's drawing saved beside its file as .svg or .png)
     sql_files.py         a .sql file's run (the statement as the open table named after the file, through
                          datasets.build_from_query or connection_swap.new_query: no SQL runner of its own; a
-                         failure's line) and Edit in Scripts (a query's table as scripts/<table>.sql, made once)
+                         failure's line) and Edit in Scripts (a query's table as scripts/<table>.sql, made once);
+                         for_table (every table's script: the file that made it, else scripts/<table>.sql made
+                         once); a script's pointer read again, files a query names read by the app (DuckDB locked)
     m_files.py           a Power Query file's run (PowerQueryFiles, held by SqlFiles as `power_query`): the file
                          compiled with duckpq.compile and each key it asks for resolved the app's way (a
                          database source: its saved connection and columns; a native query run on it; a file
@@ -1881,6 +1922,8 @@ src/swissarmybench/
                          or named table through the adapter's Excel (its header and type rules the delimited
                          and JSON loaders' too); load_adapted (a file connection's file through the adapter's
                          Files: DuckDB's types)
+    data_imports.py      a file opened as a table and imported (2026-12-03): copied into the open project's data/
+                         (atomically, a free name beside one there), a dropped file's bytes, a paste as CSV
     views.py             the view cache and windows; Adapted (the engine's cursor: every grid query's execute is
                          adapter.query over the app's session, its values as DuckDB's fetch gives them)
     catalogs.py          loaded catalogs: tree queries and search in the locked DuckDB
@@ -2109,6 +2152,11 @@ blazor/                  THE front end (Blazor WebAssembly, .NET 10, Fluent UI; 
                          with interop/codeEditor.js's comments layer, documents.js's marks in the rendered Markdown
                          and css/review.css; State/PinnedDocs with Pages/Home/PinnedDocuments (Home's cards) and
                          PinnedReader (a pinned document full screen);
+                         Components/OutputToggle (the Workbench's and the Notebooks page's Script | Output slider,
+                         2026-12-03) with Pages/Workbench/WorkbenchPage.Slider.cs (a tab's side, its table, the flip
+                         on a run) and Pages/Grids/Open/TableIntake (a file, a drop or a paste opened as a table:
+                         Live or Import asked once; the Tables list); Pages/Grids/GridsPage, the table's view,
+                         embedded in a tab's Output (no page of its own);
                          Components/ the shared parts: ErrorNote, Busy, AppDialog,
                          Icon and IconSet, AgGrid, CodeEditor, FilePicker...; Pages/Workbench/Ide/ the ONE New file
                          dialog and its list; Pages/Workbench/Docs/ a text document's parts (TextFiles, the
