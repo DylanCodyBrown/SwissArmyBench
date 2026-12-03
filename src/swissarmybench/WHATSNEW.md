@@ -1,5 +1,13 @@
 # What's new in Swiss Army Bench
 
+## 0.0.51 · 2026-12-03 02:35 UTC
+
+### New features
+- An update names the program holding the app's files
+
+### Bug fixes
+- Fixed: an update stops what holds the app's files
+
 ## 0.0.50 · 2026-12-03 00:56 UTC
 
 ### New features
