@@ -16,7 +16,7 @@
         <button type="button" class="btn ghost icon small" aria-label="@(_open ? "Hide the query" : "Show the query")" title="@(_open ? "Hide the query" : "Show the query")"
                 aria-expanded="@(_open ? "true" : "false")" @onclick="() => _open = !_open"><Icon Name="@(_open ? "up" : "down")" /></button>
         <strong>@(IsPowerQuery ? "Power Query" : "Query")</strong>
-        <span class="query-shown-on">@(IsPowerQuery ? "from its original sources" : Connection is { Length: > 0 } on ? $"on {on}, in its own SQL" : "on the open tables (DuckDB)")</span>
+        <span class="query-shown-on">@(IsPowerQuery ? "from its original sources" : Connection is { Length: > 0 } on ? $"on {on}, in its own SQL" : "on the local tables")</span>
         @if (IsPowerQuery && ComposedSql is { Length: > 0 })
         {
             <button type="button" class="btn small ghost query-as-sql" aria-pressed="@(_asSql ? "true" : "false")" title="The DuckDB SQL composed from this query" @onclick="() => (_asSql, _open) = (!_asSql, true)"><Icon Name="sql" /> @(_asSql ? "Show the query" : "Show as SQL")</button>

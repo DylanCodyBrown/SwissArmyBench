@@ -149,7 +149,7 @@ public sealed class NewFileTests : AppTestContext
         Assert.Equal("New SQL file", dialog.Find("[role=dialog]").GetAttribute("aria-label"));
         Assert.Equal("query.sql", dialog.Find("input.new-file-name").GetAttribute("value"));
         Assert.Empty(dialog.FindAll("input.new-file-folder")); // the owner, 2026-12-03: "not needed"
-        Assert.Equal(["Open tables (DuckDB)", "Finance Captive", "Warehouse"], dialog.FindAll("select.new-file-connection option").Select(o => o.TextContent));
+        Assert.Equal(["Local tables", "Finance Captive", "Warehouse"], dialog.FindAll("select.new-file-connection option").Select(o => o.TextContent));
         dialog.WaitForAssertion(() => Assert.Equal("Makes scripts/query.sql", dialog.Find(".new-file-check").TextContent));
         using var checkedBody = JsonDocument.Parse(_server.Asked[0].Body);
         Assert.True(checkedBody.RootElement.GetProperty("check").GetBoolean()); // the first look writes nothing

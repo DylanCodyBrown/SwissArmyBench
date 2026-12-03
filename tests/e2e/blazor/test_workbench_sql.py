@@ -34,7 +34,7 @@ def test_new_sql_file_runs_into_its_own_tabs_output(browser: Browser, server: di
     page = open_page(browser, server, "workbench?new=sql")
     # New SQL file asks its name (the one New file dialog): no untitled tab.
     dialog = page.locator(".dialog[aria-label='New SQL file']")
-    expect(dialog.get_by_label("Query from")).to_have_value("")  # Open tables (DuckDB)
+    expect(dialog.get_by_label("Query from")).to_have_value("")  # Local tables
     expect(page.locator(".wb-tab")).to_have_count(0)  # nothing is made until it is named
     name_new_file(page, "made_up_big_orders", folder_of(server))
     expect(page.locator(".wb-tab.active .tab-label")).to_have_text("made_up_big_orders.sql")

@@ -1,10 +1,10 @@
 @* A SQL file's controls in its group's bar (the owner, 2026-11-24: "select a connection in a drop down beside the run
-   file button"): Query from (Open tables (DuckDB) first, then each connection that runs SQL, its colour on the box),
+   file button"): Query from (Local tables first, then each connection that runs SQL, its colour on the box),
    kept in the file as its `-- connection:` line so it reopens the same; Run file (F5) and Run selection (Ctrl+Enter). *@
 @inject SwissArmyBench.Web.State.ConnectionColours Colours
 
 <select class="wb-sql-from" aria-label="Query from" title="@FromTitle" style="@FromStyle" @onchange="PickAsync">
-    <option value="" selected="@(Connection is null)">Open tables (DuckDB)</option>
+    <option value="" selected="@(Connection is null)">Local tables</option>
     @if (Connections.Count > 0)
     {
         <optgroup label="Connections">

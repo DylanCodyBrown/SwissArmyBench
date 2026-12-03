@@ -9,7 +9,7 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 
 // A SQL file's bar and its run's end (the owner, 2026-11-24: "should be able to select a connection in a drop down
 // beside the run file button" / "then when you run the file, it adds the table and opens the grid back on the grid
-// menu"): the dropdown (Open tables (DuckDB) first, then each connection that runs SQL, in its colour) writes the
+// menu"): the dropdown (Local tables first, then each connection that runs SQL, in its colour) writes the
 // file's `-- connection:` line; a run's table shown on the tab's Output (the Workbench's slider, 2026-12-03).
 public partial class WorkbenchPage
 {

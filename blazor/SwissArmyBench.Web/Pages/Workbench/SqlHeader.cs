@@ -9,7 +9,7 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 /// </summary>
 public static partial class SqlHeader
 {
-    /// <summary>The connection the header names; null: the open tables (DuckDB).</summary>
+    /// <summary>The connection the header names; null: the local tables.</summary>
     public static string? Of(string text)
     {
         var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
