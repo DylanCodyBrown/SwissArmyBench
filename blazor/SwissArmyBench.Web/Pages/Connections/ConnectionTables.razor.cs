@@ -116,8 +116,8 @@ public partial class ConnectionTables
     private async Task OpenAsync(TreeTable table) => await GuardAsync("Opening…", async () =>
     {
         var got = await Connections.OpenAsync(Name, table);
-        _ = Notes.SayAsync($"{got.Dataset ?? table.Table} is open on the Tables page.");
-        Nav.NavigateTo("tables");
+        _ = Notes.SayAsync($"{got.Dataset ?? table.Table} is open in the Workbench.");
+        Nav.NavigateTo($"workbench?table={Uri.EscapeDataString(got.Dataset ?? table.Table)}");
     });
 
     private async Task PreviewAsync(TreeTable table)

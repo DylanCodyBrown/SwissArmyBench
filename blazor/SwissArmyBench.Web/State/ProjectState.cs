@@ -8,7 +8,9 @@ namespace SwissArmyBench.Web.State;
 public sealed class ProjectState : IDisposable
 {
     private readonly ProjectsClient _projects;
+    private const int SettleMilliseconds = 300;
     private readonly LiveUpdates _live;
+    private CancellationTokenSource? _settling;
 
     public ProjectState(ProjectsClient projects, LiveUpdates live)
     {
@@ -52,7 +54,33 @@ public sealed class ProjectState : IDisposable
         {
             await RefreshAsync();
         }
+        else if (notice.Type is "grid_shown" or "grid_closed")
+        {
+            await SettledRefreshAsync();
+        }
     }
 
-    public void Dispose() => _live.NoticeArrived -= OnNotice;
+    /// <summary>A table opened or closed changes what a save would keep (the status bar's unsaved dot and Save): read
+    /// again once the tables settle (a project opening shows many at once).</summary>
+    private async Task SettledRefreshAsync()
+    {
+        _settling?.Cancel();
+        var settling = new CancellationTokenSource();
+        _settling = settling;
+        try
+        {
+            await Task.Delay(SettleMilliseconds, settling.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+        await RefreshAsync();
+    }
+
+    public void Dispose()
+    {
+        _live.NoticeArrived -= OnNotice;
+        _settling?.Cancel();
+    }
 }

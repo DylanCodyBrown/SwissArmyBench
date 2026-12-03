@@ -98,9 +98,9 @@
     private static string UsedWords(string kind) => _usedWords.GetValueOrDefault(kind) ?? kind;
 
     private string TableWords =>
-        Item?.Grids is { Count: > 0 } ? "Its tabs on the Tables page are views of this one table: no copies."
-        : Item?.Open?.ValueKind == JsonValueKind.True ? "Not on the Tables page yet: Show in Tables makes a view, not a copy."
-        : "It is in Python only: the Tables page does not show it yet.";
+        Item?.Grids is { Count: > 0 } ? "Its tabs in the Workbench are views of this one table: no copies."
+        : Item?.Open?.ValueKind == JsonValueKind.True ? "Not in the Workbench yet: Show in Tables makes a view, not a copy."
+        : "It is in Python only: the Workbench does not show it yet.";
 
     private RenderFragment Fold => @<button type="button" class="btn ghost icon env-fold" aria-label="Hide the viewer" title="Hide the viewer (Ctrl+B)" @onclick="OnFold"><Icon Name="panel" /></button>;
 

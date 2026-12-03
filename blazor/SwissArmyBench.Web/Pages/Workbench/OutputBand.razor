@@ -5,15 +5,15 @@
 {
     <div class="wb-gband">
         <OutputToggle Side="@Doc.Side" OutputWord="@(Doc.IsNotebook ? "Tables" : "Output")" OutputIcon="@IconOf(Doc)" Ran="@(Doc.Ran is not null || Doc.Grid is not null)"
-                      Stale="Doc.OutputStale" RunWords="@(Doc.IsNotebook ? "Run its cells (F5 runs all)" : "Run the file (F5)")" OnChange="OnSlide" />
+                      Stale="Doc.OutputStale" StaleWhy="@StaleWhy" RunWords="@(Doc.IsNotebook ? "Run its cells (F5 runs all)" : "Run the file (F5)")" OnChange="OnSlide" />
         @if (Doc.OnOutput && Doc.Grid is not null && Table is { } shown && shown.Grid == Doc.Grid)
         {
-            <span class="wb-band-note" title="@shown.Title"><Icon Name="table" /> @shown.Title</span>
+            <h2 class="wb-band-note" title="@shown.Title"><Icon Name="table" /> @shown.Title</h2>
             <span class="wb-grow"></span>
             <button type="button" class="btn small ghost wb-table-menu" aria-haspopup="menu" title="The table's menu" @onclick="OnTableMenu">Table <Icon Name="down" /></button>
             @if (CanPopOut)
             {
-                <button type="button" class="btn small ghost wb-table-pop" title="The table in its own window" @onclick="OnPopOut"><Icon Name="popout" /> Pop out</button>
+                <button type="button" class="btn small ghost wb-table-pop" aria-label="Pop out this table" title="Pop out: this table in its own window" @onclick="OnPopOut"><Icon Name="popout" /> Pop out</button>
             }
         }
     </div>
@@ -29,6 +29,10 @@
 
     [Parameter]
     public bool CanPopOut { get; set; }
+
+    /// <summary>Why its table is out of date (the query history's reason), or null.</summary>
+    [Parameter]
+    public string? StaleWhy { get; set; }
 
     [Parameter]
     public EventCallback<string> OnSlide { get; set; }

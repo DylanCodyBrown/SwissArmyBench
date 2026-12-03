@@ -19,7 +19,7 @@
 }
 else if (_dialog == PasteData)
 {
-    <PasteDataDialog OnClose="Close" OnPasted="n => _pasted = n" Mode="AskPasteModeAsync" />
+    <PasteDataDialog OnClose="Close" OnPasted="PastedAsync" Mode="AskPasteModeAsync" />
 }
 @if (_sheets is { } asking)
 {
@@ -121,6 +121,13 @@ else if (_dialog == PasteData)
 
     private Task<string?> AskPasteModeAsync(string name) => AskModeAsync(name, hasPath: false);
 
+    /// <summary>Paste data…'s table: its name in the Pasted as box, and it comes forward.</summary>
+    private async Task PastedAsync(string name)
+    {
+        _pasted = name;
+        await OnShow.InvokeAsync(name);
+    }
+
     private void Answer(string? mode)
     {
         var asked = _asking;
@@ -165,11 +172,13 @@ else if (_dialog == PasteData)
             {
                 return;
             }
+            var name = string.Empty;
             foreach (var sheet in chosen)
             {
-                var name = TableNames.FromFile(path, sheets.Count > 1 ? sheet : null);
+                name = TableNames.FromFile(path, sheets.Count > 1 ? sheet : null);
                 await Api.PostAsync($"/datasets/{ApiClient.Part(name)}/load", sheet is null ? new { path, mode } : new { path, sheet, mode });
             }
+            await OnShow.InvokeAsync(name); // the user's own: it comes forward (a table that only arrives is said)
         }
         catch (ApiException error)
         {
@@ -194,6 +203,7 @@ else if (_dialog == PasteData)
             await Js.InvokeVoidAsync("sab.postText", $"/datasets/{name}/paste?mode={mode}", text);
             _pasted = name;
             StateHasChanged();
+            await OnShow.InvokeAsync(name);
         }
         catch (JSException error)
         {
@@ -216,10 +226,13 @@ else if (_dialog == PasteData)
             IReadOnlyList<string?> chosen = workbook ? [.. await PickSheetsAsync(file, sheets)] : [null];
             if (chosen.Count > 0 && await AskModeAsync(file, hasPath: false) is { } mode)
             {
+                var name = string.Empty;
                 foreach (var sheet in chosen)
                 {
-                    await Js.InvokeVoidAsync("sab.dropAs", id, TableNames.FromFile(file, sheets.Count > 1 ? sheet : null), sheet, mode);
+                    name = TableNames.FromFile(file, sheets.Count > 1 ? sheet : null);
+                    await Js.InvokeVoidAsync("sab.dropAs", id, name, sheet, mode);
                 }
+                await OnShow.InvokeAsync(name);
             }
         }
         catch (JSException error)

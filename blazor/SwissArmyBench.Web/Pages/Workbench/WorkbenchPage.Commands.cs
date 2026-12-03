@@ -153,6 +153,11 @@ public partial class WorkbenchPage
         [
             new("documents.next", "Documents", "Next document", () => ShowNextAsync(1), "Ctrl+PageDown", NeedsDocument),
             new("documents.previous", "Documents", "Previous document", () => ShowNextAsync(-1), "Ctrl+PageUp", NeedsDocument),
+            // The desktop app's Ctrl+Tab, Ctrl+Shift+Tab and Ctrl+W (Layout/DesktopKeys) go round and close the page's
+            // tabs: here its documents (a table's Output among them), never the embedded table view's own.
+            new("tabs.next", "Tabs", "Next tab", () => ShowNextAsync(1), WhyNot: NeedsDocument),
+            new("tabs.previous", "Tabs", "Previous tab", () => ShowNextAsync(-1), WhyNot: NeedsDocument),
+            new("tabs.closeTab", "Tabs", "Close the tab", () => Front is { } doc ? CloseAsync(doc.Key) : Task.CompletedTask, WhyNot: NeedsDocument),
             new("groups.splitRight", "Groups", "Split right: the tab moves to a new group on the right", () => SplitAsync(Front, SplitSide.Right), "Ctrl+\\", split),
             new("groups.splitDown", "Groups", "Split down: the tab moves to a new group below", () => SplitAsync(Front, SplitSide.Down), WhyNot: split),
             new("groups.next", "Groups", "Focus the next group", () => FocusGroupAsync(1), WhyNot: groups),

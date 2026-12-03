@@ -198,7 +198,8 @@ public partial class Home : IDisposable
         await LoadAsync();
     }
 
-    /// <summary>Open a file as a table (CSV, Parquet, Excel, JSON): it opens on the Tables page.</summary>
+    /// <summary>Open a file as a table (CSV, Parquet, Excel, JSON): it opens on the Workbench, as its script's tab
+    /// on Output (a live connection to the file: nothing is asked with no project open).</summary>
     private async Task OpenFileAsync()
     {
         var path = await Files.ChooseAsync("file", "Open a file as a table", null, "table");
@@ -210,7 +211,7 @@ public partial class Home : IDisposable
         await GuardAsync(() => Api.PostAsync<System.Text.Json.JsonElement>($"/datasets/{ApiClient.Part(name)}/load", new { path }));
         if (_error is null)
         {
-            Nav.NavigateTo("tables");
+            Nav.NavigateTo($"workbench?table={Uri.EscapeDataString(name)}");
         }
     }
 

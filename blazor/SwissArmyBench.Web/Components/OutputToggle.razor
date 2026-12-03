@@ -13,12 +13,12 @@
     </button>
     <button type="button" role="radio" class="output-toggle-side output-toggle-output" @ref="_output"
             aria-checked="@(OnScript ? "false" : "true")" tabindex="@(OnScript ? -1 : 0)"
-            aria-describedby="@(Stale ? _staleId : null)" data-ran="@(Ran ? "true" : "false")"
+            aria-describedby="@(IsStale ? _staleId : null)" data-ran="@(Ran ? "true" : "false")"
             title="@OutputTitle" @onclick="() => PickAsync(OutputSide)">
         <Icon Name="@OutputIcon" /> <span>@OutputWord</span>
-        @if (Stale)
+        @if (IsStale)
         {
-            <span class="tab-stale output-toggle-stale" id="@_staleId" role="img" aria-label="Out of date"></span>
+            <span class="tab-stale output-toggle-stale" id="@_staleId" role="img" aria-label="@StaleWords" title="@StaleWords"></span>
         }
     </button>
 </div>
@@ -53,6 +53,11 @@
     [Parameter]
     public bool Stale { get; set; }
 
+    /// <summary>Why the output is out of date by its source or its script on disk (the query history's reason: "north.sql
+    /// changed since this ran"); null: it is not.</summary>
+    [Parameter]
+    public string? StaleWhy { get; set; }
+
     /// <summary>What makes the output, in the hover's words ("Run the file (F5)").</summary>
     [Parameter]
     public string RunWords { get; set; } = "Run the file (F5)";
@@ -62,11 +67,15 @@
 
     private bool OnScript => Side != OutputSide;
 
+    private bool IsStale => Stale || StaleWhy is not null;
+
+    private string StaleWords => StaleWhy is { } why ? $"Out of date: {why}" : "Out of date: the script changed since it ran";
+
     private string ScriptTitle => "The script (Left arrow)";
 
     private string OutputTitle =>
         !Ran ? $"{RunWords} to see its output"
-        : Stale ? $"Out of date: the script changed since it ran. {RunWords} makes it again."
+        : IsStale ? $"{StaleWords}. {RunWords} makes it again."
         : $"Its output (Right arrow). {RunWords} shows it here.";
 
     private async Task PickAsync(string side)

@@ -62,8 +62,11 @@ export function keys(dotnet) {
     if (found.name === "escape" && inField) return;
     // Escape in a dialog, an overlay or a pane is theirs (Close, a lineage, the help card, the explorer's flyout).
     if (found.name === "escape" && event.target.closest?.("[role=dialog], [role=menu], .wb-explorer, .structure-doc, .wb-lineage-shade")) return;
-    event.preventDefault();
-    event.stopPropagation();
+    // Escape is the page's only in full screen; else it goes on too (the Collaboration panel's own Escape).
+    if (found.name !== "escape" || document.body.classList.contains("wb-full")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     // F1 in an editor is help on the name at the cursor; elsewhere every command (the classic keys).
     const name = found.name === "palette" && found.key === "F1" && inEditor ? "help" : found.name;
     dotnet.invokeMethodAsync("PageKey", name).catch(() => {});

@@ -54,7 +54,7 @@
         try
         {
             var opened = await History.ScriptAsync(Entry.Id);
-            var page = opened.Path.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebooks" : "scripts";
+            var page = opened.Path.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebooks" : Navigation.Areas.WorkbenchRoute;
             Nav.NavigateTo($"{page}?path={Uri.EscapeDataString(opened.Path)}&line={opened.Line}");
         }
         catch (ApiException error)

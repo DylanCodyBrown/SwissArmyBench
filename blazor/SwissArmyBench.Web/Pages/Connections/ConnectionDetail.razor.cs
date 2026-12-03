@@ -269,8 +269,8 @@ public partial class ConnectionDetail : IDisposable
             _sheets = sheets;
             return;
         }
-        _ = Notes.SayAsync($"{answer.Dataset} is open on the Tables page.");
-        Nav.NavigateTo("tables");
+        _ = Notes.SayAsync($"{answer.Dataset} is open in the Workbench.");
+        Nav.NavigateTo($"workbench?table={Uri.EscapeDataString(answer.Dataset ?? string.Empty)}");
     });
 
     private Task SheetsChosenAsync(IReadOnlyList<string> chosen) => GuardAsync("Opening…", async () =>
@@ -282,7 +282,7 @@ public partial class ConnectionDetail : IDisposable
         }
         if (chosen.Count > 0)
         {
-            Nav.NavigateTo("tables");
+            Nav.NavigateTo("workbench");
         }
     });
 

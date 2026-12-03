@@ -140,7 +140,9 @@ public partial class GridsPage
             return;
         }
         IReadOnlyList<string> pair = side == "left" ? [dragged, beside] : [beside, dragged];
-        Nav.NavigateTo(Address(dragged, pair));
+        // In the Workbench (OnScript: its host's slider) the tab's own table stays in front, the other beside it: the
+        // address names this tab's table, so the key picker opens here and not on the other table's tab.
+        Nav.NavigateTo(Address(OnScript.HasDelegate ? beside : dragged, pair));
         await Task.Yield();
         if (pickKeys && (await RunningCompareAsync(pair)) is null)
         {

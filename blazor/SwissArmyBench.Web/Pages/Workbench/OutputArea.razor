@@ -61,7 +61,7 @@
         try
         {
             await Workbench.OpenGridAsync(kernel, null, name);
-            await Notes.SayAsync($"{name} is open on the Tables page.");
+            await Notes.SayAsync($"{name} is open in the Workbench.");
         }
         catch (ApiException error)
         {

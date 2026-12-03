@@ -134,7 +134,7 @@ public partial class KeyFinderDialog
         {
             await Compares.StartAsync(Grid, pair.TargetGrid, [[pair.SourceColumn, pair.TargetColumn]], "outer", show: true);
             var on = pair.SourceColumn == pair.TargetColumn ? pair.SourceColumn : $"{pair.SourceColumn} = {pair.TargetColumn}";
-            _ = Notes.SayAsync($"{_result?.Source} and {pair.TargetDataset} are side by side on the Tables page, lined up on {on}.");
+            _ = Notes.SayAsync($"{_result?.Source} and {pair.TargetDataset} are side by side in the Workbench, lined up on {on}.");
             await OnClose.InvokeAsync();
         }
         catch (ApiException error)

@@ -321,7 +321,7 @@
         </text>;
 
     private RenderFragment<OpenDocument> BandFragment => doc =>
-        @<OutputBand Doc="doc" Table="@(doc == Front ? _tableInfo : null)" CanPopOut="@(doc.Output?.View?.CanPopOut == true)" OnSlide="side => SlideAsync(doc, side)"
+        @<OutputBand Doc="doc" Table="@(doc == Front ? _tableInfo : null)" CanPopOut="@(doc.Output?.View?.CanPopOut == true)" StaleWhy="@StaleWhy(doc)" OnSlide="side => SlideAsync(doc, side)"
                      OnTableMenu="TableMenuAsync" OnPopOut="() => doc.Output?.View?.PopOutFrontAsync() ?? Task.CompletedTask" />;
 
     private RenderFragment<OpenDocument> OutputFragment => doc =>

@@ -158,7 +158,7 @@ public partial class NotebookCellView
     {
         "tables" => "Tables",
         "table" => $"Table {Cell.Table}",
-        "transformations" => $"{Cell.Table}: follows the Tables page",
+        "transformations" => $"{Cell.Table}: follows the Workbench",
         _ => Cell.Role,
     };
 

@@ -263,7 +263,7 @@ public partial class DataExplorer : IDisposable
             try
             {
                 await Connections.OpenAsync(connection, new TreeTable(place.Table, place.Database, place.Schema));
-                _ = Notes.SayAsync($"{r.Name} is open on the Tables page.");
+                _ = Notes.SayAsync($"{r.Name} is open in the Workbench.");
                 await OnOpened.InvokeAsync();
             }
             catch (ApiException error)

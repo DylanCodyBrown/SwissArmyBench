@@ -21,9 +21,9 @@
 
     private IReadOnlyList<Figure> Figures =>
     [
-        new("tables", "grids", "tables", Summary.Tables.Count, Plural(Summary.Tables.Count, "table"), RowsWords),
+        new("tables", "grids", "workbench?tables=1", Summary.Tables.Count, Plural(Summary.Tables.Count, "table"), RowsWords),
         DocumentsFigure("notebooks", "notebook", "notebook"),
-        DocumentsFigure("scripts", "code", "script"),
+        DocumentsFigure("scripts", "code", "script", Areas.WorkbenchRoute),
         new("connections", "plug", "connections", Summary.Connections.Count, Plural(Summary.Connections.Count, "connection"), ConnectionWords),
     ];
 
@@ -44,10 +44,10 @@
         ? "None used yet"
         : string.Join(", ", Summary.Connections.Select(c => c.Status.Length > 0 ? $"{c.Name} · {c.Status.ToLowerInvariant()}" : c.Name));
 
-    private Figure DocumentsFigure(string id, string icon, string kind)
+    private Figure DocumentsFigure(string id, string icon, string kind, string? href = null)
     {
         var names = Summary.Documents.Where(d => d.Kind == kind).Select(d => d.Name).ToList();
-        return new(id, icon, id, names.Count, Plural(names.Count, kind), Names(names));
+        return new(id, icon, href ?? id, names.Count, Plural(names.Count, kind), Names(names));
     }
 
     /// <summary>The first names, then how many more: "data.ipynb · analysis.ipynb · 3 more".</summary>

@@ -301,7 +301,9 @@ public partial class WorkbenchPage
             StateHasChanged();
             return;
         }
-        if (Front is { IsCode: true, IsNotebook: false, OnOutput: true })
+        // A table comes forward only while no document is being worked on (none in front, or a table's Output);
+        // else it is said, with Show: a table that arrives never takes the user away from a script.
+        if (Front is { } working && !(working.OnOutput && working.Grid is not null))
         {
             await Notes.SayAsync($"{dataset ?? "A table"} is open.", "Show", () =>
             {

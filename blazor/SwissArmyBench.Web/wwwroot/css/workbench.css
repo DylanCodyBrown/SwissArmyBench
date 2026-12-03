@@ -36,9 +36,9 @@
 /* The band under the tabs (2026-12-03): the Script | Output slider, left-aligned with the content; a tab with no
    output has none. Its Output: a query's table (the Tables page's view), a script's run, a notebook's tables. */
 .wb-gband { display: flex; flex: none; align-items: center; gap: 10px; min-height: 36px; padding: 4px 12px; border-bottom: 1px solid var(--border); background: var(--bg); }
-.wb-gband .wb-band-note { color: var(--muted); font-size: 12.5px; }
+.wb-gband .wb-band-note { margin: 0; color: var(--muted); font-size: 12.5px; font-weight: 400; display: inline-flex; align-items: center; gap: 4px; }
 .wb-output { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.wb-output > .grids-page { flex: 1 1 auto; min-height: 0; }
+.wb-output > .grids-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .wb-output-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px; color: var(--muted); }
 .wb-output-tables { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); }
 .wb-output-tables .btn[aria-pressed="true"] { border-color: var(--on); background: var(--on-soft); color: var(--fg); }

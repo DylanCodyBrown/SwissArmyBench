@@ -73,7 +73,7 @@ public partial class WorkbenchPage
         await GuardAsync(async () =>
         {
             await Workbench.LoadFileAsync(name, path);
-            await Notes.SayAsync($"{name} is open on the Tables page.");
+            await Notes.SayAsync($"{name} is open in the Workbench.");
         });
     }
 
@@ -104,7 +104,7 @@ public partial class WorkbenchPage
             await GuardAsync(async () =>
             {
                 await ConnectionsApi.OpenAsync(connection, new TreeTable(place.Table, place.Database, place.Schema));
-                await Notes.SayAsync($"{place.Table} is open on the Tables page.");
+                await Notes.SayAsync($"{place.Table} is open in the Workbench.");
             });
         }
     }

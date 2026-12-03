@@ -136,7 +136,8 @@ public partial class WorkbenchPage
         Live.NoticeArrived += OnFileNotice;
         Live.NoticeArrived += OnPythonNotice;
         Live.NoticeArrived += OnTableNotice;
-        await Task.WhenAll(LoadTreeAsync(), LoadConnectionsAsync(), LoadSqlConnectionsAsync(), LoadNewFileOptionsAsync(), LoadInlineAsync(), LoadPythonsAsync(), LoadVaultsAsync());
+        Live.NoticeArrived += OnStaleNotice;
+        await Task.WhenAll(LoadQueryStaleAsync(), LoadTreeAsync(), LoadConnectionsAsync(), LoadSqlConnectionsAsync(), LoadNewFileOptionsAsync(), LoadInlineAsync(), LoadPythonsAsync(), LoadVaultsAsync());
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -370,6 +371,7 @@ public partial class WorkbenchPage
         Live.NoticeArrived -= OnFileNotice;
         Live.NoticeArrived -= OnPythonNotice;
         Live.NoticeArrived -= OnTableNotice;
+        Live.NoticeArrived -= OnStaleNotice;
         StopTables();
         try
         {

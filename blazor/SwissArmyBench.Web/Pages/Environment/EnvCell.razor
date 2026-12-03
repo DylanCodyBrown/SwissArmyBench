@@ -12,7 +12,7 @@
         <span class="env-from">
             @if (Item.Grids is { Count: > 0 } grids)
             {
-                <span class="env-tag env-tag-grid" title="A tab on the Tables page is a view of this table, never a copy">In @Plural(grids.Count, "tab")</span>
+                <span class="env-tag env-tag-grid" title="A tab in the Workbench is a view of this table, never a copy">In @Plural(grids.Count, "tab")</span>
             }
             else
             {

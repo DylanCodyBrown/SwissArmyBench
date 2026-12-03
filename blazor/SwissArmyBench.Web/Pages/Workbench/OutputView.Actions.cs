@@ -73,7 +73,7 @@ public partial class OutputView
         try
         {
             var opened = await Workbench.OpenGridAsync(kernel, count, null);
-            await Notes.SayAsync($"{opened.Dataset} is open on the Tables page.");
+            await Notes.SayAsync($"{opened.Dataset} is open in the Workbench.");
         }
         catch (ApiException error)
         {

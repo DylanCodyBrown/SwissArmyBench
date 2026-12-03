@@ -141,7 +141,7 @@ public partial class WorkbenchPage
         try
         {
             await Workbench.ReopenTableAsync();
-            Nav.NavigateTo("tables");
+            Nav.NavigateTo(Route);
         }
         catch (ApiException error) when (error.Status == 404)
         {
