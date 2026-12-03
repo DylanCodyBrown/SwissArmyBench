@@ -135,7 +135,7 @@ low by design and its D says little; the measure bites for the components that h
 | cli | the agent's commands | 43 | 7 | 3 | 0.30 | 5 | 0 | 0.00 | 0.70 |
 | client | the plain client and the kernel's helpers | 24 | 7 | 21 | 0.75 | 27 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 17 | 18 | 0.51 | 4 | 0 | 0.00 | 0.49 |
-| server | the HTTP door and what starts a process | 101 | 13 | 147 | 0.92 | 47 | 2 | 0.04 | 0.04 |
+| server | the HTTP door and what starts a process | 101 | 13 | 147 | 0.92 | 49 | 2 | 0.04 | 0.04 |
 | bootstrap | the composition root | 1 | 1 | 174 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
