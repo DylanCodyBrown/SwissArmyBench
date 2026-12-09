@@ -25,6 +25,10 @@ one a target) and its call (`PostgreSQL write`, its `mode` a placeholder):
 - Trino: row batches without a transaction (its dry run says so: a failure part-way leaves the rows already
   written; a failed batch says how many rows before it were written); MERGE where the connector has it. A
   replace (truncate with rows) is refused: clear the table first (truncate with no rows), then insert.
+- Databricks: Delta tables in Unity Catalog, a statement at a time without a transaction (its dry run says
+  so; a failure part-way leaves the statements already run); MERGE for an upsert or update; a replace (truncate
+  with rows) one INSERT OVERWRITE, refused when the rows need more than one statement; `write_all` of two
+  writes refused.
 - Writing to an API: the APIs page's Write rows with this call.
 
 ## The rule: a dry run first

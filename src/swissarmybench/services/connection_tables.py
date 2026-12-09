@@ -429,8 +429,12 @@ class ConnectionTables:
             "groups": await self._groups(saved, kind, found, pieces),
         }
 
-    async def tree_schema(self, name: str, schema: str, who: str = "user") -> dict[str, Any]:
-        """One schema of a connection's tree read from its source now (the tree opening it): its tables."""
+    async def tree_schema(
+        self, name: str, schema: str, who: str = "user", database: str = ""
+    ) -> dict[str, Any]:
+        """One schema of a connection's tree read from its source now (the tree opening it): its tables.
+        `database`: the one of that name in this database (Databricks' catalogs: the same schema's name in
+        two of them is two places; the source reads both at once)."""
         saved, kind = self.kind(name)
         await self._loading.load_schema(saved, schema, who)
         state = self._loading.state(saved) or {"state": "loaded"}
@@ -438,9 +442,11 @@ class ConnectionTables:
             raise sql_rules.ConnectionSqlError(
                 f"{saved}'s schema {schema} could not be read: {state['error']}"
             )
-        found = [p for p in await self._catalogs.places(saved) or [] if p[1] == schema]
+        found = [
+            p for p in await self._catalogs.places(saved) or [] if p[1] == schema and database in ("", p[0])
+        ]
         groups = await self._groups(saved, kind, found, self._loading.pieces(saved))
-        return groups[0] if groups else {"database": "", "schema": schema, "tables": [], "count": 0,
+        return groups[0] if groups else {"database": database, "schema": schema, "tables": [], "count": 0,
                                          "loaded": True}  # fmt: skip
 
     async def _groups(

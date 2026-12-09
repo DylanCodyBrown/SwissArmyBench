@@ -139,6 +139,15 @@ _MYSQL_CHANGED = (
 _SNOWFLAKE_CHANGED = (
     "SELECT MAX(LAST_ALTERED) AS changed FROM information_schema.tables WHERE table_name = UPPER({table})"
 )
+# Unity Catalog's LAST_ALTERED, "when the relation definition was last altered in any way" (its
+# identifiers lower case); `{table}` as a query wrote it (table, schema.table, catalog.schema.table),
+# matched by its parts.
+_DATABRICKS_CHANGED = (
+    "SELECT MAX(last_altered) AS changed FROM system.information_schema.tables "
+    "WHERE table_name = substring_index(lower({table}), '.', -1) "
+    "AND lower({table}) IN (table_name, table_schema || '.' || table_name, "
+    "table_catalog || '.' || table_schema || '.' || table_name)"
+)
 _NO_CHANGE_TIME = "{} keeps no time a table's rows last changed"
 _NO_METADATA = "the app reads no table times from it"
 _NOT_HERE = "its files are not on this computer to look at"
@@ -306,8 +315,14 @@ _RECORDS: tuple[Kind, ...] = (
         count="query",
         paramstyle="named",
         sql_words="Databricks SQL",
-        read_only=_LOADERS,
-        unchanged="its table history is not a SELECT the app runs",
+        actions=("import_relationships",),  # the keys declared in Unity Catalog into the ERD
+        writes=Writable(
+            _SQL,
+            "SQL a statement at a time, without a transaction (MERGE; replace one INSERT OVERWRITE)",
+            "Delta tables; a failure part-way leaves the statements already run",
+        ),
+        changed="sql",
+        changed_sql=_DATABRICKS_CHANGED,
         by_schema=True,
     ),
     Kind(

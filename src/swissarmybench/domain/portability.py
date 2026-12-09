@@ -105,6 +105,11 @@ DOTENV = LocalOnly(
     "it reads a .env file at a path on this computer's disk",
     "a key vault, or the app's own environment variables",
 )
+PERSONAL_TOKEN = LocalOnly(
+    "personal_token",
+    "it signs in with a person's own personal access token",
+    "a Databricks service principal (OAuth machine-to-machine), an app registration or a managed identity",
+)
 KEYRING = LocalOnly(
     "keyring",
     "its password is saved in this computer's keyring",
@@ -141,6 +146,7 @@ RULES: tuple[tuple[LocalOnly, re.Pattern[str]], ...] = (
             re.IGNORECASE,
         ),
     ),
+    (PERSONAL_TOKEN, re.compile(r"\baccess_token\s*=\s*secret\(")),  # Databricks' (domain/databricks.py)
     (CERTIFICATE, re.compile(r"\bCertificateCredential\b|\bcertificate_path\s*=")),
     (LOCAL_FOLDER, re.compile(r"^# A folder on this computer", re.MULTILINE)),
     (AWS_PROFILE, re.compile(r'^profile\s*=\s*"', re.MULTILINE)),

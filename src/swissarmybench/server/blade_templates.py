@@ -14,7 +14,7 @@ to install them.
 
 from __future__ import annotations
 
-from swissarmybench.domain import dataverse, keystores, lakes, sharepoint, sql_server
+from swissarmybench.domain import databricks, dataverse, keystores, lakes, sharepoint, sql_server
 from swissarmybench.domain.blades import Template
 
 # ===== catalog queries =====
@@ -598,6 +598,10 @@ if not catalog:
     raise PowerBIError("The workspace has no datasets this sign-in may read.")""",
 )
 
+# A starter's own earlier listing, word for word, by its template: a Databricks connection saved before
+# Unity Catalog's listing (2026-12-09) holds the shared information schema one; it lists with today's.
+OLD_CATALOGS: dict[str, tuple[str, ...]] = {databricks.TEMPLATE: (INFORMATION_SCHEMA,)}
+
 
 DATABASES: tuple[Template, ...] = (
     _db(
@@ -741,18 +745,16 @@ conn = redshift_connector.connect(
 )""",
         INFORMATION_SCHEMA,
     ),
+    # A Databricks SQL warehouse (domain/databricks.py): Unity Catalog's catalogs, schemas and tables, their
+    # comments, tags and declared keys; signed in by a service principal, an app registration or a managed
+    # identity (runs anywhere), or a personal access token (a Local connection).
     _db(
-        "databricks",
+        databricks.TEMPLATE,
         "Databricks",
-        "databricks",
-        """from databricks import sql
-
-conn = sql.connect(
-    server_hostname="adb-1234567890.12.azuredatabricks.net",
-    http_path="/sql/1.0/warehouses/my_warehouse",
-    access_token=secret("token"),
-)""",
-        INFORMATION_SCHEMA,
+        databricks.DIALECT,
+        databricks.SERVICE_PRINCIPAL,
+        databricks.LISTING,
+        sign_ins=databricks.SIGN_INS,
     ),
     _db(
         "db2",

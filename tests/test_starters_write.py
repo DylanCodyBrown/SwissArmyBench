@@ -109,11 +109,11 @@ def connection(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], Any]],
 # ===== every Write starter =====
 
 
-def test_the_write_family_is_17_calls_and_16_functions() -> None:
+def test_the_write_family_is_18_calls_and_17_functions() -> None:
     calls = [read_blade_file(p) for p in WRITERS]
     functions = [read_blade_file(p) for p in FUNCTIONS]
     # One call a target, its mode a placeholder (the owner's simplicity pass, 2026-11-21: 54 became 17).
-    assert len(calls) == 17 and len(functions) == 16
+    assert len(calls) == 18 and len(functions) == 17
     assert {b["family"] for b in calls + functions} == {"Write"}
     assert {b["language"] for b in calls} == {"python"} and {b["kind"] for b in calls} == {"snippet"}
     assert {b["kind"] for b in functions} == {"other"}
@@ -157,6 +157,14 @@ def test_a_write_function_is_one_typed_public_function_and_nothing_runs_on_impor
             __import__(driver)
         except ImportError:  # not in the test environment: a stand-in, so the code can be loaded
             monkeypatch.setitem(sys.modules, driver, types.ModuleType(driver))
+    try:
+        __import__("databricks.sql")
+    except ImportError:  # databricks-sql-connector's package: `from databricks import sql`
+        bricks = types.ModuleType("databricks")
+        bricks_sql = types.ModuleType("databricks.sql")
+        bricks.sql = bricks_sql  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "databricks", bricks)
+        monkeypatch.setitem(sys.modules, "databricks.sql", bricks_sql)
     space: dict[str, Any] = {}
     exec(compile(tree, str(path), "exec"), space)  # noqa: S102 (the starter's own code: defines, runs nothing)
     assert callable(space[blade["variable"]])

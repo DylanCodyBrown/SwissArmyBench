@@ -329,6 +329,47 @@ ENGINES: dict[str, Engine] = {
         ),
         drivers=("trino",),
     ),
+    "databricks": Engine(
+        "databricks",
+        "Databricks",
+        "``",
+        str.lower,
+        {
+            "BOOLEAN": "boolean",
+            "TINYINT": "tinyint",
+            "SMALLINT": "smallint",
+            "INTEGER": "int",
+            "BIGINT": "bigint",
+            "UTINYINT": "smallint",
+            "USMALLINT": "int",
+            "UINTEGER": "bigint",
+            "UBIGINT": "decimal(20,0)",
+            "HUGEINT": "decimal(38,0)",
+            "FLOAT": "float",
+            "DOUBLE": "double",
+            "DATE": "date",
+            "TIME": "string",
+            "TIMESTAMP": "timestamp_ntz",
+            "TIMESTAMP WITH TIME ZONE": "timestamp",
+            "BLOB": "binary",
+            "UUID": "string",
+        },
+        "decimal({0},{1})",
+        lambda width: "string",
+        "string",
+        transactional=False,
+        hints=(
+            (
+                "DELTA_",
+                "Databricks writes into Delta tables: a view, or a table in another format, is not written.",
+            ),
+            (
+                "PERMISSION_DENIED",
+                "This sign-in may not write there: Unity Catalog needs MODIFY on the table.",
+            ),
+        ),
+        drivers=("databricks",),
+    ),
     "odbc": Engine(
         "odbc",
         "ODBC",
@@ -362,8 +403,11 @@ def for_writes(conn: Any) -> Any:
 def detect(conn: Any) -> Engine:
     """The database a connection is, by its driver (mssql-python: SQL Server; pyodbc: by the source's
     own answer)."""
-    if getattr(conn, "dbms", None) == "sqlserver":  # the SQL Server connection's own (domain/sql_server.py)
-        return ENGINES["sqlserver"]
+    said = getattr(
+        conn, "dbms", None
+    )  # SQL Server's and Databricks' own (domain/sql_server.py, databricks.py)
+    if said in ("sqlserver", "databricks"):
+        return ENGINES[str(said)]
     top = type(conn).__module__.split(".")[0]
     if top == "pyodbc":
         try:
@@ -377,7 +421,7 @@ def detect(conn: Any) -> Engine:
             return engine
     raise WriteError(
         f"A {type(conn).__name__} connection ({top}) is not one the SQL Write starters know: PostgreSQL, "
-        "SQL Server, MySQL, MariaDB, SQLite, Oracle, Trino or an ODBC source."
+        "SQL Server, MySQL, MariaDB, SQLite, Oracle, Trino, Databricks or an ODBC source."
     )
 
 
@@ -677,11 +721,12 @@ class SqlWrite(Write):
     def _planned(
         self, adapter: Any, source: Any, target: str, data: Any, names: list[str], mode: str, create: bool
     ) -> dict[str, int | None]:
-        """The dry run's counts (adapter.planned) and its notes. A new table's: its rows. SQL Server and Trino
-        count in a dry run only (their starters always did): writing, only an insert's rows are said."""
+        """The dry run's counts (adapter.planned) and its notes. A new table's: its rows. SQL Server and
+        Trino count in a dry run only (their starters always did; Databricks as Trino): writing, only an
+        insert's rows are said."""
         if create:
             return {"inserted": data.num_rows}
-        if not self.dry_run and self.engine.key in ("sqlserver", "trino"):
+        if not self.dry_run and self.engine.key in ("sqlserver", "trino", "databricks"):
             return {
                 k: data.num_rows if k == "inserted" and mode == "insert" else None for k in _COUNTED[mode]
             }

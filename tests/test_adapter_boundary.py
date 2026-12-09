@@ -157,9 +157,9 @@ STATEMENTS = {"execute", "executemany", "copy", "each_batch", "each_values", "ea
 def test_the_write_starters_write_only_through_the_adapter() -> None:
     """Phase 4, step 1, and phase 5 (SQL Server and Trino): every Write function but the Excel sheet is a
     thin caller of the adapter's write (by_adapter: its planned() for the dry run, then adapter.write); none
-    runs a statement itself: 15 of the 16."""
+    runs a statement itself: 16 of the 17 (Databricks', 2026-12-09, the 17th)."""
     functions = sorted((PACKAGE / "starters").glob("write_to_*.blade.py"))
-    assert len(functions) == 16 and len(WRITES_OWN) == 1
+    assert len(functions) == 17 and len(WRITES_OWN) == 1
     for path in functions:
         stem = path.name.removesuffix(".blade.py")
         tree = ast.parse(path.read_text(encoding="utf-8"))

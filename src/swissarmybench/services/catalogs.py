@@ -298,7 +298,9 @@ class CatalogService:
         found = await self._on_worker(lambda cur: self._catalogs.columns(cur, name, schema, table, database))
         if not found:
             raise LookupError(f"No table {table!r} in schema {schema!r} of the catalog {info.name!r}.")
-        named_database = database if database and info.databases > 1 else ""
+        # Unity Catalog's three parts always: a warehouse's default catalog need not be the table's.
+        named = info.databases > 1 or info.dialect == "databricks"
+        named_database = database if database and named else ""
         select = select_sql(info.dialect, named_database, schema, table, [c["column"] for c in found])
         return {
             "dialect": info.dialect,

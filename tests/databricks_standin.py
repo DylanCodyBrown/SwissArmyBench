@@ -361,6 +361,10 @@ class Cursor:
         self._rows = []
 
 
+# Named as databricks-sql-connector's own: the adapter tells the driver by its module, as the real one's.
+Connection.__module__ = Cursor.__module__ = "databricks.sql.client"
+
+
 def _place(name: str) -> tuple[str, str, str]:
     catalog, schema, table = name.split(".")
     return catalog, schema, table

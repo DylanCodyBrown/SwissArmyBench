@@ -357,7 +357,11 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   machine: <reason>. On a Function App or hosted Streamlit app use <alternative>." wherever it is chosen or shown
   (the form, the starters, an export), and the agent sees the same. On a connection's card and on Add connection's
   type tiles (the owner, 2026-11-27, then 2026-11-29: "Just use the words local connection") it is a short amber
-  badge, "Local connection", with the whole sentence on hover and for screen readers.
+  badge, "Local connection", with the whole sentence on hover and for screen readers. **Databricks** (the owner,
+  2026-12-09, "1-4"; domain/databricks.py): a service principal by OAuth machine-to-machine, an app registration
+  or a managed identity first, the personal access token a Local connection; Unity Catalog as catalog, schema,
+  table in the tree; its keys into the ERD; `last_altered` for a query's staleness; Delta writes without a
+  transaction.
 - **The front end and the back end (the owner, 2026-11-17): "set a boundary on what is front end and what is back
   end ... a rule that we can never modify the front end of this app" / "including the edition right in this repo and
   a separated install command".** **Editions never modify the front end.** The front end (`blazor/`) is one, shared
@@ -1025,6 +1029,11 @@ src/swissarmybench/
     project_paths.py     THE one rule for "is this path inside that folder?" (relative_in, inside): either
                          separator, letters without case, never the folder itself nor a path that climbs out;
                          a caller's port (real) resolves links, asked only when the text says no
+    databricks.py        a Databricks SQL warehouse (the owner, 2026-12-09): its four sign-ins as code (a service
+                         principal by OAuth machine-to-machine, an app registration through Entra, a managed
+                         identity: each token asked again before it runs out, the connection made again with it;
+                         a personal access token, this machine's only), its Unity Catalog listing, its primary
+                         and foreign keys as the ERD's queries (sql_server's relationships_model reads them)
     sql_server.py        SQL Server and Azure SQL made robust: the connection's code as text (a SqlServer object on
                          mssql-python, no ODBC driver: eight sign-ins, the Entra token beside the string and
                          refreshed, errors in plain words by number or words, passing errors tried again, a paused
@@ -1882,7 +1891,10 @@ src/swissarmybench/
                          replaced safely; openpyxl imported only when a workbook is used, missing said in
                          one sentence; header_names, typed, sheet_value: the same answers as
                          sab_excel.cell_value, tests/test_cell_value_copies.py); schemas(source) and listed(source, schema): a
-                         catalog a schema at a time, each dialect's queries as data (by_schema). Version 1.11.0. One file; it
+                         catalog a schema at a time, each dialect's queries as data (by_schema); Databricks (1.12.0): Unity
+                         Catalog's listing (comments and tags as descriptions) and keys, Delta writes a statement
+                         at a time without a transaction (DATABRICKS_NO_TRANSACTION; MERGE; a replace one INSERT
+                         OVERWRITE), write_all of two refused. Version 1.12.0. One file; it
                          only grows (design principle 12b); no function over 80 lines, and one generous
                          ceiling (6,000 lines) that is the owner's to raise (tests/test_architecture.py)
     api_adapter.py       THE API adapter (Plans/api-adapter.plan.md; 12b), one file the app, the API's process and an
@@ -2063,19 +2075,19 @@ src/swissarmybench/
     blade_templates.py   the 40 starter blades (3 analyses; a Power BI workspace: code that signs in, lists
                          its datasets and sends DAX to one, each dataset shaped like a database connection)
 
-  starters/              the built-in starter pack (90 read-only .blade.py: Power BI, Dataverse, SharePoint, Excel (three:
+  starters/              the built-in starter pack (92 read-only .blade.py: Power BI, Dataverse, SharePoint, Excel (three:
                          Read a workbook by the adapter, Make a workbook and Fill a template by sab_excel; the
                          twelve cell-level ones went 2026-11-22, each old name answering with one line for one
                          release: domain/blade_templates.py GONE_STARTERS), Files,
                          DAX, HTML, Markdown, Write), listed apart, found by name, Copy as your own (tests/test_starters*.py);
-                         Write: 16 functions (write_to_*: one public typed function a target, for functions.py) and
-                         17 calls (a cell's text: the call only, dry_run=True; one a target, its mode a placeholder;
+                         Write: 17 functions (write_to_*: one public typed function a target, for functions.py) and
+                         18 calls (a cell's text: the call only, dry_run=True; one a target, its mode a placeholder;
                          each points at sab.write); every function writes only through the adapter (the Excel
                          sheet through its Excel source)
   client/push_client.py  push(), ensure_server()
   client/writes.py       the Write starters' shared part: the rows staged in a DuckDB of their own, the dry run's
                          plan and the write's counts (Write), files (FileWrite: beside the target, then replaced);
-                         write_sql.py each database's quoting, marks, values, types and checks (SqlWrite;
+                         write_sql.py each database's quoting, marks, values, types and checks (Databricks' too; SqlWrite;
                          SqlServerWrite: the columns from the adapter's sys.columns read, computed and identity
                          columns, triggers, keys defaulting to the primary key; its write the adapter's; a copy of
                          an old starter that still runs its own statements (each_batch, transaction, SQL Server's

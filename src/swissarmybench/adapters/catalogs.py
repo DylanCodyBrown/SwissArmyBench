@@ -216,7 +216,7 @@ class CatalogStore:
             for s in found:
                 s["loaded"] = True
             for database, schema, count in info.listed_schemas:
-                if not any(s["schema"] == schema for s in found):
+                if not any(_same_schema(s, database, schema) for s in found):
                     found.append({"database": database, "schema": schema, "tables": count, "views": 0,
                                   "loaded": False})  # fmt: skip
         return sorted(found, key=lambda s: (s["database"].lower(), s["schema"].lower()))
@@ -459,3 +459,11 @@ def _counted(cur: duckdb.DuckDBPyConnection, info: CatalogInfo) -> CatalogInfo:
         info, databases=int(counts[0]), schemas=schemas, tables=int(counts[2]), views=int(counts[3]),
         columns=int(counts[4]),
     )  # fmt: skip
+
+
+def _same_schema(found: dict[str, Any], database: str, schema: str) -> bool:
+    """A listed schema already in the tree: its name, in the same database where both name one (Unity
+    Catalog's `shared` in two catalogs is two schemas; a listing that names no database matches by name)."""
+    if found["schema"] != schema:
+        return False
+    return not (found["database"] and database) or found["database"] == database

@@ -5,7 +5,8 @@ SQL that names them by the connection. The agent may do all of it too (the golde
                                             database's schemas), each with its name for SQL; ?load=0
                                             never loads the catalog (the state is said)
   GET    /connections/{name}/tree/schema?schema=   one schema read from its source now (the tree opening it):
-                                     its tables (the owner, 2026-12-01: "load one schema at a time")
+                                     its tables (the owner, 2026-12-01: "load one schema at a time");
+                                     &database= the one in that database (Databricks' catalogs)
   POST   /connections/{name}/open-dataset   {dataset}: every table of one dataset (or schema), each a grid
   POST   /connections/sql/prepare           {sql}: the connections' tables a DuckDB query names, read (or
                                             this session's read of them), and the query pointed at them
@@ -60,7 +61,8 @@ def routes(tables: ConnectionTables, blades: BladeService, connections: Connecti
         if schema is None:
             raise ValueError("Name the schema: ?schema=sales")
         try:
-            return json_response(await tables.tree_schema(name, schema, actor(request)))
+            database = request.query_params.get("database") or ""
+            return json_response(await tables.tree_schema(name, schema, actor(request), database))
         except (NeedsValues, RefreshError) as error:
             return failed(error, name)
 

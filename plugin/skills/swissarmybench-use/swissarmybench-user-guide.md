@@ -768,6 +768,10 @@ Click a card for its **detail**:
   - **Test** says which driver and sign-in it used, the server's version and edition (Azure's service objective) and a case-sensitive collation (keys that differ only in case are two keys, in DuckDB too).
   - **Import relationships** (on the connection's page; the agent's `connections_import_relationships`) puts the database's foreign keys into the ERD, a key of several columns as one relationship.
   - Tables read with their exact types (decimals and money exact, datetimeoffset as a time with its zone, geography and hierarchyid as text); their row counts come from the server's own statistics, never a count of every row. A running query stops on the server when you interrupt it.
+- **Databricks** (a SQL warehouse: its **Server hostname** and **HTTP path**) asks how to sign in, the ways that run anywhere first: a **Databricks service principal** (OAuth machine-to-machine: its client id, and its OAuth secret from a key vault or a variable, never typed), an **app registration** through Microsoft Entra (Azure Databricks), a **managed identity** (in Azure: a Function App, App Service or VM); and, on this computer only, a **personal access token** (amber: **Local connection**). The token is asked for again before it runs out.
+  - Its tables come by **Unity Catalog**: catalog, then schema, then table, in the tree and the Data Explorer, a schema read when you open it; SQL names them `[Lakehouse].sales.retail.orders`. A table's and a column's comment and tags show as its description.
+  - **Import relationships** puts its primary and foreign keys into the ERD (Unity Catalog does not enforce them; they say what the tables mean).
+  - A query's table says whether the source changed since it ran, by the table's **last altered** time.
 - **Trino** connects over https with your company's certificate file (**Browse…** for a `.pem`); **Trust server certificate** skips the check, for testing only. **Sign in** offers **Username and password**, **Client certificate (from a key vault)** or **Client certificate (a file on this computer)**:
   - **From a key vault:** type `${` in **Keystore** and pick the vault's variable that holds the certificate (Azure Key Vault keeps a certificate as its base64 PKCS#12, or as PEM text; both work). **Keystore password** stays empty for Key Vault's own certificates, or names the variable of its password (`${NAME}`); a password is never typed there. **Certificate file** may name a vault's variable too. This way runs on a Function App (the vault read by its managed identity), so it has no amber note; the certificate never lands in the library, a project or a log, only in a temporary file only you can read, removed when Python ends.
   - **A file on this computer:**
@@ -1333,9 +1337,9 @@ for the connections that take writes, with each target's own words. Each connect
 **Writes** or **Read-only** (hover for the starters, or the reason), and its page says it in full. A
 Power BI model is read-only (write its source, then refresh it: Power BI refresh dataset); so are a
 DuckDB file the app opens read-only and the warehouses that load through their own tools (Snowflake,
-BigQuery, Redshift, Databricks), and a key vault.
+BigQuery, Redshift), and a key vault.
 
-- **Databases** (SQL Server and Azure SQL, PostgreSQL, MySQL and MariaDB, SQLite, Oracle, Trino, ODBC):
+- **Databases** (SQL Server and Azure SQL, PostgreSQL, MySQL and MariaDB, SQLite, Oracle, Trino, Databricks, ODBC):
   append, create table (the rows' types made the database's), replace (every row, in one transaction),
   upsert (insert, or update where a key matches) and delete (the rows whose keys are the rows' keys).
   Every one writes as sab.write does, through the adapter. PostgreSQL, MySQL and MariaDB, SQLite, Oracle and
@@ -1345,6 +1349,8 @@ BigQuery, Redshift, Databricks), and a key vault.
   refuses clears with DELETE instead, in the same transaction. Trino writes where the catalog's connector
   does (Iceberg, Delta Lake, Hive), row batches without a transaction: its dry run says so, a failure part-way
   says how many rows were already written, and replace is refused (clear the table first, then append).
+  Databricks writes Delta tables a statement at a time without a transaction (its dry run says so); upsert
+  is one MERGE, replace one INSERT OVERWRITE.
 - **Dataverse** through its Web API (its SQL endpoint is read-only): create, update, upsert (by an
   alternate key, such as an account number) and delete, a batch at a time; a choice column takes its
   labels (Won, not 1).

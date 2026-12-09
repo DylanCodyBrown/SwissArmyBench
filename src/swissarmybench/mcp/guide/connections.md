@@ -174,6 +174,18 @@ cell with no connection, `sab.sql(query)`. Joins across connections work.
   tried again on connect and on reads. Test says the driver, sign-in, version and collation (the card).
 - `connections_import_relationships(name)`: the database's foreign keys into the relationship model.
 
+## Databricks
+- Type `databricks` (dialect databricks, databricks-sql-connector). Four sign-ins (`sign_ins`), the
+  portable ones first: a Databricks service principal (OAuth machine-to-machine: its client id, its OAuth
+  secret a vault's or a variable's, never typed), an app registration through Microsoft Entra, a managed
+  identity (Azure Databricks); then a personal access token (this machine's only: Local connection). The
+  token is asked again before it runs out and the connection made again with it.
+- Unity Catalog: `[Conn].catalog.schema.table`; the tree and the Data Explorer go catalog, schema, table,
+  a schema read when opened (one schema name read in every catalog that has it). Comments and tags are each
+  table's and column's description. `connections_import_relationships(name)`: its primary and foreign keys
+  (informational in Unity Catalog) into the relationship model.
+- A query's table says whether its source changed since by `information_schema.tables.last_altered`.
+
 ## Dataverse
 - One connection (the `dataverse` type, dialect dataverse) reaches an environment's tables: its
   `url` (https://<name>.crm.dynamics.com) and a sign-in (`sign_ins`: an app registration whose client

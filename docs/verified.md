@@ -7491,3 +7491,41 @@ for the first after a start, its records read cold; the look keeps them warm).
 
 **Not checked here**: a real team folder on a share with two computers (two computers' records are separate files
 by name, checked as rules); real Excel or GitHub (the GitHub half of a release as before, tests/test_releases.py).
+
+## Databricks: sign-ins that run on a Function App, Unity Catalog, staleness, writes (2026-12-09, branch databricks)
+
+The owner, 2026-12-09, "1-4". Nothing here ran against a real Databricks workspace: databricks-sql-connector is not
+installed in this checkout and there is no workspace. Everything below ran against tests/databricks_standin.py (the
+connector's seam over DuckDB, its Unity Catalog's information_schema made up; the Databricks OIDC token endpoint and
+Microsoft Entra's token and managed identity endpoints stood in for on 127.0.0.1). Context7's documentation service
+was over its monthly quota; the facts below were read on Microsoft Learn (learn.microsoft.com/azure/databricks).
+
+- **Read on Microsoft Learn (not run):** a service principal's OAuth machine-to-machine token is a POST to
+  `https://<workspace>/oidc/v1/token` with `grant_type=client_credentials&scope=all-apis`, the client id and OAuth
+  secret as Basic authentication, answering `access_token` and `expires_in` (one hour). A Microsoft Entra token for
+  Azure Databricks asks the resource `2ff814a6-3304-4ab8-85cb-cd0e6f879c1d` (scope `<id>/.default`), for an app
+  registration (client credentials) and a managed identity alike. databricks-sql-connector's `sql.connect` takes
+  `server_hostname`, `http_path` and `access_token`; its parameters are native markers (`?` or `:name`). Unity
+  Catalog's `information_schema` has `tables` (with `comment`, `last_altered`), `columns`, `table_tags`,
+  `column_tags`, `table_constraints`, `key_column_usage`, `referential_constraints`; primary and foreign keys are
+  informational (not enforced). `tables.last_altered` is "when the relation definition was last altered in any
+  way". Delta takes `MERGE INTO`, `INSERT OVERWRITE`, `UPDATE`, `DELETE`, `TRUNCATE`, each statement its own
+  transaction. The connector's `commit` does nothing and its `rollback` is not supported, so the app writes
+  without a transaction and says so.
+- **Against the stand-in (tests/test_databricks.py, 17 tests; tests/test_adapter_databricks.py, 13):** each of the
+  four sign-ins reads `sales.retail.orders`; the service principal's request is as above; Entra's and the managed
+  identity's scope; a token near its end is asked again and the connection made again with it; a refused sign-in
+  says so in one sentence without the secret; only the personal access token is a Local connection; the old
+  starter's listing is superseded; the foreign keys become a many-to-one relationship; `last_altered` found by a
+  table's one, two or three-part name and newer after a write; sab.write's merge (one updated, one inserted, its
+  note "without a transaction"); the Write starter; write_all of two refused; the write capability.
+- **Adapter 1.12.0, against the stand-in on this machine:** the schemas 0.054 s; one schema's listing 0.138 s; an
+  insert of 10,000 rows 6.04 s in 159 statements (at most 255 markers each), peak memory 4.7 MB; a merge of 1,000
+  rows 0.81 s. The stand-in runs DuckDB, so these say nothing of a warehouse's speed.
+- **Not checked:** the real connector (whether `cursor.execute` takes `?` markers on every version we install;
+  whether 255 markers a statement is its limit); whether `last_altered` moves when only rows change (Microsoft
+  Learn says "the relation definition"; if it does not, a query's table says nothing newer when only data changed);
+  a real workspace's OIDC and Entra answers; Unity Catalog tags on a real metastore; a schema of the same name in
+  two catalogs is read in both when one is opened (the adapter's `listed(source, schema)` filters by schema only).
+- **Left out:** the app registrations' access report (Settings) does not check Databricks: it has a probe a family
+  (SQL, Dataverse, Graph, storage) and Databricks would need a new one.

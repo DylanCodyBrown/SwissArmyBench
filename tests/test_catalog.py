@@ -253,3 +253,23 @@ def test_a_catalog_says_how_its_names_are_quoted() -> None:
     assert not naming("postgres")["table_alone"]
     assert naming("sqlserver")["quote"] == {"open": "[", "close": "]"}
     assert naming("no such dialect") == naming("other")
+
+
+def test_one_schema_name_in_two_catalogs_is_two_schemas(
+    store: CatalogStore, cur: duckdb.DuckDBPyConnection
+) -> None:
+    # Unity Catalog (Databricks): `shared` in the sales and the finance catalogs, neither read yet.
+    listed = (
+        ("finance", "ledger", 1),
+        ("finance", "shared", 1),
+        ("sales", "retail", 2),
+        ("sales", "shared", 1),
+    )
+    store.declare(cur, "Lakehouse", "databricks", listed)
+    places = [(s["database"], s["schema"], s["loaded"]) for s in store.schemas(cur, "Lakehouse")]
+    assert places == [
+        ("finance", "ledger", False),
+        ("finance", "shared", False),
+        ("sales", "retail", False),
+        ("sales", "shared", False),
+    ]

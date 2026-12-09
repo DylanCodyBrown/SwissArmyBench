@@ -178,10 +178,17 @@ def superseded(command: str | None, old: Sequence[str]) -> bool:
     return bool(text) and any(text == o.replace("\r\n", "\n").strip() for o in old)
 
 
-def listing_kept(blade: Blade, templates: Sequence[Template], old: Sequence[str]) -> tuple[str, str] | None:
+def listing_kept(
+    blade: Blade,
+    templates: Sequence[Template],
+    old: Sequence[str],
+    old_for: Mapping[str, Sequence[str]] | None = None,
+) -> tuple[str, str] | None:
     """The listing query a saved blade is read with instead of its own: its starter's when it has none or its
-    own is an earlier starter's word for word (superseded); None keeps its own."""
-    if blade.has_catalog and not superseded(blade.catalog_command, old):
+    own is an earlier starter's word for word (superseded: `old` any starter's, `old_for` its own starter's
+    by its template); None keeps its own."""
+    earlier = [*old, *(old_for or {}).get(str(blade.template or ""), ())]
+    if blade.has_catalog and not superseded(blade.catalog_command, earlier):
         return None
     return listing_for(blade.kind, blade.template, blade.dialect, templates)
 

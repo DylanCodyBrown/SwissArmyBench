@@ -15,6 +15,7 @@ from typing import Any, Protocol
 
 from swissarmybench.domain import (
     connection_kinds,
+    databricks,
     dataverse,
     powerbi,
     python_connections,
@@ -740,12 +741,18 @@ class ConnectionService:
         return {"connection": blade.name, "datasets": found, "from": origin}
 
     async def _foreign_keys(self, name: str, body: Any, who: str) -> dict[str, Any]:
-        """A SQL Server or Azure SQL database's foreign keys (sys.foreign_keys; a composite key whole)
-        merged into the current model, as a Power BI dataset's relationships are."""
+        """A SQL Server or Azure SQL database's foreign keys (sys.foreign_keys; a composite key whole), or the
+        keys a Databricks workspace declares in Unity Catalog, merged into the current model, as a Power BI
+        dataset's relationships are."""
         if self._models is None:
             raise BladeError("Importing relationships needs the relationship model.")
         blade = self._blades.get(name)
-        answer = await self._blades.queries(blade, sql_server.RELATIONSHIP_QUERIES, body)
+        asked = (
+            databricks.RELATIONSHIP_QUERIES
+            if _engine(blade).dialect == databricks.DIALECT
+            else sql_server.RELATIONSHIP_QUERIES
+        )
+        answer = await self._blades.queries(blade, asked, body)
         try:
             model = sql_server.relationships_model(blade.name, list(answer["results"]))
         except sql_server.SqlServerError as error:

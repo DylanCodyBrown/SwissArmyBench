@@ -17,7 +17,7 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>142 modules"]
+        domain["domain<br/>143 modules"]
         settings["settings<br/>1 module"]
         services["services<br/>99 modules"]
         adapters["adapters<br/>51 modules"]
@@ -83,11 +83,11 @@ flowchart TB
     server -->|8| adapters
     server -.->|1| bootstrap
     server -->|8| client
-    server -->|50| domain
+    server -->|51| domain
     server -->|9| root
     server -->|94| services
     server -->|3| settings
-    services -->|404| domain
+    services -->|405| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -116,14 +116,14 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 142 | 174 | 0 | 0.00 | 385 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 143 | 174 | 0 | 0.00 | 385 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 99 | 91 | 129 | 0.59 | 362 | 190 | 0.52 | 0.11 |
+| services | the use cases | 99 | 91 | 130 | 0.59 | 362 | 190 | 0.52 | 0.11 |
 | adapters | the driven edge: DuckDB, files, the keyring | 51 | 17 | 47 | 0.73 | 120 | 3 | 0.03 | 0.24 |
 | cli | the agent's commands | 42 | 5 | 3 | 0.38 | 5 | 0 | 0.00 | 0.62 |
 | client | the plain client and the kernel's helpers | 24 | 6 | 21 | 0.78 | 26 | 0 | 0.00 | 0.22 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
-| server | the HTTP door and what starts a process | 94 | 8 | 139 | 0.95 | 42 | 1 | 0.02 | 0.03 |
+| server | the HTTP door and what starts a process | 94 | 8 | 140 | 0.95 | 42 | 1 | 0.02 | 0.03 |
 | bootstrap | the composition root | 1 | 1 | 163 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |

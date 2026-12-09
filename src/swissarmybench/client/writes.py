@@ -289,6 +289,7 @@ def by_adapter(
             f"{given - plan.updated:,} of the rows' keys are not in {table}: an update only changes rows "
             "that are there (merge adds the others)."
         )
+    w.notes += [n for n in plan.notes if n not in w.notes]  # Trino's and Databricks': no transaction
     w.would(said, **_counts(plan, mode, written))
     if not w.dry_run:
         try:
