@@ -21,10 +21,10 @@ It reads top to bottom in the order a call runs:
                     and what its source folded
   2. Sources        a source is three functions (tables, read, write), and query when it speaks SQL; DuckDB (a
                     file, or a connection given), Remote (the project's sandbox through the app, for a local
-                    sandbox API's process), Sql (SQL Server's writes and Trino's in sections of their
-                    own), OData, Rows, Files, Excel (a workbook's sheets and named tables; openpyxl
-                    imported only when one is used); source_from(client) wraps a connection's own client
-                    (or its file's path, or a workbook's bytes) in its backend
+                    sandbox API's process), Sql (SQL Server's writes, Trino's and Databricks' in
+                    sections of their own), OData, Rows, Files, Excel (a workbook's sheets and named tables;
+                    openpyxl imported only when one is used); source_from(client) wraps a connection's own
+                    client (or its file's path, or a workbook's bytes) in its backend
   3. The calls      tables(source), read(source, table, plan), query(source, sql, params), write(source,
                     table, batches, key, mode), write_all(source, writes) (several, all or none): by a
                     source's name (use() says how a name is found) or
@@ -40,7 +40,7 @@ The standard library, duckdb and pyarrow only (openpyxl too once a workbook is r
 one sentence when it is missing): an export copies this file as it is. Its contract only grows
 (design principle 12b): a version adds, never breaks a caller.
 
-Version 1.11.0 (2026-12-01). What each phase added (Plans/adapter.plan.md):
+Version 1.12.0 (2026-12-09). What each phase added (Plans/adapter.plan.md):
   phase 1  the contract (tables, read with a Plan and what was Folded, write by mode: insert, update, merge,
            delete), the Plan, JSON pages to Arrow (from_json), tables; the sources DuckDB and Remote
   phase 2  truncate; table(name), Tables, TableSource, make_table; Sql with DIALECTS, OData, Rows; to_json and
@@ -102,6 +102,13 @@ Version 1.11.0 (2026-12-01). What each phase added (Plans/adapter.plan.md):
            listed(source, schema) (one schema's listing); each SQL dialect's three small queries as data
            (Dialect.schemas, schema_listing, schema_keys: the schema a bound parameter in the driver's own
            marks; by_schema says a dialect has them); a source with no schema queries: its listing grouped
+  1.12.0   Databricks (the owner, 2026-12-09): Unity Catalog's catalogs listed from system.information_schema
+           (every catalog, a schema at a time; a table's and a column's comment and tags as its description;
+           its informational primary keys); its writes (insert, update, merge, delete, truncate into Delta
+           tables) a statement at a time without a transaction, said in DATABRICKS_NO_TRANSACTION, each
+           statement at most DATABRICKS_MARKS values; a truncate with rows one INSERT OVERWRITE
+           (DATABRICKS_REPLACE, all or none), refused past one statement; write_all of two refused; planned()
+           and statements() say the same
 """
 
 from __future__ import annotations
@@ -125,7 +132,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.ipc as ipc
 
-VERSION = "1.11.0"  # the docstring's change list says what each version added
+VERSION = "1.12.0"  # the docstring's change list says what each version added
 
 BATCH_ROWS = 50_000  # rows in each record batch a read streams
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "between", "like", "is null", "is not null", "contains")
@@ -1109,6 +1116,56 @@ _ORACLE_KEYS_IN = (
 )
 
 
+# Databricks (1.12.0): Unity Catalog's catalogs, each table named catalog.schema.table, from the workspace's
+# system.information_schema (every catalog it can see), a schema filtered by its name as Databricks advises
+# (its identifiers kept lowercase there); a table's and a column's comment and tags as their description
+# (`domain=sales · pii=name`); its informational primary keys. Its own catalogs (`__databricks...`) left out.
+_DATABRICKS_SYSTEM = (
+    "{a}.table_schema <> 'information_schema' AND substr({a}.table_catalog, 1, 12) <> '__databricks' "
+)
+_DATABRICKS_TAGS = (
+    "SELECT catalog_name, schema_name, table_name, {column}"
+    "array_join(sort_array(collect_list(tag_name || coalesce('=' || tag_value, ''))), ', ') AS tags "
+    "FROM system.information_schema.{kind}_tags GROUP BY catalog_name, schema_name, table_name{grouped}"
+)
+_DATABRICKS_LISTING = (
+    "SELECT c.table_catalog, c.table_schema, c.table_name, t.table_type,\n"
+    "       c.column_name, c.full_data_type, c.is_nullable, c.ordinal_position,\n"
+    "       nullif(concat_ws(' · ', c.comment, g.tags), '') AS description\n"
+    "FROM system.information_schema.columns AS c\n"
+    "JOIN system.information_schema.tables AS t\n"
+    "  ON t.table_catalog = c.table_catalog AND t.table_schema = c.table_schema\n"
+    " AND t.table_name = c.table_name\n"
+    "LEFT JOIN ("
+    + _DATABRICKS_TAGS.format(column="column_name, ", kind="column", grouped=", column_name")
+    + ") AS g\n"
+    "  ON g.catalog_name = c.table_catalog AND g.schema_name = c.table_schema\n"
+    " AND g.table_name = c.table_name\n"
+    " AND g.column_name = c.column_name\n"
+    "WHERE " + _DATABRICKS_SYSTEM.format(a="c") + "{where_c}\n"
+    "UNION ALL\n"
+    "SELECT t.table_catalog, t.table_schema, t.table_name, t.table_type, '', '', 'YES', 0,\n"
+    "       nullif(concat_ws(' · ', t.comment, g.tags), '')\n"
+    "FROM system.information_schema.tables AS t\n"
+    "LEFT JOIN (" + _DATABRICKS_TAGS.format(column="", kind="table", grouped="") + ") AS g\n"
+    "  ON g.catalog_name = t.table_catalog AND g.schema_name = t.table_schema\n"
+    " AND g.table_name = t.table_name\n"
+    "WHERE " + _DATABRICKS_SYSTEM.format(a="t") + "{where_t}\n"
+    "ORDER BY 2, 3, 1, 8"
+)
+_DATABRICKS_SCHEMAS = (
+    "SELECT t.table_catalog, t.table_schema, COUNT(*) FROM system.information_schema.tables AS t "  # noqa: S608
+    "WHERE " + _DATABRICKS_SYSTEM.format(a="t") + "GROUP BY t.table_catalog, t.table_schema "
+    "ORDER BY t.table_schema, t.table_catalog"
+)
+_DATABRICKS_KEYS = (
+    "SELECT k.table_schema, k.table_name, k.column_name FROM system.information_schema.table_constraints t "
+    "JOIN system.information_schema.key_column_usage k ON k.constraint_catalog = t.constraint_catalog "
+    "AND k.constraint_schema = t.constraint_schema AND k.constraint_name = t.constraint_name "
+    "WHERE t.constraint_type = 'PRIMARY KEY' {where}"
+)
+
+
 def _one_schema(listing: str, condition: str) -> str:
     """A whole listing narrowed to one schema: `condition` first in each of its WHERE clauses (SQL Server's
     has two, one each side of its UNION ALL; none of them says OR at its top)."""
@@ -1201,7 +1258,13 @@ DIALECTS: dict[str, Dialect] = {
     ),
     "databricks": Dialect(
         "databricks", "``", columns=_INFO_COLUMNS.format(where="AND c.table_schema = current_schema() "),
-        keys="", default_schema=("*",), listing=_INFO_LISTING, **(_INFO_BY_SCHEMA | {"schema_keys": ""}),
+        keys=_DATABRICKS_KEYS.format(where=""), default_schema=("*",), transactional=False,
+        listing=_DATABRICKS_LISTING.format(where_c="", where_t=""), listing_shape=(*_LISTED, "description"),
+        schemas=_DATABRICKS_SCHEMAS,
+        schema_listing=_DATABRICKS_LISTING.format(
+            where_c="AND c.table_schema = {schema} ", where_t="AND t.table_schema = {schema} "
+        ),
+        schema_keys=_DATABRICKS_KEYS.format(where="AND t.table_schema = {schema} "),
     ),
 }  # fmt: skip
 
@@ -1451,6 +1514,8 @@ class Sql:
             return _server_written(self, table, batches, list(key), mode)
         if self.dialect.name == "trino":
             return _trino_written(self, table, batches, list(key), mode)
+        if self.dialect.name == "databricks":
+            return _bricks_written(self, table, batches, list(key), mode)
         if not self.dialect.transactional:
             raise AdapterError(f"{self.name} takes no transactions, so a write could not be all or none.")
         target = table_name(self.dialect, table)
@@ -1471,10 +1536,8 @@ class Sql:
         error, as one write is); Trino, with no transaction, refuses before anything is sent."""
         for _, _, key, mode in writes:
             _checked_write(mode, key)
-        if self.dialect.name == "trino" or not self.dialect.transactional:
-            why = "it writes row batches without a transaction" if self.dialect.name == "trino" else (
-                "it takes no transactions"
-            )  # fmt: skip
+        if self.dialect.name in _NO_TRANSACTION_WHY or not self.dialect.transactional:
+            why = _NO_TRANSACTION_WHY.get(self.dialect.name, "it takes no transactions")
             raise AdapterError(f"{self.name} cannot make several writes all or none ({why}).")
         if self.dialect.name == "sqlserver":
             return _server_written_all(self, [(t, b.read_all(), list(k), m) for t, b, k, m in writes])
@@ -1541,24 +1604,38 @@ class Sql:
 
     def planned(self, table: str, rows: pa.Table, key: Sequence[str], mode: str) -> Counts:
         """A write's dry run on this database: SQL Server's keys staged and counted by one join (then rolled
-        back); Trino's counted by reads, its writes without a transaction said; any other's by reads."""
+        back); Trino's and Databricks' counted by reads, their writes without a transaction said; any other's
+        by reads."""
         if self.dialect.name == "sqlserver":
             return _server_planned(self, table, rows, list(key), mode)
         counts = counted_by_reads(self, table, rows, key, mode)
+        replaces = mode == "truncate" and rows.num_rows > 0
         if self.dialect.name == "trino":
             _trino_checked(table, rows.schema.names, mode, rows.num_rows)
-            replaces = mode == "truncate" and rows.num_rows > 0
             return replace(counts, notes=(TRINO_REPLACE if replaces else NO_TRANSACTION,))
+        if self.dialect.name == "databricks":
+            _bricks_checked(table, rows.schema.names, mode, rows.num_rows)
+            return replace(counts, notes=(DATABRICKS_REPLACE if replaces else DATABRICKS_NO_TRANSACTION,))
         return counts
 
     def statements(self, table: str, names: Sequence[str], key: Sequence[str], mode: str) -> list[str]:
-        """What a write will run here, in its own SQL, for a dry run's report (SQL Server's and Trino's; []:
+        """What a write will run here, in its own SQL, for a dry run's report (SQL Server's, Trino's and
+        Databricks'; []:
         the generic INSERT, UPDATE and DELETE, which a caller says itself)."""
         if self.dialect.name == "sqlserver":
             return _server_statements(self, table, list(names), list(key), mode)
         if self.dialect.name == "trino":
             return _trino_statements(self, table, list(names), list(key), mode)
+        if self.dialect.name == "databricks":
+            return _bricks_statements(self, table, list(names), list(key), mode)
         return []
+
+
+# Why a dialect refuses several writes as all or none, in its own words (write_all).
+_NO_TRANSACTION_WHY = {
+    "trino": "it writes row batches without a transaction",
+    "databricks": "it writes a statement at a time without a transaction",
+}
 
 
 def _quietly(close: Callable[[], Any]) -> None:
@@ -2455,6 +2532,174 @@ def _trino_statements(db: Sql, table: str, names: list[str], key: list[str], mod
     one = _trino_sql(db, target, names, key, mode, 1)
     groups = "(" + ", ".join(_mark(db.style, 1) for _ in names) + ")"
     return [one.replace(f"VALUES {groups}", f"VALUES {groups}, ...", 1) + "  -- a batch of rows a statement"]
+
+
+# ----- Databricks writes: Delta tables, a statement at a time without a transaction (1.12.0) -----
+# A SQL warehouse runs each statement on its own (multi-statement transactions are only for Unity Catalog's
+# managed tables with catalog commits on, so the adapter never leans on one): a write is a statement a part of
+# a batch, its values bound by the connector's native parameters (at most DATABRICKS_MARKS a statement), and
+# a failure part-way leaves the parts before it written, which its error says. An insert is INSERT INTO ...
+# VALUES; an update and a merge one MERGE INTO ... USING (SELECT * FROM VALUES ... AS s (...)); a delete
+# DELETE ... WHERE its keys; a truncate TRUNCATE TABLE; a truncate with rows one INSERT OVERWRITE (Delta
+# replaces the table's rows in one commit: all or none), refused when its values are more than one statement
+# carries.
+
+DATABRICKS_NO_TRANSACTION = (
+    "Databricks writes a statement at a time without a transaction: a failure part-way leaves the rows "
+    "already written."
+)
+DATABRICKS_REPLACE = (
+    "Databricks replaces the table's rows in one statement (INSERT OVERWRITE, one Delta commit): all of its "
+    "rows or none."
+)
+DATABRICKS_MARKS = 255  # parameter markers one statement carries (databricks-sql-connector's native ones)
+
+
+def _bricks_each(names: Sequence[str]) -> int:
+    """The rows one statement carries: as many as fit DATABRICKS_MARKS values."""
+    if len(names) > DATABRICKS_MARKS:
+        raise AdapterError(
+            f"A row of {len(names)} columns is more than one Databricks statement carries "
+            f"({DATABRICKS_MARKS} values at most): write fewer columns at a time."
+        )
+    return max(1, DATABRICKS_MARKS // max(1, len(names)))
+
+
+def _bricks_checked(table: str, names: Sequence[str], mode: str, rows: int = 0) -> None:
+    """A replace (a truncate with rows) is one statement: refused before anything runs when it is too big."""
+    if mode == "truncate" and names and rows * len(names) > DATABRICKS_MARKS:
+        raise AdapterError(
+            f"A replace of {rows:,} rows is too big for one Databricks statement (at most "
+            f"{DATABRICKS_MARKS} values), and {DATABRICKS_NO_TRANSACTION[:-1]}. Clear {table} first "
+            "(truncate with no rows), then insert the rows."
+        )
+
+
+def _bricks_sql(db: Sql, target: str, names: list[str], key: list[str], mode: str, rows: int) -> str:
+    """One part's statement: `rows` rows of marks."""
+    q = db.dialect.quote
+    cols = ", ".join(q(n) for n in names)
+    groups = ", ".join("(" + ", ".join(_mark(db.style, 1) for _ in names) + ")" for _ in range(rows))
+    if mode == "insert":
+        return f"INSERT INTO {target} ({cols}) VALUES {groups}"  # noqa: S608
+    if mode == "truncate":
+        return f"INSERT OVERWRITE {target} ({cols}) VALUES {groups}"  # noqa: S608
+    others = [n for n in names if n not in key]
+    text = f"MERGE INTO {target} AS t USING (SELECT * FROM VALUES {groups} AS s ({cols})) AS s\nON "  # noqa: S608
+    text += " AND ".join(f"t.{q(k)} = s.{q(k)}" for k in key) + "\n"
+    if others:
+        text += "WHEN MATCHED THEN UPDATE SET " + ", ".join(f"{q(c)} = s.{q(c)}" for c in others) + "\n"
+    if mode == "update":
+        return text.rstrip("\n")
+    return (
+        text + f"WHEN NOT MATCHED THEN INSERT ({cols}) VALUES (" + ", ".join(f"s.{q(c)}" for c in names) + ")"  # noqa: S608
+    )
+
+
+def _bricks_written(db: Sql, table: str, batches: pa.RecordBatchReader, key: list[str], mode: str) -> Counts:
+    """A Databricks write, a statement a part of each batch; the counts by reads, as Trino's."""
+    names = [str(n) for n in batches.schema.names]
+    if mode == "update" and not [n for n in names if n not in key]:
+        raise AdapterError("The rows have nothing to change but their key.")
+    target = table_name(db.dialect, table)
+    cursor = db.connection.cursor()
+    try:
+        before = _trino_count(db, cursor, target) if mode in ("merge", "delete", "truncate") else 0
+        if mode == "truncate":
+            data = batches.read_all()
+            _bricks_checked(table, names, mode, data.num_rows)
+            if not data.num_rows:
+                _bricks_run(cursor, f"TRUNCATE TABLE {target}", [], db)
+                return Counts(deleted=before, notes=(DATABRICKS_NO_TRANSACTION,))
+            values = [db.value(r[n]) for r in data.to_pylist() for n in names]
+            _bricks_run(cursor, _bricks_sql(db, target, names, key, mode, data.num_rows), values, db)
+            return Counts(inserted=data.num_rows, deleted=before, notes=(DATABRICKS_REPLACE,))
+        written, updated = _bricks_batches(db, cursor, table, target, batches, key, mode)
+        after = _trino_count(db, cursor, target) if mode in ("merge", "delete") else 0
+    finally:
+        _quietly(cursor.close)
+    said = (DATABRICKS_NO_TRANSACTION,)
+    if mode == "insert":
+        return Counts(inserted=written, notes=said)
+    if mode == "delete":
+        return Counts(deleted=before - after, notes=said)
+    if mode == "update":
+        return Counts(updated=updated, notes=said)
+    return Counts(inserted=after - before, updated=written - (after - before), notes=said)
+
+
+def _bricks_batches(
+    db: Sql, cursor: Any, table: str, target: str, batches: pa.RecordBatchReader, key: list[str], mode: str
+) -> tuple[int, int]:
+    """Each batch's statements; a failure names its batch and the rows written before it. The rows written,
+    and an update's rows that were there (counted by reads before each batch)."""
+    names = [str(n) for n in batches.schema.names]
+    each = _bricks_each(key if mode == "delete" else names)
+    before = updated = 0
+    for number, batch in enumerate(batches, 1):
+        rows = pa.Table.from_batches([batch])
+        written = 0
+        try:
+            if mode == "update":
+                updated += present(db, table, rows, key)
+            records = rows.to_pylist()
+            for at in range(0, len(records), each):
+                part = records[at : at + each]
+                _bricks_part(db, cursor, target, names, key, mode, part)
+                written += len(part)
+        except Exception as error:
+            _batch_noted(error, Batch(number, before, batch.num_rows), target)
+            error.add_note(
+                "Databricks writes a statement at a time without a transaction: the "
+                f"{before + written:,} rows before it were written."
+            )
+            raise
+        before += batch.num_rows
+    return before, updated
+
+
+def _bricks_part(
+    db: Sql, cursor: Any, target: str, names: list[str], key: list[str], mode: str, part: list[dict[str, Any]]
+) -> None:
+    """One statement: a part's rows, or a delete's keys."""
+    if mode != "delete":
+        values = [db.value(r[n]) for r in part for n in names]
+        _bricks_run(cursor, _bricks_sql(db, target, names, key, mode, len(part)), values, db)
+        return
+    keys = list(dict.fromkeys(tuple(r[k] for k in key) for r in part))
+    q = db.dialect.quote
+    one = "(" + " AND ".join(f"{q(k)} = {_mark(db.style, 1)}" for k in key) + ")"
+    where = " OR ".join(one for _ in keys)
+    _bricks_run(cursor, f"DELETE FROM {target} WHERE {where}", [db.value(v) for k in keys for v in k], db)  # noqa: S608
+
+
+def _bricks_run(cursor: Any, sql: str, values: list[Any], db: Sql) -> None:
+    if values:
+        cursor.execute(sql, _bound(db.style, values))
+    else:
+        cursor.execute(sql)
+    if getattr(cursor, "description", None):
+        cursor.fetchall()  # its counts' row (num_affected_rows...): read, so the cursor is free
+
+
+def _bricks_statements(db: Sql, table: str, names: list[str], key: list[str], mode: str) -> list[str]:
+    """What a Databricks write runs, for a dry run's report (a part's statement, its rows as (...))."""
+    target = table_name(db.dialect, table)
+    groups = "(" + ", ".join(_mark(db.style, 1) for _ in names) + ")"
+    if mode == "truncate" and names:
+        one = _bricks_sql(db, target, names, key, mode, 1)
+        return [
+            one.replace(f"VALUES {groups}", f"VALUES {groups}, ...", 1) + "  -- every row in one statement"
+        ]
+    if mode == "truncate":
+        return [f"TRUNCATE TABLE {target}"]
+    if mode == "delete":
+        where = " AND ".join(f"{db.dialect.quote(k)} = ?" for k in key)
+        each = _bricks_each(key)
+        return [f"DELETE FROM {target} WHERE ({where}) OR ...  -- {each} keys a statement"]  # noqa: S608
+    one = _bricks_sql(db, target, names, key, mode, 1)
+    each = _bricks_each(names)
+    return [one.replace(f"VALUES {groups}", f"VALUES {groups}, ...", 1) + f"  -- {each} rows a statement"]
 
 
 # ----- Dataverse's Web API: OData folded into its connection's own read -----
@@ -4125,7 +4370,7 @@ def statements(
     source: str | Source, table: str, names: Sequence[str], key: Sequence[str] = (), mode: str = "insert"
 ) -> list[str]:
     """What a write of rows with these columns would run, in the source's own SQL, for a dry run's report:
-    SQL Server's staging and MERGE, Trino's batch statements; [] when the source does not say."""
+    SQL Server's staging and MERGE, Trino's and Databricks' statements; [] when the source does not say."""
     _checked_write(mode, key)
     say = getattr(source_of(source), "statements", None)
     return list(say(table, list(names), list(key), mode)) if callable(say) else []
