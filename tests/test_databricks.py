@@ -149,6 +149,17 @@ def test_the_starter_signs_in_as_a_service_principal_and_each_way_is_told_by_its
         assert 'secret("' not in code.replace('secret("client secret")', "").replace('secret("token")', "")
 
 
+def test_the_form_asks_no_scope_and_install_now_names_the_connector() -> None:
+    from swissarmybench.domain.blade_settings import detect_settings
+    from swissarmybench.domain.blades import needed
+
+    for label, _, code in databricks.SIGN_INS:
+        names = [s.name for s in detect_settings(code)]
+        assert not any("scope" in n.casefold() for n in names), (label, names)
+        pips = [p.pip for p in needed(code, lambda _: False)]
+        assert "databricks-sql-connector" in pips and "databricks" not in pips, (label, pips)
+
+
 def test_a_connection_saved_with_the_older_listing_lists_with_unity_catalogs() -> None:
     starter = BY_ID["databricks"]
     assert starter.catalog_command == databricks.LISTING

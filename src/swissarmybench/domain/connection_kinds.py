@@ -319,7 +319,7 @@ _RECORDS: tuple[Kind, ...] = (
         writes=Writable(
             _SQL,
             "SQL a statement at a time, without a transaction (MERGE; replace one INSERT OVERWRITE)",
-            "Delta tables; a failure part-way leaves the statements already run",
+            "Delta tables only, with no transaction",
         ),
         changed="sql",
         changed_sql=_DATABRICKS_CHANGED,

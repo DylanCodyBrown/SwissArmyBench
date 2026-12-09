@@ -140,7 +140,9 @@ def _read_code(code: str, label: str) -> BladeCode:
                 imports.append(alias.name)
                 imported_names.add(alias.asname or alias.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
-            imports.append(node.module)
+            # `from databricks import sql` is the module databricks.sql, which pip knows by another name
+            known = [f"{node.module}.{a.name}" for a in node.names if f"{node.module}.{a.name}" in PIP_NAMES]
+            imports.extend(known or [node.module])
             imported_names.update(alias.asname or alias.name for alias in node.names)
         elif isinstance(node, ast.Call):
             func = node.func

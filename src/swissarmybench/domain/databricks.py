@@ -65,7 +65,7 @@ def sign_in(scope):
 
 _CONNECTION = f'''
 
-SCOPE = "{SCOPE}"  # Azure Databricks, for a Microsoft Entra token
+_SCOPE = "{SCOPE}"  # Azure Databricks, for a Microsoft Entra token
 
 
 class Databricks:
@@ -105,7 +105,7 @@ class Databricks:
         self.made = self.before = None
 
 
-conn = Databricks(Token(sign_in, SCOPE))'''
+conn = Databricks(Token(sign_in, _SCOPE))'''
 
 _IMPORTS = """import json
 import os
