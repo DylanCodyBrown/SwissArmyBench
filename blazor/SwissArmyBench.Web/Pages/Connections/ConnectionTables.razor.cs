@@ -3,6 +3,7 @@ using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Connections;
+using SwissArmyBench.Web.Pages.Catalog;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Connections;
@@ -82,21 +83,21 @@ public partial class ConnectionTables
         {
             _opened.Remove(group); // closed again: its rows leave the page
         }
-        if (group.Loaded || group.Schema is not { } schema || _tree is null || !_reading.Add(schema))
+        if (group.Loaded || group.Schema is not { } schema || _tree is null || !_reading.Add(ReadingKey(group)))
         {
             return;
         }
         try
         {
-            var read = await Connections.TreeSchemaAsync(Name, schema);
-            _tree = _tree with { Groups = _tree.Groups.Select(g => g.Schema == schema ? read : g).ToList() };
+            var read = await Connections.TreeSchemaAsync(Name, schema, group.Database);
+            _tree = _tree with { Groups = _tree.Groups.Select(g => g.Schema == schema && g.Database == group.Database ? read : g).ToList() };
             _opened.Add(read);
         }
         catch (ApiException error)
         {
             _error = error;
         }
-        _reading.Remove(schema);
+        _reading.Remove(ReadingKey(group));
     }
 
     /// <summary>A failed catalog tried again (its sentence was kept for the session), then the tree drawn again.</summary>
@@ -105,6 +106,13 @@ public partial class ConnectionTables
         await Connections.LoadCatalogAsync(Name);
         await OnParametersSetAsync();
     });
+
+    /// <summary>Schemas in more than one database (Databricks' catalogs): each database a line of its own.</summary>
+    private static bool SpansDatabases(IEnumerable<(TreeGroup Group, IReadOnlyList<TreeTable> Tables)> groups) =>
+        CatalogTreeNodes.SpansDatabases(groups.Select(x => x.Group.Database ?? string.Empty));
+
+    /// <summary>A schema being read, by its database and name (two catalogs may each have one of the name).</summary>
+    private static string ReadingKey(TreeGroup group) => $"{group.Database}\u001f{group.Schema}";
 
     /// <summary>A group's rows are drawn only while it is open (8,000 tables in closed groups held the page's thread).</summary>
     private bool IsOpen(TreeGroup group, int groups) =>

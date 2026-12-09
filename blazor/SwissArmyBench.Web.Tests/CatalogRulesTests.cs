@@ -48,6 +48,31 @@ public sealed class CatalogRulesTests
         Assert.Null(nodes[1].Children![0].Children);
     }
 
+    [Fact]
+    public void CatalogsBecomeALevelAboveTheirSchemasWhenAConnectionSpansMoreThanOne()
+    {
+        var answer = new BrowseAnswer(
+            [Connection("MadeUpLakehouse", [
+                new BrowseGroup("sales", "retail", 1, [Table("orders")]),
+                new BrowseGroup("sales", "shared", 1, [Table("calendar")]),
+                new BrowseGroup("finance", "shared", 1, [Table("ledger")]),
+            ])],
+            []);
+
+        var root = Assert.Single(CatalogTreeNodes.Of(answer));
+
+        Assert.Equal(["sales", "finance"], root.Children!.Select(d => d.Label));
+        Assert.Equal(["retail", "shared"], root.Children![0].Children!.Select(g => g.Label));
+        Assert.Equal(["shared"], root.Children![1].Children!.Select(g => g.Label));
+    }
+
+    [Fact]
+    public void OneCatalogKeepsSchemasStraightUnderTheConnection()
+    {
+        Assert.False(CatalogTreeNodes.SpansDatabases(["shop", "shop", string.Empty]));
+        Assert.True(CatalogTreeNodes.SpansDatabases(["sales", "finance"]));
+    }
+
     [Theory]
     [InlineData(true, "loaded", false, "Needs a password")]
     [InlineData(false, "loading", false, "Loading its tables…")]

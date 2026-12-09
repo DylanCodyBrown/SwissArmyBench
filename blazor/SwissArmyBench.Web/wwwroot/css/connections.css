@@ -993,7 +993,8 @@
   flex: none;
   color: var(--muted);
 }
-.conn-tree-tables {
+.conn-tree-tables,
+.conn-tree-database > details > .conn-tree-groups {
   margin-left: 18px;
   border-left: 1px solid var(--border);
 }

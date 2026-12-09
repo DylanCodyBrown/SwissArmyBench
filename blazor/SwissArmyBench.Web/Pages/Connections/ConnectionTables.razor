@@ -1,5 +1,5 @@
 @* A connection's tables as a tree with a search (the classic connectionTree.ts): a database's schemas or a Power BI
-   workspace's datasets, each with its tables; a schema listed but not read yet is read when it is opened. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy SQL name
+   workspace's datasets, each with its tables (schemas in several databases, Databricks' catalogs, under each database); a schema listed but not read yet is read when it is opened. A table: Open (a tab on the Tables page), Preview (its first rows under it), Copy SQL name
    (how DuckDB SQL names it anywhere). A group: Open all (asked first), Import its relationships (Power BI), Query
    in a notebook. Logic in ConnectionTables.razor.cs. *@
 
@@ -27,80 +27,26 @@
                 {
                     <p class="hint">Names from the library's shared catalog; each schema is read from the source when you open it.</p>
                 }
-                <ul class="conn-tree-groups" role="group">
-                    @foreach (var (group, tables) in groups)
-                    {
-                        var first = group.Tables.FirstOrDefault();
-                        <li class="conn-tree-group" role="treeitem" data-group="@group.Schema">
-                            <details open="@IsOpen(group, groups.Count)" @ontoggle="() => OpenedAsync(group)">
-                                <summary>
-                                    <span class="conn-tree-group-name"><Icon Name="@(IsPowerBi ? "diagram" : "folder")" /> @TitleOf(group) <span class="count">@group.Count</span></span>
-                                    <span class="conn-tree-actions">
-                                        @if (group.Count > 1)
-                                        {
-                                            <button type="button" class="btn small line" @onclick="() => OpenAllAsync(group)"><Icon Name="grids" /> Open all</button>
-                                        }
-                                        @if (IsPowerBi)
-                                        {
-                                            <button type="button" class="btn small line" @onclick="() => ImportRelationshipsAsync(group)"><Icon Name="diagram" /> Import its relationships</button>
-                                        }
-                                        @if (first is not null)
-                                        {
-                                            <button type="button" class="btn small line" @onclick="() => QueryInNotebookAsync(first.Sql)"><Icon Name="notebook" /> Query in a notebook</button>
-                                        }
-                                    </span>
-                                </summary>
-                                @if (!group.Loaded)
-                                {
-                                    <div class="loading-block">@(_reading.Contains(group.Schema ?? string.Empty) ? $"Reading {group.Schema}…" : "Not read yet: open it to read its tables.")</div>
-                                }
-                                else if (group.Fresh is not null)
-                                {
-                                    <p class="hint">@group.Fresh</p>
-                                }
-                                <ul class="conn-tree-tables" role="group">
-                                    @foreach (var table in IsOpen(group, groups.Count) ? tables.Take(TablesShownAtOnce) : [])
-                                    {
-                                        <li class="conn-tree-table" role="treeitem" data-table="@table.Table">
-                                            <div class="conn-tree-row">
-                                                <span class="conn-tree-name"><Icon Name="rows" /> @table.Table @if (table.Title is not null)
-                                                    {
-                                                        <span class="conn-tree-title">@table.Title</span>
-                                                    }</span>
-                                                <span class="conn-tree-actions">
-                                                    <button type="button" class="btn small" @onclick="() => OpenAsync(table)"><Icon Name="rows" /> Open</button>
-                                                    <button type="button" class="btn small line" @onclick="() => PreviewAsync(table)"><Icon Name="eye" /> Preview</button>
-                                                    <button type="button" class="btn small line" title="@table.Sql" @onclick="() => CopyAsync(table.Sql)"><Icon Name="copy" /> Copy SQL name</button>
-                                                </span>
-                                            </div>
-                                            <div class="conn-tree-preview">
-                                                @if (_previewing == table)
-                                                {
-                                                    <div class="loading-block">Reading @table.Table…</div>
-                                                }
-                                                else if (_previews.TryGetValue(table, out var preview))
-                                                {
-                                                    if (preview.Error is not null)
-                                                    {
-                                                        <ErrorNote Error="preview.Error" />
-                                                    }
-                                                    else if (preview.Rows is not null)
-                                                    {
-                                                        <TablePreviewView Preview="preview.Rows" />
-                                                    }
-                                                }
-                                            </div>
-                                        </li>
-                                    }
-                                </ul>
-                                @if (IsOpen(group, groups.Count) && tables.Count > TablesShownAtOnce)
-                                {
-                                    <p class="hint">@((tables.Count - TablesShownAtOnce).ToString("N0")) more: search to find them</p>
-                                }
-                            </details>
-                        </li>
-                    }
-                </ul>
+                @if (SpansDatabases(groups))
+                {
+                    <ul class="conn-tree-groups conn-tree-databases" role="group">
+                        @foreach (var database in groups.GroupBy(x => x.Group.Database ?? string.Empty))
+                        {
+                            <li class="conn-tree-group conn-tree-database" role="treeitem" data-database="@database.Key">
+                                <details open>
+                                    <summary>
+                                        <span class="conn-tree-group-name"><Icon Name="data" /> @database.Key <span class="count">@database.Sum(x => x.Group.Count)</span></span>
+                                    </summary>
+                                    @GroupList([.. database], groups.Count)
+                                </details>
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    @GroupList(groups, groups.Count)
+                }
             }
             else
             {
@@ -109,3 +55,82 @@
         </div>
     </Busy>
 </section>
+
+@code {
+    /// <summary>The groups' list: each schema (or dataset) with its tables, read when it is opened.</summary>
+    private RenderFragment GroupList(IReadOnlyList<(SwissArmyBench.Web.Api.Connections.TreeGroup Group, IReadOnlyList<TreeTable> Tables)> groups, int all) =>
+    @<ul class="conn-tree-groups" role="group">
+        @foreach (var (group, tables) in groups)
+        {
+            var first = group.Tables.FirstOrDefault();
+            <li class="conn-tree-group" role="treeitem" data-group="@group.Schema">
+                <details open="@IsOpen(group, all)" @ontoggle="() => OpenedAsync(group)">
+                    <summary>
+                        <span class="conn-tree-group-name"><Icon Name="@(IsPowerBi ? "diagram" : "folder")" /> @TitleOf(group) <span class="count">@group.Count</span></span>
+                        <span class="conn-tree-actions">
+                            @if (group.Count > 1)
+                            {
+                                <button type="button" class="btn small line" @onclick="() => OpenAllAsync(group)"><Icon Name="grids" /> Open all</button>
+                            }
+                            @if (IsPowerBi)
+                            {
+                                <button type="button" class="btn small line" @onclick="() => ImportRelationshipsAsync(group)"><Icon Name="diagram" /> Import its relationships</button>
+                            }
+                            @if (first is not null)
+                            {
+                                <button type="button" class="btn small line" @onclick="() => QueryInNotebookAsync(first.Sql)"><Icon Name="notebook" /> Query in a notebook</button>
+                            }
+                        </span>
+                    </summary>
+                    @if (!group.Loaded)
+                    {
+                        <div class="loading-block">@(_reading.Contains(ReadingKey(group)) ? $"Reading {group.Schema}…" : "Not read yet: open it to read its tables.")</div>
+                    }
+                    else if (group.Fresh is not null)
+                    {
+                        <p class="hint">@group.Fresh</p>
+                    }
+                    <ul class="conn-tree-tables" role="group">
+                        @foreach (var table in IsOpen(group, all) ? tables.Take(TablesShownAtOnce) : [])
+                        {
+                            <li class="conn-tree-table" role="treeitem" data-table="@table.Table">
+                                <div class="conn-tree-row">
+                                    <span class="conn-tree-name"><Icon Name="rows" /> @table.Table @if (table.Title is not null)
+                                        {
+                                            <span class="conn-tree-title">@table.Title</span>
+                                        }</span>
+                                    <span class="conn-tree-actions">
+                                        <button type="button" class="btn small" @onclick="() => OpenAsync(table)"><Icon Name="rows" /> Open</button>
+                                        <button type="button" class="btn small line" @onclick="() => PreviewAsync(table)"><Icon Name="eye" /> Preview</button>
+                                        <button type="button" class="btn small line" title="@table.Sql" @onclick="() => CopyAsync(table.Sql)"><Icon Name="copy" /> Copy SQL name</button>
+                                    </span>
+                                </div>
+                                <div class="conn-tree-preview">
+                                    @if (_previewing == table)
+                                    {
+                                        <div class="loading-block">Reading @table.Table…</div>
+                                    }
+                                    else if (_previews.TryGetValue(table, out var preview))
+                                    {
+                                        if (preview.Error is not null)
+                                        {
+                                            <ErrorNote Error="preview.Error" />
+                                        }
+                                        else if (preview.Rows is not null)
+                                        {
+                                            <TablePreviewView Preview="preview.Rows" />
+                                        }
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                    @if (IsOpen(group, all) && tables.Count > TablesShownAtOnce)
+                    {
+                        <p class="hint">@((tables.Count - TablesShownAtOnce).ToString("N0")) more: search to find them</p>
+                    }
+                </details>
+            </li>
+        }
+    </ul>;
+}

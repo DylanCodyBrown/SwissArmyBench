@@ -22,9 +22,11 @@ public sealed class ConnectionsClient
 
     public Task<ConnectionTree> TreeAsync(string name) => _api.GetAsync<ConnectionTree>($"{Path(name)}/tree");
 
-    /// <summary>One schema of the tree read from its source now (it was listed, not read): its tables.</summary>
-    public Task<TreeGroup> TreeSchemaAsync(string name, string schema) =>
-        _api.GetAsync<TreeGroup>($"{Path(name)}/tree/schema?schema={Uri.EscapeDataString(schema)}");
+    /// <summary>One schema of the tree read from its source now (it was listed, not read): its tables;
+    /// <paramref name="database"/> names which one where two databases have a schema of that name.</summary>
+    public Task<TreeGroup> TreeSchemaAsync(string name, string schema, string? database = null) =>
+        _api.GetAsync<TreeGroup>($"{Path(name)}/tree/schema?schema={Uri.EscapeDataString(schema)}"
+            + (database is { Length: > 0 } ? $"&database={Uri.EscapeDataString(database)}" : string.Empty));
 
     /// <summary>Its catalog read again from its source (a failed one tried again: Retry).</summary>
     public Task LoadCatalogAsync(string name) => _api.PostAsync($"{Path(name)}/catalog");

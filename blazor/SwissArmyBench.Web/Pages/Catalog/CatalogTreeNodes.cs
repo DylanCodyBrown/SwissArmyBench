@@ -5,7 +5,7 @@ using SwissArmyBench.Web.Api.Catalog;
 namespace SwissArmyBench.Web.Pages.Catalog;
 
 /// <summary>The browse answer as the tree's nodes (the classic dataBrowse.ts showBrowse): each connection with its
-/// groups (one unnamed group's tables straight under it), then the sections, each table with its columns.</summary>
+/// groups (one unnamed group's tables straight under it; groups in several databases under each database's line), then the sections, each table with its columns.</summary>
 public static class CatalogTreeNodes
 {
     private static readonly Dictionary<string, string> _sectionIcons = new()
@@ -50,18 +50,9 @@ public static class CatalogTreeNodes
     {
         List<TreeNode> groups = c.Groups is [{ Schema: "", Database: "" } only]
             ? [.. only.Tables.Select(Table)]
-            : [.. c.Groups.Select(g => new TreeNode
-            {
-                Key = $"group/{c.Name}/{g.Database}/{g.Schema}",
-                Label = g.Schema is { Length: > 0 } ? g.Schema : g.Database is { Length: > 0 } ? g.Database : c.Name,
-                Icon = c.TablesKind == "powerbi" ? "diagram" : "folder",
-                Kind = "group",
-                Connection = c,
-                Group = g,
-                Note = g.Count.ToString(CultureInfo.InvariantCulture),
-                Children = [.. g.Tables.Select(Table)],
-                OpenAtFirst = searching || c.Groups.Count == 1,
-            })];
+            : SpansDatabases(c.Groups.Select(g => g.Database))
+                ? [.. c.Groups.GroupBy(g => g.Database).Select(d => Database(c, d.Key, [.. d], searching))]
+                : [.. c.Groups.Select(g => Group(c, g, searching || c.Groups.Count == 1))];
         return new TreeNode
         {
             Key = $"connection/{c.Name}",
@@ -75,6 +66,36 @@ public static class CatalogTreeNodes
             OpenAtFirst = open,
         };
     }
+
+    /// <summary>Groups in more than one database (Databricks' Unity Catalog: catalog, schema, table): a database's own
+    /// line holds its schemas, as the same schema's name in two catalogs is two places.</summary>
+    public static bool SpansDatabases(IEnumerable<string> databases) =>
+        databases.Where(d => d.Length > 0).Distinct(StringComparer.Ordinal).Skip(1).Any();
+
+    private static TreeNode Database(BrowseConnection c, string database, List<BrowseGroup> schemas, bool searching) => new()
+    {
+        Key = $"database/{c.Name}/{database}",
+        Label = database.Length > 0 ? database : c.Name,
+        Icon = "data",
+        Kind = "group",
+        Connection = c,
+        Note = schemas.Sum(g => g.Count).ToString(CultureInfo.InvariantCulture),
+        Children = [.. schemas.Select(g => Group(c, g, searching || schemas.Count == 1))],
+        OpenAtFirst = searching,
+    };
+
+    private static TreeNode Group(BrowseConnection c, BrowseGroup g, bool open) => new()
+    {
+        Key = $"group/{c.Name}/{g.Database}/{g.Schema}",
+        Label = g.Schema is { Length: > 0 } ? g.Schema : g.Database is { Length: > 0 } ? g.Database : c.Name,
+        Icon = c.TablesKind == "powerbi" ? "diagram" : "folder",
+        Kind = "group",
+        Connection = c,
+        Group = g,
+        Note = g.Count.ToString(CultureInfo.InvariantCulture),
+        Children = [.. g.Tables.Select(Table)],
+        OpenAtFirst = open,
+    };
 
     private static TreeNode Table(SearchResult r)
     {
