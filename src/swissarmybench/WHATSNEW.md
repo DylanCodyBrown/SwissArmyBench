@@ -1,5 +1,20 @@
 # What's new in Swiss Army Bench
 
+## 0.0.53 · 2026-12-10 05:30 UTC
+
+### New features
+- The Workbench: Tables and Scripts on one page
+- A Script and Output slider on every tab
+- Every table gets a SQL script
+- A file opened as a table: Live or Import
+- Databricks: service principal and managed identity
+- Databricks: Unity Catalog tree with keys in the ERD
+- Databricks: newer data check and Delta writes
+
+### Bug fixes
+- Fixed: Install now names the Databricks package
+- Fixed: DuckDB's tables are called Local tables
+
 ## 0.0.52 · 2026-12-03 07:49 UTC
 
 ### New features
