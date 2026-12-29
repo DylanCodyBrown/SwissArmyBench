@@ -693,6 +693,8 @@ def _adapter_rows(
     source: Any
     if type(connection).__module__.split(".")[0] in ("duckdb", "_duckdb"):
         source = sab.DuckDB.over(connection)
+    elif sab.said_source(connection) == "duckdb":  # a DuckLake's: its cursors in the lake (adapter 1.13.0)
+        source = sab.source_from(connection)
     elif dialect in sab.DIALECTS and callable(getattr(connection, "cursor", None)):
         source = sab.Sql(connection, dialect)
     else:

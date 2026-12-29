@@ -148,6 +148,19 @@ _DATABRICKS_CHANGED = (
     "AND lower({table}) IN (table_name, table_schema || '.' || table_name, "
     "table_catalog || '.' || table_schema || '.' || table_name)"
 )
+# DuckLake's snapshots: the latest naming the table (domain/ducklake.py CHANGED_SQL, kept here word for word
+# so this module imports none of the app; tests/test_ducklake.py holds the two the same).
+_DUCKLAKE_CHANGED = (
+    "SELECT max(s.snapshot_time) AS changed "
+    "FROM ducklake_table_info(current_database()) AS i "
+    "JOIN query('SELECT schema_id, schema_name FROM __ducklake_metadata_' || current_database() || "
+    "'.ducklake_schema WHERE end_snapshot IS NULL') AS m ON m.schema_id = i.schema_id "
+    "JOIN ducklake_snapshots(current_database()) AS s "
+    "ON list_contains(flatten(map_values(s.changes)), CAST(i.table_id AS VARCHAR)) "
+    "OR list_contains(flatten(map_values(s.changes)), m.schema_name || '.' || i.table_name) "
+    "WHERE lower({table}) = lower(CASE WHEN m.schema_name = 'main' THEN i.table_name "
+    "ELSE m.schema_name || '.' || i.table_name END)"
+)
 _NO_CHANGE_TIME = "{} keeps no time a table's rows last changed"
 _NO_METADATA = "the app reads no table times from it"
 _NOT_HERE = "its files are not on this computer to look at"
@@ -286,7 +299,7 @@ _RECORDS: tuple[Kind, ...] = (
         read_only="the connection opens the file read-only: DuckDB lets one program write a file at a time",
         reads_files=True,
         unchanged=_NO_CHANGE_TIME.format("A DuckDB file"),
-        whole_listing="a DuckDB file is listed by its own tables(), whole",
+        whole_listing="a DuckDB database (a file, or a DuckLake) is listed by its own tables(), whole",
     ),
     Kind(
         "snowflake",
@@ -324,6 +337,22 @@ _RECORDS: tuple[Kind, ...] = (
         changed="sql",
         changed_sql=_DATABRICKS_CHANGED,
         by_schema=True,
+    ),
+    # A DuckLake (domain/ducklake.py; the owner, 2026-12-29): its catalog in a database (Azure SQL Database by
+    # DuckDB's community mssql extension, or a file here), its data Parquet files (Azure Data Lake Storage
+    # Gen2, or a folder here); read and written in DuckDB's own SQL, every write one transaction.
+    Kind(
+        "ducklake",
+        "DuckLake",
+        DATABASES,
+        dialect="duckdb",
+        writes=Writable(
+            ("append", "replace", "upsert", "update", "delete"),
+            "DuckDB SQL in one transaction, each write a snapshot of the lake",
+            "only NOT NULL is enforced: DuckLake keeps no primary or foreign keys",
+        ),
+        changed="sql",
+        changed_sql=_DUCKLAKE_CHANGED,
     ),
     Kind(
         "oracle",

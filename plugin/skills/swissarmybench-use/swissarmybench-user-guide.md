@@ -769,6 +769,7 @@ Click a card for its **detail**:
   - **Import relationships** (on the connection's page; the agent's `connections_import_relationships`) puts the database's foreign keys into the ERD, a key of several columns as one relationship.
   - Tables read with their exact types (decimals and money exact, datetimeoffset as a time with its zone, geography and hierarchyid as text); their row counts come from the server's own statistics, never a count of every row. A running query stops on the server when you interrupt it.
 - **Databricks** (a SQL warehouse: its **Server hostname** and **HTTP path**) asks how to sign in, the ways that run anywhere first: a **Databricks service principal** (OAuth machine-to-machine: its client id, and its OAuth secret from a key vault or a variable, never typed), an **app registration** through Microsoft Entra (Azure Databricks), a **managed identity** (in Azure: a Function App, App Service or VM); and, on this computer only, a **personal access token** (amber: **Local connection**). The token is asked for again before it runs out.
+- **DuckLake** (a lake of Parquet files whose catalog lives in a database) knows both halves: the catalog in **Azure SQL Database** (its **server** and **database**, reached by DuckDB's community mssql extension, no driver to install) and the files in **Azure Data Lake Storage Gen2** (the **storage account**, **container** and **folder** the lake writes its data in). It asks how to sign in, the ways that run anywhere first: an **app registration** for both (its client secret from a key vault or a variable, never typed), a **managed identity** (in Azure: a Function App, App Service or VM), a **SQL login** for the catalog with an app registration for the files; and, on this computer only, **as you** by the Azure command line (`az login`) or **a lake on this computer** (a catalog file and a folder), both amber: **Local connection**. Its tables are read and written in DuckDB SQL; a `%%sql` cell on it can read a table as it was (`SELECT * FROM orders AT (VERSION => 3)`).
   - Its tables come by **Unity Catalog**: catalog, then schema, then table, in the tree and the Data Explorer, a schema read when you open it; SQL names them `[Lakehouse].sales.retail.orders`. A table's and a column's comment and tags show as its description.
   - **Import relationships** puts its primary and foreign keys into the ERD (Unity Catalog does not enforce them; they say what the tables mean).
   - A query's table says whether the source changed since it ran, by the table's **last altered** time.
@@ -1351,6 +1352,9 @@ BigQuery, Redshift), and a key vault.
   says how many rows were already written, and replace is refused (clear the table first, then append).
   Databricks writes Delta tables a statement at a time without a transaction (its dry run says so); upsert
   is one MERGE, replace one INSERT OVERWRITE.
+- **DuckLake**: append, replace, upsert, update and delete into a table that is there (make one with CREATE
+  TABLE in a `%%sql` cell), in one transaction, each write a snapshot of the lake; DuckLake keeps no primary
+  keys, so an upsert, update or delete names its key.
 - **Dataverse** through its Web API (its SQL endpoint is read-only): create, update, upsert (by an
   alternate key, such as an account number) and delete, a batch at a time; a choice column takes its
   labels (Won, not 1).

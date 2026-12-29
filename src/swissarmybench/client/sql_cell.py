@@ -538,7 +538,7 @@ def _run_database(target: Any, sql: str) -> Any:
             f"A {top} connection takes no bound parameters, so its query cannot name a variable: a value "
             "is never pasted into the query's text."
         )
-    if module.startswith("duckdb"):
+    if module.startswith("duckdb") or getattr(target, "sab_source", "") == "duckdb":  # a DuckLake's too
         text, params = _bound(sql, "duckdb", "dollar")
         return _duck_result(target.sql(text, params=params) if params else target.sql(text))
     if module.startswith("clickhouse_connect"):

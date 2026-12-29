@@ -29,6 +29,10 @@ one a target) and its call (`PostgreSQL write`, its `mode` a placeholder):
   so; a failure part-way leaves the statements already run); MERGE for an upsert or update; a replace (truncate
   with rows) one INSERT OVERWRITE, refused when the rows need more than one statement; `write_all` of two
   writes refused.
+- DuckLake: DuckDB SQL in one transaction (insert, update, merge, delete, truncate; `write_all` all or none),
+  each write one snapshot of the lake (the table as it was stays readable with `AT (VERSION => n)`). The table
+  must be there: make it with CREATE TABLE in a `%%sql` cell. No primary keys: name the key for a merge,
+  update or delete. The Write starters: `write_to_ducklake` (append, replace, upsert, update, delete).
 - Writing to an API: the APIs page's Write rows with this call.
 
 ## The rule: a dry run first

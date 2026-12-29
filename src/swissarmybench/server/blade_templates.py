@@ -14,7 +14,7 @@ to install them.
 
 from __future__ import annotations
 
-from swissarmybench.domain import databricks, dataverse, keystores, lakes, sharepoint, sql_server
+from swissarmybench.domain import databricks, dataverse, ducklake, keystores, lakes, sharepoint, sql_server
 from swissarmybench.domain.blades import Template
 
 # ===== catalog queries =====
@@ -755,6 +755,18 @@ conn = redshift_connector.connect(
         databricks.SERVICE_PRINCIPAL,
         databricks.LISTING,
         sign_ins=databricks.SIGN_INS,
+    ),
+    # A DuckLake (domain/ducklake.py): its catalog in Azure SQL Database (DuckDB's community mssql extension)
+    # and its files in Azure Data Lake Storage Gen2, signed in by an app registration, a managed identity or
+    # a SQL login (run anywhere), or as you (a Local connection); or a lake on this computer. Listed by the
+    # adapter as a DuckDB database is (its tables(), the lake's own).
+    _db(
+        ducklake.TEMPLATE,
+        "DuckLake",
+        ducklake.DIALECT,
+        ducklake.APP,
+        INFORMATION_SCHEMA,
+        sign_ins=ducklake.SIGN_INS,
     ),
     _db(
         "db2",

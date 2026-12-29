@@ -186,6 +186,25 @@ cell with no connection, `sab.sql(query)`. Joins across connections work.
   (informational in Unity Catalog) into the relationship model.
 - A query's table says whether its source changed since by `information_schema.tables.last_altered`.
 
+## DuckLake
+- Type `ducklake` (dialect duckdb). A DuckLake keeps its catalog (tables, columns, every snapshot) in a
+  database and its data as Parquet files in a folder; the connection knows both. The first case: the catalog
+  in Azure SQL Database (DuckDB's community `mssql` extension, no ODBC driver) and the files in Azure Data Lake
+  Storage Gen2 (`abfss://<container>@<account>.dfs.core.windows.net/<folder>/`). Settings: `server`,
+  `database` (the catalog's), `storage_account`, `container`, `folder` (the lake's data path, as the lake was
+  made with it). Five sign-ins (`sign_ins`), the portable ones first: an app registration for both (its client
+  secret a vault's or a variable's, never typed), a managed identity (the catalog's token asked again before it
+  runs out and the lake attached again with it), a SQL login for the catalog with an app registration for the
+  files; then as you by the Azure command line, and a lake on this computer (a catalog file and a folder):
+  both Local connection.
+- Read and written in DuckDB's own SQL: a table is `[Conn].table` (main) or `[Conn].schema.table`; listed
+  whole. A `%%sql` cell on it is DuckDB SQL inside the lake: time travel is
+  `SELECT * FROM orders AT (VERSION => 3)` or `AT (TIMESTAMP => ...)`, the snapshots `FROM lake.snapshots()`.
+- No primary or foreign keys (DuckLake keeps only NOT NULL): nothing for the ERD to import; a write's key is
+  the one you name.
+- A query's table says whether its source changed since by the lake's own snapshots: the latest that names
+  that table.
+
 ## Dataverse
 - One connection (the `dataverse` type, dialect dataverse) reaches an environment's tables: its
   `url` (https://<name>.crm.dynamics.com) and a sign-in (`sign_ins`: an app registration whose client

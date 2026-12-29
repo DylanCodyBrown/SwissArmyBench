@@ -142,7 +142,8 @@ RULES: tuple[tuple[LocalOnly, re.Pattern[str]], ...] = (
         re.compile(
             r'sign_in\s*=\s*"entra_you"|ActiveDirectoryInteractive|externalbrowser|InteractiveBrowserCredential'
             r"|DeviceCodeCredential|AzureCliCredential|VisualStudioCodeCredential"
-            r"|exclude_interactive_browser_credential\s*=\s*False",
+            r"|exclude_interactive_browser_credential\s*=\s*False"
+            r"|CHAIN\s+'cli'",  # a DuckDB azure secret by the Azure command line (domain/ducklake.py)
             re.IGNORECASE,
         ),
     ),

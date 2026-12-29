@@ -361,7 +361,12 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   2026-12-09, "1-4"; domain/databricks.py): a service principal by OAuth machine-to-machine, an app registration
   or a managed identity first, the personal access token a Local connection; Unity Catalog as catalog, schema,
   table in the tree; its keys into the ERD; `last_altered` for a query's staleness; Delta writes without a
-  transaction.
+  transaction. **DuckLake** (the owner, 2026-12-29: "I need the ducklake connector to understand how to use both";
+  domain/ducklake.py): its catalog in Azure SQL Database by DuckDB's community `mssql` extension and its files in
+  Azure Data Lake Storage Gen2, signed in by an app registration, a managed identity (the catalog's token asked in
+  Python, the lake attached again with a new one) or a SQL login; as you and a lake on this computer are Local
+  connections; read and written as DuckDB (adapter 1.13.0's `sab_source` "duckdb"), one transaction a write; its
+  snapshots for a query's staleness.
 - **The front end and the back end (the owner, 2026-11-17): "set a boundary on what is front end and what is back
   end ... a rule that we can never modify the front end of this app" / "including the edition right in this repo and
   a separated install command".** **Editions never modify the front end.** The front end (`blazor/`) is one, shared
@@ -1034,6 +1039,11 @@ src/swissarmybench/
                          identity: each token asked again before it runs out, the connection made again with it;
                          a personal access token, this machine's only), its Unity Catalog listing, its primary
                          and foreign keys as the ERD's queries (sql_server's relationships_model reads them)
+    ducklake.py          a DuckLake (the owner, 2026-12-29): its five sign-ins as code (the catalog in Azure SQL by
+                         DuckDB's community mssql extension, the files in Azure Data Lake Storage Gen2 by its azure
+                         extension; an app registration, a managed identity, a SQL login; as you and a lake on this
+                         computer: Local), the DuckLake object (cursors in the lake, attached again on a new token,
+                         sab_source "duckdb"), CHANGED_SQL (a table's latest snapshot)
     sql_server.py        SQL Server and Azure SQL made robust: the connection's code as text (a SqlServer object on
                          mssql-python, no ODBC driver: eight sign-ins, the Entra token beside the string and
                          refreshed, errors in plain words by number or words, passing errors tried again, a paused
@@ -1894,7 +1904,8 @@ src/swissarmybench/
                          catalog a schema at a time, each dialect's queries as data (by_schema); Databricks (1.12.0): Unity
                          Catalog's listing (comments and tags as descriptions) and keys, Delta writes a statement
                          at a time without a transaction (DATABRICKS_NO_TRANSACTION; MERGE; a replace one INSERT
-                         OVERWRITE), write_all of two refused. Version 1.12.0. One file; it
+                         OVERWRITE), write_all of two refused; a client that says it is DuckDB (1.13.0: sab_source "duckdb", a
+                         DuckLake's cursors). Version 1.13.0. One file; it
                          only grows (design principle 12b); no function over 80 lines, and one generous
                          ceiling (6,000 lines) that is the owner's to raise (tests/test_architecture.py)
     api_adapter.py       THE API adapter (Plans/api-adapter.plan.md; 12b), one file the app, the API's process and an
@@ -2075,13 +2086,13 @@ src/swissarmybench/
     blade_templates.py   the 40 starter blades (3 analyses; a Power BI workspace: code that signs in, lists
                          its datasets and sends DAX to one, each dataset shaped like a database connection)
 
-  starters/              the built-in starter pack (92 read-only .blade.py: Power BI, Dataverse, SharePoint, Excel (three:
+  starters/              the built-in starter pack (94 read-only .blade.py: Power BI, Dataverse, SharePoint, Excel (three:
                          Read a workbook by the adapter, Make a workbook and Fill a template by sab_excel; the
                          twelve cell-level ones went 2026-11-22, each old name answering with one line for one
                          release: domain/blade_templates.py GONE_STARTERS), Files,
                          DAX, HTML, Markdown, Write), listed apart, found by name, Copy as your own (tests/test_starters*.py);
-                         Write: 17 functions (write_to_*: one public typed function a target, for functions.py) and
-                         18 calls (a cell's text: the call only, dry_run=True; one a target, its mode a placeholder;
+                         Write: 18 functions (write_to_*: one public typed function a target, for functions.py) and
+                         19 calls (a cell's text: the call only, dry_run=True; one a target, its mode a placeholder;
                          each points at sab.write); every function writes only through the adapter (the Excel
                          sheet through its Excel source)
   client/push_client.py  push(), ensure_server()

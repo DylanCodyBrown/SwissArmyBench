@@ -7529,3 +7529,46 @@ was over its monthly quota; the facts below were read on Microsoft Learn (learn.
   two catalogs is read in both when one is opened (the adapter's `listed(source, schema)` filters by schema only).
 - **Left out:** the app registrations' access report (Settings) does not check Databricks: it has a probe a family
   (SQL, Dataverse, Graph, storage) and Databricks would need a new one.
+
+## DuckLake: the catalog in Azure SQL, the files in Azure Data Lake Storage Gen2 (2026-12-29, branch ducklake)
+
+The owner, 2026-12-29: "add connection support for ducklakes" / "I have a ducklake in azure gen v2 storage" / "I
+have used the community add on to set up the catalog in azure sql" / "I need the ducklake connector to understand
+how to use both". No Azure SQL database and no storage account were reached from here: the Azure ways ran up to
+Microsoft's sign-in only. DuckDB 2.0.0, extensions ducklake, azure and mssql 0.3.0 (community,
+hugr-lab/mssql-extension) installed in this container.
+
+- **Run here, against DuckDB itself (no Azure):** `ATTACH 'ducklake:mssql:' AS lake (DATA_PATH 'abfss://...',
+  METADATA_PARAMETERS MAP {'SECRET': 'sab_catalog'})` hands the catalog to the mssql extension, which reads its
+  server, database and sign-in from a `TYPE mssql` secret: with `AZURE_SECRET` naming a service principal's
+  `TYPE azure` secret it reached Microsoft's sign-in (a made-up tenant: AADSTS90002), with `ACCESS_TOKEN` (a
+  made-up JWT) and with `USER`/`PASSWORD` it went on to open the TCP connection. The azure secret is found by its
+  name though it has a SCOPE (`azure-sql://catalog`), so it never answers for the files. `CREATE SECRET` takes
+  `PROVIDER managed_identity` (with or without `CLIENT_ID`), `service_principal` and `credential_chain CHAIN
+  'cli'` with an `abfss://` SCOPE. mssql 0.3.0 refuses `PROVIDER managed_identity` for the catalog ("Managed
+  identity not yet implemented"), hence the token asked in Python. `ATTACH` with a DATA_PATH unlike the lake's
+  own is refused in DuckLake's words ("does not match existing data path"). A plain DuckDB cursor starts in the
+  in-memory database, not the lake a connection USE'd: hence the DuckLake object's own cursors (adapter 1.13.0).
+  `azure_write_staged_blocks_per_commit` is 0 by default; the code leaves it.
+- **A real DuckLake on this computer (tests/test_ducklake.py, 11 tests; tests/test_adapter_ducklake.py, 4):** the
+  starter's local code attached a DuckDB catalog file and a folder; the adapter listed the lake's tables only
+  (main and a second schema; DuckLake's metadata catalog never shows), read with a plan folded, ran a `%%sql`
+  cell, wrote every mode (insert, update, merge, delete, truncate; a dry run wrote nothing), two writes all or
+  none, the Write starter's append; time travel to an earlier snapshot; a SQLite catalog attached again on a new
+  token while the connection before stayed open. A table's last change from the snapshots (ducklake_snapshots,
+  ducklake_table_info and the metadata's ducklake_schema): each table its own time, a second schema's apart from
+  main's, an unknown table none.
+- **Adapter 1.13.0 on a 1,000,000 row local DuckLake table:** a whole read streamed in 78 ms, a grouped total
+  30 ms, 100,000 rows inserted in 29 ms, 10,000 merged in 72 ms, peak memory 280 MB. The adapter's whole suite
+  passed (588).
+- **Not checked:** a real Azure SQL catalog (whether mssql 0.3.0 encrypts the connection to Azure SQL by itself;
+  whether DuckLake's metadata in Azure SQL sits in the schema a two-part name reaches, which the staleness query
+  needs: a lake made with its own METADATA_SCHEMA would say the error's sentence instead of a time); whether
+  DuckLake writes its Parquet files to abfss:// through the azure extension (its documentation says the azure
+  extension writes; not run); the managed identity's token in a real Function App; how long mssql's pooled
+  connections live after the token they signed in with runs out (the lake is attached again only when the token
+  is signed in again, five minutes before it runs out); `INSTALL mssql FROM community` on a Function App needs
+  community-extensions.duckdb.org reachable at the first run.
+- **Left out:** time travel as the app's `@version` naming (only path-named kinds take it; a `%%sql` cell's
+  `AT (VERSION => n)` does it); the ERD's keys (DuckLake has no primary or foreign keys); a schema at a time
+  (DuckDB's listing is whole); the app registrations' access report.

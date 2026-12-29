@@ -109,11 +109,11 @@ def connection(monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], Any]],
 # ===== every Write starter =====
 
 
-def test_the_write_family_is_18_calls_and_17_functions() -> None:
+def test_the_write_family_is_19_calls_and_18_functions() -> None:
     calls = [read_blade_file(p) for p in WRITERS]
     functions = [read_blade_file(p) for p in FUNCTIONS]
     # One call a target, its mode a placeholder (the owner's simplicity pass, 2026-11-21: 54 became 17).
-    assert len(calls) == 18 and len(functions) == 17
+    assert len(calls) == 19 and len(functions) == 18
     assert {b["family"] for b in calls + functions} == {"Write"}
     assert {b["language"] for b in calls} == {"python"} and {b["kind"] for b in calls} == {"snippet"}
     assert {b["kind"] for b in functions} == {"other"}
