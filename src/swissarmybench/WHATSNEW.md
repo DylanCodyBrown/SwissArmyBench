@@ -11,6 +11,7 @@
 
 ### Bug fixes
 - Fixed: the install test checks the Workbench address
+- Fixed: Blazor updated past a security advisory
 
 ## 0.0.53 · 2026-12-10 05:30 UTC
 

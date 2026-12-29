@@ -198,8 +198,8 @@ these underneath, each enforced rather than remembered.
 
 | Package | Version | Why |
 | --- | --- | --- |
-| Microsoft.AspNetCore.Components.WebAssembly | 10.0.15 | Blazor WebAssembly itself (the template's) |
-| Microsoft.AspNetCore.Components.WebAssembly.DevServer | 10.0.15 | `dotnet run`'s development server (not shipped) |
+| Microsoft.AspNetCore.Components.WebAssembly | 10.0.16 | Blazor WebAssembly itself (the template's) |
+| Microsoft.AspNetCore.Components.WebAssembly.DevServer | 10.0.16 | `dotnet run`'s development server (not shipped) |
 | Microsoft.FluentUI.AspNetCore.Components | 4.14.5 | the component library the brief names (2026-09-30); its tokens set from the app's |
 | bunit | 2.13.3 | the component tests (test project only; the owner's approval, 2026-11-23; 2026-10-25) |
 | xunit.v3 | 4.0.2 | the test framework under bUnit (test project only; 2026-10-09) |
