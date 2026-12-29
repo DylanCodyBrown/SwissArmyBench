@@ -225,6 +225,8 @@ def test_only_the_composition_root_and_the_server_build_adapters() -> None:
         "starters/write_to_sharepoint_list.blade.py",
         "starters/write_to_delta.blade.py",
         "starters/write_to_lake_file.blade.py",
+        # 2026-12-29: a DuckLake's Write starter is the adapter's DuckDB write, as the lake ones are.
+        "starters/write_to_ducklake.blade.py",
     }
     named: set[str] = set()
     for path in PACKAGE.rglob("*.py"):
