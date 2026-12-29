@@ -1,5 +1,17 @@
 # What's new in Swiss Army Bench
 
+## 0.0.54 · 2026-12-29 23:55 UTC
+
+### New features
+- DuckLake connections
+- DuckLake: its catalog in Azure SQL, files in Azure storage
+- DuckLake: app registration, managed identity or SQL login
+- DuckLake: reads, writes and time travel as DuckDB SQL
+- DuckLake: a table says when its source has newer data
+
+### Bug fixes
+- Fixed: the install test checks the Workbench address
+
 ## 0.0.53 · 2026-12-10 05:30 UTC
 
 ### New features
