@@ -109,6 +109,10 @@ Version 1.12.0 (2026-12-09). What each phase added (Plans/adapter.plan.md):
            statement at most DATABRICKS_MARKS values; a truncate with rows one INSERT OVERWRITE
            (DATABRICKS_REPLACE, all or none), refused past one statement; write_all of two refused; planned()
            and statements() say the same
+  1.13.0   DuckLake (the owner, 2026-12-29): a client may say it is DuckDB (its `sab_source` "duckdb", in
+           SAB_SOURCES): its cursor() is a DuckDB cursor already in its own database (a DuckLake attached and
+           USE'd, signed in again when its token runs out), read as DuckDB (DuckDB.client): the whole plan
+           folded, its tables those of the database its cursors start in, its writes in one transaction
 """
 
 from __future__ import annotations
@@ -132,7 +136,7 @@ import duckdb
 import pyarrow as pa
 import pyarrow.ipc as ipc
 
-VERSION = "1.12.0"  # the docstring's change list says what each version added
+VERSION = "1.13.0"  # the docstring's change list says what each version added
 
 BATCH_ROWS = 50_000  # rows in each record batch a read streams
 OPS = ("=", "!=", "<", "<=", ">", ">=", "in", "between", "like", "is null", "is not null", "contains")
@@ -502,8 +506,10 @@ class Source(Protocol):
 #   list   a SharePoint list (Rows): catalog(), rows(...), create(table, rows), update, delete, and
 #          ids(table, values)
 #   rows   any other client that reads a table itself (Rows: catalog(), rows(...)); it takes no writes
+#   duckdb a DuckDB database reached through the client's own cursor() (1.13.0: a DuckLake's), each cursor in
+#          the database it is to be read in: read and written as DuckDB (DuckDB.client)
 # A client that says nothing, or a word this version does not know, is told by which of those calls it has.
-SAB_SOURCES = ("odata", "lake", "list", "rows")
+SAB_SOURCES = ("odata", "lake", "list", "rows", "duckdb")
 
 
 def said_source(client: Any) -> str:
@@ -702,6 +708,21 @@ class DuckDB:
         @contextlib.contextmanager
         def cursor(writing: bool) -> Iterator[Any]:
             con = connection.cursor()
+            try:
+                yield con
+            finally:
+                con.close()
+
+        return cls(cursor, name)
+
+    @classmethod
+    def client(cls, client: Any, name: str = "DuckDB") -> DuckDB:
+        """A client that says it is DuckDB (its sab_source "duckdb", 1.13.0): each call one of its own
+        cursors, already in the database it is read in (a DuckLake's, attached and USE'd), closed after."""
+
+        @contextlib.contextmanager
+        def cursor(writing: bool) -> Iterator[Any]:
+            con = client.cursor()
             try:
                 yield con
             finally:
@@ -4549,11 +4570,11 @@ _DRIVERS = {
 
 
 def source_from(client: Any, dialect: str = "", name: str = "") -> Source:
-    """A connection's own client (what its code made) as the adapter's source: a DuckDB connection; a file
-    connection's path (a file or folder of CSV, Parquet, JSON); a client that reads a table with OData
-    (Dataverse: rows, described, catalog) or by its own rows (the lakes, SharePoint), as its `sab_source`
-    says (SAB_SOURCES), else as its methods show; a DB-API connection in its dialect (`dialect`, else its
-    `dbms`, else its driver's)."""
+    """A connection's own client (what its code made) as the adapter's source: a DuckDB connection, or a
+    client that says it is one (a DuckLake's); a file connection's path (a file or folder of CSV, Parquet,
+    JSON); a client that reads a table with OData (Dataverse: rows, described, catalog) or by its own rows
+    (the lakes, SharePoint), as its `sab_source` says (SAB_SOURCES), else as its methods show; a DB-API
+    connection in its dialect (`dialect`, else its `dbms`, else its driver's)."""
     if isinstance(client, DuckDB | Sql | OData | Rows | Remote | Files | Excel):
         return client
     if isinstance(client, bytes | bytearray | memoryview):  # a workbook's bytes (an upload, a document)
@@ -4565,6 +4586,8 @@ def source_from(client: Any, dialect: str = "", name: str = "") -> Source:
     if isinstance(client, duckdb.DuckDBPyConnection):
         return DuckDB.over(client, name or "DuckDB")
     said = said_source(client)  # what the client says it is, first (its methods: an older one's)
+    if said == "duckdb":
+        return DuckDB.client(client, name or "DuckDB")
     if said == "odata":
         return OData(client, name or "Dataverse")
     if said:

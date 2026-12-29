@@ -107,4 +107,4 @@ def test_the_generated_clients_say_what_they_are() -> None:
     assert _says(lakes.DATALAKE_SIGN_INS[0][2], "Lake") == "lake"
     assert _says(sharepoint.LISTS, "SharePointLists") == "list"
     assert _says(sharepoint.DOCS, "SharePointDocuments") == "rows"
-    assert {"odata", "lake", "list", "rows"} == set(sab.SAB_SOURCES)
+    assert {"odata", "lake", "list", "rows", "duckdb"} == set(sab.SAB_SOURCES)
