@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -106,7 +108,7 @@ public sealed class QueryHistoryTests : AppTestContext
     public void The_diff_is_side_by_side_git_style_with_each_side_labelled()
     {
         var diff = new HistoryDiff(
-            new DiffSide("As it ran", "2026-11-26T09:00:00.000Z", "SELECT * FROM orders WHERE region = 'North'\n", "a1b2c3d4e5f6"),
+            new DiffSide("As it ran", DateTime.UtcNow.AddHours(-3).ToString("o", CultureInfo.InvariantCulture), "SELECT * FROM orders WHERE region = 'North'\n", "a1b2c3d4e5f6"),
             new DiffSide("north.sql now", null, "SELECT * FROM orders WHERE region = 'South'\n", Path: "/made/up/north.sql"),
             "north.sql", "sql", 1, 1, "1 line added, 1 removed");
         var shown = Render<QueryDiff>(p => p.Add(d => d.Diff, diff));
