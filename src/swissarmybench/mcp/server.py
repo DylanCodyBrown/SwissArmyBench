@@ -284,8 +284,8 @@ if _manager is not None and callable(getattr(_manager, "get_tool", None)):
 
     _manager.get_tool = _get_tool_by_any_name
 
-# The open project's mode puts its tools first (Plans/editions.plan.md, "Project modes": an Accounting
-# project lists the workbook_, template_ and statements_ tools first). Asked of the running app each time
+# The open project's mode puts its tools first (Plans/editions.plan.md, "Project modes": a folder extension's
+# project lists its own tools first). Asked of the running app each time
 # the list is asked for; without an answer (no app running) the list is as registered.
 if _manager is not None and callable(getattr(_manager, "list_tools", None)):
     _list_tools = _manager.list_tools

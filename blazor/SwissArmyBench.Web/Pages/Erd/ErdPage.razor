@@ -77,7 +77,7 @@
                 <InputFile class="sr-only" accept=".json,.tang,application/json" OnChange="ImportAsync" />
             </label>
             <button type="button" class="btn" @onclick="() => OpenWindow(false)"><Icon Name="crown" /> Manage relationships</button>
-            @* An on extension's buttons (Export to Power BI…), given the tables drawn. *@
+            @* A built-in feature's buttons (its page actions), given the tables drawn. *@
             <PageActions Page="erd" Context="_erd?.Tables" />
             @if (sized)
             {

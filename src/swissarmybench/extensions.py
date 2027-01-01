@@ -1,9 +1,10 @@
 """The built-in features and the library's folder extensions (Plans/editions.plan.md; the owner, 2026-11-27:
 "Also I think all extensions should be built in now", merged into the one package, with no Remove).
 
-Accounting, Power BI, Git and GitHub Copilot were packages of their own, installed and removed on the
-Extensions page (Streamlit and Power Apps went, the owner, 2026-12-03: "This is going to be for data analysis
-and modeling only"). They are built in now: each still its own package in the one wheel
+Git and GitHub Copilot were packages of their own, installed and removed on the Extensions page (Streamlit
+and Power Apps went, the owner, 2026-12-03: "This is going to be for data analysis and modeling only";
+Accounting and Power BI went, 2027-01-01: "I want to make swiss army bench about data modeling only"). They
+are built in now: each still its own package in the one wheel
 (`swissarmybench_<id>`, its module `swissarmybench_<id>.extension` declaring what it adds), always on, on
 every install. BUILT_IN names them; nothing else in the shared code names one. The user's own folder
 extensions (the
@@ -119,9 +120,7 @@ def manifest(module: ModuleType) -> Manifest:
 # The built-in features (the owner, 2026-11-27): {id: its module}. Each is its own package in the one wheel.
 # In the order their project types and rail areas are offered.
 BUILT_IN: dict[str, str] = {
-    "accounting": "swissarmybench_accounting.extension",
     "git": "swissarmybench_git.extension",
-    "powerbi": "swissarmybench_powerbi.extension",
     "copilot": "swissarmybench_copilot.extension",
 }
 

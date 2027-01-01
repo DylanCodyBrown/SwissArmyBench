@@ -1,7 +1,8 @@
 """The agent's commands that went with the app builders (the owner, 2026-12-03: "Pull the streamlit and
 powerapps canvas out of the app. This is going to be for data analysis and modeling only"; then "You can
-actually remove the API sandboxing as well"), each answering in one sentence for one release (cli/commands.py
-GONE_NAMES takes them). Standard library only."""
+actually remove the API sandboxing as well"), and those that went when it became for data modeling only
+(the owner, 2027-01-01: "I want to make swiss army bench about data modeling only"), each answering in one
+sentence for one release (cli/commands.py GONE_NAMES takes them). Standard library only."""
 
 from __future__ import annotations
 
@@ -37,4 +38,29 @@ APP_BUILDERS: dict[str, str] = {
     },
     "api": "api went (2026-12-03): the project's local sandbox API (API.py) went; every other API feature "
     "stays: apis_* (Add API, explore, Try it, web calls as tables) and actions_* (run, discover, build).",
+}
+
+_ACCOUNTING = (
+    "statements_build statements_register template_bind template_import template_show workbook_block "
+    "workbook_design workbook_export workbook_open workbook_play workbook_save workbook_set_design "
+    "workbook_sheet"
+)
+_POWERBI = (
+    "powerbi_app_registration powerbi_edit_apply powerbi_edit_files powerbi_edit_model powerbi_edit_plan "
+    "powerbi_export powerbi_file powerbi_import_project powerbi_setup_status powerbi_source"
+)
+_MODELING = "Swiss Army Bench is for data modeling only"
+
+MODELING_ONLY: dict[str, str] = {
+    **{
+        name: f"{name} went (2027-01-01): {_MODELING}; it no longer builds Accounting workbooks (the Excel "
+        "canvas, templates, statements)."
+        for name in _ACCOUNTING.split()
+    },
+    **{
+        name: f"{name} went (2027-01-01): {_MODELING}; the Power BI feature went (Power BI projects, Export "
+        "to Power BI, Edit in Power BI Desktop). A Power BI workspace stays a connection: connections_* and "
+        "the %%dax cell read its datasets."
+        for name in _POWERBI.split()
+    },
 }

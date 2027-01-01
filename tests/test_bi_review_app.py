@@ -46,16 +46,9 @@ def answer(text: str) -> Any:
 
 
 class Agent:
-    """The agent's commands (the MCP tools' one registry), and the Power BI extension's."""
-
-    def __init__(self) -> None:
-        from swissarmybench_powerbi import extension as powerbi
-
-        self.powerbi = powerbi.commands()
+    """The agent's commands (the MCP tools' one registry)."""
 
     def __call__(self, command: str, /, **args: Any) -> Any:
-        if command in self.powerbi:  # the extension's tool: its own command, as the MCP runs it
-            return answer(json.dumps(self.powerbi[command].run(args), default=str))
         return answer(execute(command, args))
 
 
@@ -108,7 +101,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[app.Built]:
                     done.set()
                     helper.join(5)
 
-            made = app.build(Agent(), allow, data, tmp / "projects" / "bi_review", yaml=YAML, powerbi=True)
+            made = app.build(Agent(), allow, data, tmp / "projects" / "bi_review", yaml=YAML)
             (tmp / "facts.json").write_text(json.dumps(made.facts, default=str, indent=1), encoding="utf-8")
             made.facts["export_dir"] = str(tmp / "exports")
             made.facts["data"] = str(data)
@@ -314,7 +307,7 @@ def test_a_json_and_a_toml_file_with_steps_as_grids_and_saved(built: app.Built) 
         assert f["yaml"]["format"] == "yaml"
 
 
-# ===== read back: the outline, the change log, the statistics, the Environment, Power BI =====
+# ===== read back: the outline, the change log, the statistics, the Environment =====
 
 
 def test_the_outline_names_every_connection_and_lists_only_the_users_scripts(built: app.Built) -> None:
@@ -347,7 +340,7 @@ def test_the_change_log_and_the_statistics_say_what_happened(built: app.Built) -
     assert built.facts["stats_connection"]["action"] == "connection"
 
 
-def test_the_environment_shows_each_kind_and_powerbis_plan_takes_the_erds_tables(built: app.Built) -> None:
+def test_the_environment_shows_each_kind(built: app.Built) -> None:
     env = built.facts["environment"]
     kinds = {row["kind"] for row in app.records(env["list"]) if "kind" in row and "name" in row}
     assert {"table", "variable", "structure", "setting", "library"} <= kinds
@@ -355,12 +348,6 @@ def test_the_environment_shows_each_kind_and_powerbis_plan_takes_the_erds_tables
     assert env["variable"]["name"] == "best_region"  # the project's Python session's
     uses = app.text_of(env["uses"])
     assert "Larkfield Files" in uses
-    plan = {t["name"]: t for t in built.facts["powerbi"]["tables"]}
-    assert plan["order_lines"]["goes"]  # the folder connection's Parquet file: Power Query reads it
-    # Power Query has no reader for a DuckDB or SQLite file: each says so, and how its rows could go instead.
-    assert plan["orders"]["why"] == "Power Query has no reader here for a duckdb connection"
-    assert plan["customers"]["why"] == "Power Query has no reader here for a sqlite connection"
-    assert plan["orders"]["fix"].startswith("Include its rows")
 
 
 # ===== the project again =====

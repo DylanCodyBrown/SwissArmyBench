@@ -1,7 +1,6 @@
 """sab_excel.build: the one way to make a workbook (Plans/excel.plan.md). A plain workbook from grids, a
-design's blocks, a template filled, statements; text never a formula; the file runs copied alone, and an
-export's workbook.py carries only the parts its design uses. Made-up data only (the Accounting builder's own
-tests are tests/test_accounting_workbook.py and tests/test_accounting_statements.py)."""
+design's blocks, a template filled, statements; text never a formula; the file runs copied alone. Made-up
+data only."""
 
 from __future__ import annotations
 
@@ -21,7 +20,6 @@ from openpyxl import Workbook, load_workbook
 from swissarmybench import sab_excel
 from swissarmybench.adapters import adapter
 from swissarmybench.sab_excel import WorkbookError
-from swissarmybench_accounting import exporter
 
 ORDERS = pa.table(
     {
@@ -297,30 +295,3 @@ def test_the_builder_runs_copied_alone_with_openpyxl_and_duckdb(tmp_path: Path) 
         check=True,
     )
     assert done.stdout.strip() == "True []"
-
-
-def test_workbook_py_carries_only_the_parts_its_design_uses() -> None:
-    text = Path(sab_excel.__file__).read_text(encoding="utf-8")
-    plain = exporter.workbook_py(DESIGN, text, ["orders"])
-    assert exporter.parts_used(DESIGN) == ["cells", "data", "tables", "design"]
-    assert "def build_workbook(" in plain and "def _table(" in plain
-    gone = ("pivot_sql", "_chart", "fill_template", "build_statements", "plain_workbook")
-    for absent in gone:
-        assert f"def {absent}(" not in plain, absent
-    compile(plain, "workbook.py", "exec")
-    with_pivot = {
-        "sheets": [
-            {
-                "name": "S",
-                "blocks": [
-                    {"id": "p", "kind": "pivot", "cell": "A1", "source": {"table": "orders"},
-                     "rows": ["region"], "values": [{"column": "amount", "agg": "sum"}]},
-                    {"id": "c", "kind": "chart", "cell": "E1", "from": "p"},
-                ],
-            }
-        ]
-    }  # fmt: skip
-    both = exporter.workbook_py(with_pivot, text, ["orders"])
-    assert exporter.parts_used(with_pivot) == ["cells", "data", "tables", "design", "pivots", "charts"]
-    assert "def pivot_sql(" in both and "def _chart(" in both and "def fill_template(" not in both
-    assert len(plain) < len(both) < len(text)

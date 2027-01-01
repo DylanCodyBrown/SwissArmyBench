@@ -73,8 +73,8 @@ class FileEntry:
 @dataclass(frozen=True)
 class Overview:
     name: str
-    title: str = ""  # the project type's words for people: Analysis, Accounting
-    mode: str = ""  # its mode's name: BI, Accounting
+    title: str = ""  # the project type's words for people: Analysis, or a folder extension's
+    mode: str = ""  # its mode's name: BI
     deliverable: str = ""  # a notebook, a workbook
     purpose: str | None = None  # README.md's first paragraph
     files: tuple[FileEntry, ...] = ()

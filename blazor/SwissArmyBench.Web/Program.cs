@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.FluentUI.AspNetCore.Components;
 
 using SwissArmyBench.Web.Api;
-using SwissArmyBench.Web.Api.Accounting;
 using SwissArmyBench.Web.Api.Analyze;
 using SwissArmyBench.Web.Api.Apis;
 using SwissArmyBench.Web.Api.App;
@@ -16,7 +15,6 @@ using SwissArmyBench.Web.Api.Files;
 using SwissArmyBench.Web.Api.Git;
 using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Api.Panels;
-using SwissArmyBench.Web.Api.PowerBi;
 using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Api.Relationships;
 using SwissArmyBench.Web.Api.Sandbox;
@@ -87,11 +85,9 @@ public static class Program
         services.AddScoped<StructuresClient>();
         services.AddScoped<ApisClient>();
         services.AddScoped<ExtensionsClient>();
-        // The built-in features' pages (Releases, Power BI, Accounting).
+        // The built-in features' pages (Releases).
         services.AddScoped<GitClient>();
-        services.AddScoped<PowerBiClient>();
         services.AddScoped<PanelClient>();
-        services.AddScoped<AccountingClient>();
         services.AddScoped<VariablesClient>();
         services.AddScoped<CollaborationClient>();
         services.AddScoped<SwissArmyBench.Web.Api.Annotations.AnnotationsClient>();
@@ -115,9 +111,9 @@ public static class Program
         services.AddScoped<ConnectionSlots>();
         services.AddScoped<ProjectSetup>();
         services.AddScoped<BetaState>();
-        // The page plug-ins: an extension's page (Power BI export, Releases) registered under the id its
-        // PAGE_ACTIONS names (Components/PagePlugins.cs).
-        services.AddSingleton(ExtensionPlugins.RegisterIn(new PagePlugins()));
+        // The page plug-ins: a built-in feature's page action registered under the id its PAGE_ACTIONS names
+        // (Components/PagePlugins.cs); none since Export to Power BI… went with the Power BI feature (2027-01-01).
+        services.AddSingleton(new PagePlugins());
         services.AddScoped<PackagePrompts>();
         services.AddScoped<VariableAsks>();
         services.AddScoped<FilePicks>();

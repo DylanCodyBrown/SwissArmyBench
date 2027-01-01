@@ -99,6 +99,8 @@ class Projects:
             raise ProjectError('Send {"folder": where it goes, "name": the project\'s name}.')
         name = rules.check_folder_name(body.get("name") or "")
         kind = rules.check_type(body.get("type"))
+        if (gone := rules.gone_type(kind)) is not None:
+            raise ProjectError(gone)  # a type that went (the app builders, Accounting, Power BI)
         scaffold = self._scaffold(kind) if kind != rules.BASE_TYPE else None
         if kind != rules.BASE_TYPE and scaffold is None:
             raise ProjectError(f"Nothing here makes a {kind} project.")

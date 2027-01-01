@@ -27,7 +27,7 @@ panes and print setup on a sheet, a pivot (DuckDB's summary) and Excel's own cha
 sheets, {"style": {...}, "formats": {...}}, gives each table a sheet in that look.
 
 Text from the data is always text, never a formula. The file is written beside its place, then put there.
-The making is sab_excel's (sab_excel.build): the Accounting canvas draws the same designs.
+The making is sab_excel's (sab_excel.build), the same builder the Excel export uses.
 
 Laid out top to bottom: the imports, then `make_workbook`, the one function, which you call.
 """

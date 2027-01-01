@@ -30,7 +30,6 @@ public partial class WorkbenchPage
         .. PaneCommands(),
         .. ModeCommands(),
         .. WindowCommands(),
-        .. WorkbookCommands(),
         .. ReviewCommands(),
         .. PinCommands(),
         .. TextCommands(),

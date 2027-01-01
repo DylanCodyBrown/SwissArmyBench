@@ -29,10 +29,8 @@ flowchart TB
         mcp["mcp<br/>3 modules"]
     end
     subgraph extensions["extensions"]
-        ext_accounting["accounting<br/>9 modules"]
         ext_copilot["copilot<br/>9 modules"]
         ext_git["git<br/>10 modules"]
-        ext_powerbi["powerbi<br/>18 modules"]
     end
     adapters -->|64| domain
     adapters -->|1| root
@@ -50,12 +48,6 @@ flowchart TB
     client -->|18| domain
     client -->|2| root
     client -->|1| services
-    ext_accounting -->|1| adapters
-    ext_accounting -->|2| cli
-    ext_accounting -->|3| domain
-    ext_accounting -->|2| root
-    ext_accounting -->|1| server
-    ext_accounting -->|4| services
     ext_copilot -->|1| adapters
     ext_copilot -->|2| cli
     ext_copilot -->|1| domain
@@ -66,11 +58,6 @@ flowchart TB
     ext_git -->|2| cli
     ext_git -->|1| server
     ext_git -->|6| services
-    ext_powerbi -->|1| adapters
-    ext_powerbi -->|2| cli
-    ext_powerbi -->|21| domain
-    ext_powerbi -->|4| server
-    ext_powerbi -->|9| services
     mcp -->|1| adapters
     mcp -->|2| cli
     mcp -->|2| domain
@@ -116,40 +103,38 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 144 | 174 | 0 | 0.00 | 385 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 144 | 166 | 0 | 0.00 | 385 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 99 | 91 | 130 | 0.59 | 362 | 190 | 0.52 | 0.11 |
-| adapters | the driven edge: DuckDB, files, the keyring | 51 | 17 | 47 | 0.73 | 120 | 3 | 0.03 | 0.24 |
-| cli | the agent's commands | 42 | 5 | 3 | 0.38 | 5 | 0 | 0.00 | 0.62 |
+| services | the use cases | 99 | 85 | 130 | 0.60 | 362 | 190 | 0.52 | 0.13 |
+| adapters | the driven edge: DuckDB, files, the keyring | 51 | 15 | 47 | 0.76 | 120 | 3 | 0.03 | 0.22 |
+| cli | the agent's commands | 42 | 3 | 3 | 0.50 | 5 | 0 | 0.00 | 0.50 |
 | client | the plain client and the kernel's helpers | 24 | 6 | 21 | 0.78 | 26 | 0 | 0.00 | 0.22 |
-| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
-| server | the HTTP door and what starts a process | 94 | 8 | 141 | 0.95 | 42 | 1 | 0.02 | 0.03 |
+| root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 14 | 18 | 0.56 | 4 | 0 | 0.00 | 0.44 |
+| server | the HTTP door and what starts a process | 94 | 4 | 141 | 0.97 | 42 | 1 | 0.02 | 0.00 |
 | bootstrap | the composition root | 1 | 1 | 163 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
-| accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
 | git | an extension | 10 | 0 | 9 | 1.00 | 23 | 8 | 0.35 | 0.35 |
-| powerbi | an extension | 18 | 0 | 24 | 1.00 | 50 | 9 | 0.18 | 0.18 |
 
 ### The modules most depended on
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 90 |
-| `swissarmybench.server.http` | 77 |
-| `swissarmybench.services.ports` | 53 |
-| `swissarmybench.domain.datasets` | 51 |
-| `swissarmybench.cli.api` | 44 |
-| `swissarmybench.domain.blades` | 44 |
+| `swissarmybench.services.workspace` | 85 |
+| `swissarmybench.server.http` | 74 |
+| `swissarmybench.domain.datasets` | 49 |
+| `swissarmybench.services.ports` | 49 |
+| `swissarmybench.cli.api` | 42 |
+| `swissarmybench.domain.blades` | 42 |
 | `swissarmybench.cli.command_kit` | 37 |
-| `swissarmybench.adapters.atomic_files` | 36 |
+| `swissarmybench.adapters.atomic_files` | 34 |
 | `swissarmybench.domain.steps` | 31 |
 | `swissarmybench.domain.connections` | 26 |
-| `swissarmybench.domain.grids` | 26 |
-| `swissarmybench.domain.table_cells` | 26 |
-| `swissarmybench.domain.notebooks` | 24 |
+| `swissarmybench.domain.table_cells` | 25 |
+| `swissarmybench.domain.grids` | 24 |
+| `swissarmybench.domain.notebooks` | 23 |
 | `swissarmybench.domain.project_paths` | 20 |
-| `swissarmybench.domain.variable_refs` | 17 |
+| `swissarmybench.services.background` | 16 |
 
 ## Import cycles between modules
 

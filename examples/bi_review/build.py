@@ -24,7 +24,7 @@ What it makes, in the order a person would:
                script in the same Python session, lineage, Export data.py, both as one automation
   structures   a JSON and a TOML file (and YAML when PyYAML is here): steps, Open as grid, Save as
   deliverable  an Excel workbook from the project by sab_excel (a design with a table and a total row)
-  read back    ARCHITECTURE.md, the change log, the statistics, the Environment's tabs, Power BI's plan
+  read back    ARCHITECTURE.md, the change log, the statistics, the Environment's tabs
   and again    Save, close, open again (every table back with its steps), Copy project to
 
 Laid out top to bottom: the example's own files, the notebook's cells, then one function a part, build().
@@ -502,7 +502,7 @@ def structures(run: Run, built: Built, yaml: bool) -> None:
     built.facts["structures"] = run("structures_list")
 
 
-def read_back(run: Run, built: Built, powerbi: bool) -> None:
+def read_back(run: Run, built: Built) -> None:
     built.facts["outline"] = run("project_outline", write=True)
     built.facts["changes"] = run("changes", action="search", n=200)["changes"]
     built.facts["stats"] = run("stats")
@@ -520,8 +520,6 @@ def read_back(run: Run, built: Built, powerbi: bool) -> None:
     environment["libraries"] = run("environment", action="libraries")
     environment["uses"] = run("variables_uses", name="LARKFIELD_DIR")
     built.facts["environment"] = environment
-    if powerbi:
-        built.facts["powerbi"] = run("powerbi_export", dry_run=True)
 
 
 def again(run: Run, allow: Allow, built: Built, copy_to: Path) -> None:
@@ -539,9 +537,7 @@ def again(run: Run, allow: Allow, built: Built, copy_to: Path) -> None:
         built.facts["copied"] = run("project_copy", path=str(copy_to))
 
 
-def build(
-    run: Run, allow: Allow, data: Path, folder: Path, yaml: bool = False, powerbi: bool = False
-) -> Built:
+def build(run: Run, allow: Allow, data: Path, folder: Path, yaml: bool = False) -> Built:
     """The whole app, part by part (see the module's words), into `folder`; what it made and read back."""
     built = Built(folder)
     built.facts["project"] = run("project_new", path=str(folder), type="bi")
@@ -552,7 +548,7 @@ def build(
     analyze(run, built)
     workbench(run, built)
     structures(run, built, yaml)
-    read_back(run, built, powerbi)
+    read_back(run, built)
     again(run, allow, built, folder.parent / f"{folder.name}_copy")
     return built
 

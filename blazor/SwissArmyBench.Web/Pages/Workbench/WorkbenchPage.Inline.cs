@@ -25,7 +25,6 @@ public partial class WorkbenchPage
         try
         {
             var mode = (await AppApi.ModeAsync()).Mode;
-            _canvases = mode.Canvases;
             _cellKinds = mode.CellKinds ?? [];
             _routes = mode.CellRoutes ?? new Dictionary<string, SwissArmyBench.Web.Api.App.CellRoute>();
             _inline = mode.InlineCompletion ?? [];

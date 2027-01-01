@@ -470,19 +470,9 @@ def test_an_exported_app_is_the_fewest_files_and_runs_alone(
     assert sorted(r["city"] for r in found["frames"][0]) == ["Ogdenville", "Shelbyville", "Springfield"]
 
 
-def test_the_deliverable_is_read_from_the_types_contract(
-    shop: tuple[int, Path, Path], tmp_path: Path
-) -> None:
-    port, _, _ = shop
-    folder = tmp_path / "dash"
-    ask(port, "POST", "/project/new", {"path": str(folder), "type": "accounting"})
-    listed = ask(port, "GET", "/project/scaffold")["deliverable"]
-    assert listed["type"] == "accounting" and listed["deliverable"] == "an Excel workbook"
-    by = {f["path"]: f for f in listed["files"]}
-    assert set(by) == {"workbook.design.json", "workbook.py", "templates/"}
-    assert (
-        by["workbook.py"]["grows_on"] == ["export"] and by["workbook.py"]["present"]
-    )  # made with the project
+def test_the_bases_scaffold_names_no_extensions_file() -> None:
+    """A type's deliverable is read from its contract.json (tests/test_folder_extensions.py proves it with a
+    folder extension's; Accounting's workbook went, 2027-01-01)."""
     # The base's scaffold names no extension's file: it reads them from the contract.
     base = Path(rules.__file__).read_text(encoding="utf-8") + Path(
         rules.__file__.replace("domain", "services")

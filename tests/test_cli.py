@@ -243,18 +243,6 @@ NOT_COMMANDS = {
     "/connections/{}/tree/schema": "the tree opening one schema: the agent's is connections_load_catalog "
     "with its schema, then catalog_tables",
     # The built-in features' routes (each was its own package's before 2026-11-27).
-    "/accounting": "the Accounting page's own facts (its mode, its block kinds): app_mode reads the mode",
-    "/accounting/designs/{}/sheets": "workbook_sheet calls it: its address is built from the design's",
-    "/accounting/designs/{}/sheets/{}": "workbook_sheet calls it: its address is built from the design's",
-    "/accounting/designs/{}/sheets/{}/blocks": "workbook_block calls it, from the design's address",
-    "/accounting/designs/{}/blocks/{}": "workbook_block calls it, from the design's address",
-    "/accounting/designs/{}/play": "workbook_play calls it, from the design's address",
-    "/accounting/designs/{}/save": "workbook_save calls it, from the design's address",
-    "/accounting/designs/{}/export": "workbook_export calls it, from the design's address",
-    "/accounting/designs/{}/preview": "the page's read of the last Play's preview: workbook_play answers it",
-    "/accounting/designs/{}/download": "the page's download of the last Play's .xlsx (a file for the user's "
-    "browser): workbook_save and workbook_export write files the agent names",
-    "/accounting/functions": "the Excel functions a formula box offers: blades_starters lists them",
     "/copilot/inline": "the editors' question whether inline completion is on (plumbing): copilot_status",
     "/copilot/complete": "the editor's own request as the user types (ghost text): the agent writes its own",
     "/copilot/cancel": "the editor's own (a completion no longer wanted)",
@@ -269,13 +257,6 @@ NOT_COMMANDS = {
     "/git/sign-in/device": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-in/device/poll": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-out": "signing out of GitHub is the user's own (403 for the agent)",
-    "/powerbi/page": "the Power BI rail page as data (page plumbing): powerbi_setup_status and "
-    "powerbi_source read the same",
-    "/powerbi/panel": "the Power BI page's panel as data (page plumbing): powerbi_edit_plan is its review",
-    "/powerbi/live": "whether a Power BI Desktop is open (the page's mark): powerbi_edit_model reads it",
-    "/powerbi/open": "Open in Power BI Desktop starts a program on the user's computer: the user's click",
-    "/powerbi/opened": "a .pbix opened with the app (the desktop app's hand-over): powerbi_import_project",
-    "/powerbi/report": "a report file dropped on the page (its bytes): powerbi_export takes its path",
     "/team/pull": "the Team box's Pull: github_pull (the team library's folder) is the same",
     "/team/push": "the Team box's Push: github_push (the team library's folder) is the same",
     "/team/pending": "the Team box's step kept over a restart (page plumbing): team_status reads it",

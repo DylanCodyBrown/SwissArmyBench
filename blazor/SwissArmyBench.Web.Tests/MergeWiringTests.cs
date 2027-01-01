@@ -11,8 +11,8 @@ using Xunit;
 
 namespace SwissArmyBench.Web.Tests;
 
-/// <summary>What the merge wired: a routed cell's route and its table result, the beta note's place in words, the
-/// IDE's panel under the code, and the page plug-ins the extensions register.</summary>
+/// <summary>What the merge wired: a routed cell's route and its table result, the beta note's place in words and the
+/// IDE's panel under the code.</summary>
 public sealed class MergeWiringTests : AppTestContext
 {
     private static readonly Dictionary<string, CellRoute> _routes = new()
@@ -75,15 +75,5 @@ public sealed class MergeWiringTests : AppTestContext
         Assert.Equal("1", panel.Find("[data-tab=problems] .ide-count").TextContent.Trim());
         panel.Find("[data-tab=problems]").Click();
         Assert.Equal("problems", asked);
-    }
-
-    [Fact]
-    public void TheExtensionsPageActionsAreRegistered()
-    {
-        var plugins = ExtensionPlugins.RegisterIn(new PagePlugins());
-
-        Assert.True(plugins.Has("powerbi_export"));
-        Assert.True(plugins.Has("powerbi_report_pages"));
-        Assert.False(plugins.Has("made_up_plugin"));
     }
 }

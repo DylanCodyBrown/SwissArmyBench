@@ -117,10 +117,8 @@ GUIDE_TOPICS: dict[str, str] = {
     "workbench": "The Workbench: notebooks, scripts, kernels, SQL, DAX, HTML and table cells, windows",
     "projects": "Projects as folders: open, save, the recent ones, tables that need a fix",
     "library": "The library: connections, APIs, vaults, blades, relationship sets, variables as a Git repo's files",
-    "accounting": "Accounting (built in): the Excel canvas, Play, workbook.py, templates, statements",
     "writing": "Writing data: which connections write, the Write starters, a dry run first",
     "privacy": "Approvals and privacy: what waits for the user, passwords, untrusted data, the beta log",
-    "powerbi": "Power BI (built in): the model exported as a Power BI Project from the ERD",
     "git": "Git (built in): Releases, a project's versions on GitHub",
     "extensions": "Making a folder extension: the manifest, commands, routes, the rules, tests",
     "collaboration": "Collaboration: the team's notes, threads, @ references, reactions and activity in a project",
@@ -296,6 +294,7 @@ GONE_NAMES: dict[str, str] = {
 }
 
 GONE_NAMES |= gone.APP_BUILDERS  # the app builders went (2026-12-03): cli/gone.py
+GONE_NAMES |= gone.MODELING_ONLY  # Analyze, Accounting and Power BI went (2027-01-01): cli/gone.py
 
 
 def current_name(name: str) -> str:

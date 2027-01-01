@@ -5,8 +5,8 @@ data sets can all be imported into one power query file"): the files only, never
   .pbip   a project: the <Name>.SemanticModel (or .Dataset) folder beside it, its definition/ TMDL files, else
           its model.bim
   .pbix   a zip: its DataModelSchema when it has one, else pbixray's power_query and m_parameters frames (the
-          model is compressed; pbixray is the Power BI extension's own package, imported only here and only
-          when a .pbix is read)
+          model is compressed; pbixray is not the app's dependency since the Power BI feature went,
+          2027-01-01: used only where the user installed it, imported only here, when a .pbix is read)
 """
 
 from __future__ import annotations
@@ -55,8 +55,8 @@ def _from_pbix(file: Path) -> rules.DatasetQueries:
         from pbixray import PBIXRay  # type: ignore[import-not-found, import-untyped, unused-ignore]
     except ImportError:
         raise rules.ImportError_(
-            "Reading a .pbix needs pbixray (the Power BI extension installs it): save the report as a "
-            "template (.pbit) or a project (.pbip) to import it without."
+            "This .pbix keeps its queries compressed: save the report as a template (.pbit) or a project "
+            "(.pbip) in Power BI Desktop and import that."
         ) from None
     try:
         model: Any = PBIXRay(str(file))

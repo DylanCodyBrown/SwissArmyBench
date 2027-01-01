@@ -15,7 +15,7 @@ namespace SwissArmyBench.Web.Tests;
 public sealed class PagePluginsTests : AppTestContext
 {
     private const string Mode = """
-        {"project": "Made up", "project_type": "powerbi", "mode": {"type": "powerbi", "name": "Power BI", "canvases": [],
+        {"project": "Made up", "project_type": "ledger", "mode": {"type": "ledger", "name": "Ledger", "canvases": [],
          "page_actions": [
            {"page": "erd", "id": "made-up-export", "label": "Export to Made Up…", "icon": "export", "title": "Send the tables"},
            {"page": "erd", "id": "not-registered", "label": "Nothing here"},
