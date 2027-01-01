@@ -88,12 +88,15 @@ def files_sign_in(provider):
 def attached(token):
     """A DuckDB connection with the lake attached and in use: the extensions, the sign-ins, the lake."""
     con = duckdb.connect()
-    con.execute("INSTALL ducklake")
-    con.execute("LOAD ducklake")
+    # DuckDB's own ducklake cannot save its catalog in SQL Server: the community mssql_ducklake takes its place
+    # (it embeds DuckLake), so nothing may load the plain one by itself as a query names its functions.
+    con.execute("SET autoload_known_extensions = false")
     con.execute("INSTALL azure")  # the lake's files: Azure Data Lake Storage Gen2
     con.execute("LOAD azure")
     con.execute("INSTALL mssql FROM community")  # Azure SQL's own client (TDS): no ODBC driver
     con.execute("LOAD mssql")
+    con.execute("INSTALL mssql_ducklake FROM community")  # DuckLake with its catalog in SQL Server
+    con.execute("LOAD mssql_ducklake")
     for statement in secrets(token):
         con.execute(statement)
     con.execute(

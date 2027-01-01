@@ -73,9 +73,10 @@ def test_the_form_shows_only_the_lakes_place_and_its_sign_in() -> None:
 def test_it_needs_only_duckdb_its_extensions_are_not_packages() -> None:
     for label, _, code in ducklake.SIGN_INS:
         assert [p.pip for p in needed(code, lambda _: False)] == ["duckdb"], label
-        assert "INSTALL ducklake" in code
+        assert "INSTALL ducklake" in code or "INSTALL mssql_ducklake FROM community" in code, label
     for code in AZURE.values():
         assert "INSTALL mssql FROM community" in code and "INSTALL azure" in code
+        assert "INSTALL mssql_ducklake FROM community" in code
 
 
 def test_the_azure_ways_attach_the_catalog_by_its_secret_and_scope_the_files_secret() -> None:
@@ -235,3 +236,15 @@ def test_a_new_token_attaches_the_lake_again(tmp_path: Path) -> None:
     assert again is not first and conn.signed == "two" and conn.before is first
     assert conn.sql("SELECT current_database(), count(*) FROM orders").fetchall() == [("lake", 0)]
     conn.close()
+
+
+def test_a_catalog_in_azure_sql_is_opened_by_mssql_ducklake_not_the_plain_ducklake() -> None:
+    # DuckDB's own ducklake cannot save its catalog in SQL Server; the community mssql_ducklake (which embeds
+    # DuckLake) does, and autoloading is off so the plain one never loads by itself.
+    for label, _mark, code in ducklake.SIGN_INS:
+        if "catalog_file" in code:  # a lake on this computer: the plain ducklake, a DuckDB or SQLite catalog
+            assert "LOAD ducklake" in code, label
+            continue
+        assert "LOAD mssql_ducklake" in code and "LOAD ducklake\\n" not in code, label
+        assert 'con.execute("INSTALL ducklake")' not in code, label
+        assert code.index("autoload_known_extensions = false") < code.index("LOAD mssql_ducklake"), label
