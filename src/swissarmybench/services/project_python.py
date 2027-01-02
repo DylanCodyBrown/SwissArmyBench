@@ -69,6 +69,7 @@ class ProjectPython:
         self.files = files
         self._make = make
         self._enabled = enabled  # off: no `.venv` is made by itself (tests; SWISSARMYBENCH_PROJECT_VENV=off)
+        self.quiet: Callable[[str], bool] = _never  # a folder the app writes nothing into by itself
         self._folder: str | None = None
         self._making: dict[str, asyncio.Task[None]] = {}  # by project folder
         self._problems: dict[str, str] = {}
@@ -139,14 +140,16 @@ class ProjectPython:
         self._offers = []
         if self.end_session is not None:
             await self.end_session()
-        making = folder is not None and self._enabled and not self.files.python_of(folder)[1]
+        # A repository opened as a workspace gets no .venv and no installs by itself (Make it now stays).
+        quiet = folder is not None and self.quiet(folder)
+        making = folder is not None and self._enabled and not quiet and not self.files.python_of(folder)[1]
         if making and folder is not None:
             self._start(folder)
             await self._say(rules.STATUS_WORDS["making"])
         else:
             await self._say()  # the pages follow the project: its Python, its one session
         if self.installs is not None:  # what it needs: once its `.venv` is there (made first when it is not)
-            await self.installs.project_changed(folder, auto=self._enabled and not making)
+            await self.installs.project_changed(folder, auto=self._enabled and not making and not quiet)
 
     def _start(self, folder: str) -> None:
         if folder in self._making:
@@ -521,3 +524,7 @@ def _name(folder: str | None) -> str:
 
 def _same(one: str, other: str) -> bool:
     return one.replace("\\", "/").casefold() == other.replace("\\", "/").casefold()
+
+
+def _never(folder: str) -> bool:
+    return False

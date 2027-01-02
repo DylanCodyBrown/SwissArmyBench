@@ -367,6 +367,53 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   Python, the lake attached again with a new one) or a SQL login; as you and a lake on this computer are Local
   connections; read and written as DuckDB (adapter 1.13.0's `sab_source` "duckdb"), one transaction a write; its
   snapshots for a query's staleness.
+- **A repository is a workspace; Databricks Asset Bundles (the owner, 2027-01-01: "I want to make swiss army
+  bench about data modeling only I also want to build in support to help with managing databricks ci/cd
+  pipelines", chosen: "Asset Bundles: open, edit and check databricks.yml; validate, deploy and run a bundle to
+  dev, test or prod from the app and the agent"; then "I should be able to open a repo as a workspace in sab and
+  then it detect and let me explore asset packages and .sql files. I should be able to open files it can
+  autodetect connections for me to run that query" and "we should store everything in the repo related to the
+  data model json as we already do and autodetect them"; a workspace is ONE repository folder, Git shown and
+  never run).** **Opening a repository** (a `.git` at its top; `project_open` with its path, no `make`) writes
+  NOTHING into it: no `.sab/`, data.ipynb, README.md, .gitignore, scaffold file, `.venv` or requirements.txt
+  line; Autosave starts off, and the guard, presence, history, query history and statistics write nothing there
+  until the user's first Save (sab_projects `writable_folder` is None for it meanwhile; `is_repository_workspace`
+  keeps the scaffold's and the project Python's automatic writes off for good). **The look**
+  (domain/repository.py, services/repository.py, adapters/repository.py): a walk off the loop (8 deep, 20,000
+  entries, 2,000 files, 5 s; .git, .venv, node_modules, caches and what .gitignore names skipped; no link
+  followed; .git/HEAD read as text for the branch) finds every databricks.yml (and the YAML its `include:`
+  names), every .sql file and the data model's JSON at any depth (a nested `.sab/project.json`, `.sab/model.json`,
+  every `*.relationships.json`). The Workbench's Files pane gains **Databricks bundles** (each bundle, its
+  targets, jobs and pipelines in its line, the files they use under it, its actions: Validate, Deploy, Summary
+  and Destroy per target, Run per job or pipeline) and **Data model** (Open in the ERD; a nested one: Open as
+  the workspace) groups, drawn as any group (TreeAction's `post` and `body`: the one C# addition, not compiled
+  here). The data model stays in the repository as JSON: exactly one found and nothing in the ERD yet, it opens
+  there by itself; several, the user picks; Save writes the ERD's model as a `.relationships.json` inside the
+  repository only when its bytes change. **A .sql file knows its connection:** one with no `-- connection:` line
+  gets a proposal, ranked, each with why in one line ("Chosen because the bundle sales_etl's dev target runs on
+  adb-…") and never saved by itself: the bundle whose job's sql_task uses it (its target's workspace host and
+  SQL warehouse matched to a saved Databricks connection's server and HTTP path), then the tables it names
+  (sqlglot) in a saved connection's shared catalog (catalog.schema.table), `[Conn].table` outright; several
+  equal: none chosen; none: asked. Use <connection> writes the line (the agent: `repository_sql`). **Bundles**
+  (domain/bundles.py, services/bundles.py, adapters/bundles.py, server/databricks_cli.py): the app's own check of databricks.yml's shape
+  (each problem's severity, sentence and line; the whole check is the CLI's Validate), and the Databricks CLI
+  (a separate program: the PATH's, or the state folder's `databricks-cli/`) run as a child process with its
+  output streamed (`bundle_output`), every secret's value taken out, the outcome in plain words, a failure in
+  the one refusal shape: validate and summary (`--output json`), deploy and destroy (`--auto-approve`, the app
+  having asked first; they hold the one lock, Cancel kills the child), run (`--no-wait`). Each target signs in as
+  a saved Databricks connection (the one on its host, or the one the user chose: this computer's state folder's
+  `bundle_connections.json`, names only), its sign-in handed to the CLI as environment variables
+  (`DATABRICKS_AUTH_TYPE` oauth-m2m, azure-client-secret, azure-msi or pat; every other Databricks and Azure
+  sign-in variable of the server taken out first); the personal access token is a Local connection. The agent's
+  every action waits for the user's Allow; the user's Deploy to a production target and every Destroy are asked
+  too (the one Approvals port). Deploy, Run and Destroy are each a change in the project's history (kind
+  `bundle`: its words, target, outcome; never a secret). **Install** (the user's click, the agent's on Allow):
+  the pinned release (domain/bundles.py RELEASE, 1.20.0) from Databricks' GitHub releases, checked against the
+  release's own SHA256SUMS before the one program is unpacked into the state folder. New file's **Databricks
+  bundle** writes `<name>/databricks.yml` (one job, dev and prod). The agent: `bundles`, `bundles_check`,
+  `bundles_targets`, `bundles_do`, `bundles_cli`; `repository_scan`, `repository_sql`, `repository_model`;
+  `guide(topic="projects")`. tests/databricks_cli_standin.py stands in for the CLI (SWISSARMYBENCH_DATABRICKS_CLI):
+  no test reaches Databricks.
 - **The front end and the back end (the owner, 2026-11-17): "set a boundary on what is front end and what is back
   end ... a rule that we can never modify the front end of this app" / "including the edition right in this repo and
   a separated install command".** **Editions never modify the front end.** The front end (`blazor/`) is one, shared
@@ -708,6 +755,11 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   its properties part and the two elements that name them; the agent's into a workbook outside the open project on the user's Allow) and
   one backup copy of that workbook before the first such write (`.sab/backup/<date>/` in the open project, its
   own .gitignore ignoring all of it, else `<name>.backup.xlsx` beside the workbook),
+  a Databricks bundle action's CLI in the state folder's `databricks-cli/` (on the user's Install: the pinned
+  release, checksum checked) and `bundle_connections.json` (each workspace's bundle target's connection, by name),
+  a `.sql` file's `-- connection:` line on the user's Use <connection> (or the agent's `repository_sql`), the
+  ERD's model as a `*.relationships.json` inside the open workspace on the user's save (only when its bytes
+  change), and NOTHING when a repository is opened as a workspace (its `.sab/` only from the user's first Save),
   `.sab/stats.json` (the calls' running figures: names, times, sizes; Git-ignored, never a value; Plans/stats.plan.md,
   2026-11-22), an older project's `.sab/changes.jsonl` read once into its history and never written again,
   `.sab/history/` (the project's history, the owner 2026-12-02: one small JSON file a session, change, comment,
@@ -1044,6 +1096,16 @@ src/swissarmybench/
                          extension; an app registration, a managed identity, a SQL login; as you and a lake on this
                          computer: Local), the DuckLake object (cursors in the lake, attached again on a new token,
                          sab_source "duckdb"), CHANGED_SQL (a table's latest snapshot)
+    bundles.py           Databricks Asset Bundles (the owner, 2027-01-01): a databricks.yml read as the CLI reads it
+                         (targets, jobs and pipelines, the files they use, relative to the file naming them), the
+                         app's own check of its shape (each problem's line), a Databricks connection's sign-in as
+                         the CLI's environment (secret_roles, sign_in, CLEARED, masked), each action's command
+                         line, who is asked (needs_allow, question), the outcome in words, the history's line,
+                         the pinned CLI release (asset, checksum_in), the starter
+    repository.py        a repository opened as a workspace: the walk's rules (skips, .gitignore, caps, what is
+                         kept), the Files pane's Databricks bundles and Data model groups with their actions, a
+                         .sql file's connection proposal (by bundle, by the tables it names; ranked, none chosen
+                         among equals) and the line it writes
     sql_server.py        SQL Server and Azure SQL made robust: the connection's code as text (a SqlServer object on
                          mssql-python, no ODBC driver: eight sign-ins, the Entra token beside the string and
                          refreshed, errors in plain words by number or words, passing errors tried again, a paused
@@ -1597,6 +1659,14 @@ src/swissarmybench/
                          agent's whole lines, signed with its model's name), edit, resolve and reopen, delete, sent
                          (Send to agent's mark), moved (a renamed document's notes follow), the look every 3 s
                          (`annotations_changed`); workbench_window's comments call it (services/workbench_window.py)
+    bundles.py           Databricks Asset Bundles: the CLI's status and Install (on Allow, the lock), the bundles
+                         with each target's connection, check, choose, do (Allow, the lock for deploy and destroy,
+                         the output streamed and masked, the history's change), runs, stop; databricks_rows and
+                         signing_of (the saved Databricks connections as the CLI's sign-in)
+    repository.py        a repository as a workspace: the look (cached a few seconds), listing, the Files pane's
+                         groups and each .sql file's proposal, propose and accept, model (open, project, save),
+                         opened (the one data model into the ERD); known_rows (the saved connections' places and
+                         catalogs)
     pins.py              Home's pinned documents (2026-12-02): cards (read off the loop; a teammate's pins from the file
                          taken in), change (pin, unpin, move: project.json written at once), who changed a pinned file
                          (wrote: the user, the agent by its name; presence: a teammate), a rename followed
@@ -1927,6 +1997,9 @@ src/swissarmybench/
                          the look) and the project's objects as `@` finds them and a reference checks them (there or
                          gone, at which line)
     pins.py              a pinned file's text and time, project.json's `pins` as on disk now
+    bundles.py           a databricks.yml (or a file its include: names) read as YAML with its text
+    repository.py        a workspace's files: the bounded walk, .git/HEAD as text, a file read, written atomically
+                         only when its bytes change
     query_history.py     the open project's .sab/queries/ (a file a run, written whole), a script's fingerprint, when
                          a file, a folder or a Delta table last changed
     m_files.py           a Power BI dataset's queries read from its file: a .pbit's DataModelSchema, a .pbip's
@@ -2036,7 +2109,7 @@ src/swissarmybench/
                          handler wrappers: with_body, with_actor, answered, json_lines (a run streamed as JSON
                          lines); guarded (app.py): every route's handler under safely once, no route its own
     routes_*.py          one per feature: read the request, call the use case, shape the answer
-                         (history, datasets, grids, analysis, analyze, regression, timeseries, tieout, agent, cards, catalog, blades, relationships,
+                         (history, bundles, repository, datasets, grids, analysis, analyze, regression, timeseries, tieout, agent, cards, catalog, blades, relationships,
                          processes, snapshots, connections, apis, folders, workbench, table_cells, lineage,
                          projects, project_scope, project_outline, project_summary, navigation, script_runs, session_log,
                          structures, api_explorer, intellisense, sab_projects, project_explorer,
@@ -2080,6 +2153,10 @@ src/swissarmybench/
                          install_missing: what a run's code (and its vaults') imports that the app's Python lacks,
                          installed before it runs (BladeRuns.ready: the user's runs; the agent's stays Install now on
                          Allow; SWISSARMYBENCH_AUTO_INSTALL=off in the tests; the owner, 2026-11-24)
+    databricks_cli.py    the Databricks CLI (the PATH's or the state folder's databricks-cli/;
+                         SWISSARMYBENCH_DATABRICKS_CLI's stand-in), its version, a bundle action as a child process
+                         (streamed; the server's sign-in variables cleared), the pinned release's Install
+                         (SHA256SUMS checked, its one program unpacked)
     kernels.py           the Workbench's IPython kernels (jupyter_client): run, complete, inspect, interrupt
     environments.py      making a loose notebook's environment and a project's `.venv` (make_venv: uv, else venv
                          and pip; its own .gitignore inside it); the client lent to kernels
@@ -2198,7 +2275,8 @@ tests/                   unit + HTTP tests, golden/ (shared cases), e2e/blazor/ 
                          a thread on a socket already bound, stopped within a second or two),
                          desktop_drive.py (the desktop app really run under Qt off screen: windows, downloads,
                          Print to PDF, outside links, the server stopping with it; test_desktop_shell.py runs it),
-                         copilot_standin.py (GitHub's Copilot Language Server stood in for: stdio LSP, a made-up
+                         databricks_cli_standin.py (the Databricks CLI stood in for: made-up bundle answers,
+                         the sign-in variables it got logged by name), copilot_standin.py (GitHub's Copilot Language Server stood in for: stdio LSP, a made-up
                          device flow and made-up suggestions),
                          test_architecture.py (the layers, the depth, the plain client; adapter.py's and
                          api_adapter.py's function cap), test_extension_layers.py (every built-in feature's package held to

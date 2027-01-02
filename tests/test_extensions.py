@@ -73,8 +73,10 @@ def test_every_features_commands_are_the_agents() -> None:
     # 2026-11-28, when the Source Control page's 13 went for Releases' 7; github_pull and github_push went
     # 2026-11-29 with a team held in GitHub); project_pins (2026-12-02: Home's pinned documents) made 378.
     # The app builders went (2026-12-03): the Canvas's, the widgets', Power Apps', sharing's and the local
-    # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410.
-    assert len(REGISTRY) == 410
+    # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410. A repository as a
+    # workspace and Databricks bundles (2027-01-01): repository_scan, _sql, _model; bundles, _check,
+    # _targets, _do, _cli.
+    assert len(REGISTRY) == 418
 
 
 # ===== one wheel =====

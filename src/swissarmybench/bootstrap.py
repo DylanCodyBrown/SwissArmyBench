@@ -40,6 +40,7 @@ from swissarmybench.adapters.atomic_files import freeze as freeze_folder
 from swissarmybench.adapters.beta_log import BetaFiles, BetaSwitch, CrashWatch
 from swissarmybench.adapters.beta_log import listen as listen_for_crashes
 from swissarmybench.adapters.blades import BladeStore
+from swissarmybench.adapters.bundles import BundleFiles
 from swissarmybench.adapters.call_stats import StatsFiles
 from swissarmybench.adapters.catalogs import CatalogStore
 from swissarmybench.adapters.claude import ClaudeFiles
@@ -65,6 +66,7 @@ from swissarmybench.adapters.project_explorer import ExplorerFiles, ExplorerSett
 from swissarmybench.adapters.project_guard import GuardFiles
 from swissarmybench.adapters.projects import ProjectFiles
 from swissarmybench.adapters.query_history import QueryFiles
+from swissarmybench.adapters.repository import RepositoryFiles
 from swissarmybench.adapters.sab_files import RecentProjects, SabArchive
 from swissarmybench.adapters.scaffold import ScaffoldFiles
 from swissarmybench.adapters.script_ide import ScriptCode, python_roots
@@ -99,6 +101,7 @@ from swissarmybench.domain import library as library_rules
 from swissarmybench.domain import library_setup as setup_rules
 from swissarmybench.domain import sandbox as sandbox_rules
 from swissarmybench.domain import variables as variable_rules
+from swissarmybench.domain.blades import Blade
 from swissarmybench.domain.grids import GridRegistry
 from swissarmybench.domain.project_scope import APP_FOLDER
 from swissarmybench.domain.sab_files import APP_GITIGNORE, APP_IGNORE_FILE
@@ -109,6 +112,7 @@ from swissarmybench.server.blade_templates import OLD_CATALOGS, OLD_POWERBI_CATA
 from swissarmybench.server.claude_finder import Finder as ClaudeFinder
 from swissarmybench.server.claude_finder import RecordingStarter, StandinFinder, own_command
 from swissarmybench.server.claude_finder import Starter as ClaudeStarter
+from swissarmybench.server.databricks_cli import DatabricksCli
 from swissarmybench.server.desktop import SystemShell, qt_version
 from swissarmybench.server.environments import ProjectLibraries, install, make_venv
 from swissarmybench.server.kernels import Launcher
@@ -129,6 +133,7 @@ from swissarmybench.services.background import keep
 from swissarmybench.services.beta_log import BetaLog
 from swissarmybench.services.blade_runs import BladeRuns
 from swissarmybench.services.blades import BladeService
+from swissarmybench.services.bundles import Bundles, databricks_rows, signing_of
 from swissarmybench.services.call_stats import CallStats
 from swissarmybench.services.catalog_loading import CatalogLoading
 from swissarmybench.services.catalogs import CatalogService
@@ -183,6 +188,7 @@ from swissarmybench.services.query_history import QueryHistory
 from swissarmybench.services.regression import Regression
 from swissarmybench.services.relationship_scope import ProjectTables
 from swissarmybench.services.relationships import Compares, Finder, KeyFinder, Models
+from swissarmybench.services.repository import Repository, known_rows
 from swissarmybench.services.sab_projects import SabProjects, save_before_stop
 from swissarmybench.services.sandbox import Sandbox, SandboxAlias
 from swissarmybench.services.sandbox_sources import AppSources
@@ -293,6 +299,8 @@ class Services:
     library: Library
     library_setup: LibrarySetup
     team: Team
+    bundles: Bundles
+    repository: Repository
     sandbox: Sandbox
     scaffold: Scaffold
     shared_catalog: SharedCatalog
@@ -656,6 +664,8 @@ class Built:
     update_helper: UpdateHelper
     extensions: Extensions
     team: Team
+    bundles: Bundles
+    repository: Repository
     collaboration: Collaboration
     annotations: Annotations
     history: History
@@ -867,7 +877,7 @@ def _workspace_and_beta(b: Built) -> None:
     # Every call's statistics (Plans/stats.plan.md): the slots' finished calls, the adapter's and the API
     # adapter's facts in this process; the running figures in the open project's .sab/stats.json. No value.
     def project() -> str | None:
-        return b.sab_projects.current.folder if b.has("sab_projects") and b.sab_projects.current else None
+        return b.sab_projects.writable_folder() if b.has("sab_projects") else None  # a bare workspace: none
 
     def stamp() -> str:
         return datetime.now(UTC).isoformat(timespec="seconds")
@@ -1830,11 +1840,35 @@ def _doors(b: Built) -> None:
     b.query_history.listeners.append(h.ran)
     b.sab_projects.opened.append(h.opened)
     b.changes.history, b.context_md.history = h, h.facts
+    _bundles_part(b)
     b.seams = _seams(b)
     b.lineage = Lineage(
         ws, b.hooks, b.datasets.origins, b.documents.read, b.project_files, workbench.lineage_values,
         kernel_for=workbench.kernel_for,
     )  # fmt: skip
+
+
+def _bundles_part(b: Built) -> None:
+    """A repository as a workspace (its bundles, .sql files, data model) and Databricks Asset Bundles."""
+    env, sab = os.environ.get, b.sab_projects
+    b.repository = Repository(
+        b.ws, RepositoryFiles(), BundleFiles(), lambda: sab.current.folder if sab.current else None,
+        lambda: known_rows(b.blade_store.all(), b.shared_catalog.tables(), env), b.models, sab.open,
+        b.code_files.touched,
+    )  # fmt: skip
+    sab.opened.append(b.repository.opened)
+    b.scaffold.quiet, b.project_python.quiet = sab.is_repository_workspace, sab.is_repository_workspace
+    b.project_scope.more_groups = b.repository.groups  # the Files pane's Databricks bundles and Data model
+    b.bundles = Bundles(
+        b.ws, b.repository, DatabricksCli(b.state_dir / "databricks-cli"), b.approvals,
+        lambda: databricks_rows(b.blade_store.all(), env),
+        lambda name: signing_of(_blade_named(b, name), env, b.blade_store.saved_secrets),
+        JsonFile(b.state_file("bundle_connections.json")),
+    )  # fmt: skip
+
+
+def _blade_named(b: Built, name: str) -> Blade | None:
+    return next((x for x in b.blade_store.all() if x.name == name), None)
 
 
 def _seams(b: Built) -> Seams:

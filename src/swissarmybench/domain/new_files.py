@@ -24,7 +24,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from swissarmybench.domain import m_files, notebooks, sql_files
+from swissarmybench.domain import bundles, m_files, notebooks, sql_files
 from swissarmybench.domain.refusals import Explained
 from swissarmybench.domain.script_ide import valid_identifier
 
@@ -263,6 +263,17 @@ TYPES: tuple[FileType, ...] = (
         "data-dictionary",
     ),
     FileType(
+        "bundle",
+        "Databricks bundle",
+        (".yml",),
+        "",
+        "scripts",
+        "structure",
+        "json",
+        "A folder of its name with a databricks.yml: one job, and dev and prod targets.",
+        "my_bundle",
+    ),
+    FileType(
         "notebook",
         "Notebook",
         (".ipynb",),
@@ -382,6 +393,11 @@ def named(kind: FileType, name: Any) -> str:
     if not isinstance(name, str) or not name.strip():
         raise NewFileError(NO_NAME)
     name = name.strip()
+    if kind.id == "bundle":  # a bundle is a folder of its name holding its databricks.yml (2027-01-01)
+        try:
+            return f"{bundles.bundle_name(name)}/{bundles.FILE}"
+        except bundles.BundleError as error:
+            raise NewFileError(str(error)) from None
     if name.startswith(".") or name.endswith((".", " ")) or _BAD_CHARACTERS.search(name):
         raise NewFileError(f"{name!r} is not a file name: {_NAME_RULE}.")
     lowered = name.lower()
@@ -416,7 +432,7 @@ def free_name(kind: FileType, name: Any, taken: Callable[[str], bool]) -> str | 
     """A name the dialog may offer in one click (finding 15, 2026-11-29: "Disable and suggest"): the asked
     name made a valid one of its type (its unsafe characters as _), then _2, _3... past a name that is taken.
     `taken`: is this file name there already? None: no good name near it."""
-    if not isinstance(name, str) or not name.strip():
+    if not isinstance(name, str) or not name.strip() or kind.id == "bundle":
         return None
     stem = stem_of(name.strip(), kind)
     safe = re.sub(
@@ -757,6 +773,12 @@ def notebook_starter() -> str:
     return notebooks.write_notebook([])
 
 
+def starter_name(kind: FileType, relative: str) -> str:
+    """The name a type's starter is written for: the file's own, a bundle's its folder's."""
+    parts = relative.replace("\\", "/").split("/")
+    return parts[-2] if kind.id == "bundle" and len(parts) >= 2 else parts[-1]
+
+
 def starter(kind: FileType, name: str, options: Mapping[str, Any] | None = None) -> str:
     """The type's starter text for a file named `name`. options: a SQL file's `connection` (none: DuckDB over
     the open tables) and `table` (an open table to select from); a diagram's `variant`; a README's `project`
@@ -778,5 +800,6 @@ def starter(kind: FileType, name: str, options: Mapping[str, Any] | None = None)
         "readme": lambda: readme_starter(str(given.get("project") or "")),
         "decision": lambda: decision_starter(name, str(given.get("date") or "")),
         "dictionary": lambda: dictionary_starter(given.get("tables")),
+        "bundle": lambda: bundles.starter(bundles.bundle_name(name.split("/")[0])),
     }
     return by_type[kind.id]()

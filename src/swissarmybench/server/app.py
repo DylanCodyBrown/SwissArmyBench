@@ -45,6 +45,9 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_app_registrations.py  app registrations (a library item) and their access reports
   routes_team.py           Settings' Team box: join, start or leave a team (a team folder on a
                            share), Find team folders
+  routes_bundles.py        Databricks Asset Bundles: the CLI, a bundle's check, targets and actions
+  routes_repository.py     a repository as a workspace: what the look found, a .sql file's proposed
+                           connection, the data model opened in the ERD or saved into the repository
   routes_project_guard.py  a project guarded by the app: files changed outside it, Keep their change, Put
                            mine back, Show the difference
   routes_presence.py       who is in the open project now (.sab/presence/)
@@ -115,6 +118,7 @@ from swissarmybench.server import (
     routes_app_registrations,
     routes_beta_log,
     routes_blades,
+    routes_bundles,
     routes_call_stats,
     routes_cards,
     routes_catalog,
@@ -156,6 +160,7 @@ from swissarmybench.server import (
     routes_query_history,
     routes_regression,
     routes_relationships,
+    routes_repository,
     routes_sab_projects,
     routes_sandbox,
     routes_scaffold,
@@ -560,6 +565,8 @@ def create_app(
                 *routes_pop_outs.routes(ctx.navigation.pop_outs),
                 *routes_library.routes(ctx.library, ctx.library_setup),
                 *routes_team.routes(ctx.team),
+                *routes_bundles.routes(ctx.bundles),
+                *routes_repository.routes(ctx.repository),
                 *routes_sandbox.routes(ctx.sandbox),
                 *routes_scaffold.routes(ctx.scaffold),
                 *routes_app_registrations.routes(ctx.app_registrations),
