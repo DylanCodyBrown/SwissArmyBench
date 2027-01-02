@@ -97,6 +97,9 @@ _ENV_WORDS: dict[str, str] = {
     "profile": "PROFILE",
     "managed identity client id": "MANAGED_CLIENT_ID",
     "access key id": "ACCESS_KEY_ID",
+    "endpoint": "ENDPOINT",
+    "role arn": "ROLE_ARN",
+    "external id": "EXTERNAL_ID",
     "library": "LIBRARY",
 }
 
@@ -332,30 +335,60 @@ root = "abfss://my-container@my-account.dfs.core.windows.net/lake"
 depth = 4
 """
 _DELTA_S3 = """
-# Delta tables in Amazon S3: s3://<bucket>/<path>, looked into to a depth.
+# Delta tables in Amazon S3: s3://<bucket>/<path>, looked into to a depth. A store that speaks S3's API
+# elsewhere (MinIO, Cloudflare R2, a stand-in): its address as the endpoint ("" for Amazon's own).
 root = "s3://my-bucket/lake"
 depth = 4
 region = "us-east-1"
+endpoint = ""
+"""
+_S3_ROLE = """
+# The role this code runs with: a Lambda's, a container's (ECS, EKS), an EC2 instance's, or a web
+# identity's (AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE set: EKS, or an Azure app whose token file an
+# AWS role trusts): no key anywhere.
+"""
+_S3_ASSUME = """
+# A role assumed (AWS STS) from the one this code runs with; its external id when its trust policy asks one.
+role_arn = "arn:aws:iam::123456789012:role/my-lake-role"
+external_id = ""
 """
 _S3_KEY = """
-# An access key: its id here, its secret from a key vault.
-access_key_id = "my-access-key-id"
+# An access key: its id and its secret from a key vault (never typed here).
+access_key_id = secret("aws access key id")
 aws_secret_access_key = secret("aws secret access key")
+"""
+_S3_TEMPORARY = """
+# Temporary keys (AWS STS): the id, the secret and the session token, each from a key vault.
+access_key_id = secret("aws access key id")
+aws_secret_access_key = secret("aws secret access key")
+aws_session_token = secret("aws session token")
 """
 _S3_PROFILE = """
 # A profile of this computer's AWS configuration (~/.aws).
 profile = "default"
 """
+_S3_PLACE = "region=region, endpoint=endpoint"
 
 
 def _delta(way: str) -> str:
     if way == "local":
         place, made = _DELTA_LOCAL, "LocalStore(root)"
+    elif way == "s3role":
+        place, made = _DELTA_S3 + _S3_ROLE, f'store_of(root, {_S3_PLACE}, way="role")'
+    elif way == "s3assume":
+        place = _DELTA_S3 + _S3_ASSUME
+        made = f"store_of(root, {_S3_PLACE}, role_arn=role_arn, external_id=external_id)"
     elif way == "s3key":
         place = _DELTA_S3 + _S3_KEY
-        made = "store_of(root, key_id=access_key_id, secret_key=aws_secret_access_key, region=region)"
+        made = f"store_of(root, key_id=access_key_id, secret_key=aws_secret_access_key, {_S3_PLACE})"
+    elif way == "s3temporary":
+        place = _DELTA_S3 + _S3_TEMPORARY
+        made = (
+            f"store_of(root, key_id=access_key_id, secret_key=aws_secret_access_key, "
+            f"session_token=aws_session_token, {_S3_PLACE})"
+        )
     elif way == "s3profile":
-        place, made = _DELTA_S3 + _S3_PROFILE, "store_of(root, region=region, profile=profile)"
+        place, made = _DELTA_S3 + _S3_PROFILE, f"store_of(root, {_S3_PLACE}, profile=profile)"
     elif way == "key":
         place, made = _DELTA_AZURE + _ACCOUNT_KEY, "store_of(root, key=account_key)"
     else:
@@ -387,10 +420,17 @@ DELTA_SIGN_INS: tuple[tuple[str, str, str], ...] = (
     *((f"Azure: {label[:1].lower()}{label[1:]}", mark, _delta(way)) for label, mark, way in _ENTRA_WAYS),
     ("Azure: account key, from a key vault", 'account_key = secret("account key")', _delta("key")),
     (
-        "Amazon S3: access key, its secret from a key vault",
-        "aws_secret_access_key = secret(",
+        "Amazon S3: the role this runs with (Lambda, container, EC2, web identity)",
+        'way="role")',
+        _delta("s3role"),
+    ),
+    ("Amazon S3: a role assumed from the one this runs with", "external_id=external_id", _delta("s3assume")),
+    (
+        "Amazon S3: an access key from a key vault",
+        "secret_key=aws_secret_access_key, region",
         _delta("s3key"),
     ),
+    ("Amazon S3: temporary keys from a key vault", "session_token=aws_session_token", _delta("s3temporary")),
     ("A folder on this computer", "# A folder on this computer", _delta("local")),
     ("Amazon S3: a profile on this computer", 'profile = "', _delta("s3profile")),
 )

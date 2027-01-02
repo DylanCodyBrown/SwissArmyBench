@@ -150,6 +150,8 @@ def payload(
         "write": (extra or {}).get("write"),
         # mode "rows" in a SQL source's own SQL: what it sent to the source (the call statistics' folded).
         "folded": (extra or {}).get("folded"),
+        # mode "lake": the lake tools' text and what they are asked (domain/lake_tools.py).
+        "lake": (extra or {}).get("lake"),
     }
 
 
@@ -525,6 +527,8 @@ def _child(job: dict[str, Any]) -> dict[str, Any]:
             return _datasets(job, secrets)
         if job["mode"] == "write":
             return _write(job, hidden)
+        if job["mode"] == "lake":
+            return _lake(job, secrets, hidden)
         if job["kind"] == "vault":
             every = bool(job.get("vault_all"))
             values = run_vault(
@@ -543,6 +547,26 @@ def _child(job: dict[str, Any]) -> dict[str, Any]:
             close_quietly(value)
     except BladeRunError as error:
         return {"error": _masked(str(error), hidden), "missing_module": error.missing_module}
+
+
+def _lake(job: dict[str, Any], secrets: dict[str, str], hidden: dict[str, str]) -> dict[str, Any]:
+    """Mode "lake": the connection made (its code, its sign-in), then the lake tools run on it
+    (domain/lake_tools.py): {"answer": what they said}, every secret masked."""
+    from swissarmybench.adapters.blade_run import BladeRunError, close_quietly, run_code
+
+    asked = job.get("lake") or {}
+    value, names = run_code(job["code"], job["variable"], secrets, job["label"])
+    try:
+        exec(compile(str(asked.get("tools") or ""), "<lake tools>", "exec"), names)  # noqa: S102 (the app's own text)
+        answer = names["lake_tool"](value, dict(asked.get("request") or {}))
+    except BaseException as error:
+        if isinstance(error, KeyboardInterrupt | SystemExit):
+            raise
+        said = str(error) if type(error).__name__ == "LakeError" else f"{type(error).__name__}: {error}"
+        raise BladeRunError(_masked(f"{job['label']}: {said}", hidden)) from None
+    finally:
+        close_quietly(value)
+    return {"answer": json.loads(_masked(json.dumps(answer, default=str), hidden))}
 
 
 def _masked(message: str, hidden: dict[str, str]) -> str:

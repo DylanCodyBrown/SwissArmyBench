@@ -70,7 +70,7 @@ from tests.conftest import AUTH
             "onelake",
             usage.LAKE_GROUP,
             'sab.connection("Shop")  ·  sab.read("Shop", table)  ·  %%sql Shop',
-            [],
+            ["browse_lake", "delta_tables"],  # Browse lakes… and Delta table… (2027-01-01)
             {"dax": False, "type": "PostgreSQL"},
         ),
         ("file", None, "file", "Files", 'sab.connection("Shop")  ·  %%sql Shop', [], None),

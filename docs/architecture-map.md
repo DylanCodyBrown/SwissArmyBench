@@ -17,14 +17,14 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>144 modules"]
+        domain["domain<br/>147 modules"]
         settings["settings<br/>1 module"]
-        services["services<br/>99 modules"]
+        services["services<br/>100 modules"]
         adapters["adapters<br/>51 modules"]
         cli["cli<br/>42 modules"]
         client["client<br/>24 modules"]
         root["root<br/>4 modules"]
-        server["server<br/>94 modules"]
+        server["server<br/>95 modules"]
         bootstrap["bootstrap<br/>1 module"]
         mcp["mcp<br/>3 modules"]
     end
@@ -42,7 +42,7 @@ flowchart TB
     bootstrap -->|11| domain
     bootstrap -->|2| root
     bootstrap -->|12| server
-    bootstrap -->|89| services
+    bootstrap -->|90| services
     bootstrap -->|1| settings
     cli -->|2| client
     cli -->|1| root
@@ -85,9 +85,9 @@ flowchart TB
     server -->|8| client
     server -->|52| domain
     server -->|9| root
-    server -->|94| services
+    server -->|95| services
     server -->|3| settings
-    services -->|405| domain
+    services -->|409| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -116,15 +116,15 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 144 | 174 | 0 | 0.00 | 385 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 147 | 175 | 0 | 0.00 | 392 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 99 | 91 | 130 | 0.59 | 362 | 190 | 0.52 | 0.11 |
+| services | the use cases | 100 | 92 | 133 | 0.59 | 364 | 191 | 0.52 | 0.12 |
 | adapters | the driven edge: DuckDB, files, the keyring | 51 | 17 | 47 | 0.73 | 120 | 3 | 0.03 | 0.24 |
 | cli | the agent's commands | 42 | 5 | 3 | 0.38 | 5 | 0 | 0.00 | 0.62 |
 | client | the plain client and the kernel's helpers | 24 | 6 | 21 | 0.78 | 26 | 0 | 0.00 | 0.22 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 4 | 16 | 18 | 0.53 | 4 | 0 | 0.00 | 0.47 |
-| server | the HTTP door and what starts a process | 94 | 8 | 141 | 0.95 | 42 | 1 | 0.02 | 0.03 |
-| bootstrap | the composition root | 1 | 1 | 163 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| server | the HTTP door and what starts a process | 95 | 8 | 142 | 0.95 | 42 | 1 | 0.02 | 0.03 |
+| bootstrap | the composition root | 1 | 1 | 164 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 8 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | accounting | an extension | 9 | 0 | 11 | 1.00 | 5 | 1 | 0.20 | 0.20 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
@@ -135,12 +135,12 @@ low by design and its D says little; the measure bites for the components that h
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 90 |
-| `swissarmybench.server.http` | 77 |
-| `swissarmybench.services.ports` | 53 |
+| `swissarmybench.services.workspace` | 91 |
+| `swissarmybench.server.http` | 78 |
+| `swissarmybench.services.ports` | 54 |
 | `swissarmybench.domain.datasets` | 51 |
+| `swissarmybench.domain.blades` | 45 |
 | `swissarmybench.cli.api` | 44 |
-| `swissarmybench.domain.blades` | 44 |
 | `swissarmybench.cli.command_kit` | 37 |
 | `swissarmybench.adapters.atomic_files` | 36 |
 | `swissarmybench.domain.steps` | 31 |
