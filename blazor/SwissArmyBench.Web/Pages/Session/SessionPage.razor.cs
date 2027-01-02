@@ -133,7 +133,7 @@ public partial class SessionPage : IDisposable
         "grids" when entry.Target?.Dataset is { } dataset => $"workbench?table={Uri.EscapeDataString(dataset)}",
         "connections" when entry.Target?.Connection is { } name => $"connections?name={Uri.EscapeDataString(name)}",
         "grids" => "tables",
-        "connections" or "analyze" or "erd" or "environment" or "apis" or "notebooks" or "scripts" => entry.Area,
+        "connections" or "erd" or "environment" or "apis" or "notebooks" or "scripts" => entry.Area,
         _ => null,
     };
 

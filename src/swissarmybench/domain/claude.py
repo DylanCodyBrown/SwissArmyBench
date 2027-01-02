@@ -651,7 +651,7 @@ def claude_md(version: str) -> str:
 
 You were started from Swiss Army Bench's **Launch Claude**. Swiss Army Bench is running on this computer
 (127.0.0.1 only): the user's tables live on its Tables page, notebooks and scripts in its Workbench,
-analyses on its Analyze board, a project as a folder (its files, the app's state in .sab/). You work it
+the relationships in its ERD, a project as a folder (its files, the app's state in .sab/). You work it
 through the `swissarmybench` MCP server: its tools are every action the user has. The app writes this
 folder; keep nothing here.
 

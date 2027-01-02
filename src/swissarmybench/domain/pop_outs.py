@@ -139,9 +139,7 @@ def page_kind(address: str) -> str:
 def page_entry(word: object) -> Entry:
     """A whole page by the word the agent writes (connections, settings, workbench, home, x-scm...)."""
     if not isinstance(word, str) or not _PAGE_WORD.match(word.strip().lower()):
-        raise PopOutError(
-            "page is a page's word: home, connections, catalog, workbench, erd, analyze, settings…"
-        )
+        raise PopOutError("page is a page's word: home, connections, catalog, workbench, erd, settings…")
     kind = page_kind(word.strip().lower())
     name = PAGE_NAMES.get(kind, kind.removeprefix("x-").replace("-", " ").replace("_", " ").capitalize())
     return Entry(f"{PAGE}:{kind}", name, "" if kind == "home" else kind)

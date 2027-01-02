@@ -5,12 +5,7 @@ Route modules, one per area, like ASP.NET controllers. Each is given its service
 and does nothing but read the request, call the use case and shape the answer:
   routes_datasets.py       push, list, close, load a file, paste, the "+" tab; health and shutdown
   routes_grids.py          rows, steps, profile, SQL, export, code for one grid
-  routes_analysis.py       the Analyze menu's analyses on one grid's view
-  routes_regression.py     regression and what-if predictions
-  routes_timeseries.py     time series and forecast
-  routes_tieout.py         the tie-out report on a compare
   routes_agent.py          the MCP door: the agent's reads, approvals, the current table
-  routes_cards.py          side-panel charts and notes (plan section 11)
   routes_catalog.py        catalogs (a source's names and types)
   routes_blades.py         blades (saved code that loads): the user's alone
   routes_connections.py    connections (database and file blades, seen apart): the user's alone
@@ -106,8 +101,6 @@ from swissarmybench.extensions import manifest
 from swissarmybench.server import (
     routes_actions,
     routes_agent,
-    routes_analysis,
-    routes_analyze,
     routes_annotations,
     routes_api_explorer,
     routes_apis,
@@ -116,7 +109,6 @@ from swissarmybench.server import (
     routes_beta_log,
     routes_blades,
     routes_call_stats,
-    routes_cards,
     routes_catalog,
     routes_changes,
     routes_claude,
@@ -154,7 +146,6 @@ from swissarmybench.server import (
     routes_project_summary,
     routes_projects,
     routes_query_history,
-    routes_regression,
     routes_relationships,
     routes_sab_projects,
     routes_sandbox,
@@ -170,8 +161,6 @@ from swissarmybench.server import (
     routes_structures,
     routes_table_cells,
     routes_team,
-    routes_tieout,
-    routes_timeseries,
     routes_updates,
     routes_variables,
     routes_workbench,
@@ -505,12 +494,7 @@ def create_app(
             [
                 *routes_datasets.routes(ctx.datasets),
                 *routes_grids.routes(ctx.grids, ctx.profiles, ctx.sql, ctx.exports, ctx.codes),
-                *routes_analysis.routes(ctx.grids, ctx.analysis),
-                *routes_analyze.routes(ctx.analyze),
-                *routes_regression.routes(ctx.grids, ctx.regression),
-                *routes_timeseries.routes(ctx.grids, ctx.timeseries),
                 *routes_agent.routes(ctx.agent, ctx.inbox),
-                *routes_cards.routes(ctx.cards),
                 *routes_catalog.routes(ctx.catalogs),
                 *routes_blades.routes(ctx.blades),
                 # Before the routes that read /connections/{name}: /connections/slots, /connections/queries.
@@ -586,7 +570,6 @@ def create_app(
                 *routes_relationships.routes(
                     ctx.models, ctx.finder, ctx.keys, ctx.compares, ctx.project_tables
                 ),
-                *routes_tieout.routes(ctx.tie_out),
                 *routes_processes.routes(ctx.sessions),
                 *routes_snapshots.routes(ctx.snapshots),
                 *routes_screen.routes(ctx.screen, ctx.catalog_loading.pieces),

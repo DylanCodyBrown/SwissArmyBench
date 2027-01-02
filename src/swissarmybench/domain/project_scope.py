@@ -4,7 +4,6 @@ scripts or apps will have to be imported from another project"). Pure rules, no 
   app data    the project's own definitions beside its files, in its working folder's `.sab/` folder: its
               connections and blades (`.sab/blades/<name>.json`, the
               blade store's own files: names, code and where each password comes from, never a value)
-              and its saved Visualizations dashboards (`.sab/dashboards/<name>.json`)
   documents   the project's notebooks and scripts: its files by their ending, the made ones marked
               (data.py is data.ipynb's export; an older app's pages/*.py are made too); every notebook is a
               notebook

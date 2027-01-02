@@ -1,6 +1,6 @@
 """What belongs to the open project (services/project_scope.py, services/sab_projects.py; the owner,
 2026-11-16): a new project is saved first; autosave saves after a change, and not when off; notebooks,
-scripts, apps and saved dashboards are each project's own, while connections and blades are the library's
+scripts and apps are each project's own, while connections and blades are the library's
 (Plans/library.plan.md, 2026-11-17: every project has them); importing copies documents in and an older
 project's connections and blades into the library; a .sab never holds a password, whether it comes from
 the keyring, a vault or an environment variable. Made-up data only."""
@@ -118,7 +118,7 @@ def test_free_names_and_the_documents_of_a_project() -> None:
     }
     with pytest.raises(rules.ScopeError):
         rules.documents([], "spreadsheet")
-    assert rules.app_entry(".sab/blades/warehouse-1.json") and rules.app_entry(".sab/dashboards/q1.json")
+    assert rules.app_entry(".sab/blades/warehouse-1.json")
     assert not rules.app_entry(".sab/other/x.json") and not rules.app_entry(".sab/blades/a/b.json")
 
 
@@ -196,7 +196,7 @@ def test_every_notebook_is_a_notebook() -> None:
 # ===== scope =====
 
 
-def test_documents_and_dashboards_are_each_projects_own_connections_and_blades_the_librarys(
+def test_documents_are_each_projects_own_connections_and_blades_the_librarys(
     tmp_path: Path,
 ) -> None:
     with make_client(tmp_path) as client:
@@ -209,8 +209,6 @@ def test_documents_and_dashboards_are_each_projects_own_connections_and_blades_t
                 "/blades", json={"name": "Typed", "kind": "secret", "env_names": ["API_KEY"]}, headers=AUTH
             )
         )
-        ok(client.post("/cards", json={"kind": "note", "title": "Made-up", "body": "x"}, headers=AUTH))
-        ok(client.post("/dashboards", json={"name": "Quarter"}, headers=AUTH))
         documents = ok(client.get("/project/documents?kind=notebook", headers=AUTH))
         assert [d["path"] for d in documents["documents"]] == ["analysis.ipynb", "data.ipynb"]
         assert all("role" not in d for d in documents["documents"])  # every notebook a notebook (2026-11-22)
@@ -219,7 +217,6 @@ def test_documents_and_dashboards_are_each_projects_own_connections_and_blades_t
         ok(client.post("/project/save", json={}, headers=AUTH))
         inside = entries(first)
         assert not any(n.startswith(".sab/blades/") for n in inside)  # the library's, never the project's
-        assert any(n.startswith(".sab/visualizations/") for n in inside)
 
         second = tmp_path / "second"
         ok(client.post("/project/new", json={"path": str(second)}, headers=AUTH))
@@ -228,13 +225,10 @@ def test_documents_and_dashboards_are_each_projects_own_connections_and_blades_t
         assert [c["name"] for c in ok(client.get("/connections", headers=AUTH))["connections"]] == [
             "Warehouse"
         ]
-        assert ok(client.get("/dashboards", headers=AUTH))["dashboards"] == []
         listed = ok(client.get("/project/documents", headers=AUTH))["documents"]
         assert "analysis.ipynb" not in {d["path"] for d in listed}
 
-        # The first again: its dashboards are back, from its file.
         ok(client.post("/project/open", json={"path": str(first)}, headers=AUTH))
-        assert [d["name"] for d in ok(client.get("/dashboards", headers=AUTH))["dashboards"]] == ["Quarter"]
         ok(client.post("/project/close", json={"discard": True}, headers=AUTH))
         assert {"Warehouse", "Typed"} <= {
             b["name"] for b in ok(client.get("/blades", headers=AUTH))["blades"]

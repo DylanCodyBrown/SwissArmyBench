@@ -4,7 +4,6 @@ using Bunit;
 
 using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Api.Relationships;
-using SwissArmyBench.Web.Pages.Grids.Cards;
 using SwissArmyBench.Web.Pages.Grids.Compare;
 using SwissArmyBench.Web.Pages.Grids.Tabs;
 using SwissArmyBench.Web.Pages.Grids.Values;
@@ -14,7 +13,7 @@ using Xunit;
 namespace SwissArmyBench.Web.Tests;
 
 /// <summary>The Tables page's pure rules: the tab row's order and groups, the known joins a compare starts from, the
-/// value viewer's reading of a value, the Analyze cards, and the Compare row's tools.</summary>
+/// value viewer's reading of a value and the Compare row's tools.</summary>
 public sealed class GridRulesTests : AppTestContext
 {
     private static GridListItem Tab(string grid, string dataset, string? connection = null, string kind = "unknown") =>
@@ -81,16 +80,6 @@ public sealed class GridRulesTests : AppTestContext
         var parsed = ValueRules.Parsed(document.RootElement);
         Assert.Equal(ValueShape.Object, ValueRules.Detect(parsed));
         Assert.Equal("JSON object · 2 keys", ValueRules.Describe(parsed, ValueShape.Object));
-    }
-
-    [Fact]
-    public void ARowCardShowsAnIdAsItsDigits()
-    {
-        using var document = JsonDocument.Parse("[1234, \"Ada\"]");
-        var values = new List<(string, JsonElement)> { ("order_id", document.RootElement[0]), ("name", document.RootElement[1]) };
-        var card = Assert.Single(GridCards.Row(values, 0, "orders"));
-        Assert.Contains("| order_id | 1234 |", card.Body, StringComparison.Ordinal);
-        Assert.Equal("Row 1 of orders", card.Title);
     }
 
     [Fact]

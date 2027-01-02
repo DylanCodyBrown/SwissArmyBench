@@ -30,11 +30,9 @@ from swissarmybench.domain.project_scope import APP_FOLDER, app_entry
 from swissarmybench.domain.sab_files import (
     APP_GITIGNORE,
     APP_IGNORE_FILE,
-    DASHBOARDS_FOLDER,
     GITIGNORE,
     GITIGNORE_FILE,
     MANIFEST_PATH,
-    OLD_DASHBOARDS_FOLDER,
     README_FILE,
     SabError,
     check_entry,
@@ -245,16 +243,6 @@ class SabArchive:
         sink = io.BytesIO()
         pq.write_table(table, sink)
         return sink.getvalue()
-
-    def move_old_dashboards(self, folder: str) -> bool:
-        """A project from before folders keeps its saved dashboards in .sab/dashboards: moved once into
-        .sab/visualizations (when that is not there yet)."""
-        old = self._inside(folder, OLD_DASHBOARDS_FOLDER)
-        new = self._inside(folder, DASHBOARDS_FOLDER)
-        if old.is_dir() and not old.is_symlink() and not new.exists():
-            old.rename(new)
-            return True
-        return False
 
     def ensure_ignored(self, folder: str, name: str) -> list[str]:
         """The scaffold's Git files: .sab/.gitignore (the app's: always), and the project's .gitignore and

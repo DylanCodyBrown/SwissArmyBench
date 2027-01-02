@@ -122,14 +122,6 @@ PARTS: dict[str, dict[str, Any]] = {
     # A script or a .sql file: its language and whether it runs.
     # A Power Query file linked to an Excel workbook: the workbook's name (its Save writes into it).
     "script": {"language": NAME, "running": FLAG, "workbook": NAME},
-    "analyze": {
-        "analysis": NAME,
-        "table": NAME,
-        "form": Many({"slot": NAME, "columns": NAMES}),
-        "missing": SENTENCE,
-        "dashboard": NAME,
-        "cards": Many({"title": NAME, "kind": NAME}),
-    },
     # The Connections page (read from its address: `clean`): the cards, a card's detail, a form.
     "connections": {"view": NAME, "selected": NAME},
     "settings": {"section": NAME, "sections": NAMES},
@@ -458,11 +450,6 @@ def shows(state: dict[str, Any]) -> str:
         said.append(f"cursor at line {state['cursor'].get('line', 0)}")
     if state.get("notebook", {}).get("focused"):
         said.append(f"cell [{state['notebook']['focused']}] in focus")
-    analyze = state.get("analyze", {})
-    if analyze:
-        said.append(
-            f"{analyze.get('analysis') or 'the board'}, {_plural(len(analyze.get('cards', [])), 'card')}"
-        )
     connections = state.get("connections", {})
     if connections:
         named = f" {connections['selected']}" if connections.get("selected") else "s"

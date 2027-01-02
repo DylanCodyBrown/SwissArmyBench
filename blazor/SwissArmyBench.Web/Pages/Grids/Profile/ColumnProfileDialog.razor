@@ -1,6 +1,6 @@
 @* One column's profile (the classic profileView.ts openColumnProfile): its numbers as tiles by its family, its
    histogram or rows by month, its most common values (a click filters to one), the values that differ only by case;
-   the picker switches columns without closing it; Send to Analyze. Logic in ColumnProfileDialog.razor.cs. *@
+   the picker switches columns without closing it. Logic in ColumnProfileDialog.razor.cs. *@
 
 <AppDialog Wide="true" Title="@($"Profile of {_column}")" OnClose="OnClose">
     <ChildContent>
@@ -78,7 +78,6 @@
         </div>
     </ChildContent>
     <Foot>
-        <button type="button" class="btn" @onclick="() => OnSend.InvokeAsync(_column)"><Icon Name="image" /> Send to Analyze</button>
         <button type="button" class="btn primary" @onclick="OnClose">Close</button>
     </Foot>
 </AppDialog>

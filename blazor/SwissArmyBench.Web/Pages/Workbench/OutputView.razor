@@ -20,8 +20,7 @@
     case "execute_result" or "display_data":
         @if (Picture is { } picture)
         {
-            <figure class="wb-figure"><img class="wb-image" src="@picture" alt="Figure" />
-                <button type="button" class="btn small ghost wb-to-sandbox" @onclick='() => SendAsync("image", picture)'><Icon Name="export" /> Send to Analyze</button></figure>
+            <figure class="wb-figure"><img class="wb-image" src="@picture" alt="Figure" /></figure>
         }
         else if (TableOf(Output) is { } table)
         {
@@ -42,8 +41,7 @@
         }
         else if (OutputReader.Data(Output, PlotlyMime) is { } figure)
         {
-            <figure class="wb-figure"><PlotlyChart Figure="@figure" Label="Figure" />
-                <button type="button" class="btn small ghost wb-to-sandbox" @onclick='() => SendAsync("plotly", figure)'><Icon Name="export" /> Send to Analyze</button></figure>
+            <figure class="wb-figure"><PlotlyChart Figure="@figure" Label="Figure" /></figure>
         }
         else if (OutputReader.Data(Output, "text/markdown") is { } markdown)
         {

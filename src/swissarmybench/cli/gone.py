@@ -49,9 +49,22 @@ _POWERBI = (
     "powerbi_app_registration powerbi_edit_apply powerbi_edit_files powerbi_edit_model powerbi_edit_plan "
     "powerbi_export powerbi_file powerbi_import_project powerbi_setup_status powerbi_source"
 )
+_ANALYZE = (
+    "analyze_add analyze_all analyze_cancel analyze_chart_code analyze_check analyze_code analyze_column "
+    "analyze_contracts analyze_dashboard analyze_dashboards analyze_delete analyze_fix analyze_forecast "
+    "analyze_formats analyze_list analyze_odds analyze_plan analyze_predict analyze_predictors analyze_proof "
+    "analyze_regression analyze_run analyze_runs analyze_sample analyze_select analyze_tables analyze_theme "
+    "analyze_theme_remove analyze_time_series analyze_update blades_analyses blades_run_analysis "
+    "column_fit_test column_outliers compare_tie_out compare_tie_out_show erd_draw"
+)
 _MODELING = "Swiss Army Bench is for data modeling only"
 
 MODELING_ONLY: dict[str, str] = {
+    **{
+        name: f"{name} went (2027-01-01): {_MODELING}; the Analyze page went with its analyses, board, "
+        "dashboards and themes. Compare, the Profile, the Key Finder and relationships stay."
+        for name in _ANALYZE.split()
+    },
     **{
         name: f"{name} went (2027-01-01): {_MODELING}; it no longer builds Accounting workbooks (the Excel "
         "canvas, templates, statements)."

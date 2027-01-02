@@ -252,117 +252,6 @@ ANSWERS.append(
 
 ANSWERS += [
     Answer(
-        "Analyze",
-        "AnalyzeToolbar",
-        "GET",
-        "/analyze?front={grid}",
-        "GET /analyze: the toolbar's groups and every analysis (its question, its name, what you get); the "
-        "open tables and the one a form starts on.",
-        nested={"analyses": "AnalysisEntry", "tables": "AnalyzeTable"},
-        types={"current": "string?"},
-    ),
-    Answer(
-        "Analyze",
-        "AnalyzePlan",
-        "POST",
-        "/analyze/plan",
-        "POST /analyze/plan: the one form, planned by the server: each slot's columns that fit and the "
-        "ones that do not (with why), the picks, the options, what is missing in one sentence, the fixes, "
-        "the sentence of what will run. The page has no rule of its own.",
-        body={"analysis": "outliers", "table": "{grid}"},
-        nested={
-            "slots": "PlanSlot",
-            "offered": "OfferedColumn",
-            "rejected": "RejectedColumn",
-            "options": "PlanOption",
-            "fixes": "PlanFix",
-        },
-        types={
-            "value": f"{JSON}?",
-            "default": f"{JSON}?",
-            "columns": JSON,
-            "settings": JSON,
-            "missing": "string?",
-            "instead_grid": "string?",
-            "instead_label": "string?",
-            "said": "string?",
-            "cautions": "IReadOnlyList<string>",
-            "gone": f"IReadOnlyList<{JSON}>",
-            "refused": f"IReadOnlyList<{JSON}>",
-            "choices": "IReadOnlyList<IReadOnlyList<string>>",
-            "preview": "IReadOnlyList<string>",
-            "PlanFix.steps": f"IReadOnlyList<{JSON}>",
-            "fills": f"{JSON}?",
-            "slot": "string?",
-            "column": "string?",
-            "rows": "long",
-            "count": "long?",
-        },
-    ),
-    Answer(
-        "Analyze",
-        "AnalyzeRun",
-        "POST",
-        "/analyze/run",
-        "POST /analyze/run: what ran (its run, its table, its columns and options, its sentence), the "
-        "cards it put at the top of the board, the actions a result offers, and the result's numbers.",
-        body={"analysis": "outliers", "table": "{grid}", "columns": {"column": "amount"}},
-        types={
-            "columns": JSON,
-            "options": JSON,
-            "applied": f"IReadOnlyList<{JSON}>",
-            "cautions": "IReadOnlyList<string>",
-            "result": f"{JSON}?",
-        },
-    ),
-    Answer(
-        "Analyze",
-        "BoardCards",
-        "GET",
-        "/cards",
-        "GET /cards: the Analyze board's cards, newest first by their order: a note (Markdown), a Plotly "
-        "figure, a picture, a diagram, each with the analysis it came from.",
-        nested={"cards": "BoardCard"},
-        types={
-            "body": "string?",
-            "size": f"{JSON}?",
-            "key": "string?",
-            "grid": "string?",
-            "dataset": "string?",
-            "created": "double",
-            "order": "double",
-            "analysis": f"{JSON}?",
-            "spec": f"{JSON}?",
-            "vega_lite": f"{JSON}?",
-            "error": "string?",
-        },
-    ),
-    Answer(
-        "Analyze",
-        "RunMath",
-        "GET",
-        "/analyze/runs/{run}/math",
-        "GET /analyze/runs/{run}/math: Show the math, a result as a step-by-step proof in Markdown.",
-    ),
-    Answer(
-        "Analyze",
-        "RunCode",
-        "GET",
-        "/analyze/runs/{run}/code",
-        "GET /analyze/runs/{run}/code: Copy code, the analysis as Python with its imports.",
-    ),
-    Answer(
-        "Analyze",
-        "RunInputs",
-        "GET",
-        "/analyze/runs/{run}",
-        "GET /analyze/runs/{run}: what a run ran with (Run again fills the form from it).",
-        types={"columns": JSON, "options": JSON},
-    ),
-]
-
-ANSWERS += [
-    Answer(
         "Apis",
         "ApiCards",
         "GET",
@@ -509,8 +398,6 @@ HAND_WRITTEN: dict[str, str] = {
     "Workbench/TableInfo": "an open table's cell text: its fields depend on where the table came from",
     "Workbench/CodeTree": "the Files pane's groups differ by page and project (made files, library groups)",
     "Workbench/BladeSummary": "a blade's fields depend on its kind (connection, vault, web call)",
-    "Analyze/a table card's columns and rows": "only a card Python sends carries them (read from the card's "
-    "body on the page)",
     "Apis/ApiCallAnswer": "a call's answer needs the API's service to answer (the made-up API is offline)",
     "Extensions/a folder extension's card": "its source, path, error and missing packages show only with "
     "a folder extension in the library (none in the made-up state)",
@@ -696,20 +583,11 @@ def made_up(info: dict[str, Any], tmp: Path) -> dict[str, str]:
     call(info, "POST", "/apis", {"spec": json.dumps(STORE_SPEC), "auth": {"type": "none"}})
     value = {"orders": [{"order_id": 1, "amount": 2.5}], "region": "North"}
     made = call(info, "POST", "/structures", {"kind": "object", "name": "made_up", "value": value})
-    # A chart card on the board (Add chart), so a card's chart fields have a sample.
-    chart = {"mark": "bar", "x": {"field": "status"}, "y": {"aggregate": "count"}}
-    call(info, "POST", f"/grids/{tables['orders']}/cards", {"kind": "chart", "title": "", "spec": chart})
-    # A run on the Analyze board, so its cards and its run's math and code have a sample.
-    columns = {"column": "amount"}
-    run = call(
-        info, "POST", "/analyze/run", {"analysis": "outliers", "table": tables["orders"], "columns": columns}
-    )
     return {
         "grid": tables["orders"],
         "customers": tables["customers"],
         "notebook": notebook,
         "script": script,
-        "run": run["run"],
         "structure": made["id"],
     }
 

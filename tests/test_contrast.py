@@ -133,7 +133,6 @@ def test_on_and_selected_states_never_wear_the_red() -> None:
 MAIN = {
     ("app.css", ".btn.primary"),
     ("app.css", ".nav-rail-item.current::before"),
-    ("app.css", ".analyze-big-verb"),
 }
 
 

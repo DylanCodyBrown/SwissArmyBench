@@ -31,10 +31,6 @@ public partial class ValueViewer
     [Parameter, EditorRequired]
     public JsonElement Value { get; set; }
 
-    /// <summary>Send to Analyze: the layer shown and its trail ("notes, row 12 › items").</summary>
-    [Parameter]
-    public EventCallback<(JsonElement Value, string Trail)> OnSend { get; set; }
-
     [Parameter]
     public EventCallback OnClose { get; set; }
 
@@ -58,7 +54,6 @@ public partial class ValueViewer
         _raw = false;
     }
 
-    private Task SendAsync() => OnSend.InvokeAsync((Current.Value, string.Join(" › ", _layers.Select(l => l.Label))));
 
     private async Task CopyAsync()
     {

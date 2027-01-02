@@ -133,13 +133,13 @@ def made_table_blade(client: TestClient, table: str = "monthly_sales") -> dict[s
 def test_new_blade_makes_a_file_in_the_librarys_blades_folder(client: TestClient) -> None:
     choices = ok(client.get("/blades/new", headers=AUTH))["choices"]
     assert [c["id"] for c in choices][:4] == ["table", "code", "secret", "snippet"]
-    assert {"summary", "pareto", "correlations"} <= {c["id"] for c in choices}
+    assert not {"summary", "pareto", "correlations"} & {c["id"] for c in choices}  # went 2027-01-01
     assert not {"sqlite", "csv", "azure_key_vault"} & {c["id"] for c in choices}  # connections: their page
     made = made_table_blade(client)
     file = Path(made["file"])
     assert file.parent.name == "blades" and file.name == "monthly_sales.blade.py" and file.is_file()
     assert '# table = "monthly_sales"' in file.read_text(encoding="utf-8")
-    for choice in ("code", "secret", "snippet", "summary"):
+    for choice in ("code", "secret", "snippet"):
         assert ok(client.post("/blades/new", json={"template": choice}, headers=AUTH))["name"]
     assert client.post("/blades/new", json={"template": "sqlite"}, headers=AUTH).status_code == 400
 

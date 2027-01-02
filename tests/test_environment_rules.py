@@ -54,9 +54,7 @@ def test_a_name_in_a_comment_is_not_a_use() -> None:
     assert rules.cell_uses([half], ["orders"])["orders"][0].words == "n.ipynb · cell 4"
 
 
-def test_analyses_the_erd_and_tables_made_from_a_table() -> None:
-    cards = [{"id": "c1", "grid": "g1", "title": "Outliers on amount"}, {"id": "c2", "kind": "note"}]
-    assert rules.analysis_uses(cards, {"g1": "orders"})["orders"][0].words == "Analyze · Outliers on amount"
+def test_the_erd_and_tables_made_from_a_table() -> None:
     relationship = SimpleNamespace(from_table="orders", to_table="customers")
     erd = rules.erd_uses([relationship])
     assert erd["orders"][0].words == erd["customers"][0].words == "ERD · orders → customers"

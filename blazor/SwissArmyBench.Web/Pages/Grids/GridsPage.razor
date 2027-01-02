@@ -115,14 +115,14 @@
             <ExportDialog Info="open" Selection="_selection.Descriptor" SelectedRows="_selectedRows" OnClose="CloseDialog" />
             break;
         case "profile":
-            <TableProfileDialog Grid="@open.Grid" Dataset="@open.Dataset" Upto="_previewUpto" OnSend="p => SendCardsAsync(ProfileCards.Table(p, open.Dataset))" OnClose="CloseDialog" />
+            <TableProfileDialog Grid="@open.Grid" Dataset="@open.Dataset" Upto="_previewUpto" OnClose="CloseDialog" />
             break;
         case ColumnProfile when _profileColumn is { } profiled:
             <ColumnProfileDialog Grid="@open.Grid" Column="@profiled" Columns="EnteringColumns(_previewUpto).Select(c => c.Name).ToList()" Upto="_previewUpto"
-                                 OnFilter="FilterFromProfileAsync" OnSend="ProfileToAnalyzeAsync" OnClose="CloseDialog" />
+                                 OnFilter="FilterFromProfileAsync" OnClose="CloseDialog" />
             break;
         case ViewValue when _viewing is { } viewing:
-            <ValueViewer Title="@viewing.Title" Value="viewing.Value" OnSend="v => SendCardsAsync(GridCards.Value(v.Value, v.Trail, open.Dataset))" OnClose="CloseDialog" />
+            <ValueViewer Title="@viewing.Title" Value="viewing.Value" OnClose="CloseDialog" />
             break;
         case "code":
             <CodeDialog Grid="@open.Grid" Dataset="@open.Dataset" OnClose="CloseDialog" />

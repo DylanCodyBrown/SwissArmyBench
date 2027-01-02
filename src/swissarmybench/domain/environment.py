@@ -7,7 +7,7 @@ The rules here, no I/O:
   items      one row's shape for every kind (`Item`): the page's, the Workbench's pane's and the agent's
   used in    every place in the app that uses a thing, each a link that goes there (`Used`): the grids
              showing a table (a grid is a view, never a copy), notebook and script cells by number, canvas
-             widgets, API.py endpoints, analyses on the Analyze board, relationships in the ERD, tables
+             widgets, API.py endpoints, relationships in the ERD, tables
              made from it
   search     one search over every tab, by the Data Explorer's matching (domain/explorer.py: any case, by
              parts);
@@ -261,21 +261,6 @@ def cell_uses(
             if numbers:
                 link["cell"] = numbers[0]
             found.setdefault(name, []).append(Used("cell", words, link))
-    return found
-
-
-def analysis_uses(
-    cards: Iterable[Mapping[str, Any]], table_of_grid: Mapping[str, str]
-) -> dict[str, list[Used]]:
-    """The Analyze board's cards drawn on a table (through its grid): "Analyze · <the card's title>"."""
-    found: dict[str, list[Used]] = {}
-    for card in cards:
-        table = table_of_grid.get(str(card.get("grid") or "")) or card.get("dataset")
-        if not isinstance(table, str) or not table:
-            continue
-        title = str(card.get("title") or card.get("kind") or "card")
-        link = {"to": "analyze", "card": card.get("id")}
-        found.setdefault(table, []).append(Used("analysis", f"Analyze · {short(title, 60)}", link))
     return found
 
 

@@ -260,7 +260,7 @@ HEADER_TYPE: str = "swissarmybench-blade"
 SUFFIX: str = ".blade.py"
 # An analysis blade is the user's own analysis: a function of the grid's rows (a pandas DataFrame, and
 # optionally the selected columns) that returns markdown, a table, a figure, or a list or dict of them.
-# It shows in the Analyze menu and runs in a child process, like Refresh.
+# It showed in the Analyze menu (gone 2027-01-01): an older one's file is still read, and never run there.
 # A snippet is text for a cell, with <<name>> placeholders (domain/snippets.py).
 KINDS: tuple[str, ...] = ("sql", "other", "vault", "secret", "analysis", "snippet")
 _OPEN = re.compile(r"^# /// (?P<type>[a-zA-Z0-9-]+)$")

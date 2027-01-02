@@ -24,7 +24,7 @@ public sealed class NavigateFollowerTests : AppTestContext
     [Theory]
     [InlineData("""{"type":"navigate","window":"home","to":"home"}""", "")]
     [InlineData("""{"type":"navigate","window":"home","to":"projects"}""", "?view=projects")]
-    [InlineData("""{"type":"navigate","window":"home","to":"analyze"}""", "analyze")]
+    [InlineData("""{"type":"navigate","window":"home","to":"erd"}""", "erd")]
     [InlineData("""{"type":"navigate","window":"home","to":"data"}""", "catalog")]
     [InlineData("""{"type":"navigate","window":"home","to":"tables"}""", "workbench")]
     [InlineData("""{"type":"navigate","window":"home","to":"notebooks"}""", "notebooks")]
@@ -55,9 +55,9 @@ public sealed class NavigateFollowerTests : AppTestContext
         var nav = Get<NavigationManager>();
         var follower = Render<NavigateFollower>();
 
-        Get<LiveUpdates>().Notice("""{"type":"navigate","window":"home","to":"analyze","by":"agent"}""");
+        Get<LiveUpdates>().Notice("""{"type":"navigate","window":"home","to":"erd","by":"agent"}""");
 
-        follower.WaitForAssertion(() => Assert.EndsWith("/analyze", nav.Uri, StringComparison.Ordinal));
+        follower.WaitForAssertion(() => Assert.EndsWith("/erd", nav.Uri, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public sealed class NavigateFollowerTests : AppTestContext
         var subscribers = Subscribers(live, nameof(LiveUpdates.NoticeArrived));
         var follower = Render<NavigateFollower>();
 
-        live.Notice("""{"type":"navigate","window":"home","to":"analyze"}""");
+        live.Notice("""{"type":"navigate","window":"home","to":"erd"}""");
 
         Assert.Equal(before, nav.Uri);
         Assert.NotNull(follower);

@@ -27,9 +27,6 @@ public sealed class WorkbenchClient
         ? _api.PostAsync<MadeGrid>($"/workbench/kernels/{ApiClient.Part(kernel)}/grid", new { output = count })
         : _api.PostAsync<MadeGrid>($"/workbench/kernels/{ApiClient.Part(kernel)}/grid", new { name });
 
-    /// <summary>A picture or a figure sent to the Analyze board as a card of its own.</summary>
-    public Task<SentCard> SendCardAsync(string kind, string body, string title) => _api.PostAsync<SentCard>("/cards", new { kind, body, title });
-
     /// <summary>Fine-tune as a script: a table's transformations as a new script in scripts/.</summary>
     public Task<FineTuned> FineTuneAsync(string table) => _api.PostAsync<FineTuned>("/scripts/fine-tune", new { table });
 

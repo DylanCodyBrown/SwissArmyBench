@@ -9,9 +9,8 @@ using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
-// An output's actions (the classic workbenchOutputs.ts): a picture or a figure's Send to Analyze (a card of its own,
-// the note's Show going to it), a table result's Open as table (the kernel still holds it as Out[n]), and a long
-// traceback's first and last frames with the middle behind Show N more frames.
+// An output's actions (the classic workbenchOutputs.ts): a table result's Open as table (the kernel still holds it
+// as Out[n]), and a long traceback's first and last frames with the middle behind Show N more frames.
 public partial class OutputView
 {
     // A traceback longer than this shows its first and last frames.
@@ -28,9 +27,6 @@ public partial class OutputView
     [Inject]
     private Notes Notes { get; set; } = default!;
 
-    [Inject]
-    private NavigationManager Nav { get; set; } = default!;
-
     [GeneratedRegex(@"<table[\s>]", RegexOptions.IgnoreCase)]
     private static partial Regex TableTag();
 
@@ -46,23 +42,6 @@ public partial class OutputView
             : null;
 
     private static bool IsTable(string html) => TableTag().IsMatch(html);
-
-    private async Task SendAsync(string kind, string body)
-    {
-        try
-        {
-            var sent = await Workbench.SendCardAsync(kind, body, $"From {Document}");
-            await Notes.SayAsync("Sent to Analyze", "Show", () =>
-            {
-                Nav.NavigateTo(sent.Card is { } card ? $"analyze?card={Uri.EscapeDataString(card)}" : "analyze");
-                return Task.CompletedTask;
-            });
-        }
-        catch (ApiException error)
-        {
-            Notes.Error(error);
-        }
-    }
 
     private async Task OpenResultAsync(int count)
     {

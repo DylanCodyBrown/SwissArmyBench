@@ -7,8 +7,8 @@ using SwissArmyBench.Web.Components;
 
 namespace SwissArmyBench.Web.Pages.Grids;
 
-/// <summary>The grid's right-click menus (the classic cellMenu.ts): a cell's (send it or its row to Analyze, Keep
-/// these, Exclude these, View value, the three copies) and a header's (the column's tools, then the analyses).</summary>
+/// <summary>The grid's right-click menus (the classic cellMenu.ts): a cell's (Keep these, Exclude these, View value,
+/// the three copies) and a header's (the column's tools, then its profile).</summary>
 public partial class GridsPage
 {
     // ===== the right-click menus (the classic cellMenu.ts) =====
@@ -28,12 +28,8 @@ public partial class GridsPage
     /// <summary>What a cell's right-click menu offers, the palette's Cell group too.</summary>
     private List<MenuEntry> CellEntries(GridPoint at)
     {
-        var where = CellWhere(at);
         return
         [
-            new("Send value to Analyze", "image", () => SendValueAsync(at, where)),
-            new("Send the row to Analyze", "rows", () => SendRowAsync(at.Row)),
-            MenuEntry.Separator,
             new("Keep these", "filter", () => FilterByCellsAsync(at.Column, keep: true)),
             new("Exclude these", "exclude", () => FilterByCellsAsync(at.Column, keep: false)),
             MenuEntry.Separator,
@@ -44,8 +40,8 @@ public partial class GridsPage
         ];
     }
 
-    /// <summary>A header's menu: the column's own tools (on every selected column when it is one of them), then the
-    /// analyses. A LIST or STRUCT column also unnests.</summary>
+    /// <summary>A header's menu: the column's own tools (on every selected column when it is one of them), then its
+    /// profile. A LIST or STRUCT column also unnests.</summary>
     private void HeaderMenu(GridPoint at)
     {
         var columns = Target.Contains(at.Column) ? Target : [at.Column];
@@ -68,8 +64,6 @@ public partial class GridsPage
         entries.AddRange(
         [
             MenuEntry.Separator,
-            new("Profile to Analyze", "image", () => ProfileToAnalyzeAsync(at.Column)),
-            new("Distinct values to Analyze", "tag", () => DistinctToAnalyzeAsync(at.Column)),
             new("Profile…", "profile", () => ShowProfile(at.Column)),
         ]);
         _menu = new OpenMenu(at.Column, entries, at.X, at.Y);

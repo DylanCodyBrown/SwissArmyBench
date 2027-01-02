@@ -68,6 +68,7 @@ def test_each_old_address_has_its_blazor_page() -> None:
         ("/workspace", (("view", "erd"),)): "/blazor/erd",
         ("/workspace", (("view", "grids"),)): "/blazor/workbench",  # the Tables page's old word
         ("/workspace", (("view", "new"),)): "/blazor/workbench",
+        # Analyze went (2027-01-01): its address lands where the front end says so in one line.
         ("/workspace", (("view", "analyze"), ("table", "orders"))): "/blazor/analyze?table=orders",
         ("/workspace", (("classic", "1"),)): "/blazor/",  # an older bookmark's word, dropped
         ("/g/g7", ()): "/blazor/workbench?grid=g7",

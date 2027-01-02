@@ -49,10 +49,6 @@ public partial class KeyFinderDialog
     [Parameter, EditorRequired]
     public string Dataset { get; set; } = string.Empty;
 
-    /// <summary>Send to Analyze: the result as cards (the page sends them).</summary>
-    [Parameter]
-    public EventCallback<KeyFinderResult> OnSend { get; set; }
-
     [Parameter]
     public EventCallback OnClose { get; set; }
 

@@ -36,7 +36,6 @@ public static class Areas
         new("erd", "ERD", "diagram", "erd"),
         new(Workbench, "Workbench", "code", WorkbenchRoute, Kind: "script"),
         new("notebooks", "Notebooks", "notebook", "notebooks", Kind: "notebook"),
-        new("analyze", "Analyze", "sandbox", "analyze"),
         // History (the owner, 2026-12-02: "Change session page to history"): the area id stays session.
         new(Session, "History", "history", "history"),
         new(Extensions, "My extensions", "extensions", "extensions"),

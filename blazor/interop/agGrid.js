@@ -571,7 +571,7 @@ export function mount(host, listener, gridId, firstColumns, clientId) {
     cell(row, column) {
       return cellValue(row, column);
     },
-    /** A loaded row's values as [column, value] pairs in the view's order (Send the row to Analyze). */
+    /** A loaded row's values as [column, value] pairs in the view's order (a row read whole). */
     rowValues(row) {
       const data = api.getDisplayedRowAtIndex(row)?.data;
       return names.map((name, at) => [name, data ? (data[at] ?? null) : null]);

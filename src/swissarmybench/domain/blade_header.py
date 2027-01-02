@@ -321,7 +321,7 @@ def required_part(
 
 # ===== New blade: a name and a kind, and the blank blade it starts as =====
 
-SCAFFOLD_KINDS: tuple[str, ...] = ("table", "code", "analysis", "connection", "snippet", "secret")
+SCAFFOLD_KINDS: tuple[str, ...] = ("table", "code", "connection", "snippet", "secret")
 
 _TABLE = '''"""What this table holds, in a sentence."""
 
@@ -345,18 +345,6 @@ _CODE = '''"""What this blade gives, in a sentence."""
 
 # Any code: what it makes last (here `regions`) is what sab.blade("{name}") hands back.
 regions = ["North", "South", "East", "West"]
-'''
-
-_ANALYSIS = '''"""What this analysis answers, in a sentence."""
-
-# An analysis blade: the Analyze page calls it with a table's rows (a pandas DataFrame) and, if it takes
-# them, the columns picked. Return markdown text, a table, a figure, or a list of them. Run tries it on
-# made-up rows.
-import pandas as pd
-
-
-def analyze(df: pd.DataFrame) -> str:
-    return f"{{len(df):,}} rows, {{len(df.columns)}} columns."
 '''
 
 _CONNECTION = '''"""What this connection reaches, in a sentence."""
@@ -387,8 +375,6 @@ def scaffold(kind: str, name: str) -> dict[str, Any]:
         return made | {"kind": "other", "code": _TABLE.format(name=name), "variable": "make_table"}
     if kind == "code":
         return made | {"kind": "other", "code": _CODE.format(name=name), "variable": "regions"}
-    if kind == "analysis":
-        return made | {"kind": "analysis", "code": _ANALYSIS.format(name=name), "variable": "analyze"}
     if kind == "connection":
         return made | {
             "kind": "sql",

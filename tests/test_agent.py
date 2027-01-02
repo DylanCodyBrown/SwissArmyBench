@@ -238,13 +238,9 @@ def test_refusals_reach_the_agent_with_their_reason(
             )
         )
     assert "Only SELECT" in str(caught.value)
-    with pytest.raises(Exception) as bad_chart:
-        asyncio.run(
-            mcp_server.server.call_tool(
-                "analyze_add", {"grid": "nope", "kind": "chart", "spec": {"mark": "pie"}}
-            )
-        )
-    assert "No such open table" in str(bad_chart.value)
+    with pytest.raises(Exception) as no_table:
+        asyncio.run(mcp_server.server.call_tool("tabs_get", {"grid": "nope"}))
+    assert "No such open table" in str(no_table.value)
 
 
 # ===== the token never reaches an agent =====

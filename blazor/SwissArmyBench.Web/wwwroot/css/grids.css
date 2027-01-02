@@ -578,3 +578,6 @@ kbd { padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px
   box-shadow: var(--shadow);
 }
 .grid-loading .busy-spinner { width: 14px; height: 14px; }
+/* Compare's diff options: a row of fields (kept from analyze.css when the Analyze page went, 2027-01-01). */
+.analysis-controls { display: flex; align-items: end; gap: 8px; }
+.analysis-field { display: grid; gap: 2px; }

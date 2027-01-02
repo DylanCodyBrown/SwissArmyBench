@@ -7,12 +7,12 @@ blades, language support (a cell kind, its completion, a runtime) or a deliverab
 underneath stay the same (design principles 1.0 and 13a).
 
 Read the built-in features before writing one, they have the same shape: `src/swissarmybench_copilot/` is the
-smallest (a panel, three commands), `src/swissarmybench_powerbi/` adds a project type and a rail page,
-`src/swissarmybench_accounting/` a deliverable (an Excel workbook).
+smallest (a panel, three commands), `src/swissarmybench_git/` adds a rail page; a project type and its
+deliverable are a folder extension's contract.json (tests/folder_extension_example/stockroom/).
 
 ## Built in, and your own
-Accounting, Power BI, Git and GitHub Copilot are **built in** (the owner, 2026-11-27; Streamlit and Power Apps
-went 2026-12-03, "This is going to be for data analysis and modeling only"): each
+Git and GitHub Copilot are **built in** (the owner, 2026-11-27; Streamlit and Power Apps went 2026-12-03,
+Accounting and Power BI 2027-01-01: "I want to make swiss army bench about data modeling only"): each
 a package of its own in the app's one wheel, on every install, never installed and never removed
 (`extensions_install` or `extensions_remove` with one's id answers in one sentence that it is built in). An
 extension you make is **a folder in the library**: no package, no install, no restart. Both have the same module
@@ -88,8 +88,8 @@ key, an unknown key, a newer format, a path out of the project or a core file.
   through the base's adapters.
 - `languages` maps file patterns to the IDE's languages; `cells` the notebook's cell kinds (beyond python, sql,
   dax, html and markdown they are the mode's extra cell kinds).
-- The built-in features with a project type each carry one (Accounting, Power BI); Copilot
-  and Git add none and have none.
+- No built-in feature has a project type now (Accounting's and Power BI's went, 2027-01-01): Copilot and Git
+  add none and have none.
 
 ## The layout
 Arranged like the base (Cosmic Python, REFACTOR.md): imports point inwards, one file per feature in each layer.
@@ -112,7 +112,7 @@ Plain module values the base reads; leave out what you do not use.
 |---|---|
 | `ID`, `NAME`, `VERSION`, `DESCRIPTION`, `ADDS` | who it is; `ADDS` is the My extensions card's list of what it adds |
 | `describe()` | `{"id", "name", "description", "version", "adds"}` |
-| `MODE` | its project type as data (copy the exact keys from `src/swissarmybench_powerbi/extension.py`'s): `type`, `name`, `deliverable`, `canvases`, `families`, `languages`, its extra cell kinds, `tools` (its command prefix), `export`, `areas` (the features open in it), `title`, `for_whom`, `explain`, `example`, `first_open`, `tour` |
+| `MODE` | its project type as data (copy the exact keys from `src/swissarmybench/extensions.py`'s BASE_MODE): `type`, `name`, `deliverable`, `canvases`, `families`, `languages`, its extra cell kinds, `tools` (its command prefix), `export`, `areas` (the features open in it), `title`, `for_whom`, `explain`, `example`, `first_open`, `tour` |
 | `scaffold(name, data_names)` | a new project's own files: `{"app", "files", "requirements"}` |
 | `AREAS` | `((area, words),)`: its command prefix and what it covers |
 | `RAIL` | `[{"area", "name", "icon", "panel"}]`: a rail page drawn from the `panel` route's data |

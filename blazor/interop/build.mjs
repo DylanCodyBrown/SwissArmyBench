@@ -30,7 +30,6 @@ const entries = {
   screen: "screen.js",
   // A pane dock's pointer capture and pane boxes (Components/PaneDock).
   workbench: "workbench.js",
-  board: "board.js",
   textBoxes: "textBoxes.js",
   tour: "tour.js",
   appKeys: "appKeys.js",

@@ -8,9 +8,9 @@ beside them, plain and stable text that reads well in a diff:
     .sab/project.json        the format, the type, the tables (each with its source and its grids' steps),
                              the open tabs, the Workbench's documents and layout, the diagram, autosave;
                              sorted keys, no timestamp: a save that changes nothing changes no byte
-    .sab/visualizations.json the Analyze board as it was left (project.json's "analyze" names it): its
-                             cards; what a chart showed redraws
-    .sab/visualizations/     the saved dashboards (one JSON file each)
+    .sab/visualizations.json the Analyze board as an older project left it (project.json's "analyze" names
+    .sab/visualizations/     it) and its saved dashboards: the Analyze page went (2027-01-01); both are
+                             left as they are, never read or written
     .sab/model.json          the relationships (the ERD)
     .sab/data/<table>.parquet only the tables ticked "Keep its rows": ignored by Git (.sab/.gitignore and the
                              scaffold's .gitignore), since data is sensitive
@@ -53,8 +53,6 @@ MANIFEST: str = "project.json"  # its name inside .sab/
 MANIFEST_PATH: str = f"{APP_FOLDER}/{MANIFEST}"
 MODEL_PATH: str = f"{APP_FOLDER}/model.json"
 VISUALIZATIONS_PATH: str = f"{APP_FOLDER}/visualizations.json"
-DASHBOARDS_FOLDER: str = f"{APP_FOLDER}/visualizations"  # the saved dashboards
-OLD_DASHBOARDS_FOLDER: str = f"{APP_FOLDER}/dashboards"  # before projects were folders: moved on open
 DATA_FOLDER: str = f"{APP_FOLDER}/data"
 STRUCTURES_FOLDER: str = "structures"
 MAX_NAME: int = 100

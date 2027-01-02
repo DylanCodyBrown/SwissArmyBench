@@ -72,8 +72,9 @@ def test_every_features_commands_are_the_agents() -> None:
     # 2026-11-29 with a team held in GitHub); project_pins (2026-12-02: Home's pinned documents) made 378.
     # The app builders went (2026-12-03): the Canvas's, the widgets', Power Apps', sharing's and the local
     # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410. Accounting's 13 and Power
-    # BI's 10 went (2027-01-01: data modeling only): 387.
-    assert len(REGISTRY) == 387
+    # BI's 10 went (2027-01-01: data modeling only): 387. The Analyze page's 37 (its analyze_ commands, the
+    # analysis blades', the fit test and outliers, tie-out's and erd_draw) went: 350.
+    assert len(REGISTRY) == 350
 
 
 # ===== one wheel =====

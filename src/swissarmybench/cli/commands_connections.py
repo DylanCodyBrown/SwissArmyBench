@@ -16,7 +16,7 @@ from swissarmybench.cli.command_kit import _q, command, opt, req
 #
 # The name's prefix is the area, in the order the app shows them: the tab bar, the datasets, the
 # ribbon's Table and Column rows, a cell's right-click menu, the Table Transformations panel, the Key Finder, the
-# Relationships dialog and ERD tab, compare, Analyze, then what only an agent sees.
+# Relationships dialog and ERD tab, compare, then what only an agent sees.
 # The catalog groups by area, and so does the MCP's tool list.
 @command(
     "connections_list",

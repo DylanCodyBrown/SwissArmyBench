@@ -76,24 +76,6 @@ def compare_change(a: dict[str, Any]) -> Any:
     return api.call("PATCH", f"/compares/{_q(a['compare'])}", body)
 
 
-@command(
-    "compare_tie_out",
-    "Whether both tables add up the same per group. "
-    "Do both tables add up the same per group? Without group or measures: the choices.",
-    req("compare", "Compare id."),
-    opt("group", "Shared columns to group by.", "json"),
-    opt("measures", "Shared number columns to total.", "json"),
-    opt("tolerance", "Still ties within this (0).", "json"),
-    opt("tolerance_kind", "absolute or percent."),
-)
-def compare_tie_out(a: dict[str, Any]) -> Any:
-    path = f"/compares/{_q(a['compare'])}/tie-out"
-    if a.get("group") is None and a.get("measures") is None:
-        return api.call("GET", path)
-    body = {k: a[k] for k in ("group", "measures", "tolerance", "tolerance_kind") if a.get(k) is not None}
-    return api.call("POST", path, body)
-
-
 @command("compare_remove", "Stop a compare (Stop compare).", req("compare", "Compare id."))
 def compare_remove(a: dict[str, Any]) -> Any:
     return api.call("DELETE", f"/compares/{_q(a['compare'])}")
@@ -160,17 +142,3 @@ def compare_grids(a: dict[str, Any]) -> Any:
         return {"left": a["left"], "right": a["right"], "keys": a["keys"], "counts": made.get("counts")}
     finally:
         api.call("DELETE", f"/compares/{made['compare']}")
-
-
-@command(
-    "compare_tie_out_show",
-    "Filter a compare's tables to one tie-out group. "
-    "Filter both tables of a compare to one tie-out group (as clicking its row)",
-    req("compare", "The compare's id."),
-    req("group", "The grouping columns, as the tie-out gave them.", "list"),
-    req("keys", "The group's keys, as the tie-out gave them.", "list"),
-)
-def compare_tie_out_show(a: dict[str, Any]) -> Any:
-    return api.call(
-        "POST", f"/compares/{_q(a['compare'])}/tie-out/show", {"group": a["group"], "keys": a["keys"]}
-    )

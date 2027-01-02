@@ -46,7 +46,6 @@ HEARD: frozenset[str] = frozenset(
         "structures_changed",
         "variables_changed",
         "blades_changed",
-        "cards_updated",
         "relationships_updated",
         "project_changed",
         "project_documents_changed",
@@ -110,9 +109,8 @@ class Sources:
     # Their variables (names, types and sizes only: the watcher's report), each with the kernel it is.
     session_values: Callable[[], list[dict[str, Any]]] = list
     open_python: Callable[[str, str], bool] | None = None
-    # The code to look for names in, the board's cards.
+    # The code to look for names in.
     documents: Callable[[], list[Document]] = list
-    cards: Callable[[], list[Mapping[str, Any]]] = list
     relationships: Callable[[], Iterable[Any]] = list
     # Structures (services/structures.py) and the `${NAME}` settings (services/variables.py).
     structures: Any = None
@@ -471,11 +469,9 @@ class Environment:
             str(r.get("name")) for s in self._s.session_values() for r in s.get("variables") or []
         }
         tables = {i.name for i in infos}
-        grids = {g.id: g.dataset for g in self.ws.grids.all()}
         uses = rules.merged(
             rules.cell_uses(documents, tables - python_names, fold=True),
             rules.cell_uses(documents, python_names),
-            rules.analysis_uses(self._s.cards(), grids),
             rules.erd_uses(self._s.relationships()),
             rules.made_from({i.name: i.query for i in infos}),
         )
@@ -990,7 +986,6 @@ def sources_from(
     sessions: Any,
     structures: Any,
     settings: Any,
-    cards: Any,
     models: Any,
     document_paths: Callable[[], list[str]],
     read: Callable[[str], tuple[str, str, float]],
@@ -1019,7 +1014,6 @@ def sources_from(
         session_values=sessions.values,
         open_python=sessions.open_table,
         documents=lambda: read_documents(document_paths(), read),
-        cards=cards.on_tables,
         relationships=lambda: models.model.relationships,
         structures=structures,
         settings=settings,

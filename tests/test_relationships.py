@@ -10,7 +10,14 @@ import pyarrow as pa
 import pytest
 from starlette.testclient import TestClient
 
-from swissarmybench.domain.relationships import Candidate, merge, mermaid_erd, parse_model, suggest
+from swissarmybench.domain.relationships import (
+    Candidate,
+    is_identifier,
+    merge,
+    mermaid_erd,
+    parse_model,
+    suggest,
+)
 from tests.conftest import AGENT, AUTH, grid_id, push
 
 MODEL: dict[str, Any] = {
@@ -116,7 +123,7 @@ def test_the_erd_marks_fk_only_on_the_referring_side() -> None:
 
 
 def test_the_routes_merge_replace_and_draw(client: TestClient) -> None:
-    grid = grid_id(push(client, "orders", pa.table({"order_id": [1, 2], "cust": ["a", "b"]})))
+    grid_id(push(client, "orders", pa.table({"order_id": [1, 2], "cust": ["a", "b"]})))
     # An agent may set relationships: keys and joins are metadata, not cell values.
     set_ = client.post("/relationships", json={"model": MODEL}, headers=AGENT)
     assert set_.status_code == 200 and set_.json()["tables"]["orders"]["primary_key"] == ["order_id"]
@@ -124,14 +131,7 @@ def test_the_routes_merge_replace_and_draw(client: TestClient) -> None:
     assert bad.status_code == 400
     erd = client.get("/relationships/erd", headers=AUTH).json()
     assert erd["tables"] == ["orders"] and "order_id PK" in erd["mermaid"]  # open tables only
-    card = client.post(
-        f"/grids/{grid}/cards",
-        json={"kind": "diagram", "title": "ERD", "body": erd["mermaid"]},
-        headers=AGENT,
-    )
-    assert card.status_code == 200
-    cards = client.get(f"/grids/{grid}/cards", headers=AUTH).json()["cards"]
-    assert cards[0]["kind"] == "diagram" and cards[0]["body"].startswith("erDiagram")
+    assert erd["mermaid"].startswith("erDiagram")
     cleared = client.post("/relationships", json={"model": {"name": "empty"}, "replace": True}, headers=AUTH)
     assert cleared.json()["relationships"] == []
 
@@ -225,3 +225,37 @@ def test_find_relationships_holds_the_date_and_the_name_on_the_sample_store(clie
     assert by[("top_customers", "joined", "customers")]["held"]
     assert by[("top_customers", "name", "customers")]["held"]
     assert [s["held"] is None for s in found] == sorted([s["held"] is None for s in found], reverse=True)
+
+
+# ===== an identifier: the one rule (moved here from the analyses, 2027-01-01) =====
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["id", "ID", "order_id", "orderId", "OrderID", "customer key", "row_uuid", "Guid", "account-id"],
+)
+def test_a_column_named_like_an_identifier_is_one(name: str) -> None:
+    assert is_identifier(name, "BIGINT") and is_identifier(name, "VARCHAR")
+
+
+@pytest.mark.parametrize("name", ["invoice_number", "account_no", "zip_code", "Phone Number", "store_nr"])
+def test_a_number_column_named_like_a_code_is_an_identifier(name: str) -> None:
+    assert is_identifier(name, "INTEGER")
+    assert not is_identifier(name, "VARCHAR")  # as text it is a label: its values decide
+
+
+@pytest.mark.parametrize(
+    "name", ["paid", "valid", "idea", "keyboard", "monkey", "width", "amount", "grid", "number_of_units"]
+)
+def test_a_name_that_only_holds_the_letters_is_not_an_identifier(name: str) -> None:
+    assert not is_identifier(name, "BIGINT")
+
+
+def test_every_row_different_makes_whole_numbers_and_text_identifiers_but_not_measures() -> None:
+    assert is_identifier("ticket", "BIGINT", filled=500, distinct=500)
+    assert is_identifier("email", "VARCHAR", filled=500, distinct=500)
+    assert not is_identifier("ticket", "BIGINT", filled=500, distinct=499)
+    assert not is_identifier("price", "DOUBLE", filled=500, distinct=500)  # a measure may never repeat
+    assert not is_identifier("price", "DECIMAL(10,2)", filled=500, distinct=500)
+    assert not is_identifier("day", "DATE", filled=500, distinct=500)
+    assert not is_identifier("units", "INTEGER", filled=12, distinct=12)  # too few rows to tell

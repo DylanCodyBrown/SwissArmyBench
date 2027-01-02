@@ -1,8 +1,7 @@
 """Rules that were the composition root's closures, at the service layer with stand-ins: what the
 server's stop does with the open project (services/sab_projects.py save_before_stop), and a loaded catalog's
 summary for context.md (services/context_md.py catalog_of), and where a connection's references are looked
-for (services/connection_usage.py documents_to_search), the outline's dashboards (services/project_outline.py
-saved_dashboards). Made-up names only."""
+for (services/connection_usage.py documents_to_search). Made-up names only."""
 
 from __future__ import annotations
 
@@ -13,7 +12,6 @@ from typing import Any
 from swissarmybench.domain import context_md as rules
 from swissarmybench.services.connection_usage import documents_to_search
 from swissarmybench.services.context_md import catalog_of
-from swissarmybench.services.project_outline import saved_dashboards
 from swissarmybench.services.sab_projects import save_before_stop
 
 
@@ -125,26 +123,3 @@ def test_a_connection_s_references_are_looked_for_in_the_project_s_documents_eac
 def test_with_no_project_the_recent_files_that_are_still_there() -> None:
     recent = [{"path": "/work/a.py", "exists": True}, {"path": "/work/gone.py", "exists": False}]
     assert documents_to_search([], None, FolderFiles([]), lambda: recent, str) == ["/work/a.py"]
-
-
-class Boards:
-    def names(self) -> list[dict[str, Any]]:
-        return [{"name": "Sales"}, {"name": "Draft"}]
-
-    def read(self, name: str) -> dict[str, Any] | None:
-        if name == "Sales":
-            return {"versions": [{"cards": [{"id": "old"}]}, {"cards": [{"id": "c1"}, {"id": "c2"}]}]}
-        return {"versions": []}
-
-    def add_version(self, name: str, cards: list[dict[str, Any]], saved: str) -> int:
-        return 0
-
-    def delete(self, name: str) -> bool:
-        return False
-
-
-def test_the_outline_s_dashboards_are_each_one_s_last_version() -> None:
-    assert saved_dashboards(Boards()) == [
-        {"name": "Sales", "cards": [{"id": "c1"}, {"id": "c2"}]},
-        {"name": "Draft", "cards": []},
-    ]

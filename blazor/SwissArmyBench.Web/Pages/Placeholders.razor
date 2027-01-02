@@ -1,10 +1,15 @@
 @* The rail's areas with no page of their own: each its address and one line. An extension's
-   area with a panel route (GET /app/areas) is drawn from that panel's data (ExtensionAreaPage). *@
+   area with a panel route (GET /app/areas) is drawn from that panel's data (ExtensionAreaPage). A page that went
+   (Analyze, the Accounting workbook, Power BI) says why in one line. *@
 @page "/{Area}"
 @implements IDisposable
 @inject SwissArmyBench.Web.State.RailState RailState
 
-@if (Panel is { } panel)
+@if (GonePages.TryGetValue(Area, out var gone))
+{
+    <NotYet Title="@gone.Title" Words="@gone.Words" />
+}
+else if (Panel is { } panel)
 {
     <ExtensionAreaPage Area="panel" />
 }
@@ -18,6 +23,17 @@ else
 }
 
 @code {
+    private const string ModelingOnly = "Swiss Army Bench is for data modeling only";
+
+    // The pages that went, each with its one line (the owner, 2027-01-01: "I want to make swiss army bench about
+    // data modeling only"): an old bookmark or link lands here and is told why.
+    private static readonly Dictionary<string, (string Title, string Words)> GonePages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["analyze"] = ("Analyze", $"The Analyze page went: {ModelingOnly}. Compare, the Profile and the Key Finder are on each table's Output in the Workbench."),
+        ["workbook"] = ("Workbook", $"The Accounting workbook canvas went: {ModelingOnly}. Your .design.json files are left as they are."),
+        ["x-powerbi"] = ("Power BI", $"The Power BI feature went: {ModelingOnly}. A Power BI workspace stays a connection on the Connections page."),
+    };
+
     [Parameter]
     public string Area { get; set; } = string.Empty;
 

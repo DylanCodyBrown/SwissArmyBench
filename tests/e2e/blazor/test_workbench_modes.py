@@ -1,7 +1,7 @@
 """The Blazor Notebooks and Scripts pages' modes and moves on made-up data: a script's Run settings
-(arguments and a variable), a notebook's Present and a project's data.ipynb's Dictionary, a figure's Send
-to Analyze with the note's Show, a table result's Open as table, Jupyter's command mode keys, a file
-changed elsewhere compared, Import… and New environment's dialog."""
+(arguments and a variable), a notebook's Present and a project's data.ipynb's Dictionary, a figure (its Send
+to Analyze went with the page, 2027-01-01), a table result's Open as table, Jupyter's command mode keys, a
+file changed elsewhere compared, Import… and New environment's dialog."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def test_run_settings_and_present(browser: Browser, server: dict[str, Any]) -> N
     page.close()
 
 
-def test_outputs_send_to_analyze_and_command_mode(browser: Browser, server: dict[str, Any]) -> None:
+def test_a_figure_shows_with_no_send_and_command_mode(browser: Browser, server: dict[str, Any]) -> None:
     notebook = str(server["tmp"] / "workbench" / "made_up_outputs.ipynb")
     svg = (
         "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10'/></svg>"
@@ -53,14 +53,8 @@ def test_outputs_send_to_analyze_and_command_mode(browser: Browser, server: dict
     page = open_page(browser, server, f"notebooks?path={notebook}")
     first = page.locator(".wb-cell").first
     first.locator("button[aria-label='Run cell']").click()
-    send = first.locator(".wb-to-sandbox")
-    expect(send).to_be_visible(timeout=60_000)
-    send.click()
-    note = page.locator(".toast", has_text="Sent to Analyze")
-    expect(note).to_be_visible()
-    note.locator("button:has-text('Show')").click()
-    page.wait_for_url("**/analyze?card=*")
-    expect(page.locator(".board-card[data-kind=image]").first).to_be_visible()
+    expect(first.locator(".wb-figure img")).to_be_visible(timeout=60_000)
+    expect(first.locator(".wb-to-sandbox")).to_have_count(0)  # Send to Analyze went (2027-01-01)
     page.close()
 
     page = open_page(browser, server, f"notebooks?path={notebook}")

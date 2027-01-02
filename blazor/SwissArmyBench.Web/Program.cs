@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Microsoft.FluentUI.AspNetCore.Components;
 
 using SwissArmyBench.Web.Api;
-using SwissArmyBench.Web.Api.Analyze;
 using SwissArmyBench.Web.Api.Apis;
 using SwissArmyBench.Web.Api.App;
 using SwissArmyBench.Web.Api.Catalog;
@@ -78,10 +77,8 @@ public static class Program
         services.AddScoped<ExportsClient>();
         services.AddScoped<AgentInboxClient>();
         services.AddScoped<ScriptIdeClient>();
-        services.AddScoped<BoardClient>();
         services.AddScoped<DebugClient>();
         services.AddScoped<SwissArmyBench.Web.Api.Blades.BladesClient>();
-        services.AddScoped<AnalyzeClient>();
         services.AddScoped<StructuresClient>();
         services.AddScoped<ApisClient>();
         services.AddScoped<ExtensionsClient>();

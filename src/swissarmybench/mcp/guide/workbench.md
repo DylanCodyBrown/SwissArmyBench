@@ -153,7 +153,8 @@ a notebook's runs never do. `app_screen` says each tab's `slider`.
   (none: refused in one sentence), `type` an id from `types`, `path` the folder inside the open project, or the
   folder's whole path with no project open; `types`: the list, which follows the open project's type (python, sql,
   json, yaml, toml, xml, markdown, text, html, diagram with `variant` flowchart, class, sequence, state, er or
-  gantt, readme, decision, dictionary, notebook; an Accounting project adds workbook) and the project's folders; a name already taken is refused;
+  gantt, readme, decision, dictionary, notebook; a folder extension's project type may add its own) and the
+  project's folders; a name already taken is refused;
   move: rename a module or
   package, its imports in the project following, a plan until `apply`; package: a new one; duplicate; rename:
   a notebook, a .sql file or a loose script renamed in its folder, a tab's Rename…). `workbench_sql`: run a .sql

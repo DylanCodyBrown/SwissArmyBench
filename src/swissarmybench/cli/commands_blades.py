@@ -33,8 +33,8 @@ def blades_get(a: dict[str, Any]) -> Any:
 
 @command(
     "blades_templates",
-    "Starter connections and analyses; id: one's code. "
-    "Starter connections (databases, files, vaults) and analyses; give an id for one's full code",
+    "Starter connections; id: one's code. "
+    "Starter connections (databases, files, vaults); give an id for one's full code",
     opt("id", "A starter's id, for its code and catalog query."),
 )
 def blades_templates(a: dict[str, Any]) -> Any:
@@ -49,7 +49,7 @@ def blades_templates(a: dict[str, Any]) -> Any:
     "New blade by name and kind, or from a template. "
     "New blade by name and kind: a blank working .blade.py (made-up rows), or from a template",
     opt("name", "Its name."),
-    opt("kind", "table, code, analysis, connection, snippet, secret."),
+    opt("kind", "table, code, connection, snippet, secret."),
     opt("template", "Or a template's id."),
     opt("table", "Its table's name."),
 )
@@ -305,28 +305,3 @@ def blades_snippet(a: dict[str, Any]) -> Any:
         return api.call("POST", f"/blades/{_q(a['name'])}/snippet", {"values": a["values"]})
     query = f"?dataset={_q(a['dataset'])}" if a.get("dataset") else ""
     return api.call("GET", f"/blades/{_q(a['name'])}/snippet{query}")
-
-
-@command(
-    "blades_analyses",
-    "The user's own analysis blades. The user's own analyses (analysis blades) the Analyze page offers",
-)
-def blades_analyses(a: dict[str, Any]) -> Any:
-    return api.call("GET", "/blades/analyses")
-
-
-@command(
-    "blades_run_analysis",
-    "Run an analysis blade on an open table. "
-    "Run an analysis blade on an open table's rows as shown; its result as Analyze cards",
-    req("grid", "The open table's id."),
-    req("name", "The analysis blade."),
-    opt("columns", "The selected columns it gets.", "list"),
-    values=True,
-)
-def blades_run_analysis(a: dict[str, Any]) -> Any:
-    return api.call(
-        "POST",
-        f"/grids/{_q(a['grid'])}/blade-analysis",
-        {"name": a["name"], "columns": a.get("columns") or [], "env": {}},
-    )

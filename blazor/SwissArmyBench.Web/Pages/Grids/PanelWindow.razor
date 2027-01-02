@@ -19,7 +19,7 @@
         }
         break;
     case Keys when _info is { } info:
-        <KeyFinderDialog Grid="@info.Grid" Dataset="@info.Dataset" OnSend="SendKeysAsync" OnClose="CloseWindowAsync" />
+        <KeyFinderDialog Grid="@info.Grid" Dataset="@info.Dataset" OnClose="CloseWindowAsync" />
         break;
     case ConnectionSql when To is { Length: > 0 } to:
         <SwissArmyBench.Web.Pages.Grids.Swap.ConnectionSqlDialog To="@to" Tables="Tables ?? []" Sql="@Sql" OnSwapped="SwappedAsync" OnClose="CloseWindowAsync" />

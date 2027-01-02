@@ -21,7 +21,7 @@ tool, `environment(action, args)`. Five kinds, a tab each:
   CustomerKey); each row says how it matched: `{"own": true, "kids": [1]}` (itself, or the rows inside).
 - `environment(action="show", args={"kind": "table", "name": "orders"})`: one row whole; a table's columns
   with their ranges and blanks.
-- `used` kinds: `grid`, `cell` (a notebook's cells by number, a script), `analysis` (the Analyze board), `erd`,
+- `used` kinds: `grid`, `cell` (a notebook's cells by number, a script), `erd`,
   `table` (a table made from it), `connection`.
 
 ## Doing

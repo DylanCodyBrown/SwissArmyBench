@@ -1,5 +1,5 @@
 @* New blade (the classic bladeEditor.ts newBladeDialog; the owner 2026-11-21: "scaffold a blank blade"): a name
-   checked live and a kind (Table, Code, Analysis, Connection, Snippet, Secret) with its words; Create (Enter too)
+   checked live and a kind (Table, Code, Connection, Snippet, Secret) with its words; Create (Enter too)
    writes that kind's blank, working blade, opened with its Properties. *@
 @using SwissArmyBench.Web.Api.Blades
 @inject BladesClient Blades
@@ -46,7 +46,6 @@
     [
         ("table", "Table", "a function that returns a DataFrame"),
         ("code", "Code", "any Python; what it makes last is handed back"),
-        ("analysis", "Analysis", "a function of a table's rows, for Analyze"),
         ("connection", "Connection", "a database that lists and reads its tables"),
         ("snippet", "Snippet", "text for a cell, with <<placeholders>>"),
         ("secret", "Secret", "variables typed each session, never kept"),
@@ -68,7 +67,7 @@
 
     private IReadOnlyList<BladeChoice> _templates = [];
 
-    /// <summary>The templates beside the blank kinds (an analysis blade's: Summary, Pareto, Correlations...).</summary>
+    /// <summary>The templates beside the blank kinds (none since the analysis starters went, 2027-01-01).</summary>
     protected override async Task OnInitializedAsync()
     {
         try

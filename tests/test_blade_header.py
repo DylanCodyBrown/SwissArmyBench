@@ -104,9 +104,9 @@ def test_new_blade_by_name_and_kind_runs_at_once(client: TestClient) -> None:
     assert ran["ok"] and ran["result"]["total"] == 3 and "customer" in ran["result"]["columns"]
     taken = client.post("/blades/new", json={"name": "Orders", "kind": "table"}, headers=AUTH)
     assert taken.status_code >= 400 and "already" in taken.text
-    ok(client.post("/blades/new", json={"name": "Sizes", "kind": "analysis"}, headers=AUTH))
-    tried = ok(client.post("/blades/Sizes/run", json={}, headers=AUTH))
-    assert tried["ok"] and "6 rows" in tried["result"]["text"]  # the made-up rows
+    # New blade makes no analysis blade since the Analyze page went (2027-01-01).
+    refused = client.post("/blades/new", json={"name": "Sizes", "kind": "analysis"}, headers=AUTH)
+    assert refused.status_code == 400
 
 
 def test_every_header_field_is_set_and_shown(client: TestClient) -> None:

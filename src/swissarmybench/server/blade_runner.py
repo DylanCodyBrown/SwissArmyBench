@@ -108,7 +108,7 @@ def payload(
     return {
         **rows,
         "python": python,
-        "mode": mode,  # "catalog", "test", "rows", "queries", "datasets", "names", "analysis" or "read"
+        "mode": mode,  # "catalog", "test", "rows", "queries", "datasets", "names" or "read"
         "label": blade.name,
         "kind": blade.kind,
         "code": blade.code,
@@ -532,8 +532,6 @@ def _child(job: dict[str, Any]) -> dict[str, Any]:
             )
             return {"ok": True, "variables": sorted(values)}  # names only: the values stay in this process
         value, names = run_code(job["code"], job["variable"], secrets, job["label"])
-        if job["mode"] == "analysis":
-            return _analysis(value, job)
         try:
             if job["mode"] == "test":
                 return _python_tested(value, names, job, hidden) if python else _tested(value)
@@ -1054,45 +1052,6 @@ def _tested(value: Any) -> dict[str, Any]:
     return made
 
 
-def _analysis(function: Any, job: dict[str, Any]) -> dict[str, Any]:
-    """Call the user's analysis on the grid's rows and turn what it returns into Visualizations cards."""
-    import inspect
-
-    import pyarrow as pa
-
-    from swissarmybench.adapters.blade_run import BladeRunError
-    from swissarmybench.client.visualizations_client import card_for
-
-    if not callable(function):
-        raise BladeRunError(f"{job['label']}'s {job['variable']!r} is not a function.")
-    table = ipc.open_stream(io.BytesIO(base64.b64decode(job["rows"]))).read_all()
-    frame = table.to_pandas() if isinstance(table, pa.Table) else table
-    takes = len(inspect.signature(function).parameters)
-    try:
-        answer = function(frame, list(job.get("columns", []))) if takes >= 2 else function(frame)
-    except BaseException as error:
-        if isinstance(error, KeyboardInterrupt | SystemExit):
-            raise
-        raise BladeRunError(f"{job['label']} stopped: {type(error).__name__}: {error}") from None
-    title = None
-    parts = answer if isinstance(answer, list | tuple) else [answer]
-    if isinstance(answer, dict) and not ({"data", "$schema"} & set(answer)):
-        title = answer.get("title")
-        parts = [answer[k] for k in ("markdown", "table", "figure") if answer.get(k) is not None]
-    cards = []
-    for part in parts[:12]:
-        if part is None:
-            continue
-        try:
-            cards.append(card_for(part))
-        except (TypeError, ValueError) as error:
-            message = f"{job['label']} returned something the Analyze board can't show: {error}"
-            raise BladeRunError(message) from None
-    if not cards:
-        raise BladeRunError(f"{job['label']} returned nothing to show: return markdown, a table or a figure.")
-    return {"title": title, "cards": cards}
-
-
 # ===== the blade IDE's Run (the owner, 2026-11-21: "a play button to execute") =====
 
 # Values never sent back: each secret the run holds, put in by _child (an answer, a printed line or a value's
@@ -1186,7 +1145,7 @@ def _ide_run(job: dict[str, Any], secrets: dict[str, str], hidden: dict[str, str
                 "failed": f"It ran but made no variable named {variable!r}. It made: {listed}.",
             }
         made_by = None
-        if callable(value) and job["kind"] != "analysis" and not isinstance(value, type):
+        if callable(value) and not isinstance(value, type):
             try:
                 needed = any(
                     p.default is p.empty and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
@@ -1197,12 +1156,6 @@ def _ide_run(job: dict[str, Any], secrets: dict[str, str], hidden: dict[str, str
             if not needed:  # a table blade's function: what it returns is what it makes
                 made_by = getattr(value, "__name__", "it")
                 value = value()
-        elif callable(value) and job["kind"] == "analysis" and job.get("mode") == "run":
-            # The IDE's Run tries an analysis on made-up rows (the Analyze page gives it a table's own).
-            import pandas as pd
-
-            made_by = getattr(value, "__name__", "it")
-            value = value(pd.DataFrame(_SAMPLE_ROWS))
     except BaseException as error:
         if isinstance(error, KeyboardInterrupt):
             raise
@@ -1215,14 +1168,6 @@ def _ide_run(job: dict[str, Any], secrets: dict[str, str], hidden: dict[str, str
         return failed(error)
     finally:
         close_quietly(value)
-
-
-# Made-up rows an analysis blade is tried on by the IDE's Run.
-_SAMPLE_ROWS: dict[str, list[Any]] = {
-    "region": ["North", "South", "East", "West", "North", "South"],
-    "month": ["2026-01", "2026-01", "2026-02", "2026-02", "2026-03", "2026-03"],
-    "amount": [120.5, 89.0, 342.25, 57.75, 210.0, 98.5],
-}
 
 
 def _ide_result(value: Any, made_by: str | None) -> dict[str, Any]:

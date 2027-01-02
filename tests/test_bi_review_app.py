@@ -168,7 +168,7 @@ def test_a_tables_connection_swapped_undone_and_swapped_again_and_a_file_connect
 # ===== grids =====
 
 
-def test_every_kind_of_step_a_profile_a_compare_that_ties_out_and_the_key_finder(built: app.Built) -> None:
+def test_every_kind_of_step_a_profile_a_compare_and_the_key_finder(built: app.Built) -> None:
     f = built.facts
     assert "needs a type" in f["step_error"]["message"]  # the first try's rule, said plainly
     customers = f["customers"]
@@ -184,14 +184,11 @@ def test_every_kind_of_step_a_profile_a_compare_that_ties_out_and_the_key_finder
         and f["by_product"]["row_count"] == 240
     )
     assert f["compare"]["counts"] == {"matched": 192, "left_only": 0, "right_only": 0}
-    assert f["tie_out_choices"]["suggested"] == {"group": ["region"], "measures": ["orders", "revenue"]}
-    groups = f["tie_out"]["groups"]
-    assert len(groups) == 8 and all(g["status"] == "ties" for g in groups)
     pairs = {(p["source_column"], p["target_dataset"]) for p in f["key_finder"]["pairs"]}
     assert ("order_id", "order_lines") in pairs and ("customer_id", "customers") in pairs
 
 
-def test_relationships_found_set_drawn_and_saved_as_a_set(built: app.Built) -> None:
+def test_relationships_found_set_and_saved_as_a_set(built: app.Built) -> None:
     f = built.facts
     found = {(s["from"], s["to"]) for s in f["found"]}
     assert {
@@ -202,7 +199,6 @@ def test_relationships_found_set_drawn_and_saved_as_a_set(built: app.Built) -> N
     } <= found
     erd = f["erd"]["mermaid"]
     assert erd.startswith("erDiagram") and "orders ||--o{ order_lines" in erd
-    assert set(f["erd_card"]["tables"]) >= {"orders", "order_lines", "customers"}
     (kept,) = [s for s in f["sets"] if s["name"] == "Larkfield sales"]
     assert kept["relationships"] == 8 and Path(f["set"]["file"]).is_file()
 
@@ -218,27 +214,6 @@ def test_the_monthly_sales_exported_as_csv_parquet_and_excel_on_the_users_allow(
     assert pq.read_table(saved["parquet"]).num_rows == 192
     sheet = openpyxl.load_workbook(saved["xlsx"], read_only=True).worksheets[0]
     assert next(sheet.iter_rows(values_only=True))[:4] == ("region", "month", "orders", "revenue")
-
-
-# ===== Analyze =====
-
-
-def test_every_analysis_contract_runs_on_columns_that_fit_and_lands_on_the_board(built: app.Built) -> None:
-    f = built.facts
-    contracts = {c["id"] for c in f["contracts"]["contracts"]}
-    ran = set(f["runs"])
-    assert contracts == ran, contracts ^ ran  # every analysis on the toolbar, run once
-    assert all(item["status"] == "now" for item in f["ranked"])
-    for analysis, result in f["runs"].items():
-        assert result["cards"], analysis
-    assert f["runs"]["predictors"]["columns"]["target"] == "returned"
-    assert f["runs"]["time_series"]["columns"] == {"date": "order_date", "metric": "line_total"}
-    # Make it fit: the archive's text dates read as dates by one grid step, then the series runs.
-    assert "dates needs a date column" in json.dumps(f["fit_before"]["slots"])
-    assert f["fitted"]["columns"]["date"] == "signup_date" and f["fitted"]["cards"]
-    assert f["dashboard"]["name"] == "monthly_sales_review" and f["dashboard"]["cards"] >= 2 * len(ran)
-    assert [d["name"] for d in f["dashboards"]["dashboards"]] == ["monthly_sales_review"]
-    assert (built.folder / ".sab" / "visualizations" / "monthly_sales_review.json").is_file()
 
 
 # ===== the Workbench =====

@@ -1,8 +1,8 @@
 @* The Key Finder (the classic keyFinder.ts, its own window there; a dialog here): another open table (or every other
    one, or this one for a self-join), Trim spaces, Ignore case, Longest value; the most distinct column combination
    here; then the likely join keys best first, each with the share found on each side and the shared values, a click
-   (or Enter) showing its shared and missing values, Compare on these and Add as relationship; Show all, Send to
-   Analyze, and the columns not compared with why. It finds them as it opens. Logic in KeyFinderDialog.razor.cs. *@
+   (or Enter) showing its shared and missing values, Compare on these and Add as relationship; Show all, and the
+   columns not compared with why. It finds them as it opens. Logic in KeyFinderDialog.razor.cs. *@
 
 <AppDialog Title="@($"Key Finder: {Dataset}")" Wide="true" OnClose="OnClose">
     <ChildContent>
@@ -107,10 +107,6 @@
             @if (result.Pairs.Count > Shown(result).Count)
             {
                 <button type="button" class="btn small" @onclick="() => _showAll = true">Show all @result.Pairs.Count.ToString("N0")</button>
-            }
-            @if (result.Pairs.Count > 0)
-            {
-                <button type="button" class="btn small" @onclick="() => OnSend.InvokeAsync(result)"><Icon Name="image" /> Send to Analyze</button>
             }
             @if (Skipped(result) is { Count: > 0 } skipped)
             {

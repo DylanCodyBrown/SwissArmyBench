@@ -75,7 +75,7 @@ def test_the_agent_gets_the_picture_the_page_draws(client: TestClient) -> None:
 @pytest.mark.parametrize(
     ("asked", "area"),
     [
-        ("analyze", "analyze"),
+        ("grid", "grid"),
         # The Projects page, the rail's mark (2026-11-18); the Start view's word for one release.
         ("projects", "projects"),
         ("start", "projects"),

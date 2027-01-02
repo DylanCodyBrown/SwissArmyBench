@@ -71,10 +71,8 @@ from swissarmybench.adapters.script_ide import ScriptCode, python_roots
 from swissarmybench.adapters.shared_catalog import CatalogFiles
 from swissarmybench.adapters.state_files import (
     AuditLog,
-    DashboardFiles,
     JsonFile,
     ModelFiles,
-    ThemeFiles,
     info_file_path,
     is_own_file,
 )
@@ -100,7 +98,6 @@ from swissarmybench.domain import library_setup as setup_rules
 from swissarmybench.domain import sandbox as sandbox_rules
 from swissarmybench.domain import variables as variable_rules
 from swissarmybench.domain.grids import GridRegistry
-from swissarmybench.domain.project_scope import APP_FOLDER
 from swissarmybench.domain.sab_files import APP_GITIGNORE, APP_IGNORE_FILE
 from swissarmybench.domain.steps import describe_steps
 from swissarmybench.extensions import manifest
@@ -119,8 +116,6 @@ from swissarmybench.server.updater import Helper as UpdateHelper
 from swissarmybench.services import explorer as explorer_providers
 from swissarmybench.services.actions import Actions
 from swissarmybench.services.agent import AgentService, Approvals, ExportTickets
-from swissarmybench.services.analysis import Analysis
-from swissarmybench.services.analyze import Analyze
 from swissarmybench.services.annotations import Annotations
 from swissarmybench.services.api_explorer import Explorer as ApiExplorer
 from swissarmybench.services.apis import Apis
@@ -133,7 +128,6 @@ from swissarmybench.services.call_stats import CallStats
 from swissarmybench.services.catalog_loading import CatalogLoading
 from swissarmybench.services.catalogs import CatalogService
 from swissarmybench.services.changes import ChangeLog
-from swissarmybench.services.charts import Cards
 from swissarmybench.services.claude import Claude
 from swissarmybench.services.code_files import CodeFiles
 from swissarmybench.services.codegen import CodeService
@@ -175,12 +169,11 @@ from swissarmybench.services.processes import ProcessRegistry, Sessions
 from swissarmybench.services.profile import Profiles
 from swissarmybench.services.project_explorer import ProjectExplorer
 from swissarmybench.services.project_guard import ProjectGuard
-from swissarmybench.services.project_outline import CardPortability, ProjectOutline, saved_dashboards
+from swissarmybench.services.project_outline import CardPortability, ProjectOutline
 from swissarmybench.services.project_python import NeedSources, ProjectInstalls, ProjectPython
 from swissarmybench.services.project_scope import ProjectScope, ProjectUse, UseSources
 from swissarmybench.services.projects import Projects
 from swissarmybench.services.query_history import QueryHistory
-from swissarmybench.services.regression import Regression
 from swissarmybench.services.relationship_scope import ProjectTables
 from swissarmybench.services.relationships import Compares, Finder, KeyFinder, Models
 from swissarmybench.services.sab_projects import SabProjects, save_before_stop
@@ -200,8 +193,6 @@ from swissarmybench.services.sql_files import SqlFiles
 from swissarmybench.services.structures import Structures
 from swissarmybench.services.table_cells import TableCells
 from swissarmybench.services.team import Team
-from swissarmybench.services.tieout import TieOut
-from swissarmybench.services.timeseries import TimeSeries
 from swissarmybench.services.updates import Updates, what_is_open
 from swissarmybench.services.variables import Variables
 from swissarmybench.services.vault_names import KeptVaultNames, VaultNamesAtStart
@@ -224,16 +215,11 @@ class Services:
     code_files: CodeFiles
     grids: GridService
     profiles: Profiles
-    analysis: Analysis
-    analyze: Analyze
-    regression: Regression
-    timeseries: TimeSeries
     sql: SqlBox
     sql_files: SqlFiles
     query_history: QueryHistory
     exports: Exports
     codes: CodeService
-    cards: Cards
     agent: AgentService
     inbox: Inbox
     sessions: Sessions
@@ -266,7 +252,6 @@ class Services:
     finder: Finder
     keys: KeyFinder
     compares: Compares
-    tie_out: TieOut
     snapshots: Snapshots
     screen: Screens
     workbench_window: WorkbenchWindow
@@ -622,8 +607,6 @@ class Built:
     api_library: ApiLibrary
     apis: Apis
     workbench_window: WorkbenchWindow
-    dashboards: DashboardFiles
-    cards: Cards
     projects: Projects
     archive: SabArchive
     library: Library
@@ -674,16 +657,11 @@ class Built:
     file_dialogs: FileDialogs
     lifecycle: Lifecycle
     grids: GridService
-    analysis: Analysis
     keys: KeyFinder
-    tie_out: TieOut
     script_exports: ScriptExports
     scaffold: Scaffold
     # ----- what only the doors use (_doors) -----
     profiles: Profiles
-    analyze: Analyze
-    regression: Regression
-    timeseries: TimeSeries
     sql: SqlBox
     sql_files: SqlFiles
     exports: Exports
@@ -1041,7 +1019,7 @@ def _workbench_part(b: Built) -> None:
 
 
 def _connections(b: Built) -> None:
-    ws, blades, library_folder, state_dir = b.ws, b.blades, b.library_folder, b.state_dir
+    ws, blades, library_folder = b.ws, b.blades, b.library_folder
     # Each connection's colour: the library's colours.toml, in every project; never one of the rail's.
     b.connection_colours = ConnectionColours(
         ws,
@@ -1090,8 +1068,6 @@ def _connections(b: Built) -> None:
         now=lambda: datetime.now(UTC).isoformat(timespec="seconds"),
     )
     b.workbench_window = WorkbenchWindow(ws)
-    b.dashboards = DashboardFiles(state_dir / "dashboards")
-    b.cards = Cards(ws, b.dashboards, ThemeFiles(state_dir / "themes"))
     b.projects = Projects(
         ws,
         b.project_files,
@@ -1106,10 +1082,8 @@ def _connections(b: Built) -> None:
 
 
 async def _use_project(b: Built, folder: str | None) -> None:
-    """The open project's saved dashboards (its .sab/visualizations), or this computer's with none open.
-    Connections, APIs, vaults, blades and variables are the library's, whatever is open."""
-    app = Path(folder) / APP_FOLDER if folder else None
-    b.dashboards.folder = app / "visualizations" if app else b.state_dir / "dashboards"
+    """The stores that follow the open project. Connections, APIs, vaults, blades and variables are the
+    library's, whatever is open (the saved dashboards went with the Analyze page, 2027-01-01)."""
     await b.catalog_loading.rescope()
     await b.variables.rescope()
     await b.live.broadcast({"type": "blades_changed"})
@@ -1149,7 +1123,6 @@ def _projects(b: Built) -> None:
         b.recent_projects,
         b.datasets,
         b.connections,
-        b.cards,
         b.models,
         b.projects,
         table_reader,
@@ -1416,7 +1389,7 @@ def _found_and_setup(b: Built) -> None:
         ws,
         sources_from(
             datasets=b.datasets, sab_projects=b.sab_projects, workbench=b.workbench, sessions=b.sessions,
-            structures=b.structures, settings=variables, cards=b.cards, models=b.models,
+            structures=b.structures, settings=variables, models=b.models,
             document_paths=partial(usage_documents, b),
             read=b.documents.read,
             remove_file=environment_files.remove_structure_file, touched=b.code_files.touched,
@@ -1638,7 +1611,7 @@ def _editors_and_claude(b: Built) -> None:
     )
 
 
-# ----- the project's outline, the file dialogs, the server's life, the analyses -----
+# ----- the project's outline, the file dialogs, the server's life -----
 
 
 def _outline_dialogs_and_life(b: Built) -> None:
@@ -1651,7 +1624,6 @@ def _outline_dialogs_and_life(b: Built) -> None:
         connections=lambda: b.connection_usage.overview()["connections"],
         usage=b.connection_usage.usage, table_cells=b.table_cells.listing, origin_of=b.datasets.origins.get,
         kernel_document=b.workbench.document_of, relationships=b.models.current,
-        dashboards=lambda: saved_dashboards(b.dashboards),
         run_settings=b.script_runs.settings,
         scope_tables=b.project_tables.used,
         portability=CardPortability(lambda: b.connection_usage.overview()["connections"]),
@@ -1676,9 +1648,7 @@ def _outline_dialogs_and_life(b: Built) -> None:
         start_grace=settings.life_start_grace_seconds,
     )
     b.grids = GridService(ws, b.datasets.origins.get)
-    b.analysis = Analysis(ws, b.verifier)
     b.keys = KeyFinder(ws)
-    b.tie_out = TieOut(b.compares)
 
 
 # ----- exports: a document as one script -----
@@ -1757,14 +1727,11 @@ def _scaffold(b: Built) -> Scaffold:
 
 
 def _doors(b: Built) -> None:
-    """The services only the doors use, built last: the analyses' pages, the SQL box, exports, copy as code,
+    """The services only the doors use, built last: the SQL box, exports, copy as code,
     the file picker, the debugger, navigation, the desktop app and the lineage; the module and the list the
     doors read as they are."""
     ws, workbench = b.ws, b.workbench
     b.profiles = Profiles(ws)
-    b.analyze = Analyze(ws, b.grids, b.datasets, b.analysis, b.tie_out, b.keys, b.cards, b.blades)
-    b.regression = Regression(ws)
-    b.timeseries = TimeSeries(ws)
     b.sql = SqlBox(ws, b.datasets, table_reader)
     b.sql_files = SqlFiles(
         ws, b.datasets, b.connection_swap, b.documents, b.sab_projects, b.code_files, b.connections, b.hooks

@@ -2,7 +2,6 @@ using System.Text.Json;
 
 using Bunit;
 
-using SwissArmyBench.Web.Pages.Analyze;
 using SwissArmyBench.Web.Pages.Workbench;
 
 using Xunit;
@@ -60,23 +59,5 @@ public sealed class WorkbenchRulesTests : AppTestContext
         var line = Render<TableGroupBar>(p => p.Add(c => c.Cell, cell).Add(c => c.Runnable, true));
         Assert.Equal("@cell7", line.Find(".wb-cell-link").TextContent);
         Assert.Contains("Run", line.Find(".wb-run-table").TextContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_analyze_slot_is_a_chip_with_the_columns_that_do_not_fit()
-    {
-        var slot = new SwissArmyBench.Web.Api.Analyze.PlanSlot
-        {
-            Key = "column",
-            Label = "Values",
-            Many = true,
-            Value = JsonDocument.Parse("""["amount"]""").RootElement,
-            Offered = [new() { Name = "amount", Type = "DOUBLE" }, new() { Name = "tax", Type = "DOUBLE" }],
-            Rejected = [new() { Name = "order_id", Why = "order_id is an identifier" }],
-        };
-        var chip = Render<AnalyzeSlot>(p => p.Add(c => c.Slot, slot));
-        Assert.Equal("amount×", chip.Find(".chip[data-column=amount]").TextContent);
-        Assert.Contains("order_id: is an identifier", chip.Find("optgroup").TextContent, StringComparison.Ordinal);
-        Assert.Equal(2, chip.FindAll("select.chip-add option:not([disabled])").Count); // Add… and tax
     }
 }

@@ -23,9 +23,8 @@ compare by themselves; the ERD draws the model of the open tables.
 - Deleting a connection (`blades_delete`) takes the relationships its tables held out of the ones in
   use (its answer says how many); saved sets stay.
 - A Power BI dataset's own relationships, or a SQL Server database's foreign keys: `connections_import_relationships` (topic connections).
-- `erd_text`: the model as Mermaid. `erd_draw`: a diagram card on the Analyze board. With a project open both
-  draw only the tables it uses (open, in .sab/project.json, or named in its documents' code) and a join
-  only when both ends are; `scope=all` draws everything. `relationships_scope`: which tables are used,
+- `erd_text`: the model as Mermaid. With a project open it draws only the tables it uses (open, in
+  .sab/project.json, or named in its documents' code) and a join only when both ends are; `scope=all` draws everything. `relationships_scope`: which tables are used,
   which hidden, by connection. The model keeps every relationship either way.
 
 ## Compare (two tables side by side)
@@ -36,6 +35,3 @@ compare by themselves; the ERD draws the model of the open tables.
   `compare_clear_focus` (cross mode), `compare_remove`.
 - Diff mode keeps the rows that differ; `diff` options: tolerance (percent too), trim, ignore_case,
   skip, column, only_differing.
-- `compare_tie_out`: do both add up the same per group? Without group or measures it suggests them;
-  with them, each group ties or is off, off first. `compare_tie_out_show` filters both tables to one
-  group. A total that ties can hide groups that cancel out.

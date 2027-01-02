@@ -3,7 +3,7 @@
 The Tables page has buttons; this has commands. Each command is named for the part of the app it
 works on, then the action: `tabs_new_query` (the + tab), `table_filter` (the ribbon's Table row),
 `column_keep` (the Column row), `cell_exclude` (a cell's right-click menu), `steps_add` (the Table
-Transformations panel), `compare_create`, `analyze_add`. The prefix is the area, so a flat tool
+Transformations panel), `compare_create`. The prefix is the area, so a flat tool
 list sorts itself into the app's layout; AREAS below lists them in the order the app shows them.
 Some commands are composites of several server handlers that match one button on the page
 (`steps_apply_sql`, `steps_delete`, `table_matching`).
@@ -106,8 +106,7 @@ from swissarmybench.cli.command_kit import (
 # The MCP server also serves each as a resource: swissarmybench://index, swissarmybench://guide/<topic>.
 GUIDE_TOPICS: dict[str, str] = {
     "grids": "Tables and steps: data in, reading, the ribbon, steps, SQL, the page",
-    "analyze": "The Analyze page: the analyses, their cards on the board, dashboards, themes",
-    "relationships": "Keys and relationships: the finder, saved sets, the ERD, compare and tie-out",
+    "relationships": "Keys and relationships: the finder, saved sets, the ERD, compare",
     "connections": "Connections and catalogs: databases, files, Power BI, your own Python; key vaults, variables",
     "apis": "APIs: the library's API and web call blades, the explorer, calls, Return as table, Refresh",
     "structures": "Structures: JSON, YAML, XML and TOML as documents, their steps, lineage, tables, saving",
@@ -169,7 +168,6 @@ def health(a: dict[str, Any]) -> Any:
 from swissarmybench.cli import (  # noqa: E402, F401 (each registers its commands on import)
     commands_actions,
     commands_agent,
-    commands_analyze,
     commands_apis,
     commands_app,
     commands_blades,
@@ -213,7 +211,6 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("table", "Ribbon, Table row"),
     ("column", "Ribbon, Column row"),
     ("cell", "A cell's right-click menu"),
-    ("analyze", "The Analyze page: every analysis (analyze_run), its cards on the board, dashboards, themes"),
     ("row", "Rows"),
     ("steps", "Table Transformations panel and SQL box"),
     ("key_finder", "Key Finder"),
@@ -231,7 +228,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("structures", "Structures: JSON, YAML, XML and TOML as documents, their steps, Open as table, Save"),
     ("files", "Folders and files on this computer (the file chooser)"),
     ("workbench", "Workbench: notebooks, scripts, kernels, environments"),
-    ("project", "Projects: a folder (its files, and .sab/: tables, steps, Analyze, relationships)"),
+    ("project", "Projects: a folder (its files, and .sab/: tables, steps, relationships)"),
     ("projects", "The Project Explorer: every project as a card, sorted; the project types explained"),
     ("catalog", "Catalog explorer: a source database's tables and columns"),
     ("explorer", "Data Explorer: one search over connections, catalogs, open tables, variables, blades"),
@@ -284,10 +281,10 @@ OLD_ARGS: dict[tuple[str, str], str] = {("relationships_check", "tang"): "set"}
 
 # Commands that went, one release: an old call says why instead of "unknown".
 GONE_NAMES: dict[str, str] = {
-    "analyze_shape": "analyze_shape went (2026-11-19): analyze_check(table, analysis) says whether a table suits "
-    "an analysis, from its contract: what fits each slot, what is missing, the fixes.",
-    "analyze_defaults": "analyze_defaults went (2026-11-19): analyze_plan(analysis, table) gives the columns a "
-    "form starts on (never an identifier), and analyze_check each column's fit.",
+    "analyze_shape": "analyze_shape went (2026-11-19), and the Analyze page with it (2027-01-01): Swiss Army "
+    "Bench is for data modeling only.",
+    "analyze_defaults": "analyze_defaults went (2026-11-19), and the Analyze page with it (2027-01-01): Swiss "
+    "Army Bench is for data modeling only.",
     "app_autostart": "app_autostart went (2026-11-18): there is no tray and no start at sign-in any more; the "
     "server runs while the app is open (app_lifecycle says when it stops).",
     "app_frontend": "app_frontend went (2026-11-23): the Blazor front end is the only one, nothing to choose.",

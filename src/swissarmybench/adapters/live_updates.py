@@ -225,7 +225,7 @@ class LiveUpdates:
     async def broadcast(self, message: dict[str, Any]) -> None:
         """Send one notice to every page. Kinds: dataset_updated, dataset_closed,
         grid_updated (steps changed elsewhere, e.g. by an agent), grid_closed,
-        cards_updated, approval_requested, approval_resolved.
+        approval_requested, approval_resolved.
 
         Encoded once, then sent page by page, each send given SEND_TIMEOUT_SECONDS. Without the
         limit a page that stopped reading (a frozen tab, its buffers full) could hold up every page
