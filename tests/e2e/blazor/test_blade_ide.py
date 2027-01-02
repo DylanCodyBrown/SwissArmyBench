@@ -72,7 +72,26 @@ def test_a_starter_is_copied_as_your_own(browser: Browser, server: dict[str, Any
     page.close()
 
 
+# A DAX snippet of the user's own (the built-in HTML, Markdown and DAX snippets went, 2027-01-01).
+MADE_UP_SNIPPET = """# /// swissarmybench-blade
+# format = 1
+# name = "Made up date checks"
+# kind = "snippet"
+# description = "Days listed in a made-up date table"
+# tags = ["dax"]
+# family = "DAX"
+# language = "dax"
+# ///
+snippet = r\"\"\"
+EVALUATE ROW ( "Days listed", COUNTROWS ( DISTINCT ( '<<date table>>'[<<date column>>] ) ) )
+\"\"\"
+"""
+
+
 def test_insert_a_snippet_fills_its_placeholders(browser: Browser, server: dict[str, Any]) -> None:
+    blades = server["tmp"] / "state" / "library" / "blades"
+    blades.mkdir(parents=True, exist_ok=True)
+    (blades / "made_up_date_checks.blade.py").write_text(MADE_UP_SNIPPET, encoding="utf-8")
     path = str(server["tmp"] / "workbench" / "snippets.ipynb")
     cells = [{"kind": "dax", "source": "", "number": 1}]
     call(server, "POST", "/workbench/save", {"path": path, "cells": cells, "next_cell": 2})
@@ -81,9 +100,9 @@ def test_insert_a_snippet_fills_its_placeholders(browser: Browser, server: dict[
     cell.locator("button[aria-label='More actions']").click()
     page.locator(".context-menu [role=menuitem]:has-text('Insert a snippet…')").click()
     picker = page.locator(".dialog", has_text="Insert a DAX snippet")
-    picker.locator("input[aria-label='Search snippets']").fill("date table checks")
+    picker.locator("input[aria-label='Search snippets']").fill("date checks")
     picker.locator(".snippet-choice").first.click()
-    form = page.locator(".dialog", has_text="DAX date table checks")
+    form = page.locator(".dialog", has_text="Made up date checks")
     form.locator("input[aria-label='Date table']").fill("MadeUpDates")
     form.locator("input[aria-label='Date column']").fill("Day")
     form.locator("button:has-text('Insert')").click()

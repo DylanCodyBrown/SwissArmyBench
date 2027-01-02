@@ -5,7 +5,6 @@ app (read-only, Copy as your own, a snippet's form and its filled text) and for 
 from __future__ import annotations
 
 import ast
-import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -14,7 +13,7 @@ import pyarrow as pa
 import pytest
 from starlette.testclient import TestClient
 
-from swissarmybench.domain import html_cells, snippets
+from swissarmybench.domain import snippets
 from swissarmybench.domain.blades import FAMILIES, STARTERS, parse_blade, read_blade, write_blade
 from swissarmybench.domain.snippets import SnippetError, fill, placeholders
 from tests.conftest import AUTH, push
@@ -58,7 +57,7 @@ def filled(blade: dict[str, Any]) -> str:
 
 def test_every_starter_reads_and_is_in_one_of_the_families_in_order() -> None:
     found = blades()
-    assert len(found) == 94
+    assert len(found) == 63  # the HTML, Markdown and DAX snippets went (2027-01-01)
     counts = Counter(b["family"] for b in found)
     assert counts == {
         "Power BI": 13,
@@ -66,9 +65,6 @@ def test_every_starter_reads_and_is_in_one_of_the_families_in_order() -> None:
         "SharePoint": 5,
         "Excel": 3,
         "Files": 3,
-        "DAX": 11,
-        "HTML": 10,
-        "Markdown": 10,
         "Write": 37,
     }
     assert set(counts) == set(FAMILIES)
@@ -192,70 +188,6 @@ def test_a_broken_placeholder_or_a_line_break_is_refused() -> None:
         snippets.check("x", "sql")
 
 
-# ===== every snippet starter =====
-
-
-def _balanced(text: str) -> bool:
-    """DAX's brackets and quotes pair up (strings, table names and comments skipped)."""
-    stack: list[str] = []
-    pairs = {")": "(", "]": "["}
-    for line in text.split("\n"):
-        line = re.sub(r"--.*$", "", re.sub(r'"(?:[^"]|"")*"', '""', re.sub(r"'(?:[^']|'')*'", "''", line)))
-        if line.count('"') % 2 or line.count("'") % 2:
-            return False
-        for char in line:
-            if char in "([":
-                stack.append(char)
-            elif char in ")]":
-                if not stack or stack.pop() != pairs[char]:
-                    return False
-    return not stack
-
-
-@pytest.mark.parametrize(
-    "blade", [b for b in blades() if b.get("language") == "dax"], ids=lambda b: b["name"]
-)
-def test_a_dax_snippet_fills_and_is_well_formed(blade: dict[str, Any]) -> None:
-    text = filled(blade)
-    assert "<<" not in text and "EVALUATE" in text and text.strip()
-    assert _balanced(text), text
-
-
-@pytest.mark.parametrize(
-    "blade", [b for b in blades() if b.get("language") == "html"], ids=lambda b: b["name"]
-)
-def test_an_html_snippet_fills_with_inline_styles_and_nothing_from_outside(blade: dict[str, Any]) -> None:
-    text = filled(blade)
-    assert "<<" not in text and text.strip()
-    assert not re.search(r"https?://|//[a-z]|<link|@import|url\(|src=", text, re.IGNORECASE)
-    assert text.count("<div") == text.count("</div>")
-
-
-@pytest.mark.parametrize(
-    "blade", [b for b in blades() if b.get("language") == "markdown"], ids=lambda b: b["name"]
-)
-def test_a_markdown_snippet_says_the_names_it_reads_and_fills_as_text(blade: dict[str, Any]) -> None:
-    text = filled(blade)
-    assert "<<" not in text and text.strip()
-    # Its description ends with the names its {{ }} read, as filled with its own defaults.
-    said = re.search(r"\(reads (.+)\)$", blade["description"])
-    assert said, blade["description"]
-    listed = [] if said.group(1) == "no names" else said.group(1).split(", ")
-    assert html_cells.names(text) == listed
-    # Markdown only: nothing from outside, and no HTML (a Streamlit page's st.markdown shows it as text).
-    assert not re.search(r"https?://|<[a-z!/]", text, re.IGNORECASE)
-
-
-def _header(text: str, word: str) -> list[str]:
-    found = re.search(rf"^# {word}: (.*)$", text, re.MULTILINE)
-    assert found, f"no '# {word}:' line"
-    if word == "Makes" and ":" in found.group(1) and not found.group(1).startswith("nothing"):
-        # A typed Makes line: each name before its ":" type (`region: str = "All"; by_region: table`).
-        return [part.split(":")[0].strip() for part in found.group(1).split(";") if part.strip()]
-    words = found.group(1).split(" (")[0]
-    return [] if words.strip() == "nothing" else [w.strip() for w in words.split(",")]
-
-
 # ===== the pack in the app =====
 
 
@@ -267,17 +199,10 @@ def test_the_pack_is_listed_by_family_and_kept_apart_from_your_blades(client: Te
     assert families[len(FAMILIES) :] == []  # Power Apps' went with it (2026-12-03)
     first = listed["families"][0]["blades"][0]
     assert first["source"] == "starter" and first["pack"] == STARTERS
-    dax = next(f for f in listed["families"] if f["family"] == "DAX")["blades"]
-    ytd = next(b for b in dax if b["name"] == "DAX year to date")
-    assert ytd["language"] == "dax" and [p["name"] for p in ytd["placeholders"]] == [
-        "measure",
-        "table",
-        "date table",
-        "date column",
-    ]
+    assert not {"DAX", "HTML", "Markdown"} & set(families)  # the app-page snippets went (2027-01-01)
     assert client.get("/blades", headers=AUTH).json()["blades"] == []  # your own list stays yours
-    got = client.get("/blades/DAX%20year%20to%20date", headers=AUTH).json()
-    assert got["source"] == "starter" and got["placeholders"][0]["kind"] == "measure"
+    gone = client.get("/blades/DAX%20year%20to%20date", headers=AUTH)
+    assert gone.status_code == 400 and "went with the app-page starters" in gone.text
 
 
 def test_a_starter_is_read_only_and_copies_as_your_own(client: TestClient) -> None:
@@ -310,10 +235,8 @@ def test_a_starter_is_read_only_and_copies_as_your_own(client: TestClient) -> No
 def test_a_snippet_gives_its_form_and_its_filled_text(client: TestClient) -> None:
     pushed = push(client, "orders", pa.table({"region": ["North", "South"], "amount": [1.5, 2.0]}))
     assert pushed.status_code == 200, pushed.text
-    form = client.get("/blades/DAX%20year%20to%20date/snippet", headers=AUTH).json()
-    assert form["language"] == "dax"
-    refused = client.post("/blades/DAX%20year%20to%20date/snippet", json={"values": {}}, headers=AUTH)
-    assert refused.status_code == 400 and "Fill in Measure, Table, Date table, Date column" in refused.text
-    dax = client.get("/blades/DAX%20year%20to%20date/snippet?dataset=Finance/Sales%20model", headers=AUTH)
-    assert dax.json()["options"] == {"tables": [], "dataset": "Finance/Sales model"}  # no catalog loaded
-    assert "nothing to run" in client.post("/blades/DAX%20year%20to%20date/test", headers=AUTH).text
+    form = client.get("/blades/SQLite%20write/snippet", headers=AUTH).json()
+    assert form["language"] == "python"
+    refused = client.post("/blades/SQLite%20write/snippet", json={"values": {}}, headers=AUTH)
+    assert refused.status_code == 400 and "Fill in Connection" in refused.text
+    assert "nothing to run" in client.post("/blades/SQLite%20write/test", headers=AUTH).text
