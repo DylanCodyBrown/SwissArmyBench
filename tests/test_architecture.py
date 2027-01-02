@@ -212,8 +212,6 @@ def test_only_the_composition_root_and_the_server_build_adapters() -> None:
         "client/writes.py",
         # 2026-11-22 (phase 4): the SQL Write starters' write is the adapter's Sql, imported when one runs.
         "client/write_sql.py",
-        # 2026-11-22 (Plans/api-adapter.plan.md): sab.records: an envelope's records, api_adapter's table.
-        "client/api_client.py",
         # 2026-11-22 (Plans/excel.plan.md): a workbook's sheets in a SQL cell are the adapter's Excel read,
         # imported when a cell names a workbook.
         "client/sql_cell.py",

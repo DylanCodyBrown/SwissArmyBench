@@ -17,7 +17,7 @@ and does nothing but read the request, call the use case and shape the answer:
                            one moved, the code that named it pointed at the new one
   routes_apis.py           Add API: an OpenAPI document or a form made into API_<name>.py and a connection
   routes_api_explorer.py   the APIs page: the library's APIs, their operations, search, send, save a web call
-  routes_actions.py        every API's actions through api_adapter: list, describe, run, discover, build
+  routes_actions.py        every API's actions through api_adapter: list, describe, run, offer
   routes_structures.py     Structures: JSON, YAML, XML and TOML as documents, their steps, Open as grid, Save
   routes_folders.py        the page's own file picker: a folder's contents, its quick places, New folder
   routes_file_dialogs.py   the system's own file dialog, on the user's click (403 for the agent)

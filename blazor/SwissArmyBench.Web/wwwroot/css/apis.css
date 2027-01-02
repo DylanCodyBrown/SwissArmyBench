@@ -546,12 +546,6 @@
   gap: 8px;
 }
 
-.api-built-code {
-  max-height: 50vh;
-  overflow: auto;
-  white-space: pre;
-}
-
 .api-params {
   width: 100%;
   border-collapse: collapse;

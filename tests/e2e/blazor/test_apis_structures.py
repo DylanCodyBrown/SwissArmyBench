@@ -192,12 +192,12 @@ def test_open_a_structure_asks_for_a_file(browser: Browser, server: dict[str, An
     page.close()
 
 
-def test_what_it_answers_write_rows_and_discover(
+def test_what_it_answers_and_write_rows(
     browser: Browser, server: dict[str, Any], orders_service: Service
 ) -> None:
-    """An operation's What it answers (as its specification declares it, Run, Build: the cell's code to
-    copy with no project open), Write rows with this call (the rows, the mapping, a dry run that sends
-    nothing) and Discover with its Allow remembered (Take it back)."""
+    """An operation's What it answers (as its specification declares it, Run) and Write rows with this call
+    (the rows, the mapping, a dry run that sends nothing). Build and Discover went with API building
+    (2027-01-01)."""
     if not any(a["name"] == "Orders" for a in call(server, "GET", "/apis")["apis"]):
         call(
             server,
@@ -210,20 +210,9 @@ def test_what_it_answers_write_rows_and_discover(
     learned = page.locator(".api-learned")
     expect(learned.locator(".api-learned-line")).to_be_visible()
     expect(learned.locator(".api-learned-kind")).to_be_visible()
-    learned.locator("button:has-text('Notebook cell')").click()
-    shown = page.locator(".dialog[aria-label='A notebook cell']")
-    expect(shown.locator(".api-built-code")).to_contain_text("sab.run")
-    shown.locator("button:has-text('Close')").click()
+    expect(learned.locator("button:has-text('Notebook cell')")).to_have_count(0)
     learned.locator("button.api-run").click()
     expect(page.locator(".note-corner")).to_contain_text("page")
-    call(server, "POST", "/project/new", {"name": "Made up builds"})
-    learned.locator("button:has-text('Script function')").click()
-    pick = page.locator(".dialog[aria-label='Put the function in a script']")
-    expect(pick.locator("select[aria-label=Script]")).to_be_visible()
-    expect(pick.locator("input[aria-label='New script']")).to_have_value("api_functions.py")
-    pick.locator("button:has-text('Cancel')").click()
-    call(server, "POST", "/project/close", {})
-    call(server, "POST", "/samples/store", {})  # the project's close closed its tables
 
     page.locator(".api-operations a", has_text="POST").first.click()
     page.locator("button:has-text('Write rows with this call')").click()
@@ -234,13 +223,5 @@ def test_what_it_answers_write_rows_and_discover(
     expect(write.locator(".api-write-result")).to_contain_text("Nothing was sent.")
     write.locator("button:has-text('Back')").click()
     expect(page.locator(".api-write-screen")).to_have_count(0)
-
-    page.locator(".api-discover").click()
-    allow = page.locator(".dialog", has_text="Discover")
-    if allow.count():
-        allow.locator("button:has-text('Allow')").first.click()
-    expect(page.locator(".note-corner")).to_contain_text("nothing that writes", timeout=30000)
-    expect(page.locator(".api-discover-allowed")).to_contain_text("Discover allowed since")
-    page.locator(".api-discover-forget").click()
-    expect(page.locator(".api-discover-allowed")).to_have_count(0)
+    expect(page.locator(".api-discover")).to_have_count(0)
     page.close()

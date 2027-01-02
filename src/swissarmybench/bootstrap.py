@@ -1440,13 +1440,8 @@ def _actions_part(b: Built) -> None:
     sandbox that was built here went, 2027-01-01.)"""
     ws = b.ws
     b.actions = Actions(
-        ws, b.api_explorer, ApiFiles(), b.sab_projects.open_folder, b.approvals,
-        lambda: datetime.now(UTC).date().isoformat(), api_adapter=api_adapter,
-        changed=b.code_files.touched,
-        show=lambda path, at: b.workbench_window.ask(
-            "file.openCell" if "cell" in at else "file.openAt", {"path": path, **at}, "app"
-        ),
-        stats=b.call_stats,
+        ws, b.api_explorer, ApiFiles(), b.approvals,
+        lambda: datetime.now(UTC).date().isoformat(), api_adapter=api_adapter, stats=b.call_stats,
     )  # fmt: skip
 
 

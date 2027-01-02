@@ -95,7 +95,7 @@ def test_every_allow_says_what_it_asks_and_what_stays() -> None:
     calls = _allowed_calls()
     # 31 in the base's services (one through each of three services' own _allow), the rest in the built-in
     # features (Accounting's and Power BI's went, 2027-01-01).
-    assert len(calls) >= 33  # the data sandbox's went too
+    assert len(calls) >= 32  # the data sandbox's went too, and Discover's
     bad = []
     for where, call in calls:
         given = {k.arg for k in call.keywords}

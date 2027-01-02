@@ -22,7 +22,7 @@ flowchart TB
         services["services<br/>90 modules"]
         adapters["adapters<br/>50 modules"]
         cli["cli<br/>40 modules"]
-        client["client<br/>22 modules"]
+        client["client<br/>21 modules"]
         root["root<br/>3 modules"]
         server["server<br/>87 modules"]
         bootstrap["bootstrap<br/>1 module"]
@@ -44,7 +44,7 @@ flowchart TB
     bootstrap -->|1| settings
     cli -->|1| client
     cli -->|1| root
-    client -->|8| adapters
+    client -->|6| adapters
     client -->|16| domain
     client -->|1| root
     ext_copilot -->|1| adapters
@@ -63,7 +63,7 @@ flowchart TB
     mcp -->|1| root
     mcp -->|1| server
     mcp -->|1| settings
-    root -->|8| client
+    root -->|7| client
     root -->|3| domain
     server -->|8| adapters
     server -.->|1| bootstrap
@@ -72,7 +72,7 @@ flowchart TB
     server -->|9| root
     server -->|84| services
     server -->|3| settings
-    services -->|359| domain
+    services -->|358| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -101,13 +101,13 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 357 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 356 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
 | services | the use cases | 90 | 76 | 117 | 0.61 | 338 | 180 | 0.53 | 0.14 |
-| adapters | the driven edge: DuckDB, files, the keyring | 50 | 15 | 46 | 0.75 | 116 | 3 | 0.03 | 0.22 |
+| adapters | the driven edge: DuckDB, files, the keyring | 50 | 14 | 46 | 0.77 | 116 | 3 | 0.03 | 0.21 |
 | cli | the agent's commands | 40 | 3 | 2 | 0.40 | 5 | 0 | 0.00 | 0.60 |
-| client | the plain client and the kernel's helpers | 22 | 5 | 17 | 0.77 | 25 | 0 | 0.00 | 0.23 |
-| root | the package's own modules: its public face, stats, sab_excel, extensions | 3 | 13 | 11 | 0.46 | 4 | 0 | 0.00 | 0.54 |
+| client | the plain client and the kernel's helpers | 21 | 5 | 16 | 0.76 | 24 | 0 | 0.00 | 0.24 |
+| root | the package's own modules: its public face, stats, sab_excel, extensions | 3 | 13 | 10 | 0.43 | 4 | 0 | 0.00 | 0.57 |
 | server | the HTTP door and what starts a process | 87 | 4 | 131 | 0.97 | 42 | 1 | 0.02 | 0.01 |
 | bootstrap | the composition root | 1 | 1 | 151 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 7 | 1.00 | 2 | 0 | 0.00 | 0.00 |
@@ -128,8 +128,8 @@ low by design and its D says little; the measure bites for the components that h
 | `swissarmybench.adapters.atomic_files` | 33 |
 | `swissarmybench.domain.connections` | 26 |
 | `swissarmybench.domain.table_cells` | 24 |
-| `swissarmybench.domain.notebooks` | 23 |
 | `swissarmybench.domain.steps` | 22 |
+| `swissarmybench.domain.notebooks` | 21 |
 | `swissarmybench.domain.project_paths` | 20 |
 | `swissarmybench.domain.grids` | 17 |
 | `swissarmybench.services.background` | 16 |

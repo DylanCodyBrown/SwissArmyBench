@@ -1,7 +1,4 @@
-using System.Text.RegularExpressions;
-
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Apis;
@@ -12,9 +9,6 @@ namespace SwissArmyBench.Web.Pages.Apis;
 public sealed partial class ApiLearnedSection : IDisposable
 {
     private const int SettleMilliseconds = 200;
-
-    /// <summary>The project's files a built function never goes into (the server refuses them too).</summary>
-    private static readonly HashSet<string> _notScripts = ["API.py", "data.py", "adapter.py", "api_adapter.py", "connections.py", "sab_api.py"];
 
     private static readonly Dictionary<string, string> _maps = new()
     {
@@ -30,11 +24,6 @@ public sealed partial class ApiLearnedSection : IDisposable
     private ActionContract? _contract;
     private Exception? _error;
     private bool _running;
-    private string? _building;
-    private IReadOnlyList<string>? _scripts;
-    private string _script = string.Empty;
-    private string _newScript = "api_functions.py";
-    private (string Title, string Code)? _code;
     private CancellationTokenSource? _settle;
 
     [Inject]
@@ -45,12 +34,6 @@ public sealed partial class ApiLearnedSection : IDisposable
 
     [Inject]
     private Notes Notes { get; set; } = default!;
-
-    [Inject]
-    private NavigationManager Nav { get; set; } = default!;
-
-    [Inject]
-    private IJSRuntime Js { get; set; } = default!;
 
     [Parameter, EditorRequired]
     public string Api { get; set; } = string.Empty;
@@ -63,7 +46,7 @@ public sealed partial class ApiLearnedSection : IDisposable
     [Parameter]
     public bool Writes { get; set; }
 
-    /// <summary>The inputs as typed on the operation's form, for Run and Build.</summary>
+    /// <summary>The inputs as typed on the operation's form, for Run.</summary>
     [Parameter]
     public Func<IReadOnlyDictionary<string, string>> Inputs { get; set; } = () => new Dictionary<string, string>();
 
@@ -115,62 +98,6 @@ public sealed partial class ApiLearnedSection : IDisposable
         await DrawAsync();
     }
 
-    /// <summary>Script function: the script it goes into, one of the open project's or a new one; with no project
-    /// open, the code is shown to copy.</summary>
-    private Task PickScriptAsync() => GuardAsync(async () =>
-    {
-        var got = await Apis.ScriptsAsync();
-        if (got.Project is null)
-        {
-            await BuildAsync("function");
-            return;
-        }
-        _scripts = [.. got.Documents.Select(d => d.Path).Where(p => !_notScripts.Contains(p.Split('/')[^1]) && !ClientFile().IsMatch(p))];
-        _script = _scripts.FirstOrDefault() ?? string.Empty;
-    });
-
-    private async Task PutItThereAsync()
-    {
-        var path = _script.Length > 0 ? _script : _newScript.Trim().Length > 0 ? _newScript.Trim() : "api_functions.py";
-        _scripts = null;
-        await BuildAsync("function", path);
-    }
-
-    /// <summary>Build: put where it belongs and opened there (Notebooks at the cell, Scripts at the line), else the
-    /// code to copy.</summary>
-    private async Task BuildAsync(string kind, string? path = null)
-    {
-        _building = kind;
-        await GuardAsync(async () =>
-        {
-            var asked = new Dictionary<string, object?> { ["api"] = Api, ["action"] = Action, ["as"] = kind, ["inputs"] = Inputs() };
-            if (path is not null)
-            {
-                asked["path"] = path;
-            }
-            var got = await Apis.BuildAsync(asked);
-            if (got.Path is { } file)
-            {
-                var page = file.EndsWith(".ipynb", StringComparison.OrdinalIgnoreCase) ? "notebooks" : "scripts";
-                var at = got.Cell is { } cell ? $"&cell={cell}" : got.Line is { } line ? $"&line={line}" : string.Empty;
-                Nav.NavigateTo($"{page}?path={Uri.EscapeDataString(file)}{at}");
-            }
-            else if (got.Code is { } code)
-            {
-                _code = (kind == "cell" ? "A notebook cell" : "A script function", code);
-            }
-        });
-        _building = null;
-    }
-
-    private async Task CopyCodeAsync()
-    {
-        if (_code is { } shown && await Js.InvokeAsync<bool>("sab.copy", shown.Code))
-        {
-            _ = Notes.SayAsync("Copied: paste it where you want it");
-        }
-    }
-
     private async Task GuardAsync(Func<Task> work)
     {
         try
@@ -183,7 +110,7 @@ public sealed partial class ApiLearnedSection : IDisposable
         }
     }
 
-    /// <summary>Its shape learned or drifted elsewhere (the agent's run, a notebook's sab.run, Discover): shown here too.</summary>
+    /// <summary>Its shape learned or drifted elsewhere (the agent's run): shown here too.</summary>
     private void OnNotice(Notice notice)
     {
         if (notice.Type != "api_shape_changed" || notice.Text("api") != Api || (notice.Text("action") is { Length: > 0 } of && of != Action))
@@ -207,9 +134,6 @@ public sealed partial class ApiLearnedSection : IDisposable
             StateHasChanged();
         });
     }
-
-    [GeneratedRegex(@"(^|/)API_\w+\.py$")]
-    private static partial Regex ClientFile();
 
     public void Dispose()
     {

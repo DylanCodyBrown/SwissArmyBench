@@ -8,11 +8,9 @@ specifications only; each call is api_adapter's run, one envelope.
   run       one call (inputs checked first); a call that writes, by the agent, waits for the user's Allow; the
             endpoint's shape kept (apis/<name>/shapes/<action>.json, types only), its change said once
   shape     the kept shape and the contract; answer a rename offered (taken or declined, remembered)
-  discover  the read-only probe, on the user's Allow, asked once per API and remembered with the API (the
-            library's apis/<name>/discover.json), the agent's too, until it is taken back (allow): each
-            read endpoint called once at its smallest page, the shapes kept, values not
-  build     a notebook cell put into the project's data.ipynb, or a script function put into a script the
-            user picks (each opened there); nothing built until asked
+
+Discover (and its Allow file) and Build's notebook cell and script function went with API building (the owner,
+2027-01-01: "apis connections stay but building goes away"): their calls answer in one sentence.
 
 A library API's calls run in a child process through its API blade (its sign-in, its secrets resolved there).
 Values are never written anywhere: a shape holds paths and types only; the last call is memory only.
@@ -31,21 +29,15 @@ from typing import Any, Protocol
 
 from swissarmybench.domain import api_actions as rules
 from swissarmybench.domain import apis as api_rules
-from swissarmybench.domain import notebooks
-from swissarmybench.domain.api_actions import BuildError
 from swissarmybench.services.changes import raised
 from swissarmybench.services.ports import Approvals
-from swissarmybench.services.workspace import Conflict, NotFound, Refused, Workspace
-
-DISCOVER_CALLS = 20  # calls a discovery makes at most
+from swissarmybench.services.workspace import Conflict, NotFound, Workspace
 
 
 class Files(Protocol):
     def read(self, path: str) -> str | None: ...
 
     def write(self, path: str, text: str) -> None: ...
-
-    def forget(self, path: str) -> bool: ...
 
 
 class Explorer(Protocol):
@@ -84,25 +76,19 @@ class Actions:
         ws: Workspace,
         explorer: Explorer,
         files: Files,  # the library's and the project's files (written whole, only when the bytes change)
-        project: Callable[[], str | None],
         approvals: Approvals,
         today: Callable[[], str],
         to_thread: Callable[..., Awaitable[Any]] = asyncio.to_thread,
         api_adapter: ModuleType | None = None,  # adapters/api_adapter.py, the module (the root hands it in)
-        changed: Callable[[str, str], Awaitable[Any]] | None = None,  # a code file written: every window told
-        show: Callable[[str, dict[str, Any]], Awaitable[Any]] | None = None,  # a document opened at a place
         stats: Stats | None = None,  # each envelope's facts
     ) -> None:
         self.ws = ws
         self._explorer = explorer
         self._files = files
-        self._project = project
         self._approvals = approvals
         self._today = today
         self._thread = to_thread
         self._aa: Any = api_adapter
-        self._changed = changed
-        self._show = show
         self._stats = stats
         self._last: dict[tuple[str, str], dict[str, Any]] = {}  # the last call of each action (memory only)
 
@@ -181,38 +167,6 @@ class Actions:
                 {"type": "api_shape_changed", "api": api, "action": action, "words": words}
             )
 
-    # ===== Discover's Allow, remembered per API =====
-
-    def _allow_path(self, entry: dict[str, Any]) -> str:
-        return _join(str(entry["folder"]), rules.ALLOW_FILE)
-
-    def _allowed_since(self, name: str, entry: dict[str, Any]) -> str | None:
-        """The day the user allowed this API's discovery (None: not allowed, or taken back)."""
-        return rules.allowed_since(self._files.read(self._allow_path(entry)))
-
-    def _remember_allow(self, name: str, entry: dict[str, Any]) -> None:
-        path = self._allow_path(entry)
-        text = rules.allow_text(self._today())
-        if rules.allowed_since(self._files.read(path)) is None:  # kept once: the day it was given
-            self._files.write(path, text)
-
-    async def allow(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"api", "allow": false}: Discover's Allow taken back (the user's, or the agent's: it only ever
-        narrows). Giving it is the user's answer to Discover's own question, never this call."""
-        given = body if isinstance(body, dict) else {}
-        name, _doc, entry = await self._spec(str(given.get("api") or ""))
-        if given.get("allow") is not False:
-            raise Refused('Discover asks for its Allow itself: this only takes it back ({"allow": false}).')
-        path = self._allow_path(entry)
-        had = self._allowed_since(name, entry) is not None
-        self._files.forget(path)
-        if had:
-            self.ws.audit.write(who, "api_discover_allow", name, allowed=False)
-            await self.ws.live.broadcast(
-                {"type": "api_shape_changed", "api": name, "action": None, "words": ""}
-            )
-        return {"api": name, "allowed": False}
-
     # ===== list and describe =====
 
     async def list(self, body: Any = None, who: str = "user") -> dict[str, Any]:
@@ -244,15 +198,7 @@ class Actions:
                         "offers": len(learned["offers"]),
                     }
                 )
-            since = self._allowed_since(real, entry)
-            apis.append(
-                {
-                    "api": real,
-                    "allowed": since is not None,
-                    "allowed_since": since,
-                    "actions": listed,
-                }
-            )
+            apis.append({"api": real, "actions": listed})
         return {"apis": apis}
 
     async def describe(self, api: str, action: str, who: str = "user") -> dict[str, Any]:
@@ -348,122 +294,6 @@ class Actions:
             raise Conflict(f"{name}'s API blade answered nothing.")
         found = json.loads(str(rows[0]["envelope"]))
         return found if isinstance(found, dict) else {}
-
-    # ===== discover =====
-
-    async def discover(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"api"}: the read-only probe on the user's Allow (asked once per API and remembered with it until
-        taken back; the agent's too), each read endpoint once at its smallest page; the shapes kept, values
-        not; what each maps to."""
-        given = body if isinstance(body, dict) else {}
-        name, doc, entry = await self._spec(str(given.get("api") or ""))
-        found = self._actions_of(name, doc)
-        reads = sum(1 for a in found.values() if not a.writes)
-        if self._allowed_since(name, entry) is None:
-            detail = (
-                f"Discover {name}: up to {min(reads, DISCOVER_CALLS)} read-only calls (one GET per read "
-                "endpoint, the smallest page). Nothing that writes is called; no value is kept. Your "
-                "answer is remembered for this API until you take it back on the APIs page."
-            )
-            await self._approvals.allowed(
-                who,
-                subject=name,
-                action="discover the API",
-                detail=detail,
-                otherwise="nothing was called",
-                even_the_user=True,  # remembered with the API: the user's first Discover asks too
-            )
-            self._remember_allow(name, entry)
-            self.ws.audit.write(who, "api_discover_allow", name, allowed=True)
-        known = {n: self._shape(self._shape_path(name, entry, n)) for n in found}
-        actions = {n: a.to_json() for n, a in found.items()}
-        found_text, known_text = json.dumps(json.dumps(actions)), json.dumps(json.dumps(known))
-        command = _child_command(
-            "_aa.discover({n: _aa.Action.from_json(a) for n, a in _j.loads(" + found_text + ").items()}, "
-            "api=_aa.from_client(conn), known=_j.loads(" + known_text + f"), max_calls={DISCOVER_CALLS})"
-        )
-        learned = await self._in_child(name, command)
-        for action, answer in learned["answers"].items():
-            if self._stats is not None:
-                self._stats.api(answer, {})
-            await self._kept(name, entry, action, answer, who)
-        self.ws.audit.write(who, "api_discovered", name, calls=learned["calls"])
-        await self.ws.live.broadcast({"type": "api_shape_changed", "api": name, "action": None, "words": ""})
-        contracts = {
-            n: self._aa.learn(self._shape(self._shape_path(name, entry, n)), a) for n, a in found.items()
-        }
-        return {
-            "api": name,
-            "calls": learned["calls"],
-            "skipped": learned["skipped"],
-            "pairs": learned["pairs"],
-            "failed": {n: a["error"] for n, a in learned["answers"].items() if not a["ok"]},
-            "contracts": contracts,
-        }
-
-    # ===== build =====
-
-    async def build(self, body: Any, who: str = "user") -> dict[str, Any]:
-        """{"api", "action", "as": cell | function, "inputs"?, "path"?, "insert"?}: what the endpoint builds
-        into, by its learned shape. A cell is put at the end of the open
-        project's data.ipynb; a function at the end of the script `path` names (inside the project; made when
-        it is not there): {"code", "path", "cell" | "line"}, the document opened there for the agent's (the
-        page opens its own). With no project open, no `path` for a function, or "insert": false, the code
-        alone is answered, to copy."""
-        given = body if isinstance(body, dict) else {}
-        made = str(given.get("as") or "")
-        if made not in rules.BUILDS:
-            raise ValueError(f"Build as one of {', '.join(rules.BUILDS)}.")
-        name, one, _, entry = await self._action(str(given.get("api") or ""), str(given.get("action") or ""))
-        contract = self._aa.learn(self._shape(self._shape_path(name, entry, one.name)), one)
-        kind = str(contract["kind"])
-        api_name = name
-        folder = self._project() if given.get("insert", True) is not False else None
-        if made == "cell":
-            inputs = dict(given.get("inputs") or {})
-            code = rules.cell(api_name, one.to_json(), inputs, kind)
-            if folder is None:
-                return {"as": "cell", "code": code}
-            path = _join(folder, rules.DATA_NOTEBOOK)
-            try:
-                written, number = rules.with_cell(
-                    self._files.read(path) or notebooks.write_notebook([]), code
-                )
-            except notebooks.NotebookError as error:
-                raise Conflict(f"{rules.DATA_NOTEBOOK} does not read as a notebook: {error}") from None
-            return {"as": "cell", "code": code} | await self._put(
-                path, written, {"cell": number}, who, name, one
-            )
-        code = rules.function(api_name, one.to_json(), kind)
-        if folder is None or not given.get("path"):
-            return {"as": "function", "code": code}
-        function = rules.python_name(one.name)
-        try:
-            path = _join(folder, rules.script_path(given.get("path")))
-            written, line = rules.with_function(self._files.read(path), code, function)
-        except BuildError as error:
-            raise Conflict(str(error)) from None
-        placed = await self._put(path, written, {"line": line}, who, name, one)
-        return {"as": "function", "code": code, "name": function} | placed
-
-    async def _put(
-        self, path: str, text: str, at: dict[str, Any], who: str, api: str, one: Any
-    ) -> dict[str, Any]:
-        """Build's code written into its document (whole, only when its bytes change), every window told,
-        the Session log too; for the agent the document is shown at the place when its page is open."""
-        if self._files.read(path) != text:
-            self._files.write(path, text)
-            if self._changed is not None:
-                await self._changed(path, who)
-        self.ws.audit.write(who, "api_built", f"{api} {one.name}", path=path, **at)
-        opened = False
-        if who == "agent" and self._show is not None:
-            try:
-                await self._show(path, at)
-                opened = True
-            except Exception:  # no Notebooks or Scripts page open: the answer says where it went
-                opened = False
-        return {"path": path, **at} | ({"opened": opened} if who == "agent" else {})
 
 
 def _fields(shape: dict[str, Any] | None) -> dict[str, Any] | None:

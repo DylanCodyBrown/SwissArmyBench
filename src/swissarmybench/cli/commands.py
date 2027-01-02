@@ -219,7 +219,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("variables", "Settings and secrets (the Environment's tab): this computer's variables, sources, uses"),
     ("library", "The library: the folder of connections, APIs, vaults, blades, variables (a Git repository)"),
     ("team", "Settings' Team box: join, start or leave a team (one GitHub repository, its projects/)"),
-    ("actions", "Every API's actions through api_adapter: list, run, shapes and drift, discover, build"),
+    ("actions", "Every API's actions through api_adapter: list, run, shapes and drift"),
     ("environment", "The Environment: everything the project holds, where each is used, its libraries"),
     ("apis", "APIs: each API added with Add API, its operations' inputs and outputs, Try it, Refresh"),
     ("structures", "Structures: JSON, YAML, XML and TOML as documents, their steps, Open as table, Save"),

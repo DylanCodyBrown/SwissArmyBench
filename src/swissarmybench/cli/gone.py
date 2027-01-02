@@ -37,7 +37,7 @@ APP_BUILDERS: dict[str, str] = {
         for name in ("sharing_start", "sharing_status", "sharing_stop")
     },
     "api": "api went (2026-12-03): the project's local sandbox API (API.py) went; every other API feature "
-    "stays: apis_* (Add API, explore, Try it, web calls as tables) and actions_* (run, discover, build).",
+    "stays: apis_* (Add API, explore, Try it, web calls as tables) and actions_* (list, run, shape).",
 }
 
 _ACCOUNTING = (

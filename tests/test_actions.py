@@ -1,8 +1,9 @@
 """Every API's actions through api_adapter in the app (services/actions.py; Plans/api-adapter.plan.md), over
 HTTP on a live server: a library API added from its specification (tests/api_standins.py, made up).
 Run through the API blade's child process; the shape kept in the library
-(types only, never a value); a drift said once; discover on the user's Allow, once; a write by the agent waits
-for Allow; Build's cell and function; sab.run from Python. Every row is made up."""
+(types only, never a value); a drift said once; a write by the agent waits for Allow. Discover, Build's cell
+and function and sab.run went with API building (2027-01-01): each answers in one sentence. Every row is made
+up."""
 
 from __future__ import annotations
 
@@ -166,79 +167,6 @@ def test_a_drift_is_said_once_and_a_required_field_fails_the_call(
     assert not required["ok"] and required["error"]["where"] == "region"
 
 
-def test_discover_asks_once_probes_reads_only_and_keeps_shapes(
-    live: int, service: Service, tmp_path: Path
-) -> None:
-    add_orders(live, service)
-    thread, out = in_background(lambda: ask(live, "POST", "/actions/discover", {"api": "Orders"}, agent=True))
-    words = answer_next(live, False)
-    thread.join(60)
-    assert "read-only" in words and "declined" in out["error"]
-    assert not (library(tmp_path) / "Orders" / "shapes").exists()  # nothing was called
-    before = len(service.seen)
-    thread, out = in_background(lambda: ask(live, "POST", "/actions/discover", {"api": "Orders"}, agent=True))
-    answer_next(live, True)
-    thread.join(120)
-    found = out["answer"]
-    called = service.seen[before:]
-    assert {c["method"] for c in called} == {"GET"} and found["calls"] == 4
-    assert found["skipped"] == {"create_order": "it writes: learned from the specification"}
-    assert {"master": "list_orders", "detail": "get_order", "by": "order_id", "input": "order_id"} in found[
-        "pairs"
-    ]
-    assert found["contracts"]["get_order"]["learned"] and found["contracts"]["get_order"]["maps_to"] == [
-        "detail",
-        "form",
-    ]
-    files = sorted(p.name for p in (library(tmp_path) / "Orders" / "shapes").iterdir())
-    assert files == ["get_order.json", "list_clients.json", "list_orders.json", "list_regions.json"]
-    # Allowed once: the second discovery asks nothing.
-    again = ask(live, "POST", "/actions/discover", {"api": "Orders"}, agent=True)
-    assert again["calls"] == 4
-
-
-def test_discovers_allow_is_kept_with_the_api_until_it_is_taken_back(
-    live: int, service: Service, tmp_path: Path
-) -> None:
-    """The owner, 2026-11-22: Discover's Allow is remembered per API, kept with the API in the library (the
-    agent's too), until the user takes it back on the APIs page."""
-    from swissarmybench.domain import api_actions
-
-    add_orders(live, service)
-    kept = library(tmp_path) / "Orders" / "discover.json"
-    listed = ask(live, "GET", "/actions?api=Orders")["apis"][0]
-    assert listed["allowed"] is False and listed["allowed_since"] is None and not kept.exists()
-    thread, out = in_background(lambda: ask(live, "POST", "/actions/discover", {"api": "Orders"}, agent=True))
-    words = answer_next(live, True)
-    thread.join(120)
-    assert out["answer"]["calls"] == 4 and "remembered for this API until you take it back" in words
-    text = kept.read_text(encoding="utf-8")
-    since = json.loads(text)["since"]
-    assert json.loads(text) == {"allowed": True, "since": since} and text == api_actions.allow_text(since)
-    listed = ask(live, "GET", "/actions?api=Orders")["apis"][0]
-    assert listed["allowed"] is True and listed["allowed_since"] == since
-    # Remembered: the user's own discovery asks nothing, and the file's bytes do not change.
-    assert ask(live, "POST", "/actions/discover", {"api": "Orders"})["calls"] == 4
-    assert not ask(live, "GET", "/agent/approvals")["pending"] and kept.read_text(encoding="utf-8") == text
-    # It is given only by the answer to Discover's own question: never by this call, whoever makes it.
-    for agent in (True, False):
-        with pytest.raises(AssertionError, match="only takes it back"):
-            ask(live, "POST", "/actions/allow", {"api": "Orders", "allow": True}, agent=agent)
-    # Taken back (the agent may: it only narrows): the file goes, and the next discovery asks again.
-    assert ask(live, "POST", "/actions/allow", {"api": "Orders", "allow": False}, agent=True) == {
-        "api": "Orders",
-        "allowed": False,
-    }
-    assert not kept.exists() and ask(live, "GET", "/actions?api=Orders")["apis"][0]["allowed"] is False
-    thread, out = in_background(lambda: ask(live, "POST", "/actions/discover", {"api": "Orders"}))
-    answer_next(live, False)
-    thread.join(60)
-    assert "declined" in out["error"] and not kept.exists()
-    ask(live, "POST", "/actions/allow", {"api": "Orders", "allow": False})  # nothing to take back: no error
-    log = json.dumps(ask(live, "GET", "/session-log?who=both"))
-    assert "Allowed Discover for the API Orders" in log and "Took back Discover" in log
-
-
 def test_a_write_by_the_agent_waits_for_allow(live: int, service: Service) -> None:
     add_orders(live, service)
     body = {
@@ -258,24 +186,14 @@ def test_a_write_by_the_agent_waits_for_allow(live: int, service: Service) -> No
     assert mine["status"] == 201
 
 
-def test_build_a_cell_and_a_function_and_sab_run(live: int, service: Service) -> None:
-    add_orders(live, service)
-    ask(live, "POST", "/actions/run", {"api": "Orders", "action": "list_orders"})
-    cell = ask(
-        live,
-        "POST",
-        "/actions/build",
-        {"api": "Orders", "action": "list_orders", "as": "cell", "inputs": {"status": "open"}},
-    )
-    assert 'answer = sab.run("Orders", "list_orders", {"status": "open"})' in cell["code"]
-    assert "list_orders = sab.records(answer)" in cell["code"]
-    function = ask(live, "POST", "/actions/build", {"api": "Orders", "action": "get_order", "as": "function"})
-    assert "def get_order(order_id):" in function["code"] and 'return answer["record"]' in function["code"]
+def test_discover_build_and_sab_run_answer_in_one_sentence() -> None:
     import swissarmybench as sab
+    from swissarmybench.cli.api import CommandError
+    from swissarmybench.cli.commands_actions import actions_command
 
-    answer = sab.run("Orders", "list_orders", {"status": "shipped"})
-    table = sab.records(answer)
-    assert table.num_rows == 8 and table.column_names == ["order_id", "amount", "status"]
-    namespace: dict[str, Any] = {}
-    exec(function["code"], namespace)  # noqa: S102 (the code Build made, over made-up orders)
-    assert namespace["get_order"](5)["order_id"] == 5
+    for action in ("discover", "allow", "build"):
+        with pytest.raises(CommandError, match="went with API building"):
+            actions_command({"action": action, "api": "Orders"})
+    for name in ("run", "records"):
+        with pytest.raises(AttributeError, match="API building"):
+            getattr(sab, name)
