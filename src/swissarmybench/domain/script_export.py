@@ -75,7 +75,7 @@ def script_cells(text: str) -> list[ExportCell]:
     parsed = table_cells.parse_script(text)
     return [
         ExportCell(
-            "html" if c.html else "code",
+            "code",
             c.source,
             role=c.role,
             table=c.table,
@@ -745,11 +745,6 @@ class _Planning:
             return  # the Tables group's headings: the app's own
         if cell.kind == "markdown":
             self.blocks.append(Block(label, tuple(cell.source.strip().split("\n")), markdown=True))
-        elif cell.kind == "html":
-            self.skipped.append(f"{label}: an HTML cell only shows a design")
-            self.blocks.append(
-                Block(label, (f"# {label}: an HTML cell, a design shown in the notebook: left out",))
-            )
         elif cell.kind in ("sql", "dax"):
             self.query(cell, label, index)
         else:
@@ -782,7 +777,7 @@ class _Planning:
             )
             return True
         if held.lstrip().startswith("%%html"):
-            self.skipped.append(f"{label}: an HTML cell only shows a design")
+            self.skipped.append(f"{label}: a %%html cell only shows HTML")
             return True
         return False
 

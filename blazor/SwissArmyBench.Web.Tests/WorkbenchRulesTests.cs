@@ -9,7 +9,7 @@ using Xunit;
 namespace SwissArmyBench.Web.Tests;
 
 /// <summary>The Notebooks and Scripts pages' small rules: a structure's search and paths, which files are a structure's
-/// tab, a script's numbered and HTML cells, and the Tables group's line with its cell links.</summary>
+/// tab, a script's numbered cells, and the Tables group's line with its cell links.</summary>
 public sealed class WorkbenchRulesTests : AppTestContext
 {
     private static readonly JsonElement _orders = JsonDocument.Parse("""{"orders": [{"id": 1, "city": "Northby"}, {"id": 2, "city": "Southby"}], "order date": "x"}""").RootElement;
@@ -42,14 +42,12 @@ public sealed class WorkbenchRulesTests : AppTestContext
         Assert.Equal(structure, StructureFiles.IsStructure(path));
 
     [Fact]
-    public void A_scripts_numbered_and_html_cells()
+    public void A_scripts_numbered_cells()
     {
-        const string text = "a = 1\n# %% [3] made\nb = 2\nc = 3\n# %% [7] [html] height=200\n\"\"\"<p>{{ b }}</p>\"\"\"\n";
+        const string text = "a = 1\n# %% [3] made\nb = 2\nc = 3\n# %% [7] height=200\nd = 4\n";
         Assert.Null(ScriptCells.CellAt(text, 1));
         Assert.Equal(3, ScriptCells.CellAt(text, 4));
         Assert.Equal(5, ScriptCells.LineOf(text, 7));
-        var html = Assert.Single(ScriptHtml.Cells(text, new Dictionary<int, CellModel>()));
-        Assert.Equal(("<p>{{ b }}</p>", 7, 200), (html.Source, html.Number, html.Height ?? 0));
     }
 
     [Fact]

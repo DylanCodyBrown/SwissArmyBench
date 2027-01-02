@@ -2,14 +2,16 @@
 Pure rules: no I/O. Plans/workbench-and-connections.plan.md.
 
 A notebook here is a list of cells, each code (Python), sql (run on a connection), dax (run on one
-dataset of a Power BI workspace), html (a design: domain/html_cells.py) or markdown, with the outputs
+dataset of a Power BI workspace) or markdown, with the outputs
 a run gave (kept as nbformat's own output records).
 In the file, a SQL cell is a code cell that starts with its `%%sql <connection>` line (any Jupyter with
 Swiss Army Bench runs it as it is), marked so the Workbench opens it as a SQL cell again. A DAX cell (the
 owner, 2026-11-15: "a new kind of cell, a DAX cell") is the same with `%%dax <connection>/<dataset>`:
-`%%dax Finance/Sales model`. An HTML cell is a
-code cell that starts with `%%html`, IPython's own cell magic, so plain Jupyter draws it when run; the
-height of its pane is kept in the cell's metadata.
+`%%dax Finance/Sales model`.
+
+There is no HTML cell any more (the app-page parts went, 2027-01-01: data modeling only). A cell saved as one
+(a code cell that starts with `%%html`, IPython's own cell magic) opens as the Python cell it is in the file:
+IPython still draws its HTML when it runs.
 
 There is no Streamlit kind of cell (the app builders went, 2026-12-03). A notebook saved when there was
 such a kind (a code cell marked `"kind": "streamlit"`, its first line the comment `# %% [streamlit]`)
@@ -40,7 +42,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from swissarmybench.domain import text_documents
-from swissarmybench.domain.html_cells import check_height
+from swissarmybench.domain.cell_text import check_height
 
 APP_SUFFIX: str = ".stapp.json"  # an old app canvas (went 2026-11-21): said gone in one line when opened
 CANVAS_SUFFIX: str = ".canvas.json"  # a Streamlit app's canvas (went 2026-12-03): said gone in one line
@@ -51,11 +53,11 @@ APPS_GONE: str = (
 MAX_CELLS: int = 2_000
 MAX_CELL_CHARS: int = 1_000_000
 MAX_OUTPUTS_PER_CELL: int = 200
-KINDS: tuple[str, ...] = ("code", "sql", "dax", "html", "markdown", "typescript", "tsx")
+KINDS: tuple[str, ...] = ("code", "sql", "dax", "markdown", "typescript", "tsx")
 # Kinds another kernel runs (an extension's, as the project's mode declares: `cell_routes`): the code cell
 # keeps its text as it is, marked with its kind; the Python kernel runs none of it.
 OTHER_KERNEL: tuple[str, ...] = ("typescript", "tsx")
-SIZED: tuple[str, ...] = ("html", "code", "tsx")  # kinds whose pane's height is kept
+SIZED: tuple[str, ...] = ("code", "tsx")  # kinds whose pane's height is kept
 # What an older file or window may still call a Python cell that draws with Streamlit.
 _OLD_STREAMLIT: str = "streamlit"
 _OLD_STREAMLIT_LINE = re.compile(r"^# ?%% \[streamlit\]\s*$")
@@ -65,7 +67,6 @@ ROLES: tuple[str, ...] = ("", "tables", "table", "maker", "imports", "transforma
 MAX_STEPS_CHARS: int = 200_000
 _SQL_LINE = re.compile(r"^%%(?:sql|sab)\b(?!_)")
 _DAX_LINE = re.compile(r"^%%dax\b")
-_HTML_LINE = re.compile(r"^%%html\b")
 
 
 class NotebookError(ValueError):
@@ -74,8 +75,8 @@ class NotebookError(ValueError):
 
 @dataclass
 class Cell:
-    kind: str  # code, sql, dax, html, markdown, typescript or tsx (OTHER_KERNEL)
-    # A SQL or DAX cell's query, without its %%sql or %%dax line; an HTML cell's HTML, without %%html.
+    kind: str  # code, sql, dax, markdown, typescript or tsx (OTHER_KERNEL)
+    # A SQL or DAX cell's query, without its %%sql or %%dax line.
     source: str
     # A SQL cell's connection (None: the %sql_connect one); a DAX cell's dataset: Finance/Sales model.
     connection: str | None = None
@@ -88,7 +89,7 @@ class Cell:
     # A transformations cell's steps as the grid holds them, so the grid gets them back when the
     # table is opened again.
     steps: list[Any] | None = None
-    # An HTML cell's pane, or a Python cell's that is shown live, in pixels (None: the usual height).
+    # A Python cell's pane that is shown live, in pixels (None: the usual height).
     height: int | None = None
     name: str | None = None  # the cell's own label (None: it has none); the number stays its identity
 
@@ -113,7 +114,7 @@ class Cell:
         kept: dict[str, Any] = {}
         if self.kind in ("sql", "dax"):
             kept |= {"kind": self.kind, "connection": self.connection}
-        if self.kind == "html" or self.kind in OTHER_KERNEL:
+        if self.kind in OTHER_KERNEL:
             kept["kind"] = self.kind
         if self.kind in SIZED and self.height is not None:
             kept["height"] = self.height
@@ -176,8 +177,6 @@ def code_of(cell: Cell) -> str:
         return f"{sql_line(cell.connection)}\n{cell.source}"
     if cell.kind == "dax":
         return f"{dax_line(cell.connection)}\n{cell.source}"
-    if cell.kind == "html":
-        return f"%%html\n{cell.source}"
     return cell.source if cell.kind == "code" else ""  # markdown, and the kinds another kernel runs
 
 
@@ -284,8 +283,6 @@ def read_document(text: str) -> tuple[list[Cell], int]:
                 # workspace's dataset is named with a slash (no connection's name has one).
                 dax = dax or "/" in (named or "").split(" -> ")[0]
                 cell = Cell("dax" if dax else "sql", rest, named or None)
-            elif _HTML_LINE.match(first):
-                cell = Cell("html", rest)
             elif _OLD_STREAMLIT_LINE.match(first):
                 cell = Cell("code", rest)  # once a Streamlit cell: plain Python under its marker
             else:
@@ -316,7 +313,7 @@ def read_cells(sent: Any) -> list[Cell]:
             raw = raw | {"kind": "code"}  # a window that still holds the old kind: plain Python
         if not isinstance(raw, dict) or raw.get("kind") not in KINDS:
             raise NotebookError(
-                'Each cell is {"kind": "code", "sql", "dax", "html", "markdown", "typescript" or "tsx", '
+                'Each cell is {"kind": "code", "sql", "dax", "markdown", "typescript" or "tsx", '
                 '"source": "..."}.'
             )
         source = raw.get("source", "")

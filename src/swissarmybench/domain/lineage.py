@@ -31,7 +31,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from swissarmybench.domain import html_cells, table_cells
+from swissarmybench.domain import table_cells
 from swissarmybench.domain.cell_facts import WIDGETS, facts, piece_name
 
 MAX_NODES: int = 120
@@ -54,7 +54,7 @@ class LineageError(ValueError):
 @dataclass(frozen=True)
 class DocCell:
     number: int
-    kind: str  # code, sql, dax, html, markdown
+    kind: str  # code, sql, dax, markdown
     code: str  # its source (a SQL or DAX cell's query; an HTML or Markdown cell's text)
     name: str | None = None
     role: str = ""  # its part in the Tables group (domain/notebooks.py ROLES)
@@ -206,10 +206,10 @@ def _imports(tree: ast.Module) -> tuple[set[str], set[str]]:
 
 def read_cell(cell: DocCell) -> _Read:
     """What a cell makes and reads, the cells it links to, the sources it names."""
-    code = table_cells.split_uses(cell.code, sql=cell.kind in ("sql", "dax"), html=cell.kind == "html")[1]
+    code = table_cells.split_uses(cell.code, sql=cell.kind in ("sql", "dax"))[1]
     links = tuple(int(n) for n in dict.fromkeys(_LINK.findall(cell.code)))
-    if cell.kind in ("markdown", "html"):
-        return _Read((), tuple(html_cells.names(code)), frozenset(), frozenset(), links, (), False)
+    if cell.kind == "markdown":
+        return _Read((), (), frozenset(), frozenset(), links, (), False)
     if cell.kind in ("sql", "dax"):
         connection, _, made = (cell.connection or "").partition(" -> ")
         source = connection.split("/")[0].strip()
@@ -239,7 +239,7 @@ def read_cell(cell: DocCell) -> _Read:
 def _label(cell: DocCell) -> str:
     if cell.name:
         return cell.name
-    if cell.kind in ("markdown", "html"):
+    if cell.kind == "markdown":
         first = next((line.strip() for line in cell.code.split("\n") if line.strip()), "")
         return re.sub(r"^#+\s*", "", first)[:MAX_LABEL] or f"Cell {cell.number}"
     if cell.kind in ("sql", "dax"):
@@ -356,7 +356,7 @@ class _Walk:
         mine = self.read(key)
         if cell.role == "transformations" and cell.table:
             kind = "table"
-        elif cell.kind in ("markdown", "html"):
+        elif cell.kind == "markdown":
             kind = "text"
         else:
             kind = "controller" if mine.controller else "cell"

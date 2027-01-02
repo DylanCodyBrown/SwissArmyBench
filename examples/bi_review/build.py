@@ -19,7 +19,7 @@ What it makes, in the order a person would:
   grids        the tables opened, DuckDB SQL naming [Connection].table, every kind of step on customers,
                a profile, compare, the Key Finder, relationships found and set, the ERD and a
                relationship set, exports as CSV, Parquet and Excel
-  workbench    data.ipynb (SQL cells, a Python cell, an HTML cell, a uses line with an @cell link), a
+  workbench    data.ipynb (SQL cells, Python cells, a uses line with an @cell link), a
                script in the same Python session, lineage, Export data.py
   structures   a JSON and a TOML file (and YAML when PyYAML is here): steps, Open as grid, Save as
   deliverable  an Excel workbook from the project by sab_excel (a design with a table and a total row)
@@ -73,10 +73,8 @@ CELLS: list[dict[str, Any]] = [
         "by_region",
     },
     {
-        "kind": "html",
-        "source": "<h2>Best region: {{ best_region }}</h2>\n"
-        "<p>Revenue over two years: {{ total_revenue }}</p>\n{{ by_region }}",
-        "height": 320,
+        "kind": "code",
+        "source": "print(f'Best region: {best_region}')\nprint(f'Revenue over two years: {total_revenue}')",
     },
 ]
 
@@ -427,8 +425,6 @@ def workbench(run: Run, built: Built) -> None:
     )
     built.facts["lineage"] = run("workbench_lineage", document=data, cell=5)
     built.facts["table_cells"] = run("workbench_table_cells")["tables"]
-    values = built.facts["ran"]["results"][-1]["outputs"][0]["values"]  # as the HTML cell's run gave them
-    built.facts["html"] = run("workbench_html_fill", html=CELLS[4]["source"], values=values)
     built.facts["data_py"] = run("project_export_data", folder=str(folder), replace=True)
     book = str(folder / "scripts" / "review_workbook.py")
     built.facts["workbook_ran"] = run(

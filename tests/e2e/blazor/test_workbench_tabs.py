@@ -1,7 +1,6 @@
 """The Blazor Notebooks and Scripts pages' tabs and commands on made-up data: two documents as tabs, Split
 right into a second group, a tab closed (asked first when unsaved), the command palette (Ctrl+Shift+P)
-running a cell command, a cell's More actions menu, and an HTML cell drawn as its design in its walled-off
-frame."""
+running a cell command, a cell's More actions menu, and an older HTML cell opened as a Python cell."""
 
 from __future__ import annotations
 
@@ -85,17 +84,17 @@ def test_the_palette_and_a_cells_menu(browser: Browser, server: dict[str, Any]) 
     page.close()
 
 
-def test_an_html_cell_draws_its_design(browser: Browser, server: dict[str, Any]) -> None:
+def test_an_older_html_cell_opens_as_the_python_cell_it_is(browser: Browser, server: dict[str, Any]) -> None:
+    """HTML cells went (2027-01-01): a notebook's `%%html` cell opens as a Python cell (IPython still draws
+    its HTML when it runs), and no cell offers the HTML kind."""
     path = str(server["tmp"] / "workbench" / "design.ipynb")
-    cells = [{"kind": "html", "source": "<h2 id='made-up'>Made-up design</h2>", "number": 1}]
+    cells = [{"kind": "code", "source": "%%html\n<h2 id='made-up'>Made-up design</h2>", "number": 1}]
     call(server, "POST", "/workbench/save", {"path": path, "cells": cells, "next_cell": 2})
     page = open_page(browser, server, f"notebooks?path={path}")
-    cell = page.locator(".wb-cell.kind-html")
-    frame = cell.frame_locator("iframe.wb-design-frame")
-    expect(frame.locator("#made-up")).to_have_text("Made-up design")
-    assert cell.locator("iframe.wb-design-frame").get_attribute("sandbox") == "allow-scripts"
-    cell.locator("button[aria-label='Edit HTML']").click()
+    cell = page.locator(".wb-cell").first
     expect(cell.locator(".monaco-editor")).to_be_visible()
+    expect(page.locator("iframe.wb-design-frame")).to_have_count(0)
+    expect(cell.locator("select[aria-label='Cell kind'] option[value=html]")).to_have_count(0)
     page.close()
 
 

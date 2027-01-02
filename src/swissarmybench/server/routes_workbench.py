@@ -32,9 +32,6 @@ run them. The golden rule (the owner, 2026-11-14): the agent may do all of it to
   GET    /workbench/kernels/{id}/variables  the Variables overlay (values of secrets never included)
   POST   /workbench/kernels/{id}/grid       {"name"}: open a table variable as a grid
   POST   /workbench/kernels/{id}/structure  {"name"}: open a dict or list variable on the Structures page
-  POST   /workbench/html/fill               {"html" or "markdown", "values"}: an HTML cell's design (a
-                                            Markdown cell's text), its names filled
-  POST   /workbench/kernels/{id}/html-marks {"names"}: a mark of what each name would draw now
   POST   /workbench/kernels/{id}/interrupt, /restart       DELETE /workbench/kernels/{id}
          (a document of the open project runs in the project's ONE session: start answers the same
          kernel for each, Interrupt and Restart are the session's, DELETE leaves it running for the
@@ -162,14 +159,6 @@ def routes(
     async def variables(request: Request) -> Response:
         return json_response(await workbench.variables(request.path_params["kernel"]))
 
-    async def html_fill(request: Request) -> Response:
-        return json_response(workbench.html_fill(await read_json(request)))
-
-    async def html_marks(request: Request) -> Response:
-        return json_response(
-            await workbench.html_marks(request.path_params["kernel"], await read_json(request))
-        )
-
     async def grid(request: Request) -> Response:
         return json_response(await workbench.grid(request.path_params["kernel"], await read_json(request)))
 
@@ -252,8 +241,6 @@ def routes(
         Route("/workbench/kernels/{kernel}/variables", variables),
         Route("/workbench/kernels/{kernel}/grid", grid, methods=["POST"]),
         Route("/workbench/kernels/{kernel}/structure", structure, methods=["POST"]),
-        Route("/workbench/kernels/{kernel}/html-marks", html_marks, methods=["POST"]),
-        Route("/workbench/html/fill", html_fill, methods=["POST"]),
         Route("/workbench/kernels/{kernel}/interrupt", interrupt, methods=["POST"]),
         Route("/workbench/kernels/{kernel}/restart", restart, methods=["POST"]),
         Route("/workbench/kernels/{kernel}", stop, methods=["DELETE"]),

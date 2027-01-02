@@ -402,17 +402,6 @@ class Kernel:
         )
         return None if text is None else dict(json.loads(text))
 
-    async def html_marks(self, names: list[str]) -> dict[str, Any] | None:
-        """A mark of what each name would draw in an HTML cell now (client/html_cells.py). None while
-        the kernel is busy running code, or in a Python without the package."""
-        try:
-            text = await self.evaluate(
-                f"__import__('swissarmybench.client.html_cells', fromlist=['marks']).marks({sorted(names)!r})"
-            )
-        except KernelError:
-            return None
-        return dict(json.loads(text)) if isinstance(text, str) else None
-
     async def lineage_values(self, names: list[str]) -> dict[str, Any] | None:
         """Each name's value, summarised for the lineage overlay (client/lineage_values.py): a table's
         shape and first rows, a value as itself. None while the kernel is busy, or in a Python without

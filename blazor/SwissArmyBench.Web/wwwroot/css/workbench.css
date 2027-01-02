@@ -59,13 +59,10 @@ body.wb-full .nav-rail, body.wb-full .wb-doc-bar, body.wb-full .side-pane { disp
 .palette-item[disabled] { color: var(--muted); cursor: default; }
 .palette-group { color: var(--muted); font-size: 0.85em; min-width: 6em; }
 .palette-empty { padding: 10px; color: var(--muted); }
-/* An HTML cell's design (the classic .wb-design measures). */
+/* A cell's page in its walled-off frame (a TSX cell's; the classic .wb-design measures). */
 .wb-design { display: flex; flex-direction: column; min-width: 0; }
-.wb-design-bar { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-bottom: 1px dashed var(--border); }
-.wb-design-state { padding: 1px 9px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 0.85em; white-space: nowrap; }
 .wb-design-stage { min-height: 60px; overflow: hidden; }
 .wb-design-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
-.wb-design-notes { padding: 3px 10px; border-top: 1px dashed var(--border); }
 .wb-design-grip { position: relative; flex: none; height: 9px; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; cursor: ns-resize; touch-action: none; }
 .wb-design-grip::after { position: absolute; top: 3px; left: calc(50% - 16px); width: 32px; height: 2px; border-radius: 2px; background: var(--border); content: ""; }
 .wb-design-grip:hover, .wb-design-grip:focus-visible { outline: none; background: var(--accent-soft); }

@@ -129,13 +129,11 @@ def setup() -> None:
     shell = _ipython()
     try:
         import swissarmybench  # noqa: F401 (the watcher, the %%sql cells, sab.*)
-        from swissarmybench.client.html_cells import install as html_cells
         from swissarmybench.client.kernel_connections import install
         from swissarmybench.client.table_cells import install as table_cells
 
         install(shell)
         table_cells(shell)  # %%sab_table: a table's read-only cell, safe to run again
-        html_cells(shell)  # %%sab_html: an HTML cell's names, filled from this Python
     except ImportError:
         pass
     _ordered_streams()

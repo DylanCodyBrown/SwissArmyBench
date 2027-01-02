@@ -74,8 +74,8 @@ def test_every_features_commands_are_the_agents() -> None:
     # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410. Accounting's 13 and Power
     # BI's 10 went (2027-01-01: data modeling only): 387. The Analyze page's 37 (its analyze_ commands, the
     # analysis blades', the fit test and outliers, tie-out's and erd_draw) went: 350. The data sandbox's one
-    # went: 349. workbench_export_script went: 348.
-    assert len(REGISTRY) == 348
+    # went: 349. workbench_export_script went: 348. The six workbench_html_ went: 342.
+    assert len(REGISTRY) == 342
 
 
 # ===== one wheel =====

@@ -25,7 +25,6 @@ public partial class NotebookView
     private string SnippetLanguage => _selected?.Kind switch
     {
         "dax" => "dax",
-        "html" => "html",
         "markdown" => "markdown",
         "sql" => "sql",
         _ => "python",
@@ -124,13 +123,13 @@ public partial class NotebookView
         Number = cell.Number,
     };
 
-    /// <summary>The selected cell made another kind (Python, SQL, Markdown, DAX, HTML).</summary>
+    /// <summary>The selected cell made another kind (Python, SQL, Markdown, DAX).</summary>
     public async Task MakeKindAsync(string kind)
     {
         if (_selected is { IsAppCell: false } cell && cell.Kind != kind)
         {
             cell.Kind = kind;
-            cell.Editing = kind is "markdown" or "html";
+            cell.Editing = kind == "markdown";
             await OnChanged.InvokeAsync();
         }
     }

@@ -87,12 +87,12 @@ public partial class WorkbenchPage
             new("Python", "code", add("code"), Keys: "B"),
             new("SQL", "sql", add("sql")),
             new("DAX", "group", add("dax")),
-            new("HTML", "image", add("html")),
             new("Markdown", "edit", add("markdown")),
             .. ModeCellEntries(),
         ]);
     }
 
+    // "html": HTML cells went (2027-01-01), and no mode brings them back.
     private static readonly string[] _baseCellKinds = ["code", "python", "sql", "dax", "html", "markdown"];
 
     private static readonly Dictionary<string, string> _languageWords = new() { ["typescript"] = "TypeScript", ["tsx"] = "TSX", ["javascript"] = "JavaScript" };

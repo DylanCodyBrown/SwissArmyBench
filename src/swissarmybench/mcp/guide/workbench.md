@@ -83,9 +83,8 @@ a notebook's runs never do. `app_screen` says each tab's `slider`.
   the user's word first, as the Write starters), `db.tables()`.
   A Python cell's missing open table: `workbench_window` command `tables.add` gives the document its cell.
 - DAX cell: `%%dax Finance/Sales model`; `workbench_dax_add`.
-- HTML cell: `%%html`, a design in a walled-off frame; `{{ name }}` is filled from the kernel when it
-  runs. `workbench_html_add`, `workbench_html_cells`, `workbench_html_run`, `workbench_html_resize`,
-  `workbench_html_fill` (without the window), `workbench_html_marks`.
+- HTML cells went (2027-01-01, data modeling only): their commands answer in one sentence, and a `%%html`
+  cell opens as the Python cell it is (IPython draws its HTML when it runs).
 - Snippets: `workbench_snippet_insert` (topic blades).
 
 ## Lineage and approved outputs

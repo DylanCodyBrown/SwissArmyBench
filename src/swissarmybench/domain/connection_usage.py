@@ -232,8 +232,6 @@ def script_references(
     """Every cell of a script that uses the connection (its main code too: no number)."""
     found: list[Reference] = []
     for cell in table_cells.parse_script(text).cells:
-        if cell.html:
-            continue
         for use in python_uses(cell.source, connection, calls):
             name = table_cells.marker_name(cell.title) if cell.title and not cell.role else None
             table = cell.role not in ("", "maker", "imports")

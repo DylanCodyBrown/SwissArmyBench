@@ -1,6 +1,6 @@
 """Snippets: blades that are text to drop into a cell (docs/ideas.md, the starter pack, 2026-11-15).
 
-A snippet is a piece of DAX, HTML, Markdown, Streamlit or plain Python (the Write starters) with
+A snippet is a piece of DAX, Markdown or plain Python (the Write starters) with
 **placeholders** for the names
 it needs.
 Dropped on a cell of its language (or picked from the cell's menu), a small form asks for each one,
@@ -46,12 +46,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from swissarmybench.domain import html_cells
+from swissarmybench.domain import cell_text
 
 LANGUAGES: tuple[str, ...] = ("dax", "html", "markdown", "streamlit", "python", "typescript", "tsx")
 # The cell a snippet of each language goes into, in the user's words.
 CELL_KIND: dict[str, str] = {
     "dax": "dax",
+    # HTML (the HTML cells went, 2027-01-01) and Streamlit: kept so a user's own snippet still reads.
     "html": "html",
     "markdown": "markdown",
     "streamlit": "code",
@@ -331,7 +332,7 @@ def _html_places(text: str) -> dict[int, str]:
 def _markdown_places(text: str) -> dict[int, str]:
     """Each placeholder's place in Markdown: inside a Markdown cell's {{ ... }} (a name, as an HTML
     cell's), inside code (a code span or a fenced block), or the text."""
-    code = html_cells.markdown_code(text)
+    code = cell_text.markdown_code(text)
     return {
         at: "code" if place == "markup" and any(a <= at < b for a, b in code) else place
         for at, place in _html_places(text).items()
@@ -453,12 +454,12 @@ VARIABLE: str = "snippet"
 
 def file_body(text: str) -> str:
     """The lines after the header: the text as one string given the name `snippet`."""
-    return f"{VARIABLE} = " + html_cells.script_body(text)
+    return f"{VARIABLE} = " + cell_text.script_body(text)
 
 
 def read_file(body: str, header: Mapping[str, Any]) -> dict[str, Any]:
     """What a snippet's file holds after its header: its code (the text), language and cell name."""
-    held, problem, _ = html_cells.script_string(body)
+    held, problem, _ = cell_text.script_string(body)
     if held is None or problem:
         raise SnippetError(f'A snippet\'s file holds its text as one string: {VARIABLE} = r"""...""".')
     language = header.get("language")

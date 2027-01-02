@@ -70,7 +70,6 @@ public sealed class WorkbenchClient
 
     public Task RestartAsync(string kernel) => _api.PostAsync($"/workbench/kernels/{ApiClient.Part(kernel)}/restart");
 
-    /// <summary>An HTML cell's design: its names filled from its run's values (each as the kernel gave it).</summary>
     /// <summary>A Markdown text's blocks (nothing written: the page's own text).</summary>
     public Task<MarkdownAnswer> MarkdownAsync(string text, CancellationToken cancel = default) =>
         _api.PostAsync<MarkdownAnswer>("/workbench/markdown", new { text }, cancel);
@@ -89,8 +88,6 @@ public sealed class WorkbenchClient
     /// <summary>A diagram's drawn picture saved beside its file (svg: its text; png: base64).</summary>
     public Task<SavedPicture> ExportPictureAsync(string path, string format, string data) =>
         _api.PostAsync<SavedPicture>("/workbench/export-picture", new { path, format, data });
-
-    public Task<FilledHtml> FillHtmlAsync(string html, JsonElement values) => _api.PostAsync<FilledHtml>("/workbench/html/fill", new { html, values });
 
     /// <summary>A notebook's run order and Outline, from its cells as they are on screen.</summary>
     public Task<NotebookFlow> FlowAsync(IReadOnlyList<NotebookCell> cells) => _api.PostAsync<NotebookFlow>("/workbench/notebook/flow", new { cells });

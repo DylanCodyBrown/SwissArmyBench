@@ -103,8 +103,7 @@ def _cells_of(path: str, text: str) -> tuple[DocCell, ...]:
     for s in table_cells.parse_script(text).cells:
         if s.number is None or s.fixed:
             continue
-        kind = "html" if s.html else "code"
-        found.append(DocCell(s.number, kind, s.source, table_cells.marker_name(s.title), s.role, s.table))
+        found.append(DocCell(s.number, "code", s.source, table_cells.marker_name(s.title), s.role, s.table))
     return tuple(found)
 
 

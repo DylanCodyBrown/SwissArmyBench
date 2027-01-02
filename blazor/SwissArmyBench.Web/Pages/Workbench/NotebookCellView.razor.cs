@@ -135,7 +135,6 @@ public partial class NotebookCellView
         "sql" => "SQL",
         "dax" => "DAX",
         "markdown" => "Markdown",
-        "html" => "HTML",
         "typescript" => "TypeScript",
         "tsx" => "TSX",
         _ => "Python",
@@ -147,7 +146,6 @@ public partial class NotebookCellView
         "sql" => "sql",
         "dax" => "dax",
         "markdown" => "markdown",
-        "html" => "html",
         "typescript" => "typescript",
         "tsx" => "tsx",
         _ => "python",
@@ -196,7 +194,7 @@ public partial class NotebookCellView
     private async Task KeyAsync(EditorKey key)
     {
         Cell.Source = key.Text;
-        if (Cell.Kind is "markdown" or "html" && key.Name is "run" or "runHere")
+        if (Cell.Kind == "markdown" && key.Name is "run" or "runHere")
         {
             Cell.Editing = false; // drawn again: Shift+Enter on Markdown shows it
         }
@@ -206,7 +204,7 @@ public partial class NotebookCellView
     private async Task KindChangedAsync(ChangeEventArgs e)
     {
         Cell.Kind = e.Value?.ToString() ?? "code";
-        Cell.Editing = Cell.Kind is "markdown" or "html";
+        Cell.Editing = Cell.Kind == "markdown";
         await OnChanged.InvokeAsync(Cell);
     }
 

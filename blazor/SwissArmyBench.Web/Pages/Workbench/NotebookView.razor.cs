@@ -119,7 +119,7 @@ public partial class NotebookView
 
     private async Task AddCellAtAsync(string kind, int at)
     {
-        var cell = new CellModel { Kind = kind, Number = _kept.NextCell++, Editing = kind is "markdown" or "html" };
+        var cell = new CellModel { Kind = kind, Number = _kept.NextCell++, Editing = kind == "markdown" };
         _kept.Cells.Insert(at, cell);
         _shape++;
         _selected = cell;
@@ -228,7 +228,6 @@ public partial class NotebookView
         try
         {
             await _runner.RunAsync(cell, request, Path, () => InvokeAsync(StateHasChanged));
-            cell.Editing = cell.Kind != "html" && cell.Editing; // an HTML cell shows its design once run
             _error = null;
             await ReadFlowAsync();
         }

@@ -5,8 +5,8 @@ namespace SwissArmyBench.Web.Pages.Workbench;
 
 // The palette's commands for a document's cells, tables and help (the classic workbenchCommandList.ts): open a
 // document at a cell, select or edit a cell, a cell's lineage, the run order, the Tables group's (list, add, run,
-// fold, open, a table's transformations, go to its cell), the HTML cells' (list, run, size, open its HTML), reopen
-// the last closed table, and help on the name at the cursor (F1: a card beside the code).
+// fold, open, a table's transformations, go to its cell), reopen the last closed table, and help on the name at
+// the cursor (F1: a card beside the code).
 public partial class WorkbenchPage
 {
     private const string NoCode = "No notebook or script is in front";
@@ -22,7 +22,7 @@ public partial class WorkbenchPage
         [
             new("file.openCell", "File", "Open a document at a cell (a connection's reference)", OpenAtCellAsync),
             new("cell.select", "Cell", "Select a cell", () => notebook!.GoToCellAsync(), WhyNot: noNotebook),
-            new("cell.edit", "Cell", "Edit the cell (an HTML or Markdown cell that shows as drawn)", () => notebook!.EditSelectedAsync(), "Enter", noNotebook),
+            new("cell.edit", "Cell", "Edit the cell (a Markdown cell that shows as drawn)", () => notebook!.EditSelectedAsync(), "Enter", noNotebook),
             new("lineage.open", "Cell", "Lineage: the cell back to the data, with its values", LineageOfFrontAsync, WhyNot: code ?? (notebook?.Selected is null && Front?.ScriptView is null ? NoCell : null)),
             new("notebook.runOrder", "Notebook", "The run order: each cell's makes, reads and state (notRun, edited, outOfDate)",
                 () => ShowHelp("The run order", notebook?.RunOrderText() ?? string.Empty), WhyNot: noNotebook),
@@ -33,11 +33,6 @@ public partial class WorkbenchPage
             new("tables.fold", "Tables", "Fold the Tables group (or one table)", () => Toggle(() => notebook!.FoldTables(true)), WhyNot: noNotebook),
             new("tables.unfold", "Tables", "Open the Tables group (or one table)", () => Toggle(() => notebook!.FoldTables(false)), WhyNot: noNotebook),
             new("data.goToTable", "Data", "Go to a table's cell in the focused document", () => AskTableAsync("Go to a table's cell", t => GoToTableAsync(t)), WhyNot: noNotebook),
-            new("html.list", "HTML", "The document's HTML cells (and Markdown cells with names): each one's text, names and state",
-                () => ShowHelp("The HTML cells", string.Join("\n\n", notebook?.HtmlCells().Select(c => $"# [{c.Number}]\n{c.Source}") ?? [])), WhyNot: noNotebook),
-            new("html.run", "HTML", "Run an HTML cell (or a Markdown cell with names): fill its names", () => notebook!.RunHtmlCellsAsync(), WhyNot: noNotebook),
-            new("html.resize", "HTML", "Size an HTML cell's pane", ResizeHtmlAsync, WhyNot: noNotebook),
-            new("html.edit", "HTML", "Open an HTML cell's HTML", () => notebook!.EditSelectedAsync(), WhyNot: noNotebook),
             new("tables.add", "Tables", "Add a table open in Tables to the document in front (its read-only cell)", () => AskTableAsync("Add a table", AddTableAsync), WhyNot: noNotebook),
             new("doc.repoint", "Documents", "Point an open document's cells at another connection (unsaved until Save)", RepointAsync, WhyNot: noNotebook),
             new("explorer.insert", "Data", "Insert a Data Explorer result's code into the focused document", InsertFoundAsync, WhyNot: code),
@@ -121,18 +116,6 @@ public partial class WorkbenchPage
         if (Front?.NotebookView is { } notebook && !await notebook.GoToTableAsync(table))
         {
             await Notes.SayAsync($"{table} has no cell in {Front.Title}");
-        }
-    }
-
-    private async Task ResizeHtmlAsync()
-    {
-        if (Front?.NotebookView is not { } notebook)
-        {
-            return;
-        }
-        if (await Dialogs.AskTextAsync("Size an HTML cell's pane", "Its height in pixels (60 to 2000; empty: the design's own height).", "Height", string.Empty, "Size") is { } typed)
-        {
-            notebook.ResizeSelectedHtml(int.TryParse(typed, out var px) ? Math.Clamp(px, 60, 2000) : null);
         }
     }
 

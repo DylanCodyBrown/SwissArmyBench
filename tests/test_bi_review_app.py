@@ -219,18 +219,17 @@ def test_the_monthly_sales_exported_as_csv_parquet_and_excel_on_the_users_allow(
 def test_data_ipynb_runs_in_one_python_session_with_the_script(built: app.Built) -> None:
     f = built.facts
     cells = f["notebook"]["cells"]
-    assert [c["kind"] for c in cells] == ["markdown", "sql", "sql", "code", "html"]
+    assert [c["kind"] for c in cells] == ["markdown", "sql", "sql", "code", "code"]
     assert cells[1]["connection"] == "Larkfield Warehouse -> region_orders"
     text = (built.folder / "data.ipynb").read_text(encoding="utf-8")
     assert "%%sql 'Larkfield Warehouse' -> region_orders" in text and "%%sql -> monthly" in text
     assert f["kernel"]["session"]["shared"] and f["same_session"]
     assert f["ran"]["cells_run"] == 4 and all(r["done"]["ok"] for r in f["ran"]["results"])
-    assert "<h2>Best region: North Vale</h2>" in json.dumps(f["ran"]["results"][-1]["outputs"])
+    assert "Best region: North Vale" in json.dumps(f["ran"]["results"][-1]["outputs"])
     assert f["script_ran"]["done"]["ok"] and "'orders': 3337" in f["script_ran"]["outputs"][0]["text"]
     assert f["shared"]["outputs"][0]["text"].startswith("3337 North Vale ")
-    assert "<h2>Best region: North Vale</h2>" in f["html"]["html"]
     kinds = [n["kind"] for n in f["lineage"]["nodes"]]
-    assert kinds[:2] == ["source", "table"] and kinds.count("cell") == 2
+    assert kinds[:2] == ["source", "table"] and kinds.count("cell") == 3
 
 
 def test_data_py_keeps_the_sql_cells_results(built: app.Built) -> None:

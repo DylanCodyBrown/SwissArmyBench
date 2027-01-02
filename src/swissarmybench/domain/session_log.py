@@ -166,7 +166,6 @@ _WINDOW_WORDS: dict[str, str] = {
     "cell.insertAbove": "Added a cell to {t}",
     "cell.insertBelow": "Added a cell to {t}",
     "cell.addDax": "Added a DAX cell to {t}",
-    "html.add": "Added an HTML cell to {t}",
     "snippet.insert": "Inserted a snippet into {t}",
     "cell.delete": "Deleted a cell of {t}",
     "cell.undo": "Undid a cell's change in {t}",

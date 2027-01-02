@@ -3,11 +3,11 @@ using Microsoft.JSInterop;
 
 namespace SwissArmyBench.Web.Pages.Workbench;
 
-// What the palette asks of a notebook (the classic workbenchCommandList.ts's cell, tables and html commands): edit
-// the selected cell, the run order in words, a table's cell run or gone to, the HTML cells run, an HTML pane sized.
+// What the palette asks of a notebook (the classic workbenchCommandList.ts's cell and tables commands): edit the
+// selected cell, the run order in words, a table's cell run or gone to.
 public partial class NotebookView
 {
-    /// <summary>Edit the selected cell (an HTML or Markdown cell that shows as drawn): its editor in place.</summary>
+    /// <summary>Edit the selected cell (a Markdown cell that shows as drawn): its editor in place.</summary>
     public Task EditSelectedAsync()
     {
         if (_selected is { IsAppCell: false } cell)
@@ -38,25 +38,6 @@ public partial class NotebookView
     public async Task<bool> GoToTableAsync(string table) =>
         TableCell(table) is { } cell && await GoToCellNumberAsync(cell.Number);
 
-    /// <summary>Every HTML cell run (its names filled from the kernel).</summary>
-    public async Task RunHtmlCellsAsync()
-    {
-        foreach (var cell in HtmlCells().ToList())
-        {
-            await RunAsync(cell);
-        }
-    }
-
-    /// <summary>The selected HTML cell's pane sized (null: the design's own height).</summary>
-    public void ResizeSelectedHtml(int? height)
-    {
-        if (_selected is { Kind: "html" } cell)
-        {
-            cell.Height = height;
-            StateHasChanged();
-            _ = OnChanged.InvokeAsync();
-        }
-    }
 
     /// <summary>Each user cell's editor with its place ("cell 3"), for the status bar's Problems list.</summary>
     public IReadOnlyList<(string Place, SwissArmyBench.Web.Components.CodeEditor Editor, CellModel Cell)> Editors() =>
@@ -92,7 +73,7 @@ public partial class NotebookView
         switch (command)
         {
             case "edit":
-                cell.Editing = cell.Kind is "markdown" or "html" || cell.Editing;
+                cell.Editing = cell.Kind == "markdown" || cell.Editing;
                 _focusNext = cell;
                 break;
             case "run" or "runNext":
@@ -114,7 +95,7 @@ public partial class NotebookView
             case "d":
                 _firstD = DateTime.UtcNow;
                 break;
-            case "code" or "markdown" or "sql" or "dax" or "html" when !cell.IsAppCell:
+            case "code" or "markdown" or "sql" or "dax" when !cell.IsAppCell:
                 await MakeKindAsync(command);
                 break;
             case "copy":

@@ -22,7 +22,7 @@ flowchart TB
         services["services<br/>90 modules"]
         adapters["adapters<br/>50 modules"]
         cli["cli<br/>40 modules"]
-        client["client<br/>21 modules"]
+        client["client<br/>20 modules"]
         root["root<br/>3 modules"]
         server["server<br/>85 modules"]
         bootstrap["bootstrap<br/>1 module"]
@@ -45,7 +45,7 @@ flowchart TB
     cli -->|1| client
     cli -->|1| root
     client -->|6| adapters
-    client -->|16| domain
+    client -->|15| domain
     client -->|1| root
     ext_copilot -->|1| adapters
     ext_copilot -->|2| cli
@@ -67,12 +67,12 @@ flowchart TB
     root -->|3| domain
     server -->|8| adapters
     server -.->|1| bootstrap
-    server -->|7| client
+    server -->|6| client
     server -->|49| domain
     server -->|9| root
     server -->|83| services
     server -->|3| settings
-    services -->|357| domain
+    services -->|356| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -101,14 +101,14 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 355 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 130 | 149 | 0 | 0.00 | 354 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 90 | 75 | 117 | 0.61 | 338 | 180 | 0.53 | 0.14 |
+| services | the use cases | 90 | 75 | 116 | 0.61 | 338 | 180 | 0.53 | 0.14 |
 | adapters | the driven edge: DuckDB, files, the keyring | 50 | 14 | 46 | 0.77 | 116 | 3 | 0.03 | 0.21 |
 | cli | the agent's commands | 40 | 3 | 2 | 0.40 | 5 | 0 | 0.00 | 0.60 |
-| client | the plain client and the kernel's helpers | 21 | 5 | 16 | 0.76 | 24 | 0 | 0.00 | 0.24 |
+| client | the plain client and the kernel's helpers | 20 | 5 | 15 | 0.75 | 24 | 0 | 0.00 | 0.25 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 3 | 13 | 10 | 0.43 | 4 | 0 | 0.00 | 0.57 |
-| server | the HTTP door and what starts a process | 85 | 4 | 130 | 0.97 | 42 | 1 | 0.02 | 0.01 |
+| server | the HTTP door and what starts a process | 85 | 4 | 129 | 0.97 | 42 | 1 | 0.02 | 0.01 |
 | bootstrap | the composition root | 1 | 1 | 150 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 7 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |

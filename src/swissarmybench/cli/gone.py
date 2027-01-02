@@ -66,6 +66,18 @@ _SANDBOX = (
 
 MODELING_ONLY: dict[str, str] = {
     "sandbox": _SANDBOX.format(m=_MODELING),
+    **{
+        name: f"{name} went (2027-01-01): {_MODELING}; HTML cells went with the app-page starters. A %%html "
+        "cell runs as the Python cell it is (IPython draws its HTML)."
+        for name in (
+            "workbench_html_add",
+            "workbench_html_cells",
+            "workbench_html_run",
+            "workbench_html_resize",
+            "workbench_html_fill",
+            "workbench_html_marks",
+        )
+    },
     "workbench_export_script": f"workbench_export_script went (2027-01-01): {_MODELING}; a notebook or "
     "script is no longer exported as one automation. The project's own connections.py, adapter.py and "
     "data.py stay, and run without the app.",

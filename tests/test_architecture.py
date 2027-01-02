@@ -49,7 +49,6 @@ CLIENT_MODULES = (
     "swissarmybench.client.structures_client",
     "swissarmybench.domain.structures",
     "swissarmybench.client.table_cells",
-    "swissarmybench.client.html_cells",
     "swissarmybench.client.lineage_values",
     "swissarmybench.client.context_hook",
     "swissarmybench.client.writes",
@@ -62,7 +61,7 @@ CLIENT_MODULES = (
     # What the client borrows from the layers: blades as text, and running one in this Python.
     "swissarmybench.domain.blades",
     "swissarmybench.domain.catalogs",
-    "swissarmybench.domain.html_cells",
+    "swissarmybench.domain.cell_text",
     "swissarmybench.domain.notebooks",
     "swissarmybench.adapters.blade_run",
     "swissarmybench.adapters.blades",

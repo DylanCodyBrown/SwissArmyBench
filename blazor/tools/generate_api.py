@@ -403,7 +403,7 @@ HAND_WRITTEN: dict[str, str] = {
     "a folder extension in the library (none in the made-up state)",
     "Grids/StepError": "null unless a step fails (the made-up data has no failing step)",
     "Grids/ConnectionSwap": "one of four answers (swapped, pick, review, failed), each free-form",
-    "Grids/MadeTable": "shared by the query and the sandbox variant, each answering different fields",
+    "Grids/MadeTable": "shared by the query and a structure's records, each answering different fields",
     "Grids/GridCompare and its parts": "a compare's differ, first column and focus are null unless the two "
     "tables differ or a row is picked (the made-up tables agree)",
     "Grids/ColumnProfile": "its fields are the column's family's (number, text, date)",
