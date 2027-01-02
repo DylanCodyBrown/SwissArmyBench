@@ -101,7 +101,10 @@ def test_markdown_text_and_a_notebook() -> None:
 def test_every_type_has_a_starter_and_opens_on_its_page() -> None:
     for kind in rules.TYPES:
         name = rules.named(kind, kind.suggested)
-        assert name == kind.suggested + kind.ending
+        # A bundle is a folder of its name holding its databricks.yml (2027-01-01).
+        assert name == (
+            f"{kind.suggested}/databricks.yml" if kind.id == "bundle" else kind.suggested + kind.ending
+        )
         if not kind.maker:  # a type its own maker writes (Import Power BI queries…) has no starter text
             assert isinstance(rules.starter(kind, name), str)
         home = "scripts" if kind.kind == "structure" else workbench_pages.page_of_path(name)

@@ -17,6 +17,8 @@ ALSO_SENT = ("navigate", "session_entry", "environment_changed")
 
 # No page shows what these change: each with why (docs/ideas.md "Fix it all", 2026-11-27).
 NOT_FOLLOWED: dict[str, str] = {
+    "bundle_output": "a bundle action's CLI lines as they come; the Files pane says its outcome when it ends "
+    "(no page draws the lines yet: not compiled here, 2027-01-01)",
     "workbench_handoff": "the Blazor pages move a document to another window by its file (saved first), "
     "never through /workbench/handoffs: no page takes one",
     "inbox_changed": "no page shows how much waits for the agent; the prompt hook and agent_inbox read it",

@@ -26,6 +26,8 @@ public partial class WorkbenchPage
             FilesPane.NewPackageHere => () => NewPackageAsync(asked.File is null ? null : folder),
             "open-item" when asked.File is { } item => () => Toggle(() => _generated = item),
             "fine-tune" when asked.File is { } table => () => FineTuneAsync(table.Name),
+            _ when asked.File?.Actions?.FirstOrDefault(a => a.Id == asked.Action) is { Post: { } route } served
+                && route.StartsWith('/') => () => ServerActionAsync(route, served.Body),
             _ => () => Task.CompletedTask,
         });
     }
@@ -116,6 +118,15 @@ public partial class WorkbenchPage
     private TreeFile? _generated;
 
     /// <summary>Fine-tune as a script: the table's transformations as a new script in scripts/, opened here.</summary>
+    /// <summary>A server-offered action (a bundle's Deploy, a data model opened): posted as described, its words
+    /// said, the tree read again (a refusal is shown by GuardAsync, as every action's).</summary>
+    private async Task ServerActionAsync(string route, System.Text.Json.JsonElement? body)
+    {
+        var answer = await Workbench.RunServerActionAsync(route, body);
+        await Notes.SayAsync(answer.Words ?? "Done.");
+        await LoadTreeAsync();
+    }
+
     private async Task FineTuneAsync(string table)
     {
         _generated = null;

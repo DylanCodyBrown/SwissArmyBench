@@ -94,6 +94,7 @@ class Scaffold:
         self._sources = sources
         self._lock = asyncio.Lock()
         self._task: asyncio.Task[Any] | None = None
+        self.quiet: Callable[[], bool] = _never  # the open project takes no scaffold by itself
 
     # ===== what each file should hold =====
 
@@ -336,8 +337,8 @@ class Scaffold:
         """A live notice (adapters/live_updates.py's listeners): a refresh once a burst of them settles,
         never for the scaffold's own writes."""
         kind = str(message.get("type") or "")
-        if kind not in HEARD or self._project() is None:
-            return
+        if kind not in HEARD or self._project() is None or self.quiet():
+            return  # a repository opened as a workspace: its scaffold is written only on Refresh
         if kind == "file_changed" and str(message.get("by") or "") == "app":
             return
         self.soon()
@@ -359,3 +360,7 @@ class Scaffold:
             raise
         except Exception:  # noqa: S110 (a file that could not be made never undoes the user's work)
             pass
+
+
+def _never() -> bool:
+    return False

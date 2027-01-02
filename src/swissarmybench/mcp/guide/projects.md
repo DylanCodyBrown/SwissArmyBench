@@ -112,3 +112,39 @@ or added outside Swiss Army Bench is said in one line. A release opened as a cop
   difference by name (a column's type said) and the fingerprints before and after. `"history"` with `n`,
   `"since"` with `since` (an ISO time: when you last looked), `"search"` by `kind`, `who` (user, agent, app) or
   `word`. History's live log shows the same events (`app_session(changes=true)`).
+
+## A repository as a workspace (`repository_`)
+- A workspace is one repository folder. `project_open(path=<a cloned repository>)` opens it at once (a `.git` at
+  its top) and writes NOTHING into it: no .sab/, data.ipynb, README.md, .gitignore, scaffold file, `.venv` or
+  requirements.txt line; Autosave starts off, and no guard, presence, history or query history file is written
+  until the user saves (`project_save`). Refresh, Make it now and Install stay the user's or yours to ask for.
+- `repository_scan()`: its branch (read from .git/HEAD as text; git is never run), every Databricks bundle (its
+  targets, jobs, pipelines, the files they use), every .sql file, every Swiss Army Bench project inside it and
+  every data model file (`.sab/model.json`, `*.relationships.json`) at any depth; `cut` when a cap (8 folders
+  deep, 20,000 entries, 2,000 files kept, 5 seconds) was reached. What .gitignore ignores is skipped.
+- The data model stays in the repository as JSON: each project's `.sab/model.json` (a relationship set) and any
+  `*.relationships.json`. Exactly one found and nothing in the ERD yet: it opens in the ERD by itself; several:
+  `repository_model(action="open", path=...)` merges one in, `action="project"` opens a nested folder as the workspace,
+  `action="save", path="model/sales.relationships.json"` writes the ERD's model there (only when its bytes change).
+- `repository_sql(path="sql/orders.sql")`: the connection proposed for a .sql file with no `-- connection:` line,
+  ranked, each with why: the bundle whose job runs the file (its target's workspace host and SQL warehouse matched
+  to a saved Databricks connection), then the tables it names in a connection's known catalog. Several equal:
+  none is chosen; none: `ask`. Nothing is saved until `repository_sql(path, connection=...)` writes the line;
+  then `workbench_sql` runs it there.
+
+## Databricks Asset Bundles (`bundles_`)
+- `bundles()`: every databricks.yml of the open project: targets (mode, workspace host, the saved Databricks
+  connection each signs in with and why), jobs and pipelines (their resource keys), the app's own problems.
+- `bundles_check(path)`: the app's check of the file's shape (bundle.name, a target's mode, one default, a job
+  task's task_key). The whole check is the Databricks CLI's: `bundles_do(path, action="validate", target="dev")`.
+- `bundles_targets(path, target, connection)`: which saved Databricks connection a target signs in with (by name,
+  on this computer, never in the repository). None chosen: the one saved connection on the target's host, else the action asks.
+- `bundles_do(path, action, target, resource?)`: validate, deploy, run (a job's or pipeline's key; it starts it
+  and does not wait), summary, destroy. EVERY one waits for the user's Allow (yours always; the user's own Deploy
+  to a production target and every Destroy are asked too). The CLI signs in as the chosen connection (a service
+  principal by OAuth machine-to-machine, an app registration, a managed identity; a personal access token is a
+  Local connection); no secret's value ever comes back. Deploy, run and destroy are each a change in the
+  project's history. `action="runs"`: the last outcomes; `action="stop", run=...`: stop one.
+- `bundles_cli()`: is the Databricks CLI here (PATH or the app's state folder), its version. Missing:
+  `bundles_cli(install=true)` downloads the pinned release from Databricks' GitHub releases, checked against its
+  published checksum, on the user's Allow. New file's "Databricks bundle" type writes `<name>/databricks.yml`.

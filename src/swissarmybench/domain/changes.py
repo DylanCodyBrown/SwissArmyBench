@@ -39,6 +39,7 @@ KINDS = (
     "variable",
     "library",
     "pin",  # a document pinned to the project's Home (2026-12-02)
+    "bundle",  # a Databricks bundle deployed, run or destroyed on a target (2027-01-01)
 )
 KIND_WORDS = {"api": "API"}  # a kind as it is said (the others as they are)
 WHO = ("user", "agent", "app")

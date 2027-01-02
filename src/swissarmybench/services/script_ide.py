@@ -457,7 +457,11 @@ class ScriptIde:
         made = {"path": full, "relative": relative, "type": kind.id, "kind": kind.kind, "page": kind.page}
         if checking:
             return made | {"made": False}  # the dialog's live check: where it would go, nothing written
-        text = new_files.starter(kind, relative.rsplit("/", 1)[-1], self._starter_options(kind, body, folder))
+        text = new_files.starter(
+            kind,
+            new_files.starter_name(kind, relative if folder else full),
+            self._starter_options(kind, body, folder),
+        )
         await asyncio.to_thread(self._code.write, full, text)
         await self._touched(full, who)
         if kind.id == "python":

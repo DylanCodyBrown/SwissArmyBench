@@ -7572,3 +7572,41 @@ hugr-lab/mssql-extension) installed in this container.
 - **Left out:** time travel as the app's `@version` naming (only path-named kinds take it; a `%%sql` cell's
   `AT (VERSION => n)` does it); the ERD's keys (DuckLake has no primary or foreign keys); a schema at a time
   (DuckDB's listing is whole); the app registrations' access report.
+
+## Databricks Asset Bundles and a repository as a workspace (2027-01-01)
+
+- **Read from Databricks' own CLI sources through Context7 (github.com/databricks/cli):** `databricks bundle`
+  has validate, deploy, run, summary and destroy; `--target/-t`, `--output/-o text|json` (global); validate's
+  `--strict`; deploy's and destroy's `--auto-approve`; run's `<key>` and `--no-wait` (the run's URL printed);
+  `bundle summary -o json` has `resources.<kind>.<key>.id` and `.url`; `bundle schema` exists (the app does not
+  carry the schema: its own check is the shape, Validate is the whole); `include:` applies only in the root
+  databricks.yml; a target holds `mode` (development, production), `default`, `workspace.host`, `resources`,
+  `variables`, `run_as`; the releases' archives are `databricks_cli_<v>_<os>_<arch>.tar.gz` (macOS, Linux) and
+  `.zip` (Windows) beside `databricks_cli_<v>_SHA256SUMS`; environment sign-in by `DATABRICKS_HOST` with
+  `DATABRICKS_CLIENT_ID`/`DATABRICKS_CLIENT_SECRET` (OAuth machine-to-machine, `oauth-m2m`) and `ARM_CLIENT_ID`,
+  `ARM_CLIENT_SECRET`, `ARM_TENANT_ID` (an Azure client secret); two sign-in methods at once is an error, hence
+  `DATABRICKS_AUTH_TYPE` set and every other sign-in variable of the server taken out.
+- **Not checked (nothing here reached a Databricks workspace or GitHub):** the real CLI was never run; version
+  1.20.0 is pinned from a Context7 note that names it and its archive names from the CLI's own make_archives
+  test (GitHub's releases page answered 403 from this container, so no checksum was read and no download made);
+  the `DATABRICKS_AUTH_TYPE` values `azure-client-secret`, `azure-msi` and `pat`, and `ARM_USE_MSI=true` for a
+  managed identity, are the Databricks SDK's unified authentication as remembered, not read here; a real
+  `bundle validate -o json`'s diagnostics (the app reads only its exit code and first `Error:` line); a Deploy's
+  lock and Cancel on a real, slow deploy.
+- **Verified (tests/test_bundles.py, 15 tests, the CLI stood in for by tests/databricks_cli_standin.py):** a
+  made-up repository (a bundle with dev and prod, a job's sql_task, an included pipeline, SQL files naming
+  made-up Unity Catalog tables, a relationship set) opened as a workspace with NO file written into it (its tree
+  compared before and after); its branch from .git/HEAD; the walk skipped .gitignore's folder and node_modules;
+  the Files pane's Databricks bundles, Data model and SQL files groups, each .sql file's proposal and Use
+  action; the one data model opened in the ERD by itself; a proposal by the bundle's host and warehouse, one by
+  the tables a query names (two equal: none chosen), `[Conn].table` outright; accept wrote only the header
+  line; Validate signed the stand-in in as the chosen connection (OAuth machine-to-machine, the variables by
+  name only, a stray `DATABRICKS_TOKEN` of the server never handed on) and the secret the stand-in printed
+  came back masked; Deploy to prod waited for the user's own Allow (declined: refused), the agent's Run waited
+  for its Allow; Deploy and Run were changes in the change log with their words and no secret; a failing target
+  was a 409 in the one refusal shape; the CLI missing said in one sentence; the Install read SHA256SUMS, refused
+  a wrong checksum and unpacked nothing then; New file's Databricks bundle made `<name>/databricks.yml`; the
+  ERD's model saved as a relationship set, the second save writing nothing; the first Save wrote `.sab/` and
+  never README.md, data.ipynb or .gitignore.
+- **Not compiled:** the one C# change (TreeAction's `Post` and `Body`, WorkbenchClient.RunServerActionAsync,
+  WorkbenchPage.FileActions' server action): this container has no .NET SDK. No browser test covers it.

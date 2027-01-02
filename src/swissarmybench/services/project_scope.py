@@ -86,6 +86,8 @@ class ProjectScope:
         self._library = library
         self._connections = connections
         self._on_saved = on_saved  # an imported connection's catalog loads itself
+        # More of the Scripts page's groups (services/repository.py: Databricks bundles, Data model).
+        self.more_groups: Callable[[list[dict[str, Any]]], list[dict[str, Any]]] = list
 
     def _folder(self) -> str:
         current = self._projects.current
@@ -168,6 +170,7 @@ class ProjectScope:
             text = code_tree.text_group(files)  # its Markdown and plain text files (2026-11-27)
             if text is not None:
                 groups.append(text)
+            groups = self.more_groups(groups)  # a repository's bundles, data model, a .sql file's connection
         # Both pages: a structure's tab beside the code (its top's and structures/' JSON, YAML, XML, TOML).
         structures = code_tree.structure_group(self._files.structure_files(current.folder))
         if structures is not None:

@@ -233,6 +233,8 @@ class SabProjects:
         # project has opened (its open structures come back): each a key of the manifest's own.
         self.manifest_extras: list[Callable[[], dict[str, Any]]] = []
         self.opened: list[Callable[[str, Mapping[str, Any]], Awaitable[None]]] = []
+        self._repositories: set[str] = set()  # the folders opened as a workspace (a Git repository)
+        self._bare: set[str] = set()  # those with no .sab/ yet: nothing written into them until a Save
         # A project saved (its folder): the shared catalog's used_by follows (services/shared_catalog.py).
         self.saved: list[Callable[[str], Awaitable[None]]] = []
         # The shared projects folder (the Project Explorer's; None: not set): New project's "where": "shared".
@@ -300,7 +302,9 @@ class SabProjects:
         """The open project's folder when the app may write it (None: none open, or a read-only one, such as a
         released version opened as a copy: never guarded, nobody's presence written there)."""
         current = self.current
-        return current.folder if current is not None and not current.read_only else None
+        if current is None or current.read_only or current.folder in self._bare:
+            return None  # a workspace not saved yet: no guard, presence or history written into it
+        return current.folder
 
     def connection_schemas(self) -> list[tuple[str, str]]:
         """The open project's tables read from a connection, as (connection, schema): where its catalog is
@@ -523,7 +527,12 @@ class SabProjects:
                 raise ValueError(f"{full} is a file: open a project's folder.")
             raise NotFound(f"{full} is not a folder.")
         names = await asyncio.to_thread(self._archive.top_names, full)
-        if not rules.is_project(names) and body.get("make") is not True:
+        # A Git repository opens as a workspace at once (the owner, 2027-01-01): only .sab/ is added to it.
+        git = f"{full}/.git"  # a folder, or in a worktree a file: read as text at most, git never run
+        repository = await asyncio.to_thread(
+            lambda: self._archive.is_folder(git) or self._archive.exists(git)
+        )
+        if not rules.is_project(names) and body.get("make") is not True and not repository:
             return self.state() | {"not_a_project": full}
         if rules.MANIFEST_PATH in names:  # an app project of a type that went: refused, its files untouched
             raw = await asyncio.to_thread(self._archive.read_state, full, rules.MANIFEST_PATH)
@@ -542,19 +551,25 @@ class SabProjects:
                 self._check_discard(body)
             made: list[str] = []
             if not rules.is_project(names):
-                made = await asyncio.to_thread(self._make_around, full)
+                made = await asyncio.to_thread(self._make_around, full, repository)
             # Its connections' and queries' tables are read after the answer, unless asked to wait (the
             # agent's
             # open waits: its next command reads them).
             wait = body.get("wait") is True or who == "agent"
-            await self._open_folder(full, who, keep_work=adopt, wait=wait)
+            if repository:
+                self._repositories.add(full)
+            await self._open_folder(full, who, keep_work=adopt, wait=wait, workspace=repository)
             self.ws.audit.write(who, "open_project_folder", full, made=len(made))
         await self._changed()
         return self.state() | {"page": self.ws.live.page_open(), "made": made}
 
-    def _make_around(self, folder: str) -> list[str]:
+    def _make_around(self, folder: str, repository: bool = False) -> list[str]:
         """A folder made a project around what is there: an empty data.ipynb, .gitignore and README.md
-        when it has none, .sab/ (the files written; nothing that was there is written over)."""
+        when it has none, .sab/ (the files written; nothing that was there is written over). A Git
+        repository gets only .sab/ (project.json marked `workspace: repository`, and .sab/.gitignore):
+        nothing of its own is written, data.ipynb, README.md and .gitignore included."""
+        if repository:
+            return []  # a workspace: nothing written on open (its .sab/ only on the user's Save)
         made: list[str] = []
         if self._archive.read_state(folder, DATA_NOTEBOOK) is None:
             self._archive.write_state(folder, DATA_NOTEBOOK, notebooks.write_notebook([]).encode("utf-8"))
@@ -564,16 +579,21 @@ class SabProjects:
         self._archive.write_state(folder, rules.MANIFEST_PATH, rules.write_manifest(manifest).encode("utf-8"))
         return [*made, rules.MANIFEST_PATH]
 
-    async def _open_folder(self, folder: str, who: str, keep_work: bool = False, wait: bool = False) -> None:
+    async def _open_folder(
+        self, folder: str, who: str, keep_work: bool = False, wait: bool = False, workspace: bool = False
+    ) -> None:
         """The project in `folder` as the open one: its tables read again, Visualizations, the model.
-        `keep_work`: the open tables, Visualizations and model (no project open) become its own."""
+        `keep_work`: the open tables, Visualizations and model (no project open) become its own. `workspace`:
+        a repository with no .sab/ yet opens with Autosave off, so nothing is written into it by itself."""
         raw = await asyncio.to_thread(self._archive.read_state, folder, rules.MANIFEST_PATH)
         try:
             manifest, read_only = (
                 rules.read_manifest(raw.decode("utf-8-sig"), folder=True)
                 if raw is not None
-                else (Manifest(name=_base(folder), autosave=True), None)
+                else (Manifest(name=_base(folder), autosave=not workspace), None)
             )
+            if raw is None and workspace:
+                self._bare.add(folder)
         except (UnicodeDecodeError, rules.SabError) as error:
             raise ValueError(f"{folder}: {error}") from None
         # A copy that says it is read-only (a release opened as a copy: its own sentence) is never saved.
@@ -858,6 +878,8 @@ class SabProjects:
         current = self._need()
         if current.read_only:
             raise Refused(current.read_only)
+        if who != AUTOSAVE:
+            self._bare.discard(current.folder)  # a workspace's first Save: its .sab/ from now on
         current.keep_rows |= keep
         notes: list[str] = []
         if who != AUTOSAVE and self._ask_workbench is not None and self.ws.live.workbench_open():
@@ -945,7 +967,11 @@ class SabProjects:
             else:
                 table = replace(table, rows_file=None)
             tables.append(table)
-        if rows_tables:
+        if rows_tables and self.is_repository_workspace():  # a repository's own .gitignore is left alone
+            await asyncio.to_thread(
+                self._archive.write_state, folder, rules.APP_IGNORE_FILE, rules.APP_GITIGNORE.encode("utf-8")
+            )
+        elif rows_tables:
             await asyncio.to_thread(self._archive.ensure_ignored, folder, current.name)
         kept = {t.rows_file for t in tables if t.rows_file}
         for before in earlier.tables if earlier else ():
@@ -1131,6 +1157,14 @@ class SabProjects:
         self.ws.audit.write(who, "project_private", None, on=on)
         await self._changed()
         return self.state()
+
+    def is_repository_workspace(self, folder: str | None = None) -> bool:
+        """Whether the open project (or the one in `folder`, while it is the open one) is a repository opened
+        as a workspace (a .git at its top): the app writes nothing into it by itself, .sab/ only on a Save."""
+        current = self.current
+        if current is None or (folder is not None and folder != current.folder):
+            return False
+        return current.folder in self._repositories
 
     def setting(self, key: str) -> Any:
         """A field an extension or a generic setting keeps in the open project's .sab/project.json (None: none
