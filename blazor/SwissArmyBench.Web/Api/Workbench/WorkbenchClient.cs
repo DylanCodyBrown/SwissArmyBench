@@ -16,6 +16,10 @@ public sealed class WorkbenchClient
         _api = api;
     }
 
+    /// <summary>An action the Files pane's tree offers, run as the server described it: its route and body.</summary>
+    public Task<ServerActionAnswer> RunServerActionAsync(string route, JsonElement? body) =>
+        _api.PostAsync<ServerActionAnswer>(route, body);
+
     /// <summary>The last closed table opened again (404: none to reopen).</summary>
     public Task ReopenTableAsync() => _api.PostAsync("/grids/reopen");
 
