@@ -414,6 +414,35 @@ the desktop app, PySide6 6.12 pinned), installed once per machine as a uv tool (
   `bundles_targets`, `bundles_do`, `bundles_cli`; `repository_scan`, `repository_sql`, `repository_model`;
   `guide(topic="projects")`. tests/databricks_cli_standin.py stands in for the CLI (SWISSARMYBENCH_DATABRICKS_CLI):
   no test reaches Databricks.
+- **Lakes managed: Delta tables modeled, S3 signed in portably, lakes browsed (the owner, 2027-01-01: "build in
+  support to help with managing ... s3 deltalakes and azure gen2 lakes"; chosen: "Model the tables", "S3 sign-ins",
+  "Browse lakes", nothing else: no history, optimize or vacuum page).** On a lake connection (Delta Lake, Data Lake,
+  OneLake; its kind's record's `actions` browse_lake and delta_tables, the detail's buttons by data). **Model the
+  tables** (domain/delta_tables.py, services/lake_tables.py): a design (columns in DuckDB's words or Delta's, may be
+  empty, comment, `was` for a rename; partition columns; CHECK constraints; Column mapping; Type widening) against
+  the table as its Delta log says it is now; the **dry run** says every change and every refusal in words and
+  writes nothing (a new NOT NULL or CHECK first counts, in the lake, the rows breaking it: any is a refusal);
+  **Apply** makes the same plan again and writes ONE metadata-only commit, the log's next version, by the
+  connection's own code in its child process (domain/lake_tools.py, appended to its code at run: a connection
+  saved long ago takes it too), only if no other writer wrote it first (a folder here: a hard link; Azure Data Lake
+  Storage and OneLake: a rename with If-None-Match; S3: looked for just before, then written by DuckDB's COPY,
+  said as such); the agent's Apply on the user's Allow. Only what the protocol allows without rewriting a file:
+  create (reader 1, writer 2; 3 with a CHECK; 2 and 5 with column mapping), add a column (it may be empty), widen a
+  type (the type-widening RFC's list, with type widening: reader 3, writer 7), rename and drop (column mapping),
+  NOT NULL on or off, CHECK on or off; never a narrowing or other type change, a change of partition columns, a
+  column added NOT NULL, or a table with a feature this app does not know; the protocol rises only as far as
+  needed and the words say who can no longer read it. No new package: the log's JSON is written here; DuckDB's
+  delta_scan and the deltalake package read what it writes (docs/verified.md). From the ERD (Delta table…, its
+  tables a new one may start from: `from_table`) and the connection's detail. **S3 sign-ins** (domain/lakes.py,
+  lake_code.py S3Store): the role the code runs with first (a DuckDB credential_chain over what is there: the
+  environment's keys, a web identity, a container's endpoint, an EC2 instance's), a role assumed from it (STS,
+  an external id), an access key or temporary keys from a key vault (`secret("aws access key id")`, never typed),
+  an S3-compatible `endpoint`; an AWS profile stays a Local connection. **Browse lakes** (domain/lake_browse.py):
+  list a folder's folders, find every folder holding a _delta_log under a path (10 deep at most, 500 tables, 60 of
+  them read for version, last commit, columns and partitions; files' size where the listing gives it; in the
+  child, Cancel ends it), add the ticked ones at once: a marked section at the end of the connection's code (the
+  app rewrites only it) that lists them from then on. The agent: `connections_delta` (state, plan, apply) and
+  `connections_lake` (list, find, add, cancel).
 - **The front end and the back end (the owner, 2026-11-17): "set a boundary on what is front end and what is back
   end ... a rule that we can never modify the front end of this app" / "including the edition right in this repo and
   a separated install command".** **Editions never modify the front end.** The front end (`blazor/`) is one, shared
@@ -1091,6 +1120,15 @@ src/swissarmybench/
                          identity: each token asked again before it runs out, the connection made again with it;
                          a personal access token, this machine's only), its Unity Catalog listing, its primary
                          and foreign keys as the ERD's queries (sql_server's relationships_model reads them)
+    delta_tables.py      a Delta table modeled (the owner, 2027-01-01): types (DuckDB's words and Delta's), widens (the
+                         type-widening RFC), the design and its checks, the table as its log says (Table: features
+                         a legacy protocol implies), the plan (create, or a metadata-only change: each change and
+                         refusal in words, the rows to count first, the protocol raised only as needed, the commit's
+                         actions), lines_of (the log's JSON lines)
+    lake_tools.py        the lake tools as text, run after a lake connection's code in its child (state, check, commit
+                         only if no other writer wrote that version first, list, find); only its `store`, `source`
+    lake_browse.py       Browse lakes: the found tables in words (version, columns, last commit, size), the added
+                         tables' marked section of the connection's code (with_added, added_in)
     ducklake.py          a DuckLake (the owner, 2026-12-29): its five sign-ins as code (the catalog in Azure SQL by
                          DuckDB's community mssql extension, the files in Azure Data Lake Storage Gen2 by its azure
                          extension; an app registration, a managed identity, a SQL login; as you and a lake on this
@@ -1623,6 +1661,9 @@ src/swissarmybench/
     connections.py       connections: the list, the forms, test before saving, password sources; the read, the
                          count and the origin's name ask the kind's record (_tables, _engine, _count_sql,
                          _origin), never a kind by name
+    lake_tables.py       a lake connection's Delta tables (state, plan: the dry run with the lake's counts, apply:
+                         the agent's on Allow) and Browse lakes (list, find with Cancel, add into its code), each in the
+                         connection's child process (BladeService.lake, mode "lake"); its tables read again after
     found_connections.py Find connections on this computer: the scan off the loop (Cancel), the last list in memory,
                          import (each a connection by ConnectionService.save, its password a variable declared not
                          set); the agent's scan and import on the user's Allow
@@ -2115,7 +2156,7 @@ src/swissarmybench/
                          structures, api_explorer, intellisense, sab_projects, project_explorer,
                          connection_swap, variables, connection_colours, connection_tables, connection_slots, sandbox, scaffold,
                          explorer, library, project_python,
-                         shared_catalog, team, found_connections, script_ide, sql_files, debugger, actions,
+                         shared_catalog, team, found_connections, lake_tables, script_ide, sql_files, debugger, actions,
                          call_stats, changes, collaboration, screen, pop_outs, project_guard, presence,
                          query_history, annotations: the annotations and Home's pins). Every route serves
                          the agent too (the golden rule) but answering approvals, /blades/{name}/python and a

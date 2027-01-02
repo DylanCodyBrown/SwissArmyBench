@@ -475,12 +475,30 @@ class StandIn:
         query = {k: v[0] for k, v in parse_qs(parts.query).items()}
         names = [unquote(p) for p in parts.path.strip("/").split("/")]
         self.requests.append({"what": "storage write", "method": method, "path": "/".join(names),
-                              "action": query.get("action") or query.get("resource")})  # fmt: skip
+                              "action": query.get("action") or query.get("resource")
+                              or ("rename" if headers.get("x-ms-rename-source") else None)})  # fmt: skip
         if not self._allowed(query, headers):
             return 403, b"<Error><Message>Server failed to authenticate the request.</Message></Error>", {}
         file = self.root.joinpath(*names)
         key = str(file)
+        exists = b"<Error><Message>The specified path already exists.</Message></Error>"
+        if method == "PUT" and headers.get("x-ms-rename-source"):
+            # A rename (Path - Create with x-ms-rename-source); If-None-Match: * refuses a name that is there.
+            source = unquote(urlsplit(headers["x-ms-rename-source"]).path).strip("/").split("/")
+            moved = self.root.joinpath(names[0], *source)
+            if headers.get("if-none-match") == "*" and file.exists():
+                return 409, exists, {"x-ms-error-code": "PathAlreadyExists"}
+            if not moved.is_file():
+                return 404, b"<Error><Message>The source path does not exist.</Message></Error>", {}
+            file.parent.mkdir(parents=True, exist_ok=True)
+            moved.replace(file)
+            return 201, b"", {}
+        if method == "DELETE":
+            file.unlink(missing_ok=True)
+            return 200, b"", {}
         if method == "PUT" and query.get("resource") == "file":
+            if headers.get("if-none-match") == "*" and file.exists():
+                return 409, exists, {"x-ms-error-code": "PathAlreadyExists"}
             self.pending[key] = b""
             return 201, b"", {}
         if method == "PATCH" and query.get("action") == "append":

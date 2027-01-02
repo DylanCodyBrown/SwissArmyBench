@@ -281,14 +281,30 @@ def account_sas(account, key, hours=1):
 
 
 class S3Store:
-    """A bucket and prefix of Amazon S3, through DuckDB's httpfs (its glob lists, read_blob reads)."""
+    """A bucket and prefix of Amazon S3 (or a store that speaks its API: `endpoint`), through DuckDB's
+    httpfs (its glob lists, read_blob reads, COPY writes). Signed in, in this order of preference:
+
+      the role this code runs with   a Lambda's, a container's (ECS, EKS), an EC2 instance's, or a web
+                                     identity (AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE): way role,
+                                     and with `role_arn` that role assumed from it
+      a web identity token file      `role_arn` and `web_identity_token_file` (a token a workload
+                                     identity wrote, for a role that trusts its issuer)
+      an access key                  `key_id` and `secret_key` (from a key vault), with a `session_token`
+                                     for temporary keys
+      a profile                      this computer's ~/.aws (works only here)
+
+    No key is written anywhere: each is a DuckDB secret made in this Python's DuckDB only."""
 
     kind = "s3"
 
-    def __init__(self, root, key_id="", secret_key="", region="", profile=""):
+    def __init__(self, root, key_id="", secret_key="", region="", profile="", session_token="",
+                 endpoint="", role_arn="", external_id="", web_identity_token_file="", way=""):
         parts = urllib.parse.urlsplit(str(root))
         self.bucket, self.base = parts.netloc, parts.path.strip("/")
         self.key_id, self.secret_key, self.region, self.profile = key_id, secret_key, region, profile
+        self.session_token, self.endpoint = session_token, str(endpoint or "").strip()
+        self.role_arn, self.external_id = str(role_arn or "").strip(), str(external_id or "").strip()
+        self.token_file, self.way = str(web_identity_token_file or ""), str(way or "")
         if not self.bucket:
             raise LakeError(f"An S3 root is s3://<bucket>/<path>, not {root!r}.")
         self._duck = None
@@ -325,26 +341,70 @@ class S3Store:
     def url(self, path):
         return "/".join(p for p in (f"s3://{self.bucket}", self.base, path) if p)
 
+    def _place(self):
+        """The secret's region and, for a store that speaks S3's API elsewhere, its endpoint."""
+        found = f", REGION {quoted(self.region)}" if self.region else ""
+        if self.endpoint:
+            where = urllib.parse.urlsplit(self.endpoint if "://" in self.endpoint else f"https://{self.endpoint}")
+            found += (f", ENDPOINT {quoted(where.netloc)}, URL_STYLE 'path', "
+                      f"USE_SSL {'false' if where.scheme == 'http' else 'true'}")
+        return found
+
+    def chain(self):
+        """Where the role this code runs with gives its keys, in the order the AWS SDKs look: the
+        environment's keys (a Lambda sets them), a web identity (EKS, or federated), a container's
+        endpoint (ECS, EKS Pod Identity), an EC2 instance's metadata."""
+        found = ["env"] if os.environ.get("AWS_ACCESS_KEY_ID") else []
+        if os.environ.get("AWS_ROLE_ARN") and os.environ.get("AWS_WEB_IDENTITY_TOKEN_FILE"):
+            found.append("web_identity")
+        if os.environ.get("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI") or os.environ.get("AWS_CONTAINER_CREDENTIALS_FULL_URI"):
+            found.append("container")
+        return ";".join(found + ["instance"])
+
     def prepare(self, duck, delta=False):
         load_extension(duck, "httpfs")
+        place = self._place()
         if self.key_id:
-            region = f", REGION {quoted(self.region)}" if self.region else ""
+            token = f", SESSION_TOKEN {quoted(self.session_token)}" if self.session_token else ""
             duck.execute(
                 f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3, KEY_ID {quoted(self.key_id)}, "
-                f"SECRET {quoted(self.secret_key)}{region})"
+                f"SECRET {quoted(self.secret_key)}{token}{place})"
             )
         elif self.profile:
             load_extension(duck, "aws")
             duck.execute(
                 f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3, PROVIDER credential_chain, "
-                f"PROFILE {quoted(self.profile)})"
+                f"PROFILE {quoted(self.profile)}{place})"
             )
+        elif self.token_file:
+            load_extension(duck, "aws")
+            duck.execute(
+                f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3, PROVIDER credential_chain, CHAIN 'web_identity', "
+                f"ASSUME_ROLE_ARN {quoted(self.role_arn)}, WEB_IDENTITY_TOKEN_FILE {quoted(self.token_file)}, "
+                f"SESSION_NAME 'swissarmybench'{place})"
+            )
+        elif self.role_arn:
+            load_extension(duck, "aws")
+            external = f", EXTERNAL_ID {quoted(self.external_id)}" if self.external_id else ""
+            duck.execute(
+                f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3, PROVIDER credential_chain, CHAIN 'sts', "
+                f"ASSUME_ROLE_ARN {quoted(self.role_arn)}{external}{place})"
+            )
+        elif self.way == "role":
+            load_extension(duck, "aws")
+            duck.execute(
+                f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3, PROVIDER credential_chain, "
+                f"CHAIN {quoted(self.chain())}{place})"
+            )
+        elif place:
+            duck.execute(f"CREATE OR REPLACE SECRET sab_s3 (TYPE s3{place})")
         return None
 
 
-def store_of(root, token=None, key_id="", secret_key="", region="", profile="", sas="", key=""):
+def store_of(root, token=None, key_id="", secret_key="", region="", profile="", sas="", key="", **s3):
     """Where a root is: a folder here, abfss://container@account.dfs.core.windows.net/path (Data Lake or
-    OneLake), or s3://bucket/path."""
+    OneLake), or s3://bucket/path (`s3`: S3Store's session_token, endpoint, role_arn, external_id,
+    web_identity_token_file, way)."""
     text = str(root).strip()
     if text.lower().startswith(("abfss://", "abfs://")):
         parts = urllib.parse.urlsplit(text)
@@ -352,7 +412,7 @@ def store_of(root, token=None, key_id="", secret_key="", region="", profile="", 
         account, _, rest = host.partition(".")
         return AzureStore(account, filesystem, parts.path, token, sas, key, rest or "dfs.core.windows.net")
     if text.lower().startswith("s3://"):
-        return S3Store(text, key_id, secret_key, region, profile)
+        return S3Store(text, key_id, secret_key, region, profile, **s3)
     return LocalStore(text)
 '''
 )
@@ -907,6 +967,13 @@ class Lake(LakeWrites):
                 found |= {"aws_access_key_id": self.store.key_id, "aws_secret_access_key": self.store.secret_key}
             if self.store.profile:
                 found["aws_profile"] = self.store.profile
+            if getattr(self.store, "session_token", ""):
+                found["aws_session_token"] = self.store.session_token
+            if getattr(self.store, "endpoint", ""):
+                endpoint = self.store.endpoint if "://" in self.store.endpoint else f"https://{self.store.endpoint}"
+                found |= {"aws_endpoint_url": endpoint, "aws_allow_http": str(endpoint.startswith("http:")).lower()}
+            if getattr(self.store, "token_file", ""):
+                found |= {"aws_role_arn": self.store.role_arn, "aws_web_identity_token_file": self.store.token_file}
             return found
         return {}
 

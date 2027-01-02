@@ -19,6 +19,8 @@ ALSO_SENT = ("navigate", "session_entry", "environment_changed")
 NOT_FOLLOWED: dict[str, str] = {
     "bundle_output": "a bundle action's CLI lines as they come; the Files pane says its outcome when it ends "
     "(no page draws the lines yet: not compiled here, 2027-01-01)",
+    "lake_changed": "a lake's Delta table changed: the dialog that changed it reads it again itself, and the "
+    "connection's tables are read again (catalog_changed is followed)",
     "workbench_handoff": "the Blazor pages move a document to another window by its file (saved first), "
     "never through /workbench/handoffs: no page takes one",
     "inbox_changed": "no page shows how much waits for the agent; the prompt hook and agent_inbox read it",

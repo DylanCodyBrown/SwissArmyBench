@@ -168,6 +168,7 @@ from swissarmybench.services.history import History, HistoryAlias
 from swissarmybench.services.hooks import Hooks, Seams
 from swissarmybench.services.inbox import Inbox
 from swissarmybench.services.intellisense import Intellisense
+from swissarmybench.services.lake_tables import LakeTables
 from swissarmybench.services.library import Library
 from swissarmybench.services.library_setup import LibrarySetup, SharedProjects
 from swissarmybench.services.lifecycle import Lifecycle
@@ -247,6 +248,7 @@ class Services:
     blades: BladeService
     connections: ConnectionService
     found_connections: FoundConnections
+    lake_tables: LakeTables
     connection_usage: ConnectionUsage
     connection_slots: ConnectionSlots
     call_stats: CallStats
@@ -651,6 +653,7 @@ class Built:
     project_scope: ProjectScope
     variables: Variables
     found_connections: FoundConnections
+    lake_tables: LakeTables
     app_registrations: AppRegistrations
     shared_projects: SharedProjects
     library_setup: LibrarySetup
@@ -1408,6 +1411,10 @@ def _found_and_setup(b: Built) -> None:
         lambda data, who: b.connections.save(data, None, who),
         variables,
         b.approvals,
+    )
+    # A lake connection's Delta tables made and changed (a dry run first) and its lake browsed (2027-01-01).
+    b.lake_tables = LakeTables(
+        ws, blades, b.approvals, b.blade_runs.forget_warm, lambda name: b.catalog_loading.load(name, "app")
     )
     b.app_registrations = _app_registrations(
         ws,

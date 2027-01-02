@@ -75,8 +75,9 @@ def test_every_features_commands_are_the_agents() -> None:
     # The app builders went (2026-12-03): the Canvas's, the widgets', Power Apps', sharing's and the local
     # sandbox API's commands (each answers gone in one sentence, GONE_NAMES): 410. A repository as a
     # workspace and Databricks bundles (2027-01-01): repository_scan, _sql, _model; bundles, _check,
-    # _targets, _do, _cli.
-    assert len(REGISTRY) == 418
+    # _targets, _do, _cli. A lake's Delta tables and Browse lakes (2027-01-01: connections_delta,
+    # connections_lake).
+    assert len(REGISTRY) == 420
 
 
 # ===== one wheel =====

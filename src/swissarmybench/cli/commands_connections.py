@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import urlencode
 
 from swissarmybench.cli import api
+from swissarmybench.cli.api import CommandError
 from swissarmybench.cli.command_kit import _q, command, opt, req
 
 
@@ -649,3 +650,56 @@ def connections_password_source(a: dict[str, Any]) -> Any:
     body = {"code": a["code"], "secret": a["secret"], "from": a["source"]}
     body |= {k: a[k] for k in ("env", "vault", "vault_secret", "connection") if a.get(k)}
     return api.call("POST", "/connections/source", body)
+
+
+@command(
+    "connections_delta",
+    "Make or change a lake connection's Delta table, a dry run first. "
+    "action state (the table at path as a design), plan (the dry run: every change and refusal in words, "
+    "rows counted for a new NOT NULL or CHECK) or apply (written as the log's next version; on the user's "
+    "Allow). design: {columns: [{name, type, nullable?, comment?, was?}], partitions?, constraints?: "
+    "[{name, check}], column_mapping?, type_widening?} (guide: writing).",
+    req("name", "The lake connection (Delta Lake, Data Lake or OneLake)."),
+    req("path", "The table's folder below the connection's place (sales/orders)."),
+    opt("action", "state, plan (default) or apply."),
+    opt("design", "What the table should be (plan and apply).", "json"),
+    opt("from_table", "state: an open table whose columns start a new table's design."),
+)
+def connections_delta(a: dict[str, Any]) -> Any:
+    name = _q(a["name"])
+    body = {"path": a["path"]} | ({"design": a["design"]} if a.get("design") is not None else {})
+    action = a.get("action") or "plan"
+    if action == "state":
+        start = {"from_table": a["from_table"]} if a.get("from_table") else {}
+        return api.call("POST", f"/connections/{name}/delta/state", {"path": a["path"]} | start)
+    if action == "apply":
+        return api.call("POST", f"/connections/{name}/delta/apply", body)
+    if action != "plan":
+        raise CommandError("connections_delta's action is state, plan or apply.")
+    return api.call("POST", f"/connections/{name}/delta/plan", body)
+
+
+@command(
+    "connections_lake",
+    "Browse a lake: its folders, its Delta tables, add them to it. "
+    "action list (the folders under path, each saying whether it is a Delta table), find (every Delta "
+    "table under path to depth: version, last commit, columns, size), add (paths into the connection's "
+    "tables) or cancel (the running find).",
+    req("name", "The lake connection (Delta Lake, Data Lake or OneLake)."),
+    opt("action", "list, find (default), add or cancel."),
+    opt("path", "A folder below the connection's place (none: its top)."),
+    opt("depth", "How many folders down find looks (default 6, at most 10).", "int"),
+    opt("limit", "How many Delta tables find lists at most (default 200).", "int"),
+    opt("paths", "add: the Delta tables' paths.", "list"),
+)
+def connections_lake(a: dict[str, Any]) -> Any:
+    name, action = _q(a["name"]), a.get("action") or "find"
+    if action == "cancel":
+        return api.call("POST", f"/connections/{name}/lake/cancel")
+    if action == "add":
+        return api.call("POST", f"/connections/{name}/lake/add", {"paths": a.get("paths") or []})
+    if action not in ("list", "find"):
+        raise CommandError("connections_lake's action is list, find, add or cancel.")
+    keys = ("path", "depth", "limit")
+    body = {"action": action} | {k: a[k] for k in keys if a.get(k) is not None}
+    return api.call("POST", f"/connections/{name}/lake/browse", body)

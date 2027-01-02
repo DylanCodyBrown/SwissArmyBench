@@ -7610,3 +7610,49 @@ hugr-lab/mssql-extension) installed in this container.
   never README.md, data.ipynb or .gitignore.
 - **Not compiled:** the one C# change (TreeAction's `Post` and `Body`, WorkbenchClient.RunServerActionAsync,
   WorkbenchPage.FileActions' server action): this container has no .NET SDK. No browser test covers it.
+## Lakes managed: Delta tables modeled, S3 sign-ins, Browse lakes (2027-01-01, branch lakes)
+
+The owner, 2027-01-01: "build in support to help with managing ... s3 deltalakes and azure gen2 lakes"; chosen:
+"Model the tables", "S3 sign-ins", "Browse lakes". No real S3 bucket and no real storage account were reached
+from here. DuckDB 2.0.0 with its delta, httpfs and aws extensions; the Delta protocol (PROTOCOL.md, the
+type-widening RFC) and DuckDB 2.0's credential_chain page read through Context7. The deltalake package is NOT a
+dependency: version 1.8.0 was put in a scratch folder only to read back and write to what the app made
+(`SAB_DELTALAKE_PATH`).
+
+- **Tables made and changed in a folder here (tests/test_delta_tables.py, 18 tests):** a new table (reader 1,
+  writer 3 with a CHECK) read by DuckDB's delta_scan while empty; a column added, then read with the rows it had
+  (the new column empty); a second commit of version 0 refused by the hard link; the dry run counting the rows
+  breaking a CHECK (3 of 5) and writing nothing; a NOT NULL set once the lake counted no empty value; the agent's
+  apply declined and then allowed through the one Approvals port. Also run by hand: a decimal widened with type
+  widening (reader 3, writer 7, `delta.typeChanges` in the field's metadata) and then column mapping turned on to
+  rename and drop: DuckDB's delta_scan read both tables with the renamed column and the old files' values.
+- **The deltalake package 1.8.0 on what was made:** it read the schema, partitions, configuration and protocol
+  (1, 3); `write_deltalake` appended a row, and refused a row breaking the CHECK ("1 rows failed validation
+  check"). Its pyarrow engine refuses to read a table with `typeWidening` or `columnMapping` as reader features
+  (its datafusion engine was not tried): the dry run says older readers cannot read it afterwards.
+- **Azure Data Lake Storage Gen2 (tests/lake_standins.py):** a table made through the ADLS Gen2 API: the commit
+  written under a temporary name, then renamed with `x-ms-rename-source` and `If-None-Match: *` (the stand-in
+  refuses a taken name with 409 PathAlreadyExists, as the service documents); Browse lakes found its tables with
+  sizes from the listing. Not checked against the real service: that a rename with If-None-Match is refused with
+  409 or 412 (both are read as "another writer"), and `mode=legacy` on a storage account with hierarchical
+  namespace.
+- **S3 (tests/s3_standin.py, path style on 127.0.0.1):** DuckDB's httpfs with `ENDPOINT`, `URL_STYLE 'path'`,
+  `USE_SSL false` and temporary keys (`SESSION_TOKEN` sent as X-Amz-Security-Token) listed a bucket with
+  ListObjectsV2, read a Delta table with delta_scan, and wrote a commit file with `COPY ... (FORMAT csv, QUOTE '',
+  ESCAPE '', DELIMITER E'\x1f')` (the JSON lines byte for byte, one PUT); a wrong session token was refused. The
+  stand-in checks only the Credential's key id and the token, not the signature. DuckDB's `glob` of a path with no
+  wildcard answers the path whether it is there or not: the commit looks in its folder instead. S3 has no
+  put-if-absent through DuckDB: a second writer in the same instant is not refused (said in the apply's words).
+- **The S3 sign-ins' secrets (DuckDB 2.0, aws extension):** `CREATE SECRET (TYPE s3, PROVIDER credential_chain,
+  CHAIN 'web_identity', ASSUME_ROLE_ARN, WEB_IDENTITY_TOKEN_FILE, VALIDATION 'none')` and `CHAIN 'sts',
+  ASSUME_ROLE_ARN, EXTERNAL_ID` were accepted; `CHAIN 'container'` is refused unless
+  AWS_CONTAINER_CREDENTIALS_RELATIVE_URI or _FULL_URI is set, so the role way builds its chain from what the
+  environment has (env, web_identity, container, then instance). Not checked: any real role, STS, instance or
+  container endpoint.
+- **Not built (decisions):** an Azure managed identity federated to an AWS role as its own sign-in (its code
+  would carry the Azure managed identity's mark and be told apart from the Azure way by nothing; the role way
+  reads AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE when the Function sets them); a column's NOT NULL for a
+  column added to a table; generated and identity columns; checkpoints (a commit is never followed by one).
+- **Front end:** the Blazor dialogs (Pages/Connections/BrowseLake, DeltaTableDialog; the ERD's Delta table… and
+  the connection's detail buttons by its kind's record) were written but NOT compiled here (no .NET SDK in this
+  container); the structure tests of blazor/ passed.

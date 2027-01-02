@@ -50,6 +50,7 @@ KINDS: dict[str, str] = {
     "analyze": "Analyze",
     "probe": "access check",
     "write": "write",
+    "lake": "lake look",
 }
 
 OUTCOMES: tuple[str, ...] = ("ok", "cancelled", "failed", "timed out", "ended")

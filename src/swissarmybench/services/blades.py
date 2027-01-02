@@ -972,6 +972,14 @@ class BladeService:
         slots): {"dry_run", "planned", "counts", "said"}."""
         return await self._run_blade(blade, "write", self._typed_values(blade, {}), {"write": dict(request)})
 
+    async def lake(self, blade: Blade, tools: str, request: Mapping[str, Any]) -> dict[str, Any]:
+        """The lake tools (domain/lake_tools.py) run on a lake connection, in a child process as Refresh is
+        (it waits for one of the connection's slots): what they answered."""
+        extra = {"lake": {"tools": tools, "request": dict(request)}}
+        answer = await self._run_blade(blade, "lake", self._typed_values(blade, {}), extra)
+        found = answer.get("answer")
+        return dict(found) if isinstance(found, dict) else {}
+
     async def test(self, blade: Blade, body: Any) -> dict[str, Any]:
         """Run it in a child process: does it work?"""
         return await self._run_blade(blade, "test", self._typed_values(blade, body))

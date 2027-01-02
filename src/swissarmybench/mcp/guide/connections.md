@@ -101,6 +101,20 @@ a variable by its name.
   sign-in" (the lakes, SharePoint, Dataverse, SQL Server, Azure SQL; the user approves it in a browser or
   with a device code, so it only works on their machine).
 - Writes are Write starters (dry run first); SharePoint documents' files are the SharePoint starters.
+- Amazon S3 (a `delta` connection's root `s3://bucket/path`) signs in by the role the code runs with (a
+  Lambda's, a container's, an EC2 instance's, a web identity's: AWS_ROLE_ARN and AWS_WEB_IDENTITY_TOKEN_FILE), a
+  role assumed from it, or an access key or temporary keys from a key vault; `endpoint` names a store that
+  speaks S3's API elsewhere. An AWS profile from ~/.aws is a Local connection.
+- Delta tables modeled (`connections_delta`, a lake connection and a `path` below its place): `state` gives the
+  table as a design; `plan` is the dry run (every change and refusal in words; a new NOT NULL or CHECK counts
+  the rows breaking it first; nothing is written); `apply` writes it as the log's next version only if no other
+  writer wrote it first (on the user's Allow). A design: `{"columns": [{"name", "type" (DuckDB's words or
+  Delta's), "nullable"?, "comment"?, "was"? (a rename)}], "partitions"?, "constraints"?: [{"name", "check"}]}`,
+  and true or false for column mapping and type widening (the design's two switches, as in the command).
+  Only metadata changes: add a column (it may be empty), widen a type (with type widening), rename or drop
+  (with column mapping), NOT NULL, CHECK; never a narrowing type or a change of partition columns.
+- Browse lakes (`connections_lake`): `list` a folder's folders, `find` every Delta table under a path (version,
+  last commit, columns, size), `add` the chosen `paths` to the connection (written into its code), `cancel`.
 
 ## Reading one
 - `connections_open_table(name, table)`: a table on the Tables page (a database's first rows, 10,000 unless

@@ -18,6 +18,8 @@ public partial class ConnectionDetail : IDisposable
     private TablePreview? _testRows;
     private string? _busyWords;
     private IReadOnlyList<string>? _sheets;
+    private bool _browsing;
+    private bool _modeling;
 
     [Inject]
     private ConnectionsClient Connections { get; set; } = default!;
@@ -213,6 +215,16 @@ public partial class ConnectionDetail : IDisposable
         var changed = answer.Changed is { Count: > 0 } c ? $" Changed: {string.Join("; ", c)}." : string.Empty;
         _ = Notes.SayAsync($"{ConnectionWords.Count(n, "relationship")} from {Name} {(n == 1 ? "is" : "are")} in the model.{changed}");
     });
+
+    // Browse lakes closed: a table added is read again with the connection's tables.
+    private async Task BrowsedAsync(bool added)
+    {
+        _browsing = false;
+        if (added)
+        {
+            await LoadAsync();
+        }
+    }
 
     private Task SqlEndpointAsync() => GuardAsync("Switching…", async () =>
     {

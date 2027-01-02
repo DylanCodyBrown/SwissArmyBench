@@ -15,6 +15,7 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_blades.py         blades (saved code that loads): the user's alone
   routes_connections.py    connections (database and file blades, seen apart): the user's alone
   routes_found_connections.py  Find connections on this computer: the known tools and the hint scan, import
+  routes_lake_tables.py    a lake connection's Delta tables made and changed (a dry run first), Browse lakes
   routes_connection_tables.py  a connection's tables: the tree, Open all, DuckDB SQL naming them
   routes_connection_slots.py  each connection's slots (queries at once, the agent's share, the line), the
                            Queries window, a kernel's leased slot
@@ -142,6 +143,7 @@ from swissarmybench.server import (
     routes_grids,
     routes_history,
     routes_intellisense,
+    routes_lake_tables,
     routes_library,
     routes_lifecycle,
     routes_lineage,
@@ -526,6 +528,7 @@ def create_app(
                 *routes_connection_swap.routes(ctx.connection_swap),
                 *routes_connection_tables.routes(ctx.connection_tables, ctx.blades, ctx.connections),
                 *routes_found_connections.routes(ctx.found_connections),
+                *routes_lake_tables.routes(ctx.lake_tables),
                 *routes_connections.routes(
                     ctx.connections, ctx.blades, ctx.catalog_loading, ctx.connection_usage
                 ),

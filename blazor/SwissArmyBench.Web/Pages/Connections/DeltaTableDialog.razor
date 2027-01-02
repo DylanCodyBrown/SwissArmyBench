@@ -1,0 +1,111 @@
+@* Delta tables (the owner, 2027-01-01: "Create and change Delta tables from the ERD: columns, types, partitions,
+   constraints, schema changes shown as a dry run first"), a dialog from a lake connection's detail or the ERD: the
+   lake connection (the ERD asks which) and the table's folder below its place; Look reads the table there as it is
+   (none yet: a new one, optionally started from an open table's columns); its columns (name, type, may be empty,
+   comment, partition), its CHECK constraints, Column mapping and Type widening; Dry run says every change and
+   every refusal in words and writes nothing; Apply, once the dry run is ready and nothing changed since, writes it
+   as the log's next version. Logic in DeltaTableDialog.razor.cs. *@
+
+<AppDialog Title="Delta table" Wide="true" OnClose="OnClose">
+    <ChildContent>
+        <div class="delta-table">
+            <ErrorNote Error="_error" OnClose="() => _error = null" />
+            <div class="delta-table-place">
+                @if (Connection is null)
+                {
+                    <label>Lake connection
+                        <select aria-label="The lake connection" @bind="_connection">
+                            <option value="">Choose…</option>
+                            @foreach (var lake in _lakes)
+                            {
+                                <option value="@lake">@lake</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <label>Folder <input type="text" placeholder="sales/orders" aria-label="The table's folder below the connection's place" @bind="_path" /></label>
+                @if (Tables is { Count: > 0 })
+                {
+                    <label>Start from
+                        <select aria-label="An open table whose columns start a new Delta table" @bind="_fromTable">
+                            <option value="">Nothing</option>
+                            @foreach (var table in Tables)
+                            {
+                                <option value="@table">@table</option>
+                            }
+                        </select>
+                    </label>
+                }
+                <button type="button" class="btn" disabled="@(!CanLook)" @onclick="LookAsync"><Icon Name="zoom" /> Look</button>
+            </div>
+            <Busy IsBusy="_busyWords is not null" Words="@(_busyWords ?? string.Empty)">
+                @if (_state is { } state)
+                {
+                    <p class="muted" role="status">@StateWords(state)</p>
+                    <table class="delta-columns" aria-label="Columns">
+                        <thead><tr><th>Name</th><th>Type</th><th>May be empty</th><th>Partition</th><th>Comment</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var row in _columns)
+                            {
+                                <tr>
+                                    <td><input type="text" aria-label="Column name" @bind="row.Name" @bind:after="Changed" /></td>
+                                    <td><input type="text" list="delta-types" aria-label="@($"{row.Name}'s type")" @bind="row.Type" @bind:after="Changed" /></td>
+                                    <td><input type="checkbox" aria-label="@($"{row.Name} may be empty")" @bind="row.Nullable" @bind:after="Changed" /></td>
+                                    <td><input type="checkbox" aria-label="@($"Partition by {row.Name}")" @bind="row.Partition" @bind:after="Changed" /></td>
+                                    <td><input type="text" aria-label="@($"{row.Name}'s comment")" @bind="row.Comment" @bind:after="Changed" /></td>
+                                    <td><button type="button" class="btn ghost small" aria-label="@($"Remove {row.Name}")" @onclick="() => RemoveColumn(row)"><Icon Name="close" /></button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <datalist id="delta-types">
+                        @foreach (var type in Types)
+                        {
+                            <option value="@type"></option>
+                        }
+                    </datalist>
+                    <button type="button" class="btn small" @onclick="AddColumn"><Icon Name="plus" /> Add column</button>
+                    <h3>Constraints</h3>
+                    @foreach (var check in _constraints)
+                    {
+                        <div class="delta-constraint">
+                            <input type="text" placeholder="positive" aria-label="Constraint name" @bind="check.Name" @bind:after="Changed" />
+                            <input type="text" placeholder="amount >= 0" aria-label="@($"{check.Name}'s condition")" @bind="check.Check" @bind:after="Changed" />
+                            <button type="button" class="btn ghost small" aria-label="@($"Remove {check.Name}")" @onclick="() => RemoveConstraint(check)"><Icon Name="close" /></button>
+                        </div>
+                    }
+                    <button type="button" class="btn small" @onclick="AddConstraint"><Icon Name="plus" /> Add constraint</button>
+                    <div class="delta-ticks">
+                        <label title="Columns can be renamed and dropped without rewriting the files; older readers cannot read the table"><input type="checkbox" @bind="_mapping" @bind:after="Changed" /> Column mapping</label>
+                        <label title="A column's type can be widened without rewriting the files; older readers cannot read the table"><input type="checkbox" @bind="_widening" @bind:after="Changed" /> Type widening</label>
+                    </div>
+                }
+                @if (_plan is { } plan)
+                {
+                    <div class="delta-plan" role="status" aria-live="polite">
+                        <strong>@plan.Summary</strong>
+                        @if (plan.Refused.Count > 0)
+                        {
+                            <h3>Cannot be made</h3>
+                            <ul>@foreach (var why in plan.Refused) { <li class="delta-refused">@why</li> }</ul>
+                        }
+                        @if (plan.Changes.Count > 0)
+                        {
+                            <h3>What it changes</h3>
+                            <ul>@foreach (var change in plan.Changes) { <li>@change</li> }</ul>
+                        }
+                        @foreach (var note in plan.Notes)
+                        {
+                            <p class="muted">@note</p>
+                        }
+                    </div>
+                }
+            </Busy>
+        </div>
+    </ChildContent>
+    <Foot>
+        <button type="button" class="btn ghost" @onclick="OnClose">Close</button>
+        <button type="button" class="btn" disabled="@(_state is null)" @onclick="DryRunAsync"><Icon Name="play" /> Dry run</button>
+        <button type="button" class="btn primary" disabled="@(!CanApply)" title="Written as the table's next version once the dry run is ready" @onclick="ApplyAsync"><Icon Name="check" /> Apply</button>
+    </Foot>
+</AppDialog>

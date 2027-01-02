@@ -1,6 +1,7 @@
 @* The ERD (the classic erdView.ts, ?view=erd): the keys and joins between the tables, drawn by Mermaid: the
    project's tables (or all of them), fitted to the window (Fit, Actual size). The shared page header holds its
-   name and Import relationships, Manage relationships (the Relationships window). With none yet the shared empty
+   name and Import relationships, Manage relationships (the Relationships window), Delta table… (a lake's Delta
+   table made or changed from these tables, a dry run first). With none yet the shared empty
    state: what the ERD is, Find relationships (the window, its finder running) and the shared models with a table
    open, each with Apply. Logic in ErdPage.razor.cs. *@
 @page "/erd"
@@ -63,6 +64,10 @@
         }
     </div>
 </section>
+@if (_deltaTable)
+{
+    <DeltaTableDialog Tables="_erd?.Tables" OnClose="() => _deltaTable = false" />
+}
 @if (_window is { } finding)
 {
     <RelationshipsDialog StartFinding="finding" OnClose="WindowClosedAsync" />
@@ -77,6 +82,7 @@
                 <InputFile class="sr-only" accept=".json,.tang,application/json" OnChange="ImportAsync" />
             </label>
             <button type="button" class="btn" @onclick="() => OpenWindow(false)"><Icon Name="crown" /> Manage relationships</button>
+            <button type="button" class="btn" title="Make or change a Delta table on a lake connection, a dry run first" @onclick="() => _deltaTable = true"><Icon Name="folder" /> Delta table…</button>
             @* An on extension's buttons (Export to Power BI…), given the tables drawn. *@
             <PageActions Page="erd" Context="_erd?.Tables" />
             @if (sized)
