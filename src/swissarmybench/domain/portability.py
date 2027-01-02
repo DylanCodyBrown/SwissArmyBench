@@ -257,11 +257,3 @@ def export_notes(connections: Iterable[tuple[str, str, str | None, Iterable[str]
         if found:
             notes.append({"connection": name, "local": as_json(found)})
     return notes
-
-
-def export_words(notes: Sequence[Mapping[str, Any]]) -> str:
-    """The export's warning in one paragraph: each connection, then its reasons."""
-    if not notes:
-        return ""
-    lines = [f"{n['connection']}: " + "; ".join(str(x["reason"]) for x in n["local"]) + "." for n in notes]
-    return f"{HEAD}, not on a Function App or a hosted Streamlit app: " + " ".join(lines)

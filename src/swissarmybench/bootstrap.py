@@ -107,7 +107,6 @@ from swissarmybench.server.desktop import SystemShell, qt_version
 from swissarmybench.server.environments import ProjectLibraries, install, make_venv
 from swissarmybench.server.kernels import Launcher
 from swissarmybench.server.lifecycle import process_alive as lifecycle_process_alive
-from swissarmybench.server.script_check import lint as script_lint
 from swissarmybench.server.text_process import run_text
 from swissarmybench.server.updater import Helper as UpdateHelper
 from swissarmybench.services import explorer as explorer_providers
@@ -1605,33 +1604,13 @@ def _outline_dialogs_and_life(b: Built) -> None:
     b.keys = KeyFinder(ws)
 
 
-# ----- exports: a document as one script -----
-
-
-_CARRIED_FILES = {"sab_excel": "sab_excel.py", "adapter": "adapters/adapter.py"}
-
-
-def _carried_file(module: str) -> str | None:
-    """The text of one of the scaffold's files the app holds (what an exported script carries inline)."""
-    place = _CARRIED_FILES.get(module)
-    return (Path(__file__).parent / place).read_text(encoding="utf-8") if place else None
+# ----- the scaffold's connections.py, and the scaffold -----
 
 
 def _exports(b: Built) -> None:
     ws = b.ws
-    # Export as one Python script: the document's cells, its connections' own code, ruff's check.
-    b.script_exports = ScriptExports(
-        ws,
-        b.blade_store,
-        read_document=b.documents.read,
-        write_document=b.documents.write,
-        arrange=b.table_cells.arrange,
-        lint=script_lint,
-        folder_of=lambda path: str(Path(path).expanduser().parent),
-        join=lambda folder, name: str(Path(folder) / name),
-        inline=b.apis.inline,  # an API_<name>.py the document imports travels inside the export
-        carried=_carried_file,  # sab_excel.py or adapter.py, for a blade that imports it by that name
-    )
+    # The scaffold's connections.py: each connection's own code (Export as one script went, 2027-01-01).
+    b.script_exports = ScriptExports(ws, b.blade_store)
     b.scaffold = _scaffold(b)
 
 

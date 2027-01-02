@@ -55,8 +55,6 @@ public partial class WorkbenchPage
         new("file.rename", "File", "Rename the document…", () => Front is { } doc ? RenameTabAsync(doc.Key) : Task.CompletedTask,
             WhyNot: NeedsDocument ?? (Front is { CanRename: false } ? TabMenus.RenameElsewhere : null)),
         new("file.close", "File", "Close the document", () => Front is { } doc ? CloseAsync(doc.Key) : Task.CompletedTask, WhyNot: NeedsDocument),
-        new("file.exportScript", "File", "Export as one Python script…", () => Front is { } doc ? ExportDocumentAsync(doc, "script") : Task.CompletedTask, WhyNot: NeedsDocument),
-        new("file.exportNotebook", "File", "Export as one notebook…", () => Front is { } doc ? ExportDocumentAsync(doc, "notebook") : Task.CompletedTask, WhyNot: NeedsDocument),
     ];
 
     private List<PaletteCommand> ProjectCommands()

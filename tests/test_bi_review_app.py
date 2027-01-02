@@ -9,9 +9,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import re
-import subprocess
-import sys
 import threading
 import time
 import urllib.request
@@ -236,27 +233,13 @@ def test_data_ipynb_runs_in_one_python_session_with_the_script(built: app.Built)
     assert kinds[:2] == ["source", "table"] and kinds.count("cell") == 2
 
 
-def test_data_py_keeps_the_sql_cells_results_and_both_export_as_one_automation(built: app.Built) -> None:
+def test_data_py_keeps_the_sql_cells_results(built: app.Built) -> None:
     f = built.facts
     data_py = (built.folder / "data.py").read_text(encoding="utf-8")
     assert (
         'region_orders = sab.sql("Larkfield Warehouse", """' in data_py and 'monthly = sab.sql("""' in data_py
     )
     assert f["data_py"]["names"][:3] == ["region_orders", "monthly", "by_region"]
-    exported = f["exported"]["script"]
-    path = Path(exported["path"])
-    text = path.read_text(encoding="utf-8")
-    assert re.search(r"run_sql\(\s*['\"]Larkfield Warehouse['\"]", text), text[-3000:]
-    assert "sab." not in text.split("def run() -> None:")[1]
-    assert not exported["problems"] and "connect_larkfield_warehouse" in text.replace(
-        "def connect_", "connect_"
-    )
-    done = subprocess.run(  # noqa: S603 (the exported script, in this Python)
-        [sys.executable, str(path)], capture_output=True, text=True, timeout=120, check=False, cwd=path.parent
-    )
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert "'orders': 3337" in done.stdout
-    assert f["exported"]["data"]["problems"] == ["cell 3: the SQL cell names no connection"]
 
 
 def test_the_excel_deliverable_has_its_table_and_a_total_row(built: app.Built) -> None:

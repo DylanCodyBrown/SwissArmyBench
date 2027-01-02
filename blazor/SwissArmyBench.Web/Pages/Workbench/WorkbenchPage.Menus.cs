@@ -138,7 +138,6 @@ public partial class WorkbenchPage
             MenuEntry.Separator,
             doc.IsNotebook ? MenuEntry.Separator : LinesEntry(),
             new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
-            .. ExportEntries(doc),
             MenuEntry.Separator,
             .. doc.IsQueryFile ? [] : SessionEntries(),
             MenuEntry.Separator,
@@ -159,13 +158,6 @@ public partial class WorkbenchPage
             LineSwitch.Toggle();
             return Task.CompletedTask;
         });
-
-    /// <summary>A notebook's or a script's exports (a SQL or Power Query file has none: its run is its tables).</summary>
-    private List<MenuEntry> ExportEntries(OpenDocument doc) => doc.IsQueryFile ? [] :
-    [
-        new("Export as one Python script…", "export", () => GuardAsync(() => ExportDocumentAsync(doc, "script"))),
-        new("Export as one notebook…", "export", () => GuardAsync(() => ExportDocumentAsync(doc, "notebook"))),
-    ];
 
     /// <summary>The session's entries: for a project's document they say whose they are, with its Libraries….</summary>
     private List<MenuEntry> SessionEntries() => Session.Shared is null

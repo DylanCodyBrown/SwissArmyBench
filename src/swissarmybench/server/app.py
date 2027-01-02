@@ -30,7 +30,6 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_project_scope.py  what belongs to the open project: its documents, and importing into it
   routes_project_outline.py  the project's outline: ARCHITECTURE.md, read or written
   routes_project_summary.py  Home's summary of the open project: one answer from the other services'
-  routes_script_export.py  Export as one Python script: a notebook or script as one .py
   routes_modes.py          project modes: the open project's type and its working set (families, languages)
   (each feature's)         a built-in feature or a folder extension brings its own routes (extensions.py)
   routes_explorer.py       the Data Explorer's search: connections, catalogs, open tables, variables, blades
@@ -149,7 +148,6 @@ from swissarmybench.server import (
     routes_sab_projects,
     routes_scaffold,
     routes_screen,
-    routes_script_export,
     routes_script_ide,
     routes_script_runs,
     routes_session_log,
@@ -526,7 +524,6 @@ def create_app(
                 *routes_project_scope.routes(ctx.project_scope),
                 *routes_project_outline.routes(ctx.project_outline),
                 *routes_project_summary.routes(ctx),
-                *routes_script_export.routes(ctx.script_exports),
                 *routes_modes.routes(ctx.modes),
                 # Each extension that is on: its routes, given the base's seams (services/hooks.py Seams,
                 # never the whole Services record); its own services are built from them.

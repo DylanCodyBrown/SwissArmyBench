@@ -24,7 +24,7 @@ flowchart TB
         cli["cli<br/>40 modules"]
         client["client<br/>21 modules"]
         root["root<br/>3 modules"]
-        server["server<br/>87 modules"]
+        server["server<br/>85 modules"]
         bootstrap["bootstrap<br/>1 module"]
         mcp["mcp<br/>3 modules"]
     end
@@ -39,7 +39,7 @@ flowchart TB
     bootstrap -->|1| client
     bootstrap -->|8| domain
     bootstrap -->|2| root
-    bootstrap -->|12| server
+    bootstrap -->|11| server
     bootstrap -->|81| services
     bootstrap -->|1| settings
     cli -->|1| client
@@ -70,9 +70,9 @@ flowchart TB
     server -->|7| client
     server -->|49| domain
     server -->|9| root
-    server -->|84| services
+    server -->|83| services
     server -->|3| settings
-    services -->|358| domain
+    services -->|357| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -101,15 +101,15 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 356 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 355 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 90 | 76 | 117 | 0.61 | 338 | 180 | 0.53 | 0.14 |
+| services | the use cases | 90 | 75 | 117 | 0.61 | 338 | 180 | 0.53 | 0.14 |
 | adapters | the driven edge: DuckDB, files, the keyring | 50 | 14 | 46 | 0.77 | 116 | 3 | 0.03 | 0.21 |
 | cli | the agent's commands | 40 | 3 | 2 | 0.40 | 5 | 0 | 0.00 | 0.60 |
 | client | the plain client and the kernel's helpers | 21 | 5 | 16 | 0.76 | 24 | 0 | 0.00 | 0.24 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 3 | 13 | 10 | 0.43 | 4 | 0 | 0.00 | 0.57 |
-| server | the HTTP door and what starts a process | 87 | 4 | 131 | 0.97 | 42 | 1 | 0.02 | 0.01 |
-| bootstrap | the composition root | 1 | 1 | 151 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| server | the HTTP door and what starts a process | 85 | 4 | 130 | 0.97 | 42 | 1 | 0.02 | 0.01 |
+| bootstrap | the composition root | 1 | 1 | 150 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 7 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
 | git | an extension | 10 | 0 | 9 | 1.00 | 23 | 8 | 0.35 | 0.35 |
@@ -119,7 +119,7 @@ low by design and its D says little; the measure bites for the components that h
 | Module | Modules that import it |
 |---|---:|
 | `swissarmybench.services.workspace` | 78 |
-| `swissarmybench.server.http` | 67 |
+| `swissarmybench.server.http` | 66 |
 | `swissarmybench.cli.api` | 40 |
 | `swissarmybench.domain.blades` | 40 |
 | `swissarmybench.services.ports` | 40 |
@@ -129,7 +129,7 @@ low by design and its D says little; the measure bites for the components that h
 | `swissarmybench.domain.connections` | 26 |
 | `swissarmybench.domain.table_cells` | 24 |
 | `swissarmybench.domain.steps` | 22 |
-| `swissarmybench.domain.notebooks` | 21 |
+| `swissarmybench.domain.notebooks` | 20 |
 | `swissarmybench.domain.project_paths` | 20 |
 | `swissarmybench.domain.grids` | 17 |
 | `swissarmybench.services.background` | 16 |

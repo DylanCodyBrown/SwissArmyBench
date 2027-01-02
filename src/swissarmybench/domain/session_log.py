@@ -185,8 +185,6 @@ _WINDOW_WORDS: dict[str, str] = {
     "file.rename": "Renamed {t}",
     "file.save": "Saved {t}",
     "file.saveAs": "Saved a copy of {t}",
-    "file.exportScript": "Exported {t} as one script",
-    "file.exportNotebook": "Exported {t} as one notebook",
     "tables.arrange": "Arranged the tables of {t}",
 }
 
@@ -376,8 +374,6 @@ RULES: dict[str, Rule] = {
         "scripts",
         _document(d),
     ),
-    "export_notebook": lambda d, x: (f"Exported {_file(d)}", "notebooks", _document(d)),
-    "export_script": lambda d, x: (f"Exported {_file(d)}", "scripts", _document(d)),
     # Variables (the Variables page): names only, never a value.
     "add_variable": lambda d, x: (f"Added the variable {d}", "variables", _area("variables")),
     "change_variable": lambda d, x: (f"Changed the variable {d}", "variables", _area("variables")),

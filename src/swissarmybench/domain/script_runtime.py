@@ -1,8 +1,8 @@
-"""The exported script's (and notebook's) own helpers, as text (domain/script_export.py writes them
-in): the package check, the settings and their check, the key vault lookups (Azure Key Vault by the
-standard library: its managed identity and REST call), the connections by name, the SQL, DAX and
-Read a table helpers, and main(). Each is Python for Python 3.10 or later, standard library only, that
-runs in the exported file, never here. Pure text: no I/O.
+"""The project scaffold's connections.py's own helpers, as text (domain/script_export.py writes them in): the
+settings and their check, the key vault lookups (Azure Key Vault by the standard library: its managed identity
+and REST call), the connections by name, the SQL, DAX and Read a table helpers. Each is Python for Python 3.10 or
+later, standard library only, that runs in the made file, never here. Pure text: no I/O. (The exported script's
+package check, head and main() went with Export as one Python script, 2027-01-01.)
 """
 
 from __future__ import annotations
@@ -14,92 +14,6 @@ from dataclasses import dataclass
 
 from swissarmybench.domain import python_connections
 from swissarmybench.domain.packages import CALL_NEEDS, PIP_NAMES, pip_name, provided
-
-HEAD_DOC: str = '''\
-"""{title}: one Python script, exported from {source} by Swiss Army Bench.
-
-Everything it needs is written out here:
-    {inlined}.
-It needs no Swiss Army Bench, and it holds no password and no row of data: each password is read
-from an environment variable (SETTINGS below), each table is read again from where it comes from.
-
-How it is laid out, top to bottom: REQUIREMENTS (its packages, checked before any is imported),
-SETTINGS (each environment variable it reads), the helpers, each connection's, vault's and blade's
-own code when it uses any, run() (the cells, in order), and main() last: what `python {file}` and
-an Azure Function call.
-
-Run it from any Python {python_version} or later:
-
-    python {file}             checks its packages (REQUIREMENTS below), then runs
-    python {file} --install   installs the missing ones first, with pip, into this Python
-    python -m pip install {pip_line}
-
-It logs to the terminal and exits with 0 when it worked; 1 when it failed, 2 when a setting is
-missing, 3 when a package is. (uv users: `uv run {file}` reads the header above.)
-
-In an Azure Function (Python, the v2 programming model): put this file beside function_app.py, put
-its requirements in the function app's requirements.txt:
-
-{requirements_txt}
-
-and call main() from a timer trigger (main() raises when the job fails, so the run shows as failed):
-
-    import azure.functions as func
-
-    import {module} as job
-
-    app = func.FunctionApp()
-
-
-    @app.timer_trigger(schedule="0 0 6 * * *", arg_name="timer")  # every day at 06:00 UTC
-    def {module}_timer(timer: func.TimerRequest) -> None:
-        job.main()
-
-Set each of SETTINGS in the function app's Application settings: a Key Vault reference there gives a
-password from the vault, and the function app's managed identity signs in to a key vault this script
-reads itself.
-"""
-'''
-
-REQUIREMENTS_CHECK: str = r'''
-
-class MissingRequirements(RuntimeError):
-    """A package this script needs is not installed in this Python."""
-
-
-def missing_requirements() -> list[str]:
-    """The requirements whose module this Python cannot import."""
-    missing = []
-    for module, requirement in REQUIREMENTS.items():
-        try:
-            found = importlib.util.find_spec(module) is not None
-        except (ImportError, ValueError):  # a parent package is not there (azure, for azure.identity)
-            found = False
-        if not found:
-            missing.append(requirement)
-    return missing
-
-
-def install_command(missing: list[str]) -> list[str]:
-    return [sys.executable, "-m", "pip", "install", *missing]
-
-
-def check_requirements(install: bool = False) -> None:
-    """Every package there, before anything else is imported; `install`: pip installs the missing
-    ones into this Python first (only when asked)."""
-    missing = missing_requirements()
-    if missing and install:
-        log.info("Installing %s with pip, into %s", ", ".join(missing), sys.executable)
-        subprocess.run(install_command(missing), check=True)  # noqa: S603 (pip, asked for with --install)
-        importlib.invalidate_caches()
-        missing = missing_requirements()
-    if missing:
-        command = " ".join(shlex.quote(part) for part in install_command(missing))
-        raise MissingRequirements(
-            f"This script needs {', '.join(missing)}, which this Python ({sys.executable}) does not have. "
-            f"Install them with:\n\n    {command}\n\nor run it with --install to do that first."
-        )
-'''
 
 SETTINGS_HELPERS: str = r'''
 
@@ -490,42 +404,6 @@ def read_table(name: str, table: str, schema: str = "", limit: int | None = None
     return result
 '''
 
-MAIN: str = r'''
-
-def main(install: bool = False) -> None:
-    """Run the whole job once (an Azure Function's timer trigger calls this). Raises when it fails."""
-    check_requirements(install)
-    check_settings()
-    log.info("Started")
-    run()
-    log.info("Done")
-
-
-def cli(arguments: list[str]) -> int:
-    """`python {file} [--install]`: logging to the terminal, an exit code that says how it went."""
-    logging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    unknown = [a for a in arguments if a != "--install"]
-    if unknown:
-        print(f"Unknown option {unknown[0]}: the one option is --install.", file=sys.stderr)
-        return 2
-    try:
-        main(install="--install" in arguments)
-    except MissingRequirements as error:
-        print(error, file=sys.stderr)
-        return 3
-    except MissingSetting as error:
-        log.error("%s", error)
-        return 2
-    except Exception:
-        log.exception("Failed")
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(cli(sys.argv[1:]))
-'''
-
 NO_VAULTS: str = '''
 def from_vault(variable: str) -> str:
     """No key vault gives this script a setting."""
@@ -556,31 +434,6 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any"""
-
-NOTEBOOK_HEAD: str = """# {title}
-
-One notebook, exported from {source} by Swiss Army Bench. Everything it needs is written out here:
-{inlined}. It needs no Swiss Army Bench and no magics, and it holds no password and no row of data:
-each password is read from an environment variable (the settings cell), each table is read again
-from where it comes from. It runs top to bottom in any plain Jupyter kernel (Python {python_version}
-or later), as a scheduler runs it:
-
-    jupyter nbconvert --to notebook --execute {file}
-    papermill {file} out.ipynb -p REPORT_DATE 2026-11-15
-
-The first cell checks its packages and says the exact `pip install` for this kernel's Python (or set
-`INSTALL = True` there to install them). Its requirements, for a requirements.txt:
-
-{requirements_txt}
-
-How it is laid out, top to bottom: the package check, the settings cell, the helpers, each
-connection's, vault's and blade's own code when it uses any, then the cells, in order.
-
-The settings cell is tagged `parameters`, so papermill can pass any of them. Give passwords as
-environment variables rather than parameters: papermill writes its parameters into the notebook it
-runs.
-"""
-
 
 # ===== the settings and the requirements =====
 
@@ -793,44 +646,6 @@ def where_from(secret: Secret) -> str:
     if secret.where == "code":
         return f"{owner}: the notebook's own code reads it" + ("" if secret.required else " (optional)")
     return f"{owner}: this computer's environment in the app" + ("" if secret.required else " (optional)")
-
-
-# ===== the scaffold's files, carried inside an exported script =====
-
-# The scaffold's files a blade's code may import by their own names (a starter: `import sab_excel`, `import
-# adapter`): an exported script holds each one's text and runs it as that module on its first import.
-CARRIED: tuple[str, ...] = ("sab_excel", "adapter")
-_CARRIED_IMPORT = re.compile(r"^[ \t]*import (" + "|".join(CARRIED) + r")\b", re.MULTILINE)
-
-
-def carried_used(code: str) -> list[str]:
-    """The carried modules this code imports, each once, in CARRIED's order."""
-    found = set(_CARRIED_IMPORT.findall(code))
-    return [module for module in CARRIED if module in found]
-
-
-def carried_module(module: str, text: str) -> str:
-    """One of the scaffold's files (sab_excel.py, adapter.py) as code inside an exported script: its text,
-    line by line, and a finder that runs it as the module when the script first imports it (so the script's
-    own check of its requirements comes first)."""
-    constant = f"_{module.upper()}_PY"
-    finder = "_" + "".join(part.capitalize() for part in module.split("_")) + "Finder"
-    lines = "\n".join(f"        {line!r}," for line in text.splitlines(keepends=True))
-    return (
-        f"# {module}.py travels inside this file: `import {module}` finds it here (run when first imported).\n"
-        f'{constant} = "".join(\n    (\n{lines}\n    )\n)\n\n\n'
-        f"class {finder}:\n"
-        f'    """`import {module}`: the text above, run as that module."""\n\n'
-        "    def find_spec(self, name, path=None, target=None):\n"
-        "        import importlib.util\n\n"
-        f"        return importlib.util.spec_from_loader(name, self) if name == {module!r} else None\n\n"
-        "    def create_module(self, spec):\n"
-        "        return None\n\n"
-        "    def exec_module(self, module):\n"
-        f'        exec(compile({constant}, {module + ".py"!r}, "exec"), module.__dict__)\n\n\n'
-        "import sys as _sys\n\n"
-        f"_sys.meta_path.append({finder}())\n"
-    )
 
 
 # ===== a made file's imports: only the ones it reads =====

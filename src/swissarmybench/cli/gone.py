@@ -66,6 +66,9 @@ _SANDBOX = (
 
 MODELING_ONLY: dict[str, str] = {
     "sandbox": _SANDBOX.format(m=_MODELING),
+    "workbench_export_script": f"workbench_export_script went (2027-01-01): {_MODELING}; a notebook or "
+    "script is no longer exported as one automation. The project's own connections.py, adapter.py and "
+    "data.py stay, and run without the app.",
     **{
         name: f"{name} went (2027-01-01): {_MODELING}; the Analyze page went with its analyses, board, "
         "dashboards and themes. Compare, the Profile, the Key Finder and relationships stay."

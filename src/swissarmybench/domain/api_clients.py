@@ -10,8 +10,8 @@
   mark       the file's second line says it was made from the spec (and how), so re-import knows it is
              its own to write again, and what changed
   methods    a made file's methods, as re-import compares them (read with ast)
-  inline     the file as code pasted into a script or notebook (the exporter: an API_<name>.py beside a
-             notebook travels inside it), `import API_<name>` still working
+  inline     the file as code pasted into another (Try it's draft connection), `import API_<name>` still
+             working
 
 Everything the spec says goes into the file as a Python literal (repr) or a checked name, so a spec can
 never write code. Standard library only; no I/O.
@@ -23,7 +23,6 @@ import ast
 import json
 import re
 import textwrap
-from collections.abc import Iterable
 from typing import Any
 
 from swissarmybench.domain import variable_refs as refs
@@ -1337,37 +1336,17 @@ def methods(text: str) -> dict[str, str]:
     return found
 
 
-# ===== the exporter: a made file pasted inline =====
+# ===== a made file pasted inline (Try it's draft connection) =====
 
 
 def is_made(text: str) -> bool:
     return read_mark(text) is not None
 
 
-def imported(code: str) -> list[str]:
-    """The API_ modules a notebook's or script's code imports (import API_Orders, from API_Orders
-    import OrdersApi), in the order first imported. Code that does not parse has none."""
-    try:
-        tree = ast.parse(code)
-    except SyntaxError:
-        return []
-    found: list[str] = []
-    for node in ast.walk(tree):
-        names: Iterable[str] = ()
-        if isinstance(node, ast.Import):
-            names = (a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
-            names = (node.module,)
-        for name in names:
-            if name.startswith("API_") and name not in found:
-                found.append(name)
-    return found
-
-
 def inline(module: str, text: str) -> str:
-    """The made file as code inside an exported script or notebook: its own text (the docstring left
-    out), then the lines that make `import API_Orders` and `from API_Orders import OrdersApi` find it
-    without the file."""
+    """The made file as code inside another (Add API's Try it: a draft connection): its own text (the
+    docstring left out), then the lines that make `import API_Orders` and `from API_Orders import OrdersApi`
+    find it without the file."""
     found = read_mark(text) or {}
     cls = str(found.get("class") or "")
     try:

@@ -6,7 +6,6 @@ a hosted streamlit application"): each kind and each way to sign in, the words, 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -14,7 +13,7 @@ from starlette.testclient import TestClient
 from swissarmybench.domain import dataverse, lakes, portability, sql_server
 from swissarmybench.domain.blade_templates import Template
 from swissarmybench.server.blade_templates import TEMPLATES
-from tests.conftest import AGENT, AUTH
+from tests.conftest import AUTH
 
 BY_ID = {t.id: t for t in TEMPLATES}
 
@@ -153,7 +152,7 @@ def test_the_form_says_each_ways_note_and_the_kinds(client: TestClient) -> None:
     assert types["csv"]["local"][0]["key"] == "local_file"
 
 
-# ===== an export's warning =====
+# ===== connections.py's warning =====
 
 
 def test_an_exports_warning_names_each_connection_that_will_not_run_there() -> None:
@@ -165,29 +164,20 @@ def test_an_exports_warning_names_each_connection_that_will_not_run_there() -> N
         ]
     )
     assert [n["connection"] for n in notes] == ["Warehouse", "Ledger"]
-    words = portability.export_words(notes)
-    assert words.startswith("Only works on your machine, not on a Function App or a hosted Streamlit app:")
-    assert "Warehouse: Windows sign-in" in words and "Ledger: its password is saved" in words
-    assert portability.export_words([]) == ""
+    reasons = {n["connection"]: " ".join(str(x["reason"]) for x in n["local"]) for n in notes}
+    assert reasons["Warehouse"].startswith("Windows sign-in")
+    assert reasons["Ledger"].startswith("its password is saved")
 
 
-def test_the_script_export_says_them_before_it_writes(client: TestClient, tmp_path: Path) -> None:
+def test_the_scaffolds_connections_py_says_them(client: TestClient) -> None:
+    """The project's connections.py (the scaffold) names each connection that runs only here (Export as one
+    script, which said them too, went 2027-01-01)."""
     for name, way in (("Warehouse", "windows"), ("Ledger", "sql_login")):
         made = {"name": name, "kind": "sql", "template": "sqlserver", "dialect": "sqlserver"}
         saved = client.post("/connections", json=made | {"code": sql_server.code(way)}, headers=AUTH)
         assert saved.status_code == 200, saved.text
-    source = 'import swissarmybench as sab\nw = sab.connection("Warehouse")\nl = sab.connection("Ledger")'
-    target = tmp_path / "job_automation.py"
-    body: dict[str, Any] = {
-        "kind": "notebook",
-        "cells": [{"kind": "code", "source": source, "number": 1}],
-        "to": str(target),
-    }
-    looked = client.post("/workbench/export-script", json=body | {"check": True}, headers=AGENT).json()
-    assert [n["connection"] for n in looked["local"]] == ["Warehouse"] and not target.exists()
-    assert looked["local_words"].startswith("Only works on your machine, not on a Function App")
-    written = client.post("/workbench/export-script", json=body, headers=AGENT).json()
-    assert written["path"] and written["local"] == looked["local"]  # the agent's answer says it too
+    made = client.app.state.ctx.script_exports.connections_code(["Warehouse", "Ledger"])  # type: ignore[attr-defined]
+    assert [n["connection"] for n in made["notes"]] == ["Warehouse"]
 
 
 def test_a_write_starter_for_kinds_that_run_only_here_says_so(client: TestClient) -> None:
