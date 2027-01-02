@@ -260,11 +260,6 @@ NOT_COMMANDS = {
     "/team/pull": "the Team box's Pull: github_pull (the team library's folder) is the same",
     "/team/push": "the Team box's Push: github_push (the team library's folder) is the same",
     "/team/pending": "the Team box's step kept over a restart (page plumbing): team_status reads it",
-    "/sandbox/adapter/tables": "adapter's tables(source) with the token: an in-app caller's, a test's",
-    "/sandbox/adapter/read": "adapter's read with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/query": "adapter's query with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/write": "adapter's write with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/write_all": "adapter's write_all with the token, as Arrow: an in-app caller's",
     "/environment/columns": "a table's columns for the row that unfolds: environment's show answers them",
     "/team/show": "Show its folder opens the user's own file manager: the user's click only (403 for the "
     "agent)",

@@ -58,8 +58,14 @@ _ANALYZE = (
     "column_fit_test column_outliers compare_tie_out compare_tie_out_show erd_draw"
 )
 _MODELING = "Swiss Army Bench is for data modeling only"
+_SANDBOX = (
+    "sandbox went (2027-01-01): {m}; the project's data sandbox (mocked connections, [Sandbox] in SQL, "
+    "variants, Reset, checkpoints) went. An older project's sandbox/ folder and its sandbox_data.py and "
+    "sandbox_connections.py are left as they are."
+)
 
 MODELING_ONLY: dict[str, str] = {
+    "sandbox": _SANDBOX.format(m=_MODELING),
     **{
         name: f"{name} went (2027-01-01): {_MODELING}; the Analyze page went with its analyses, board, "
         "dashboards and themes. Compare, the Profile, the Key Finder and relationships stay."

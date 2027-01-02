@@ -22,7 +22,6 @@ public partial class GridsPage : IDisposable
     private string? _goneSaid;
     private bool _loaded;
     private Exception? _error;
-    private string? _variantOf;
     private string? _dragging;
 
     [Inject]
@@ -190,7 +189,7 @@ public partial class GridsPage : IDisposable
                 var was = _infos.GetValueOrDefault(id);
                 var now = await Grids.InfoAsync(id);
                 _infos[id] = now;
-                // A table read again (a reload, a sandbox edit, a new version pushed): its rows are asked for anew.
+                // A table read again (a reload, a new version pushed): its rows are asked for anew.
                 if (was is not null && was.Version != now.Version && Panes.TryGetValue(id, out var pane) && pane.Grid is { } grid)
                 {
                     await grid.RefreshAsync(now.Columns);

@@ -4,11 +4,10 @@
            app's beside it, for Compare)
   refresh  every made file brought up to date: adapter.py (the app's own bytes, once something reads through
            it), connections.py (a section per connection the project uses), README.md's Variables block,
-           data.py's structures read as grids, and the sandbox mirror (sandbox_data.py,
-           sandbox_connections.py); only the files whose bytes change, never one edited by hand, nothing for
-           what the project never uses
+           data.py's structures read as grids; only the files whose bytes change, never one edited by hand,
+           nothing for what the project never uses
   take     {"file"}: the app's text over a hand edit (Take the new one)
-  soon     a refresh once the notices settle (a connection saved, a table opened, the sandbox changed, a
+  soon     a refresh once the notices settle (a connection saved, a table opened, a
            variable set, data.ipynb saved): the files grow as the user works, never all at once
 
 The base reads what a project type adds from its contract.json (domain/project_contract.py): the core files
@@ -35,7 +34,6 @@ SETTLE = 1.5  # seconds a burst of notices waits before one refresh
 HEARD: frozenset[str] = frozenset(
     {
         "blades_changed",  # a connection saved, renamed or removed
-        "sandbox_changed",
         "variables_changed",
         "project_changed",
         "project_documents_changed",
@@ -71,7 +69,6 @@ class Sources:
     # Each variable's source in words and what uses it ((what, its document's path)): services/variables.py
     # sources (names only, never a value).
     variable_uses: Callable[[], Mapping[str, tuple[str, list[tuple[str, str | None]]]]] = dict
-    sandbox: Callable[[], Awaitable[dict[str, Any] | None]] | None = None  # its tables, baseline, checkpoints
     # Each open grid's table and where it came from (services/datasets.py origins): data.py's structures.
     tables: Callable[[], Iterable[tuple[str, Origin | None]]] = list
     real: Callable[[str], str] | None = None  # a path with its links resolved (os.path.realpath)
@@ -99,21 +96,16 @@ class Scaffold:
 
     async def wanted(self, folder: str, title: str) -> tuple[dict[str, str | None], dict[str, Any]]:
         """Each made file's text (None: nothing uses it), and the facts said with it."""
-        used = [n for n in await asyncio.to_thread(self._sources.used) if n.casefold() != "sandbox"]
+        used = list(await asyncio.to_thread(self._sources.used))
         made: dict[str, Any] = (
             await asyncio.to_thread(self._sources.connections, used) if used else {"text": "", "readers": {}}
         )
         connections = rules.connections_py(str(made["text"])) if used and made.get("text") else None
-        sandbox = await self._sources.sandbox() if self._sources.sandbox is not None else None
-        tables: Mapping[str, Mapping[str, Any]] = (sandbox or {}).get("tables") or {}
-        reads = connections is not None or bool(tables)
+        # (The sandbox mirror went with the data sandbox, 2027-01-01: an older project's sandbox_data.py and
+        # sandbox_connections.py are not the app's to write or take away now.)
         wanted: dict[str, str | None] = {
-            rules.ADAPTER: self._sources.adapter() if reads else None,
+            rules.ADAPTER: self._sources.adapter() if connections is not None else None,
             rules.CONNECTIONS: connections,
-            rules.SANDBOX_DATA: rules.sandbox_data_py(
-                tables, (sandbox or {}).get("baseline_at"), (sandbox or {}).get("checkpoints") or []
-            ),
-            rules.SANDBOX_CONNECTIONS: rules.sandbox_connections_py(tables),
         }
         readers: Mapping[str, list[str]] = made.get("readers") or {}
 
@@ -305,7 +297,7 @@ class Scaffold:
         """adapter.py and connections.py for an export that reads these connections (a canvas's
         `[Conn].table`): the project's own core files as the scaffold makes them, their requirements and
         variables (names only). No connection: nothing."""
-        wanted = [n for n in dict.fromkeys(connections) if n.casefold() != "sandbox"]
+        wanted = list(dict.fromkeys(connections))
         if not wanted:
             return {"files": {}, "requirements": [], "variables": []}
         made = await asyncio.to_thread(self._sources.connections, wanted)

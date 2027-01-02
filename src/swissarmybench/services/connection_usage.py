@@ -96,7 +96,7 @@ class ConnectionUsage:
         # (SQL Server's about(): driver, sign-in, version, collation; never a value).
         self._errors: dict[str, str] = {}
         self._about: dict[str, dict[str, Any]] = {}
-        # More cards than the library's: the open project's Sandbox (services/sandbox.py card).
+        # More cards than the library's (none since the data sandbox went, 2027-01-01).
         self.extra_cards: Callable[[], list[dict[str, Any]]] = extra_cards
         # A connection's running figures (services/call_stats.py figures_of), None while it has none.
         self.figures_of: Callable[[str], dict[str, Any] | None] = figures_of
@@ -216,8 +216,7 @@ class ConnectionUsage:
         }
 
     def overview(self) -> dict[str, Any]:
-        """Every connection as a card: its type, its status word, its calls this session; then the open
-        project's Sandbox (local test data, never live)."""
+        """Every connection as a card: its type, its status word, its calls this session; then any extra."""
         cards = [self._card(c) for c in self._connections.listing()["connections"]]
         return {"connections": cards + list(self.extra_cards())}
 

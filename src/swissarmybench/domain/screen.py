@@ -319,7 +319,6 @@ _CONNECTION_VIEWS: tuple[tuple[str, str], ...] = (
     ("edit", "edit"),
     ("kind", "add"),
     ("name", "detail"),
-    ("sandboxshown", "sandbox"),
     ("add", "add"),
     ("find", "find"),
 )

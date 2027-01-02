@@ -364,23 +364,6 @@ def test_connections_py_for_saved_connections_is_clean_code(client: TestClient, 
     )
 
 
-def test_the_sandbox_mirror_is_clean_code(tmp_path: Path) -> None:
-    tables: dict[str, dict[str, Any]] = {
-        "customers": {
-            "source": {"kind": "connection", "connection": "Shop", "table": "customers"},
-            "client": {"connection": "Shop", "kind": "sql", "dialect": "sqlite"},
-            "key": ["customer_id"],
-        },
-        "notes": {"source": {"kind": "file", "file": "notes.csv"}, "client": {}},
-    }
-    data = scaffold.sandbox_data_py(tables, "2026-11-22T10:00:00Z", ["before the demo"])
-    mirror = scaffold.sandbox_connections_py(tables)
-    assert data is not None and mirror is not None
-    codes = [Code("sandbox_data.py", data, frozenset()), Code("sandbox_connections.py", mirror, frozenset())]
-    found = problems(codes, tmp_path)
-    assert not found, said(found)
-
-
 # ===== a made file's imports cut to the ones it reads (domain/script_runtime.py) =====
 
 

@@ -43,7 +43,6 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_project_guard.py  a project guarded by the app: files changed outside it, Keep their change, Put
                            mine back, Show the difference
   routes_presence.py       who is in the open project now (.sab/presence/)
-  routes_sandbox.py        the project's sandbox: tables, Reset, checkpoints, its grid's edits
   routes_scaffold.py       the project scaffold's made files: their state, a refresh, Take the new one
   routes_shared_catalog.py the shared catalog: the library's catalog/ (tables, keys, used_by), refreshed
   routes_connection_colours.py   each connection's colour (kept in its record), the cells' connections
@@ -148,7 +147,6 @@ from swissarmybench.server import (
     routes_query_history,
     routes_relationships,
     routes_sab_projects,
-    routes_sandbox,
     routes_scaffold,
     routes_screen,
     routes_script_export,
@@ -544,7 +542,6 @@ def create_app(
                 *routes_pop_outs.routes(ctx.navigation.pop_outs),
                 *routes_library.routes(ctx.library, ctx.library_setup),
                 *routes_team.routes(ctx.team),
-                *routes_sandbox.routes(ctx.sandbox),
                 *routes_scaffold.routes(ctx.scaffold),
                 *routes_app_registrations.routes(ctx.app_registrations),
                 *routes_shared_catalog.routes(ctx.shared_catalog),

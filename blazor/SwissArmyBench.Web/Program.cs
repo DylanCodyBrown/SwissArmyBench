@@ -16,7 +16,6 @@ using SwissArmyBench.Web.Api.Grids;
 using SwissArmyBench.Web.Api.Panels;
 using SwissArmyBench.Web.Api.Projects;
 using SwissArmyBench.Web.Api.Relationships;
-using SwissArmyBench.Web.Api.Sandbox;
 using SwissArmyBench.Web.Api.SessionLog;
 using SwissArmyBench.Web.Api.Settings;
 using SwissArmyBench.Web.Api.Structures;
@@ -65,7 +64,6 @@ public static class Program
         services.AddScoped<ConnectionsClient>();
         services.AddScoped<QueriesClient>();
         services.AddScoped<SwissArmyBench.Web.Api.QueryHistory.QueryHistoryClient>();
-        services.AddScoped<SandboxClient>();
         services.AddScoped<GridsClient>();
         services.AddScoped<ComparesClient>();
         services.AddScoped<WorkbenchClient>();

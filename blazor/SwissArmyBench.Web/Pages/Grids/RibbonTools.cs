@@ -54,10 +54,6 @@ public static class RibbonTools
         yield return new("keyfinder", "Key Finder", "zoom", "Key Finder: the likely join keys of this table (the ERD's Find relationships looks over every table)");
         yield return new("export", "Export", "export", "Export: CSV, Excel or Parquet");
         yield return new("code", "Copy as code", "code", "Copy as code: the steps as one DuckDB query, verified");
-        if (!info.Dataset.StartsWith("sandbox_", StringComparison.Ordinal))
-        {
-            yield return new("variant", "Make a sandbox variant", "branch", "Make a sandbox variant: a copy of this view in the project's sandbox, with its own name");
-        }
         yield return new("connection", connectionLabel, "plug", $"{connectionLabel}: read this table from another connection");
     }
 

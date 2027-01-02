@@ -35,7 +35,7 @@ from swissarmybench.services.workspace import Workspace
 MAX_KEPT: int = 64  # reads kept for the session (the oldest goes first)
 MAX_OPEN_ALL: int = 200  # tables Open all opens at once
 ALIAS = "alias"  # a project's dataset connection name, resolved through its setting (services/hooks.py)
-ALIASED = frozenset({ALIAS, "sandbox"})  # read through an alias object: the project's own (the Sandbox too)
+ALIASED = frozenset({ALIAS})  # read through an alias object: the project's own
 
 
 class Places(Protocol):
@@ -154,7 +154,7 @@ class ConnectionTables:
     def kind(self, name: str) -> tuple[str, str]:
         """A connection's saved name and its tables kind (domain/connection_tables.py TABLE_KINDS)."""
         aliased = self.alias(name)
-        if aliased is not None:  # the project's dataset alias, or the Sandbox (its own kind)
+        if aliased is not None:  # the project's dataset alias ([History] too)
             return aliased[0], str(getattr(aliased[1], "tables_kind", ALIAS))
         blade, _ = self._connections.blade(name)
         found = rules.tables_kind(
@@ -397,7 +397,7 @@ class ConnectionTables:
         but not read yet comes with its count and no tables: tree_schema reads it."""
         saved, kind = self.kind(name)
         aliased = self.alias(saved) if kind in ALIASED else None
-        if aliased is not None:  # the project's own tables (the Sandbox's): listed now, nothing to load
+        if aliased is not None:  # the project's own tables: listed now, nothing to load
             names = await aliased[1].tables()
             tables = [Place("", "", t).to_json() | {"sql": f"[{saved}].{t}"} for t in names]
             return {

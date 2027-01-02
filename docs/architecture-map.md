@@ -17,14 +17,14 @@ below the picture).
 ```mermaid
 flowchart TB
     subgraph base["swissarmybench (the base)"]
-        domain["domain<br/>132 modules"]
+        domain["domain<br/>130 modules"]
         settings["settings<br/>1 module"]
-        services["services<br/>92 modules"]
-        adapters["adapters<br/>51 modules"]
-        cli["cli<br/>41 modules"]
+        services["services<br/>90 modules"]
+        adapters["adapters<br/>50 modules"]
+        cli["cli<br/>40 modules"]
         client["client<br/>22 modules"]
         root["root<br/>3 modules"]
-        server["server<br/>88 modules"]
+        server["server<br/>87 modules"]
         bootstrap["bootstrap<br/>1 module"]
         mcp["mcp<br/>3 modules"]
     end
@@ -32,15 +32,15 @@ flowchart TB
         ext_copilot["copilot<br/>9 modules"]
         ext_git["git<br/>10 modules"]
     end
-    adapters -->|63| domain
+    adapters -->|62| domain
     adapters -->|1| root
     adapters -->|3| services
-    bootstrap -->|47| adapters
+    bootstrap -->|46| adapters
     bootstrap -->|1| client
-    bootstrap -->|10| domain
+    bootstrap -->|8| domain
     bootstrap -->|2| root
     bootstrap -->|12| server
-    bootstrap -->|83| services
+    bootstrap -->|81| services
     bootstrap -->|1| settings
     cli -->|1| client
     cli -->|1| root
@@ -70,9 +70,9 @@ flowchart TB
     server -->|7| client
     server -->|49| domain
     server -->|9| root
-    server -->|85| services
+    server -->|84| services
     server -->|3| settings
-    services -->|369| domain
+    services -->|359| domain
     services -->|3| settings
     settings -->|1| domain
 ```
@@ -101,15 +101,15 @@ low by design and its D says little; the measure bites for the components that h
 
 | Component | What it is | Modules | Ca | Ce | I | Classes | Abstract | A | D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| domain | the model and its rules | 132 | 153 | 0 | 0.00 | 365 | 1 | 0.00 | 1.00 |
+| domain | the model and its rules | 130 | 150 | 0 | 0.00 | 357 | 1 | 0.00 | 1.00 |
 | settings | every limit, one frozen record | 1 | 8 | 1 | 0.11 | 2 | 0 | 0.00 | 0.89 |
-| services | the use cases | 92 | 77 | 119 | 0.61 | 350 | 187 | 0.53 | 0.14 |
-| adapters | the driven edge: DuckDB, files, the keyring | 51 | 15 | 47 | 0.76 | 118 | 3 | 0.03 | 0.22 |
-| cli | the agent's commands | 41 | 3 | 2 | 0.40 | 5 | 0 | 0.00 | 0.60 |
+| services | the use cases | 90 | 76 | 117 | 0.61 | 338 | 180 | 0.53 | 0.14 |
+| adapters | the driven edge: DuckDB, files, the keyring | 50 | 15 | 46 | 0.75 | 116 | 3 | 0.03 | 0.22 |
+| cli | the agent's commands | 40 | 3 | 2 | 0.40 | 5 | 0 | 0.00 | 0.60 |
 | client | the plain client and the kernel's helpers | 22 | 5 | 17 | 0.77 | 25 | 0 | 0.00 | 0.23 |
 | root | the package's own modules: its public face, stats, sab_excel, extensions | 3 | 13 | 11 | 0.46 | 4 | 0 | 0.00 | 0.54 |
-| server | the HTTP door and what starts a process | 88 | 4 | 132 | 0.97 | 42 | 1 | 0.02 | 0.01 |
-| bootstrap | the composition root | 1 | 1 | 156 | 0.99 | 2 | 0 | 0.00 | 0.01 |
+| server | the HTTP door and what starts a process | 87 | 4 | 131 | 0.97 | 42 | 1 | 0.02 | 0.01 |
+| bootstrap | the composition root | 1 | 1 | 151 | 0.99 | 2 | 0 | 0.00 | 0.01 |
 | mcp | the MCP server | 3 | 0 | 7 | 1.00 | 2 | 0 | 0.00 | 0.00 |
 | copilot | an extension | 9 | 0 | 10 | 1.00 | 16 | 5 | 0.31 | 0.31 |
 | git | an extension | 10 | 0 | 9 | 1.00 | 23 | 8 | 0.35 | 0.35 |
@@ -118,16 +118,16 @@ low by design and its D says little; the measure bites for the components that h
 
 | Module | Modules that import it |
 |---|---:|
-| `swissarmybench.services.workspace` | 79 |
-| `swissarmybench.server.http` | 68 |
-| `swissarmybench.cli.api` | 41 |
-| `swissarmybench.domain.blades` | 41 |
-| `swissarmybench.services.ports` | 41 |
-| `swissarmybench.cli.command_kit` | 36 |
-| `swissarmybench.adapters.atomic_files` | 34 |
+| `swissarmybench.services.workspace` | 78 |
+| `swissarmybench.server.http` | 67 |
+| `swissarmybench.cli.api` | 40 |
+| `swissarmybench.domain.blades` | 40 |
+| `swissarmybench.services.ports` | 40 |
+| `swissarmybench.cli.command_kit` | 35 |
 | `swissarmybench.domain.datasets` | 34 |
+| `swissarmybench.adapters.atomic_files` | 33 |
 | `swissarmybench.domain.connections` | 26 |
-| `swissarmybench.domain.table_cells` | 25 |
+| `swissarmybench.domain.table_cells` | 24 |
 | `swissarmybench.domain.notebooks` | 23 |
 | `swissarmybench.domain.steps` | 22 |
 | `swissarmybench.domain.project_paths` | 20 |

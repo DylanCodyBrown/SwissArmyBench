@@ -222,8 +222,6 @@ TABLES = (
     ("catalogs", "_DIALECT_ALIASES", "aliases"),
     ("catalogs", "_SQLGLOT_NAMES", "sqlglot_names"),
     ("catalogs", "NO_SQLGLOT", "no_sqlglot"),
-    ("sandbox_dialects", "PARAMSTYLE", "paramstyles"),
-    ("sandbox_dialects", "WORDS", "sql_words"),
     ("write_capability", "WRITABLE", "writable"),
     ("write_capability", "READ_ONLY", "read_only"),
     ("write_capability", "BY_TEMPLATE", "writes_by_template"),

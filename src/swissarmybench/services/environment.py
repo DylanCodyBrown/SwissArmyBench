@@ -49,7 +49,6 @@ HEARD: frozenset[str] = frozenset(
         "relationships_updated",
         "project_changed",
         "project_documents_changed",
-        "sandbox_changed",
         "file_changed",
     }
 )
@@ -61,7 +60,6 @@ ORIGIN_WORDS: dict[str, str] = {
     "query": "Made in the app · a query",
     "dropped": "A file dropped here",
     "structure": "Made in the app · from a structure",
-    "sandbox": "Sandbox",
 }
 
 
@@ -238,8 +236,6 @@ class Environment:
                 {"id": g.id, "name": info.name, "steps": len([s for s in g.steps if s.enabled])}
                 for g in ws.grids.for_dataset(info.name)
             ]
-            origin = self._s.origin_of(info.name)
-            sandbox = getattr(origin, "kind", "") == "sandbox"
             tags = tuple(
                 t for t, on in (("Keep", info.name in kept), ("In Python", info.name in python)) if on
             )
@@ -252,7 +248,6 @@ class Environment:
                     size=rules.table_size(info.row_count, len(names)),
                     value=rules.columns_look(names),
                     origin=self._origin_words(info.name),
-                    sub="sandbox" if sandbox else None,
                     tags=tags,
                     grids=tuple(grids),
                     used=(*rules.grid_uses(grids), *uses.get(info.name, ())),

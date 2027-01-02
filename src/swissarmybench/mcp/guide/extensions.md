@@ -132,7 +132,7 @@ Rules for `routes(services)`:
 - take what you need from `services` (`settings.state_dir`, `ws.audit`, `agent.approvals`, `live`,
   `sab_projects`, `connections`, `connection_tables`, `variables`); keep your service on it
   (`services.<id> = service`) only for `stop` and tests;
-- reach data only through the base's tools (connections and their tables, the sandbox, the API adapter):
+- reach data only through the base's tools (connections and their tables, the API adapter):
   never your own reader, writer or client for something a shared tool does. If one is
   missing, it is added to the shared tool for every extension.
 

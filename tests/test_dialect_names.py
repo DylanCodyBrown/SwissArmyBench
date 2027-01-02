@@ -15,7 +15,6 @@ from swissarmybench.domain import (
     intellisense,
     lakes,
     query_text,
-    sandbox_dialects,
 )
 
 DOMAIN = Path(catalogs.__file__).parent
@@ -44,7 +43,6 @@ def test_an_alias_is_its_dialect_everywhere(alias: str, word: str) -> None:
     assert alias not in catalogs.DIALECTS
     assert catalogs.normalize_dialect(alias.upper()) == word
     assert catalogs.sqlglot_name(alias) == catalogs.sqlglot_name(word)
-    assert sandbox_dialects.dialect_of(alias) == word
     text = "select a, b from t where a = 1"
     assert query_text.format_sql(text, alias) == query_text.format_sql(text, word)
     assert intellisense.sql_problems(BROKEN, alias) == intellisense.sql_problems(BROKEN, word)
@@ -70,15 +68,6 @@ def test_a_dialect_sqlglot_never_reads_is_left_alone(word: str) -> None:
 def test_structured_filters_are_the_lake_and_sharepoint_kinds() -> None:
     assert set(connection_sql._STRUCTURED) == set(lakes.KINDS)
     assert set(connection_sql._STRUCTURED) <= set(catalogs.DIALECTS)
-
-
-def test_the_mock_reads_dialects_that_have_a_name() -> None:
-    assert set(sandbox_dialects.PARAMSTYLE) == set(sandbox_dialects.WORDS) == set(sandbox_dialects.SQLGLOT)
-    for word, name in sandbox_dialects.SQLGLOT.items():
-        assert word in catalogs.DIALECTS
-        assert name == catalogs.sqlglot_name(word)
-    assert sandbox_dialects.dialect_of(None) == "duckdb"
-    assert sandbox_dialects.dialect_of("  TSQL ") == "sqlserver"
 
 
 def test_no_other_domain_file_keeps_a_table_of_its_own() -> None:

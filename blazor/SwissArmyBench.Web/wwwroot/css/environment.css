@@ -424,9 +424,7 @@
 .env-k-secret {
   background: var(--warn);
 }
-.env-k-sandbox {
-  background: var(--cat-7);
-}
+
 .env-k-library {
   border-radius: 50% 0;
   background: var(--muted);

@@ -7,13 +7,10 @@ namespace SwissArmyBench.Web.Pages.Catalog;
 
 /// <summary>The Catalog page's browsing (the classic dataExplorer.ts on the Catalog page): with nothing typed, the tree
 /// of every connection and section (CatalogTree) instead of the grouped results; the kinds and the connection still
-/// narrow it; the sandbox's order remembered in this browser.</summary>
+/// narrow it.</summary>
 public partial class DataExplorer
 {
-    private const string SandboxSortKey = "sandbox.sort";
-
     private BrowseAnswer? _browsed;
-    private string _sandboxSort = "name asc";
 
     /// <summary>Browse as a tree while nothing is typed (the Catalog page; Find data keeps the list).</summary>
     [Parameter]
@@ -51,12 +48,7 @@ public partial class DataExplorer
         {
             return;
         }
-        if (_sandboxSort == "name asc" && await Js.InvokeAsync<string?>("sab.recall", SandboxSortKey) is { Length: > 0 } kept)
-        {
-            _sandboxSort = kept;
-        }
-        var (by, order) = _sandboxSort.Split(' ') is [var b, var o] ? (b, o) : ("name", "asc");
-        var browsed = await Catalog.BrowseAsync(_on, _connection, by, order);
+        var browsed = await Catalog.BrowseAsync(_on, _connection);
         if (mine == _asked)
         {
             _browsed = browsed;
@@ -67,12 +59,5 @@ public partial class DataExplorer
     {
         _connection = name;
         return SearchAsync();
-    }
-
-    private async Task SortSandboxAsync(string sort)
-    {
-        _sandboxSort = sort;
-        await Js.InvokeVoidAsync("sab.remember", SandboxSortKey, sort);
-        await SearchAsync();
     }
 }

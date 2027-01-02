@@ -24,7 +24,7 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 | `compare_`, `stats_`, `history_`, `changes_`, `collaboration_` | compare, stats, history, notes | `history` |
 | `connections_`, `variables_` | connections; variables | `connections_list`, `variables_resolve` |
 | `library_`, `team_` | library; team | `library_info`, `team_join` |
-| `apis_`, `actions_`; `sandbox_` | APIs, any API call; local test data | `actions`, `apis_call`; `sandbox` |
+| `apis_`, `actions_` | APIs, any API call | `actions`, `apis_call` |
 | `structures_`; `environment_` | JSON, YAML; all a project holds | `structures_open`; `environment` |
 | `explorer_`, `catalog_` | Catalog page: browse, find | `explorer_browse`, `explorer_search` |
 | `blades_` | saved code, starters | `blades_list`, `blades_new` |
@@ -37,7 +37,8 @@ A project is a folder; connections, APIs, vaults, blades, variables: the library
 Built in too: Copilot (`copilot_`), Releases (`releases_`, `github_`).
 The app builders went (2026-12-03): the `widgets_`, `canvas_`, `powerapps_` and `sharing_` commands, the app's
 launch and `api`. Data modeling only (2027-01-01): the Analyze page's `analyze_` commands, Accounting's
-(`workbook_`, `template_`, `statements_`) and the Power BI feature's (`powerbi_`) went. Each answers in one
+(`workbook_`, `template_`, `statements_`), the Power BI feature's (`powerbi_`) and the data sandbox's
+(`sandbox`) went. Each answers in one
 sentence. A Power BI workspace stays a connection.
 No prefix: `guide`, `commands`, `health`.
 
@@ -53,6 +54,6 @@ No prefix: `guide`, `commands`, `health`.
 
 ## More
 - `guide(topic=...)`: grids, relationships, connections, apis, structures, environment, blades, workbench,
-  projects, library, sandbox, git, extensions, writing, privacy, collaboration, history; or
+  projects, library, git, extensions, writing, privacy, collaboration, history; or
   swissarmybench://guide/<topic>.
 - `commands(match="word")`: each tool in full.

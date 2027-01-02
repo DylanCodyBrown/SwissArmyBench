@@ -1,4 +1,4 @@
-"""The project scaffold's core files and their sandbox mirror, as text (Plans/adapter.plan.md "The exported
+"""The project scaffold's core files, as text (Plans/adapter.plan.md "The exported
 project: the fewest files that build the app"; design principle 12a).
 
 The owner, 2026-11-22: "The goal is the app will write these files as the user develops ... the app itself
@@ -15,12 +15,8 @@ marked section:
   README.md                the user's; only its Variables block is the app's: each variable's name, where it
                            comes from and what uses it, never its value
 
-and the sandbox mirror beside them, never inside them (the app's files never name the sandbox):
-
-  sandbox_connections.py   each used connection's stand-in: the same names, backed by the sandbox's tables
-  sandbox_data.py          the sandbox's tables: where each was read from once, its key, the baseline and
-                           the checkpoints by name
-  sandbox/                 the rows (Git-ignored; domain/sandbox.py)
+(The sandbox mirror, sandbox_data.py and sandbox_connections.py, went with the data sandbox, 2027-01-01: an
+older project's are left as they are.)
 
 Removing a thing removes its section; nothing is written for what the project never uses. A made file the
 user edited (its bytes not what the app last wrote, `.sab/scaffold.json` keeps that hash) is kept and offered
@@ -31,11 +27,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import pprint
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
 
 from swissarmybench.domain import script_runtime
 
@@ -43,18 +37,13 @@ ADAPTER = "adapter.py"
 CONNECTIONS = "connections.py"
 DATA = "data.py"
 README = "README.md"
-SANDBOX_DATA = "sandbox_data.py"
-SANDBOX_CONNECTIONS = "sandbox_connections.py"
 STATE = ".sab/scaffold.json"  # each made file's hash as the app last wrote it (never a value)
 
 # The files this module makes, and what each is made from (the Scripts page's "Made from ...").
 MADE: dict[str, str] = {
     ADAPTER: "Swiss Army Bench's adapter",
     CONNECTIONS: "the library's connections",
-    SANDBOX_DATA: "the sandbox",
-    SANDBOX_CONNECTIONS: "the sandbox",
 }
-SANDBOX_FILES: tuple[str, ...] = (SANDBOX_DATA, SANDBOX_CONNECTIONS)
 
 SECTION = "# ===== connection: {name} ====="
 END = "# ===== end of {name} ====="
@@ -126,8 +115,7 @@ def without_values(settings: str) -> str:
 CONNECTIONS_HEAD = '''"""connections.py: each connection this project uses, as its own code (written by
 Swiss Army Bench as the project grows: a section per connection, taken out when nothing uses it). Its
 variables are named, never their values: set them where it runs (README.md lists them). Every read and write
-goes through adapter.py: tables(), read(), query() and write() on connection(name)'s own client. The sandbox's
-stand-ins are in sandbox_connections.py, never here."""
+goes through adapter.py: tables(), read(), query() and write() on connection(name)'s own client."""
 
 from __future__ import annotations
 
@@ -242,141 +230,6 @@ def with_variables(readme: str | None, variables: Sequence[Variable], title: str
     if readme is None:
         return f"# {title or 'The project'}\n\n{block}\n"
     return text.rstrip("\n") + "\n\n" + block + "\n"
-
-
-# ===== the sandbox mirror =====
-
-
-def _source_record(source: Mapping[str, Any]) -> dict[str, Any]:
-    """Where a sandbox table was read from, in names only: never a value, a query's text or a path on this
-    disk (a file by its own name)."""
-    kind = str(source.get("kind") or source.get("from") or "")
-    out: dict[str, Any] = {"kind": kind} if kind else {}
-    for key in ("connection", "table", "schema", "database", "grid", "structure"):
-        if isinstance(source.get(key), str) and source[key]:
-            out[key] = source[key]
-    path = source.get("path") or source.get("file")
-    if isinstance(path, str) and path:
-        out["file"] = re.split(r"[\\/]", path)[-1]
-    return out
-
-
-def _literal(value: Any) -> str:
-    """A plain value as Python, the same text for the same value (sorted keys)."""
-    return pprint.pformat(value, indent=1, width=100, sort_dicts=True)
-
-
-def sandbox_data_py(
-    tables: Mapping[str, Mapping[str, Any]], baseline_at: str | None, checkpoints: Iterable[str]
-) -> str | None:
-    """sandbox_data.py: the sandbox's tables (where each was read from once, its key, the client it is mocked
-    as), the baseline's time and the checkpoints by name. None: the sandbox has no table."""
-    if not tables:
-        return None
-    listed: dict[str, Any] = {}
-    for name in sorted(tables):
-        record = tables[name]
-        entry: dict[str, Any] = {"from": _source_record(record.get("source") or {})}
-        connection = str((record.get("client") or {}).get("connection") or "")
-        if connection:
-            entry["as"] = connection
-        if record.get("key"):
-            entry["key"] = [str(k) for k in record["key"]]
-        listed[name] = entry
-    points = sorted(dict.fromkeys(str(c) for c in checkpoints), key=str.casefold)
-    return (
-        '"""sandbox_data.py: the project\'s sandbox (written by Swiss Army Bench; test data, never live).\n'
-        "Each table's rows are in sandbox/sandbox.duckdb (Git-ignored), read once from where TABLES says;\n"
-        "Reset puts them back to the baseline (sandbox/baseline.duckdb), a checkpoint to its copy in\n"
-        "sandbox/checkpoints/. Remove the sandbox deletes this file, sandbox_connections.py and sandbox/,\n"
-        'and nothing else. Names only: never a value, a query or a path on this computer."""\n\n'
-        'FOLDER = "sandbox"\n'
-        f"BASELINE_AT = {baseline_at!r}\n"
-        f"CHECKPOINTS: list[str] = {points!r}\n"
-        f"TABLES: dict[str, dict] = {_literal(listed)}\n"
-    )
-
-
-def stand_ins(tables: Mapping[str, Mapping[str, Any]]) -> dict[str, list[str]]:
-    """Each connection the sandbox stands in for: the sandbox's tables mocked as it, sorted."""
-    out: dict[str, list[str]] = {}
-    for name in sorted(tables):
-        connection = str((tables[name].get("client") or {}).get("connection") or "")
-        if connection:
-            out.setdefault(connection, []).append(name)
-    return dict(sorted(out.items(), key=lambda kv: kv[0].casefold()))
-
-
-SANDBOX_CONNECTIONS_HEAD = '''"""sandbox_connections.py: connections.py's mirror for testing (written by
-Swiss Army Bench). Each connection the project uses is stood in for by the sandbox's tables read from it
-(sandbox/sandbox.duckdb): the same names, so the project's code runs unchanged on either side, but never a
-connection's real code, variable or secret.
-Import this instead of connections.py to run the project on its sandbox: `import sandbox_connections`.
-The two never import each other; Remove the sandbox deletes this file."""
-
-from __future__ import annotations
-
-from pathlib import Path
-
-import duckdb
-
-import adapter
-
-_DB = Path(__file__).resolve().parent / "sandbox" / "sandbox.duckdb"
-_OPEN: list[duckdb.DuckDBPyConnection] = []
-
-
-def _sandbox() -> duckdb.DuckDBPyConnection:
-    if not _OPEN:
-        if not _DB.is_file():
-            raise RuntimeError("This project has no sandbox here (sandbox/sandbox.duckdb).")
-        try:
-            _OPEN.append(duckdb.connect(str(_DB)))
-        except duckdb.IOException as error:  # the app has it open: one process at a time holds the file
-            raise RuntimeError(
-                "The sandbox is open in Swiss Army Bench: close the project there, then run this again."
-            ) from error
-    return _OPEN[0]
-
-'''
-
-SANDBOX_CONNECTIONS_FOOT = '''
-
-def _source(name: str):
-    """A connection's name to the sandbox (its stand-in's tables; "Sandbox": every table)."""
-    known = {n.casefold() for n in STAND_INS} | {"sandbox"}
-    if name.strip().casefold() not in known:
-        raise RuntimeError(f"The sandbox stands in for no connection named {name}: add one of its tables.")
-    return adapter.source_from(_sandbox(), name=name)
-
-
-adapter.use(_source)
-'''
-
-
-def sandbox_connections_py(tables: Mapping[str, Mapping[str, Any]]) -> str | None:
-    """sandbox_connections.py: each connection the sandbox stands in for, a marked section naming its
-    tables. None: the sandbox has no table."""
-    if not tables:
-        return None
-    found = stand_ins(tables)
-    sections = [
-        "\n".join(
-            [
-                SECTION.format(name=name),
-                f"# Stood in for by the sandbox's tables: {', '.join(listed)}",
-                END.format(name=name),
-            ]
-        )
-        for name, listed in found.items()
-    ]
-    body = "\n\n".join(sections)
-    return (
-        SANDBOX_CONNECTIONS_HEAD
-        + ("\n" + body + "\n\n" if body else "\n")
-        + f"STAND_INS: dict[str, list[str]] = {_literal(found)}\n"
-        + SANDBOX_CONNECTIONS_FOOT
-    )
 
 
 # ===== data.py: a structure read as a grid =====
