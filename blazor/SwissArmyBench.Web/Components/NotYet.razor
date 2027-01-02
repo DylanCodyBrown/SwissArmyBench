@@ -1,11 +1,15 @@
-@* An address the app has no page for (an extension's area with no panel, a mistyped address): one plain line,
-   never a fake page. *@
+@* An address the app has no page for (an extension's area with no panel, a mistyped address, a page that went):
+   one plain line, never a fake page. *@
 <section class="area-page not-yet">
     <h1>@Title</h1>
-    <p>@Title is not a page of this app.</p>
+    <p>@(Words ?? $"{Title} is not a page of this app.")</p>
 </section>
 
 @code {
     [Parameter, EditorRequired]
     public string Title { get; set; } = string.Empty;
+
+    /// <summary>The one line said instead (a page that went says why); none: "... is not a page of this app."</summary>
+    [Parameter]
+    public string? Words { get; set; }
 }

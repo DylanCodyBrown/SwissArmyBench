@@ -218,11 +218,11 @@ def test_a_table_that_did_not_come_back_has_one_click_that_fixes_it() -> None:
 
 
 def test_a_type_only_project_json_is_a_project_with_no_tables_yet() -> None:
-    manifest, read_only = rules.read_manifest(json.dumps({"type": "accounting"}), folder=True)
+    manifest, read_only = rules.read_manifest(json.dumps({"type": "ledger"}), folder=True)
     assert read_only is None and manifest.tables == () and manifest.autosave is True
-    assert json.loads(rules.write_manifest(manifest))["type"] == "accounting"
+    assert json.loads(rules.write_manifest(manifest))["type"] == "ledger"
     with pytest.raises(SabError):
-        rules.read_manifest(json.dumps({"type": "accounting"}))  # outside a folder it must say it is one
+        rules.read_manifest(json.dumps({"type": "ledger"}))  # outside a folder it must say it is one
 
 
 def test_a_folder_is_a_project_by_its_sab_or_its_data_notebook() -> None:

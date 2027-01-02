@@ -1,7 +1,7 @@
 @* The Relationships window (the classic relationshipsDialog.ts), from the Grids ribbon and the ERD: Saved sets
    (search, Check, Apply, and Rename…, Export, Delete from a set's menu), Find relationships (the finder's joins drawn
    as a diagram beside their list, the confident ones added at once with one Undo), In use now (the joins managed);
-   Import relationships, Export, Save as a set…, Draw diagram, Close. Every change has one Undo. Logic in
+   Import relationships, Export, Save as a set…, Close. Every change has one Undo. Logic in
    RelationshipsDialog.razor.cs. *@
 
 <AppDialog Title="Relationships" Wide="true" OnClose="OnClose">
@@ -21,7 +21,6 @@
             </label>
             <button type="button" class="btn" title="Download as .relationships.json" @onclick="ExportAsync"><Icon Name="export" /> Export</button>
             <button type="button" class="btn" @onclick="() => _saving = true"><Icon Name="save" /> Save as a set…</button>
-            <button type="button" class="btn" title="To Analyze" @onclick="DrawDiagramAsync"><Icon Name="link" /> Draw diagram</button>
             <button type="button" class="btn primary" @onclick="OnClose">Close</button>
         </div>
     </Foot>

@@ -118,27 +118,6 @@ def screen_now() -> str:
         return f"Swiss Army Bench did not answer: {error}"
 
 
-CONTRACTS_URI = "swissarmybench://analyze/contracts"
-
-
-@server.resource(
-    CONTRACTS_URI,
-    name="analyze/contracts",
-    title="Each analysis's data contract",
-    description="What every Analyze analysis needs: its slots, the table's shape, options, a made-up sample.",
-    mime_type="application/json",
-    annotations=Annotations(audience=["assistant"], priority=0.7),
-)
-def contracts_now() -> str:
-    """Every contract (the user's own analyses too) from the running app; the built-in ones without it."""
-    try:
-        return str(execute_result("analyze_contracts", {}))
-    except CommandError:
-        from swissarmybench.domain import analysis_contracts
-
-        return json.dumps(analysis_contracts.every())
-
-
 # The MCP server's own beta log lines (mcp/calls_log.py): made when it runs, never when it is only imported.
 _calls: Any = None
 
@@ -284,8 +263,8 @@ if _manager is not None and callable(getattr(_manager, "get_tool", None)):
 
     _manager.get_tool = _get_tool_by_any_name
 
-# The open project's mode puts its tools first (Plans/editions.plan.md, "Project modes": an Accounting
-# project lists the workbook_, template_ and statements_ tools first). Asked of the running app each time
+# The open project's mode puts its tools first (Plans/editions.plan.md, "Project modes": a folder extension's
+# project lists its own tools first). Asked of the running app each time
 # the list is asked for; without an answer (no app running) the list is as registered.
 if _manager is not None and callable(getattr(_manager, "list_tools", None)):
     _list_tools = _manager.list_tools

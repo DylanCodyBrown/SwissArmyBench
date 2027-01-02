@@ -83,7 +83,6 @@
             </label>
             <button type="button" class="btn" @onclick="() => OpenWindow(false)"><Icon Name="crown" /> Manage relationships</button>
             <button type="button" class="btn" title="Make or change a Delta table on a lake connection, a dry run first" @onclick="() => _deltaTable = true"><Icon Name="folder" /> Delta table…</button>
-            @* An on extension's buttons (Export to Power BI…), given the tables drawn. *@
             <PageActions Page="erd" Context="_erd?.Tables" />
             @if (sized)
             {

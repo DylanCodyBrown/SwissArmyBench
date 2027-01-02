@@ -16,9 +16,6 @@ FAMILIES: tuple[str, ...] = (
     "SharePoint",
     "Excel",
     "Files",
-    "DAX",
-    "HTML",
-    "Markdown",
     "Write",
 )
 # Starters of other families listed in the Write family too (docs/ideas.md, "Writing data"): Excel's
@@ -50,11 +47,54 @@ GONE_STARTERS: dict[str, str] = {
 }
 
 
+# The app-page starters that went (the owner, 2027-01-01: "App-page starters"; data modeling only): the HTML,
+# Markdown and DAX snippets. Each old name answers in one line.
+GONE_SNIPPETS: tuple[str, ...] = (
+    "DAX date table checks",
+    "DAX measure by month",
+    "DAX model columns",
+    "DAX model measures",
+    "DAX model relationships",
+    "DAX model tables",
+    "DAX percent of total",
+    "DAX running total",
+    "DAX same period last year",
+    "DAX top N by a measure",
+    "DAX year to date",
+    "HTML badge",
+    "HTML bar chart",
+    "HTML card grid",
+    "HTML header block",
+    "HTML invoice layout",
+    "HTML KPI row",
+    "HTML KPI tile",
+    "HTML list",
+    "HTML progress bar",
+    "HTML styled table",
+    "Markdown callout",
+    "Markdown change log entry",
+    "Markdown data dictionary entry",
+    "Markdown executive summary",
+    "Markdown footer with source and refresh time",
+    "Markdown key figures table",
+    "Markdown KPI sentence",
+    "Markdown section heading with a value",
+    "Markdown title with subtitle",
+    "Markdown what this page shows",
+)
+
+
 def gone_starter(name: str) -> str | None:
     """The one line an old starter's name answers with (None: not one that went)."""
     for old, now in GONE_STARTERS.items():
         if old.casefold() == name.strip().casefold():
             return f"{old} went with the one Excel module: it is now {now}."
+    for old in GONE_SNIPPETS:
+        if old.casefold() == name.strip().casefold():
+            return (
+                f"{old} went with the app-page starters (2027-01-01): Swiss Army Bench is for data modeling "
+                "only. The connection and Write starters stay."
+            )
     return None
 
 

@@ -7656,3 +7656,20 @@ dependency: version 1.8.0 was put in a scratch folder only to read back and writ
 - **Front end:** the Blazor dialogs (Pages/Connections/BrowseLake, DeltaTableDialog; the ERD's Delta table… and
   the connection's detail buttons by its kind's record) were written but NOT compiled here (no .NET SDK in this
   container); the structure tests of blazor/ passed.
+
+## Data modeling only: what went and how it was checked (2027-01-01, branch slim)
+
+- **Removed, one commit each:** Accounting and the Power BI feature; the Analyze page; the data sandbox; API
+  building (Build, Discover, `sab.run`, `sab.records`); exported automations (Export as one Python script or
+  notebook); the HTML, Markdown and DAX snippets; the HTML design cells; the My extensions page (its contents
+  moved to Settings' Built in and Advanced sections). Each removed agent command answers in one sentence
+  (cli/gone.py MODELING_ONLY); the registry is 342 commands.
+- **Python (this container):** the whole suite but the browser tests, in a virtual environment whose `.pth` puts
+  this branch's `src/` first (so a child process run with `python -I` runs this branch's code too):
+  5389 passed, 39 skipped, 1 failed. The one failure, tests/test_intellisense_service.py's
+  `test_a_kernels_live_names_through_jedis_interpreter`, fails the same way on the commit before these changes
+  (this container's kernel and Jedi). ruff check, ruff format --check, mypy (902 files),
+  tools/architecture_map.py --check and blazor/tools/generate_api.py --check pass.
+- **Not checked here:** the Blazor front end was not compiled or its bUnit tests run (no .NET SDK in this
+  container), so the browser tests (tests/e2e/blazor) were skipped; they compile as Python and were brought up to
+  date with the pages (Settings' extension sections, the old %%html cell, the user's own DAX snippet).

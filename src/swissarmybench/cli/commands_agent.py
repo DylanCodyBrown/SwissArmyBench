@@ -33,7 +33,7 @@ def list_approvals(a: dict[str, Any]) -> Any:
     "agent_events",
     "Wait for live events and return them. "
     "Wait for live events (the user changed a table, opened a table, an approval was asked...) and return them. "
-    "Types: grid_updated, grid_shown, grid_closed, dataset_updated, dataset_closed, cards_updated, "
+    "Types: grid_updated, grid_shown, grid_closed, dataset_updated, dataset_closed, "
     "relationships_updated, approval_requested, approval_resolved, processes_changed.",
     opt("types", "Only these event types.", "list"),
     opt("seconds", "How long to wait at most (default 30, up to 120).", "int"),

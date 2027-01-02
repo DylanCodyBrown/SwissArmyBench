@@ -21,13 +21,12 @@ Names only: no provider answers a value, a row or a secret.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from swissarmybench.domain import connection_tables as table_rules
 from swissarmybench.domain import explorer as rules
-from swissarmybench.domain import sandbox as boxes
 from swissarmybench.domain import web_calls
 from swissarmybench.domain.codegen import variable_name
 from swissarmybench.domain.connection_swap import Place
@@ -103,7 +102,7 @@ class Explorer:
         return {
             "query": {"kinds": [k for k in rules.KINDS if k in query.kinds], "connection": query.connection},
             "connections": connections,
-            "sections": rules.browse_sections(results, query, _sandbox_sort(given)),
+            "sections": rules.browse_sections(results, query),
         }
 
     async def table(self, params: Any) -> dict[str, Any]:
@@ -163,16 +162,7 @@ class Explorer:
             offers += answer.offers
         if query.connection is not None:
             offers = [o for o in offers if rules.same_name(str(o["connection"]), query.connection)]
-        ranked = rules.ranked(results, query)
-        sort = _sandbox_sort(given)
-        return rules.grouped(rules.sandbox_order(ranked, sort) if sort else ranked, query, offers)
-
-
-def _sandbox_sort(given: Mapping[str, Any]) -> tuple[str, bool] | None:
-    """The Sandbox section's sort asked for ({"sort", "order"}: the sandbox list's own), or None."""
-    if not given.get("sort") and not given.get("order"):
-        return None
-    return boxes.check_sort(given.get("sort"), given.get("order"))
+        return rules.grouped(rules.ranked(results, query), query, offers)
 
 
 # ===== the built-in providers =====
@@ -365,62 +355,6 @@ def shared_catalog_provider(
                         icon="columns",
                         insert=rules.column_insert(column.name),
                         more=more | {"table": f"{name}/{table.key}"},
-                    )
-                )
-        return found
-
-    return provide
-
-
-def sandbox_provider(tables: Callable[[], Awaitable[list[dict[str, Any]]]]) -> Provider:
-    """The open project's sandbox: its tables ([Sandbox].orders in DuckDB SQL; a variant with its designation
-    and its own icon) and their columns. Each carries what the Catalog's section sorts by (rows, source,
-    created, last changed)."""
-
-    async def provide(query: Query) -> Found:
-        found = Found()
-        for t in await tables():
-            name, rows = str(t["name"]), int(t["rows"])
-            sql = f"[Sandbox].{name}"
-            more = {
-                "source": "sandbox",
-                "table": name,
-                "rows": rows,
-                "title": t.get("title") or name,
-                "variant": bool(t.get("variant")),
-                "origin_words": t.get("origin_words") or "",
-                "source_words": t.get("source_words") or "",
-                "added_at": t.get("added_at") or "",
-                "changed_at": t.get("changed_at") or "",
-            }
-            title = str(t.get("title") or name)
-            found.results.append(
-                Result(
-                    "tables",
-                    name,
-                    ["Sandbox"],
-                    connection="Sandbox",
-                    sql=sql,
-                    detail=f"{rows:,} rows" + (f" · {title}" if title != name else ""),
-                    icon="branch" if t.get("variant") else "sandbox",
-                    insert=rules.table_insert(sql),
-                    more=more,
-                )
-            )
-            if query.empty and not query.browse:
-                continue
-            for column in t.get("columns") or []:
-                found.results.append(
-                    Result(
-                        "columns",
-                        str(column["name"]),
-                        ["Sandbox", name],
-                        connection="Sandbox",
-                        sql=sql,
-                        type=str(column["type"]),
-                        icon="columns",
-                        insert=rules.column_insert(str(column["name"])),
-                        more=more,
                     )
                 )
         return found

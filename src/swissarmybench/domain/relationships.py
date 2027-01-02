@@ -23,8 +23,8 @@ them), so pushing the same tables again makes the model apply as-is:
     }
 
 The grid uses it for free: primary-key columns are marked in the headers, and splitting two
-tables that have a relationship pre-ticks its columns as the compare keys. It can also draw the
-model as an ERD card (Mermaid erDiagram) in Visualizations.
+tables that have a relationship pre-ticks its columns as the compare keys. The ERD draws the model
+(Mermaid erDiagram).
 
 Like a C# record set: Model is immutable; merge() returns a new one, the later model winning
 for any table's key and for a relationship between the same tables on the same columns.
@@ -45,11 +45,53 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Any
 
-from swissarmybench.domain.analysis import is_identifier
 from swissarmybench.domain.datasets import Column, quote
 from swissarmybench.domain.diff import DiffOptions
 from swissarmybench.domain.grids import POS
 from swissarmybench.domain.steps import type_family
+
+# ===== identifiers: the one rule (domain/analysis.py's until the Analyze page went, 2027-01-01) =====
+#
+# An identifier names a row or points at one (order_id, a customer key, an invoice number). A column is one
+# by its name, or because every row holds a different whole number or text. Dates and numbers with decimals
+# are never identifiers: a measure may well never repeat.
+
+IDENTIFIER_WORDS = frozenset({"id", "ids", "key", "uuid", "guid"})
+# Words that make a *number* column a code and not a measure (as text such a column is a label).
+CODE_WORDS = frozenset({"number", "no", "num", "nr", "code", "zip", "postcode", "phone"})
+IDENTIFIER_MIN_ROWS = 20  # fewer filled rows than this: every row being different says nothing
+
+
+def _name_words(name: str) -> list[str]:
+    """A column name as lower-case words: split at anything that is not a letter or digit, and where
+    camelCase turns (orderId, OrderID)."""
+    spaced = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name)
+    return [w.lower() for w in re.split(r"[^A-Za-z0-9]+", spaced) if w]
+
+
+def every_row_different(duckdb_type: str, filled: int | None, distinct: int | None) -> bool:
+    """Whole numbers or text, with no value twice among more than IDENTIFIER_MIN_ROWS filled rows."""
+    if filled is None or distinct is None or filled <= IDENTIFIER_MIN_ROWS or distinct != filled:
+        return False
+    family = type_family(duckdb_type)
+    return family == "text" or (family == "number" and "INT" in duckdb_type.upper())
+
+
+def is_identifier(
+    name: str, duckdb_type: str, filled: int | None = None, distinct: int | None = None
+) -> bool:
+    """Is this column an identifier: by its name (its last word is id, key, uuid or guid; for a number
+    column also number, no, code, zip...), or by its values (every_row_different)? `filled` and `distinct`
+    are its counts of non-blank and of different values, when known."""
+    family = type_family(duckdb_type)
+    if family not in ("number", "text"):
+        return False
+    words = _name_words(name)
+    last = words[-1] if words else ""
+    if last in IDENTIFIER_WORDS or (family == "number" and last in CODE_WORDS):
+        return True
+    return every_row_different(duckdb_type, filled, distinct)
+
 
 KINDS: tuple[str, ...] = ("one-to-one", "one-to-many", "many-to-one", "many-to-many")
 _NAME = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")  # a table: its dataset name

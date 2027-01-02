@@ -4,7 +4,7 @@
 <div class="wb-outputs" aria-live="polite">
     @foreach (var output in Outputs.Where(o => ErrorDetail is null || OutputReader.Type(o) != "error"))
     {
-        <OutputView Output="output" Document="@Document" OnOpenTable="OnOpenTable" />
+        <OutputView Output="output" OnOpenTable="OnOpenTable" />
     }
     @if (ErrorDetail is { } detail)
     {

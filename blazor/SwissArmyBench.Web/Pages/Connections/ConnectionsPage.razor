@@ -1,9 +1,8 @@
 @* The Connections page (the classic connectionsWindow.ts): the cards, a card's detail (?name=), Add connection's
-   types (?add=1) and a type's form (?kind=, or ?edit= a saved one), the Sandbox's own page (?sandbox=1), the key vaults under the cards, the Queries
+   types (?add=1) and a type's form (?kind=, or ?edit= a saved one), the key vaults under the cards, the Queries
    window (?queries=<name>, a window of its own). Find connections on this computer (?find=1) and Import… are
    dialogs over the cards. Each view is in the address, so Back and Forward move between them. *@
 @page "/connections"
-@using SwissArmyBench.Web.Pages.Connections.Sandbox
 
 @if (View == QueriesView)
 {
@@ -41,13 +40,6 @@ else
                 case FormView:
                     <ConnectionFormView Kind="@Kind" Edit="@Edit" />
                     break;
-                case SandboxView:
-                    <div class="connection-detail-top">
-                        <nav class="crumbs" aria-label="Where you are"><a href="connections">Connections</a> › <span>Sandbox</span></nav>
-                    </div>
-                    <p class="sandbox-never-live"><Icon Name="sandbox" /> Local test data, never live: the project's own copy in sandbox/, written only by the sandbox. Never exported as a connection.</p>
-                    <SandboxPanel />
-                    break;
                 default:
                     <div class="connections-list" @key="_listDrawn">
                         <ConnectionCards />
@@ -73,7 +65,6 @@ else
     private const string AddView = "add";
     private const string FormView = "form";
     private const string FindView = "find";
-    private const string SandboxView = "sandbox";
     private const string QueriesView = "queries";
 
     private (string Status, string? Why)? _status;
@@ -95,9 +86,6 @@ else
     [SupplyParameterFromQuery]
     public string? Find { get; set; }
 
-    [SupplyParameterFromQuery(Name = "sandbox")]
-    public string? SandboxShown { get; set; }
-
     [SupplyParameterFromQuery]
     public string? Queries { get; set; }
 
@@ -115,7 +103,6 @@ else
         Queries is not null ? QueriesView
         : Kind is not null || Edit is not null ? FormView
         : Name is not null ? DetailView
-        : SandboxShown is not null ? SandboxView
         : Add is not null ? AddView
         : Find is not null ? FindView
         : ListView;
@@ -124,7 +111,6 @@ else
     private string Heading => View switch
     {
         DetailView => Name!,
-        SandboxView => "Sandbox",
         _ => "Connections",
     };
 
@@ -134,7 +120,6 @@ else
         DetailView => $"Connections › {Name}",
         AddView => "Connections › Add connection",
         FormView => Edit is null ? "Connections › Add connection" : $"Connections › Edit {Edit}",
-        SandboxView => "Connections › Sandbox",
         QueriesView => $"{(Queries is { Length: > 0 } ? Queries : "All connections")} · Queries",
         _ => "Connections",
     };

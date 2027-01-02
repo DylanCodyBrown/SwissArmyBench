@@ -9,9 +9,6 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
-import re
-import subprocess
-import sys
 import threading
 import time
 import urllib.request
@@ -46,16 +43,9 @@ def answer(text: str) -> Any:
 
 
 class Agent:
-    """The agent's commands (the MCP tools' one registry), and the Power BI extension's."""
-
-    def __init__(self) -> None:
-        from swissarmybench_powerbi import extension as powerbi
-
-        self.powerbi = powerbi.commands()
+    """The agent's commands (the MCP tools' one registry)."""
 
     def __call__(self, command: str, /, **args: Any) -> Any:
-        if command in self.powerbi:  # the extension's tool: its own command, as the MCP runs it
-            return answer(json.dumps(self.powerbi[command].run(args), default=str))
         return answer(execute(command, args))
 
 
@@ -108,7 +98,7 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[app.Built]:
                     done.set()
                     helper.join(5)
 
-            made = app.build(Agent(), allow, data, tmp / "projects" / "bi_review", yaml=YAML, powerbi=True)
+            made = app.build(Agent(), allow, data, tmp / "projects" / "bi_review", yaml=YAML)
             (tmp / "facts.json").write_text(json.dumps(made.facts, default=str, indent=1), encoding="utf-8")
             made.facts["export_dir"] = str(tmp / "exports")
             made.facts["data"] = str(data)
@@ -175,7 +165,7 @@ def test_a_tables_connection_swapped_undone_and_swapped_again_and_a_file_connect
 # ===== grids =====
 
 
-def test_every_kind_of_step_a_profile_a_compare_that_ties_out_and_the_key_finder(built: app.Built) -> None:
+def test_every_kind_of_step_a_profile_a_compare_and_the_key_finder(built: app.Built) -> None:
     f = built.facts
     assert "needs a type" in f["step_error"]["message"]  # the first try's rule, said plainly
     customers = f["customers"]
@@ -191,14 +181,11 @@ def test_every_kind_of_step_a_profile_a_compare_that_ties_out_and_the_key_finder
         and f["by_product"]["row_count"] == 240
     )
     assert f["compare"]["counts"] == {"matched": 192, "left_only": 0, "right_only": 0}
-    assert f["tie_out_choices"]["suggested"] == {"group": ["region"], "measures": ["orders", "revenue"]}
-    groups = f["tie_out"]["groups"]
-    assert len(groups) == 8 and all(g["status"] == "ties" for g in groups)
     pairs = {(p["source_column"], p["target_dataset"]) for p in f["key_finder"]["pairs"]}
     assert ("order_id", "order_lines") in pairs and ("customer_id", "customers") in pairs
 
 
-def test_relationships_found_set_drawn_and_saved_as_a_set(built: app.Built) -> None:
+def test_relationships_found_set_and_saved_as_a_set(built: app.Built) -> None:
     f = built.facts
     found = {(s["from"], s["to"]) for s in f["found"]}
     assert {
@@ -209,7 +196,6 @@ def test_relationships_found_set_drawn_and_saved_as_a_set(built: app.Built) -> N
     } <= found
     erd = f["erd"]["mermaid"]
     assert erd.startswith("erDiagram") and "orders ||--o{ order_lines" in erd
-    assert set(f["erd_card"]["tables"]) >= {"orders", "order_lines", "customers"}
     (kept,) = [s for s in f["sets"] if s["name"] == "Larkfield sales"]
     assert kept["relationships"] == 8 and Path(f["set"]["file"]).is_file()
 
@@ -227,68 +213,32 @@ def test_the_monthly_sales_exported_as_csv_parquet_and_excel_on_the_users_allow(
     assert next(sheet.iter_rows(values_only=True))[:4] == ("region", "month", "orders", "revenue")
 
 
-# ===== Analyze =====
-
-
-def test_every_analysis_contract_runs_on_columns_that_fit_and_lands_on_the_board(built: app.Built) -> None:
-    f = built.facts
-    contracts = {c["id"] for c in f["contracts"]["contracts"]}
-    ran = set(f["runs"])
-    assert contracts == ran, contracts ^ ran  # every analysis on the toolbar, run once
-    assert all(item["status"] == "now" for item in f["ranked"])
-    for analysis, result in f["runs"].items():
-        assert result["cards"], analysis
-    assert f["runs"]["predictors"]["columns"]["target"] == "returned"
-    assert f["runs"]["time_series"]["columns"] == {"date": "order_date", "metric": "line_total"}
-    # Make it fit: the archive's text dates read as dates by one grid step, then the series runs.
-    assert "dates needs a date column" in json.dumps(f["fit_before"]["slots"])
-    assert f["fitted"]["columns"]["date"] == "signup_date" and f["fitted"]["cards"]
-    assert f["dashboard"]["name"] == "monthly_sales_review" and f["dashboard"]["cards"] >= 2 * len(ran)
-    assert [d["name"] for d in f["dashboards"]["dashboards"]] == ["monthly_sales_review"]
-    assert (built.folder / ".sab" / "visualizations" / "monthly_sales_review.json").is_file()
-
-
 # ===== the Workbench =====
 
 
 def test_data_ipynb_runs_in_one_python_session_with_the_script(built: app.Built) -> None:
     f = built.facts
     cells = f["notebook"]["cells"]
-    assert [c["kind"] for c in cells] == ["markdown", "sql", "sql", "code", "html"]
+    assert [c["kind"] for c in cells] == ["markdown", "sql", "sql", "code", "code"]
     assert cells[1]["connection"] == "Larkfield Warehouse -> region_orders"
     text = (built.folder / "data.ipynb").read_text(encoding="utf-8")
     assert "%%sql 'Larkfield Warehouse' -> region_orders" in text and "%%sql -> monthly" in text
     assert f["kernel"]["session"]["shared"] and f["same_session"]
     assert f["ran"]["cells_run"] == 4 and all(r["done"]["ok"] for r in f["ran"]["results"])
-    assert "<h2>Best region: North Vale</h2>" in json.dumps(f["ran"]["results"][-1]["outputs"])
+    assert "Best region: North Vale" in json.dumps(f["ran"]["results"][-1]["outputs"])
     assert f["script_ran"]["done"]["ok"] and "'orders': 3337" in f["script_ran"]["outputs"][0]["text"]
     assert f["shared"]["outputs"][0]["text"].startswith("3337 North Vale ")
-    assert "<h2>Best region: North Vale</h2>" in f["html"]["html"]
     kinds = [n["kind"] for n in f["lineage"]["nodes"]]
-    assert kinds[:2] == ["source", "table"] and kinds.count("cell") == 2
+    assert kinds[:2] == ["source", "table"] and kinds.count("cell") == 3
 
 
-def test_data_py_keeps_the_sql_cells_results_and_both_export_as_one_automation(built: app.Built) -> None:
+def test_data_py_keeps_the_sql_cells_results(built: app.Built) -> None:
     f = built.facts
     data_py = (built.folder / "data.py").read_text(encoding="utf-8")
     assert (
         'region_orders = sab.sql("Larkfield Warehouse", """' in data_py and 'monthly = sab.sql("""' in data_py
     )
     assert f["data_py"]["names"][:3] == ["region_orders", "monthly", "by_region"]
-    exported = f["exported"]["script"]
-    path = Path(exported["path"])
-    text = path.read_text(encoding="utf-8")
-    assert re.search(r"run_sql\(\s*['\"]Larkfield Warehouse['\"]", text), text[-3000:]
-    assert "sab." not in text.split("def run() -> None:")[1]
-    assert not exported["problems"] and "connect_larkfield_warehouse" in text.replace(
-        "def connect_", "connect_"
-    )
-    done = subprocess.run(  # noqa: S603 (the exported script, in this Python)
-        [sys.executable, str(path)], capture_output=True, text=True, timeout=120, check=False, cwd=path.parent
-    )
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert "'orders': 3337" in done.stdout
-    assert f["exported"]["data"]["problems"] == ["cell 3: the SQL cell names no connection"]
 
 
 def test_the_excel_deliverable_has_its_table_and_a_total_row(built: app.Built) -> None:
@@ -314,7 +264,7 @@ def test_a_json_and_a_toml_file_with_steps_as_grids_and_saved(built: app.Built) 
         assert f["yaml"]["format"] == "yaml"
 
 
-# ===== read back: the outline, the change log, the statistics, the Environment, Power BI =====
+# ===== read back: the outline, the change log, the statistics, the Environment =====
 
 
 def test_the_outline_names_every_connection_and_lists_only_the_users_scripts(built: app.Built) -> None:
@@ -347,7 +297,7 @@ def test_the_change_log_and_the_statistics_say_what_happened(built: app.Built) -
     assert built.facts["stats_connection"]["action"] == "connection"
 
 
-def test_the_environment_shows_each_kind_and_powerbis_plan_takes_the_erds_tables(built: app.Built) -> None:
+def test_the_environment_shows_each_kind(built: app.Built) -> None:
     env = built.facts["environment"]
     kinds = {row["kind"] for row in app.records(env["list"]) if "kind" in row and "name" in row}
     assert {"table", "variable", "structure", "setting", "library"} <= kinds
@@ -355,12 +305,6 @@ def test_the_environment_shows_each_kind_and_powerbis_plan_takes_the_erds_tables
     assert env["variable"]["name"] == "best_region"  # the project's Python session's
     uses = app.text_of(env["uses"])
     assert "Larkfield Files" in uses
-    plan = {t["name"]: t for t in built.facts["powerbi"]["tables"]}
-    assert plan["order_lines"]["goes"]  # the folder connection's Parquet file: Power Query reads it
-    # Power Query has no reader for a DuckDB or SQLite file: each says so, and how its rows could go instead.
-    assert plan["orders"]["why"] == "Power Query has no reader here for a duckdb connection"
-    assert plan["customers"]["why"] == "Power Query has no reader here for a sqlite connection"
-    assert plan["orders"]["fix"].startswith("Include its rows")
 
 
 # ===== the project again =====

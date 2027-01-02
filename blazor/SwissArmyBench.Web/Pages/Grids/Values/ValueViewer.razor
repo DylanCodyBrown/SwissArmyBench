@@ -1,7 +1,7 @@
 @* A cell's whole value (the classic valueViewer.ts): what it is in its badge, drawn the way it reads best (an
    object as a key / value table, an array of objects as a table, Markdown formatted, long text wrapped); a nested
    value or long text opens one layer deeper, the trail walks back out; Table | JSON (or Formatted | Raw text);
-   Send to Analyze, Copy, Close. Everything is text, never markup. Logic in ValueViewer.razor.cs. *@
+   Copy, Close. Everything is text, never markup. Logic in ValueViewer.razor.cs. *@
 
 <AppDialog Wide="true" Title="@Title" OnClose="OnClose">
     <ChildContent>
@@ -55,7 +55,6 @@
         </div>
     </ChildContent>
     <Foot>
-        <button type="button" class="btn" @onclick="SendAsync"><Icon Name="image" /> Send to Analyze</button>
         <button type="button" class="btn" @onclick="CopyAsync"><Icon Name="copy" /> Copy</button>
         <button type="button" class="btn primary" @onclick="OnClose">Close</button>
     </Foot>

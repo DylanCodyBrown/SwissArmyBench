@@ -3,8 +3,8 @@ project: the fewest files that build the app", "Who writes what", "The sandbox l
 
 The core files grow as the user works and shrink when a thing goes: adapter.py (the app's own bytes),
 connections.py (a section per connection the project uses, names only), README.md's Variables block (never
-a value), data.py's structures read as grids; the sandbox mirror (sandbox_data.py, sandbox_connections.py,
-sandbox/) beside them, moved once out of .sab/sandbox/, removed together and nothing else. A made file edited
+a value), data.py's structures read as grids (the sandbox mirror went with the data sandbox, 2027-01-01: an
+older project's sandbox_data.py, sandbox_connections.py and sandbox/ are left as they are). A made file edited
 by hand is kept (Compare, Take the new one). An exported Streamlit app is the fewest files and runs alone in a
 fresh folder (AppTest, in a Python with streamlit, duckdb and pyarrow: SWISSARMYBENCH_STREAMLIT_PYTHON).
 Made-up data only."""
@@ -21,13 +21,10 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-import duckdb
 import pytest
 
 from swissarmybench.adapters import adapter as the_adapter
-from swissarmybench.adapters.sandbox import SandboxFiles, move_old
 from swissarmybench.cli import commands
-from swissarmybench.domain import sandbox as sandbox_rules
 from swissarmybench.domain import scaffold as rules
 from swissarmybench.server.app import create_app
 from swissarmybench.settings import Settings
@@ -81,34 +78,6 @@ def test_the_readme_variables_block_is_the_only_part_the_app_writes() -> None:
     assert rules.with_variables(again, []) == mine  # the last one gone: the block goes, the rest as it was
     assert rules.with_variables(None, []) is None  # nothing to write
     assert rules.with_variables(None, one, "Shop").startswith("# Shop\n")  # type: ignore[union-attr]
-
-
-def test_the_sandbox_mirror_names_tables_never_values_or_paths() -> None:
-    tables: dict[str, dict[str, Any]] = {
-        "customers": {
-            "source": {"kind": "connection", "connection": "Shop", "table": "customers", "sql": "SELECT 1"},
-            "client": {"connection": "Shop", "kind": "sql", "dialect": "sqlite"},
-            "key": ["customer_id"],
-        },
-        "notes": {"source": {"kind": "file", "file": "/home/someone/private/notes.csv"}, "client": {}},
-    }
-    data = rules.sandbox_data_py(tables, "2026-11-22T10:00:00Z", ["before the demo", "after"])
-    assert data is not None
-    space: dict[str, Any] = {}
-    exec(compile(data, "sandbox_data.py", "exec"), space)  # noqa: S102 (the text made above)
-    assert space["TABLES"]["customers"] == {
-        "as": "Shop",
-        "from": {"connection": "Shop", "kind": "connection", "table": "customers"},
-        "key": ["customer_id"],
-    }
-    assert space["TABLES"]["notes"]["from"] == {"file": "notes.csv", "kind": "file"}
-    assert space["CHECKPOINTS"] == ["after", "before the demo"] and space["FOLDER"] == "sandbox"
-    assert "/home/someone" not in data and "SELECT 1" not in data
-    mirror = rules.sandbox_connections_py(tables)
-    assert mirror is not None and rules.section_names(mirror) == ["Shop"]
-    assert "import connections" not in mirror and "secret(" not in mirror  # never the app's guts
-    compile(mirror, "sandbox_connections.py", "exec")
-    assert rules.sandbox_data_py({}, None, []) is None and rules.sandbox_connections_py({}) is None
 
 
 def test_a_made_file_edited_by_hand_is_kept_and_taken_only_when_asked() -> None:
@@ -224,38 +193,6 @@ def test_data_py_written_again_from_data_ipynb_keeps_its_structures(tmp_path: Pa
     kept = rules.keeping_structures(old, new)
     assert kept == rules.with_structures(new, grids) and "orders = 2" in kept
     assert rules.keeping_structures(new, new) == new and rules.keeping_structures(None, new) == new
-
-
-# ===== the sandbox's move and its removal =====
-
-
-def test_an_older_projects_sandbox_moves_once_and_is_checked(tmp_path: Path) -> None:
-    old = tmp_path / ".sab" / "sandbox"
-    (old / "checkpoints").mkdir(parents=True)
-    with duckdb.connect(str(old / "sandbox.duckdb")) as made:
-        made.execute("CREATE TABLE orders AS SELECT 1 AS id, 'North' AS region")
-    (old / "sandbox.json").write_text('{"format": 1, "tables": {}}\n', encoding="utf-8")
-    (old / "checkpoints" / "before.duckdb").write_bytes(b"made-up")
-    (tmp_path / ".gitignore").write_text(".sab/data/\n.sab/sandbox/\n", encoding="utf-8")
-    files = SandboxFiles(str(tmp_path))
-    assert files.moved and not old.exists()
-    assert (tmp_path / "sandbox" / "checkpoints" / "before.duckdb").read_bytes() == b"made-up"
-    assert files.table_names() == ["orders"]
-    assert "\nsandbox/\n" in (tmp_path / ".gitignore").read_text(encoding="utf-8")
-    assert not SandboxFiles(str(tmp_path)).moved  # once
-    # A sandbox/ the user already has is never mixed with it: the old folder stays where it is.
-    other = tmp_path.parent / (tmp_path.name + "_other")
-    (other / ".sab" / "sandbox").mkdir(parents=True)
-    (other / ".sab" / "sandbox" / "sandbox.json").write_text("{}", encoding="utf-8")
-    (other / "sandbox").mkdir()
-    (other / "sandbox" / "mine.txt").write_text("the user's own", encoding="utf-8")
-    assert not move_old(other) and (other / ".sab" / "sandbox" / "sandbox.json").is_file()
-    # Remove the sandbox: its folder and its two files, nothing else.
-    for name in (sandbox_rules.DATA_FILE, sandbox_rules.CONNECTIONS_FILE, "API.py", "connections.py"):
-        (tmp_path / name).write_text("# made-up\n", encoding="utf-8")
-    removed = files.drop_all()
-    assert removed == ["sandbox/", "sandbox_data.py", "sandbox_connections.py"]
-    assert sorted(p.name for p in tmp_path.iterdir()) == [".gitignore", ".sab", "API.py", "connections.py"]
 
 
 # ===== through the app =====
@@ -376,41 +313,6 @@ def test_a_toml_structure_opened_as_a_grid_has_its_line_and_export_data_keeps_it
     assert ask(port, "POST", "/project/scaffold", {})["written"] == []  # nothing to put back
 
 
-def test_the_sandbox_mirror_grows_beside_the_app_and_goes_with_remove(shop: tuple[int, Path, Path]) -> None:
-    port, folder, _ = shop
-    ask(port, "POST", "/sandbox/tables", {"from": "connection", "connection": "Shop", "table": "customers"})
-    assert (folder / "sandbox" / "sandbox.duckdb").is_file() and not (folder / ".sab" / "sandbox").exists()
-    ask(port, "POST", "/sandbox/checkpoints", {"name": "first"})
-    ask(port, "POST", "/project/scaffold", {})
-    assert all((folder / f).is_file() for f in ("sandbox_data.py", "sandbox_connections.py", "adapter.py"))
-    data = (folder / "sandbox_data.py").read_text(encoding="utf-8")
-    assert "'customers'" in data and "'first'" in data and "Springfield" not in data
-    mirror = (folder / "sandbox_connections.py").read_text(encoding="utf-8")
-    assert rules.section_names(mirror) == ["Shop"] and "sqlite3" not in mirror  # never the real code
-    assert not (folder / "connections.py").exists()  # the app's files never name the sandbox
-    _secret_free(folder)
-    # The mirror runs the project's adapter on the sandbox alone, with no app (the project closed in it:
-    # DuckDB lets one process at a time hold the file).
-    ask(port, "POST", "/project/close", {})
-    script = HERE + (
-        "import json, sandbox_connections, adapter\n"
-        "reader, _ = adapter.read('Shop', 'customers')\n"
-        "print(json.dumps(sorted(reader.read_all().column('city').to_pylist())))\n"
-    )
-    ran = subprocess.run(  # noqa: S603 (this Python, the test's own script)
-        [sys.executable, "-I", "-c", script], cwd=folder, capture_output=True, text=True, timeout=120,
-        check=False,
-    )  # fmt: skip
-    assert ran.returncode == 0, ran.stderr
-    assert json.loads(ran.stdout) == ["Ogdenville", "Shelbyville", "Springfield"]
-    # Remove the sandbox (the agent's waits for Allow; the user's here): the three, nothing else.
-    ask(port, "POST", "/project/open", {"folder": str(folder)})
-    left = sorted(p.name for p in folder.iterdir() if not p.name.startswith("sandbox"))
-    removed = ask(port, "POST", "/sandbox/drop", {})
-    assert removed["removed"] == ["sandbox/", "sandbox_data.py", "sandbox_connections.py"]
-    assert sorted(p.name for p in folder.iterdir()) == left
-
-
 needs_streamlit = pytest.mark.skipif(not PYTHON, reason="SWISSARMYBENCH_STREAMLIT_PYTHON names no Python")
 
 RUN_APP = textwrap.dedent(
@@ -470,19 +372,22 @@ def test_an_exported_app_is_the_fewest_files_and_runs_alone(
     assert sorted(r["city"] for r in found["frames"][0]) == ["Ogdenville", "Shelbyville", "Springfield"]
 
 
-def test_the_deliverable_is_read_from_the_types_contract(
-    shop: tuple[int, Path, Path], tmp_path: Path
-) -> None:
-    port, _, _ = shop
-    folder = tmp_path / "dash"
-    ask(port, "POST", "/project/new", {"path": str(folder), "type": "accounting"})
-    listed = ask(port, "GET", "/project/scaffold")["deliverable"]
-    assert listed["type"] == "accounting" and listed["deliverable"] == "an Excel workbook"
-    by = {f["path"]: f for f in listed["files"]}
-    assert set(by) == {"workbook.design.json", "workbook.py", "templates/"}
-    assert (
-        by["workbook.py"]["grows_on"] == ["export"] and by["workbook.py"]["present"]
-    )  # made with the project
+def test_an_older_projects_sandbox_mirror_is_left_as_it_is(shop: tuple[int, Path, Path]) -> None:
+    port, folder, _ = shop
+    older = {"sandbox_data.py": "# made-up older mirror\n", "sandbox_connections.py": "# made-up too\n"}
+    for name, text in older.items():
+        (folder / name).write_text(text, encoding="utf-8")
+    (folder / "sandbox").mkdir()
+    (folder / "sandbox" / "sandbox.json").write_text("{}", encoding="utf-8")
+    ask(port, "POST", "/project/scaffold", {})
+    for name, text in older.items():
+        assert (folder / name).read_text(encoding="utf-8") == text
+    assert (folder / "sandbox" / "sandbox.json").read_text(encoding="utf-8") == "{}"
+
+
+def test_the_bases_scaffold_names_no_extensions_file() -> None:
+    """A type's deliverable is read from its contract.json (tests/test_folder_extensions.py proves it with a
+    folder extension's; Accounting's workbook went, 2027-01-01)."""
     # The base's scaffold names no extension's file: it reads them from the contract.
     base = Path(rules.__file__).read_text(encoding="utf-8") + Path(
         rules.__file__.replace("domain", "services")
@@ -506,46 +411,6 @@ def test_an_exports_api_client_is_loaded_from_beside_connections_py() -> None:
     assert "dana" not in text and 'os.path.abspath(__file__)), "API_Orders.py"))' in text
     compile(text, "connections.py", "exec")
     assert rules.clients_beside("conn = 1\n") == ("conn = 1\n", {})
-
-
-@needs_streamlit
-def test_an_export_reading_a_connection_and_the_sandbox_keeps_both(
-    shop: tuple[int, Path, Path], tmp_path: Path
-) -> None:
-    """A canvas reading a connection's table and a sandbox table: the export reads the first through
-    connections.py and carries the second as its own copy. The sandbox's table was dropped with the
-    connection's (no copy, and connections.py never names the sandbox), so its widget failed where it
-    ran (found building the field service test app, 2026-11-22)."""
-    port, folder, _ = shop
-    ask(port, "POST", "/sandbox/tables", {"from": "connection", "connection": "Shop", "table": "customers"})
-    canvas = ask(port, "POST", "/streamlit/canvases", {"name": "Both", "folder": str(folder)})["canvas"]
-    path = f"/streamlit/canvases/{canvas}/command"
-    for table in ("[Shop].customers", "[Sandbox].customers"):
-        ask(
-            port,
-            "POST",
-            path,
-            {"kind": "insert_widget", "widget": "data_table", "values": {"table_name": table}},
-        )
-    out = tmp_path / "exported"
-    done = ask(port, "POST", f"/streamlit/canvases/{canvas}/export", {"folder": str(out)})
-    files = set(done["files"])
-    copies = [f for f in files if f.startswith("data/")]
-    assert {"adapter.py", "connections.py"} <= files and len(copies) == 1 and "Sandbox_customers" in copies[0]
-    fresh = tmp_path / "fresh"
-    for name in files:
-        (fresh / name).parent.mkdir(parents=True, exist_ok=True)
-        (fresh / name).write_bytes((out / name).read_bytes())
-    ran = subprocess.run(  # noqa: S603 (a Python with Streamlit, the test's own script)
-        [str(PYTHON), "-I", "-c", RUN_APP], cwd=fresh, capture_output=True, text=True, timeout=600,
-        check=False,
-        env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path), "SHOP_PASSWORD": "made-up-from-the-host"},
-    )  # fmt: skip
-    line = next((x for x in reversed(ran.stdout.splitlines()) if x.startswith("SAB-RUN ")), None)
-    assert line, ran.stdout[-2000:] + ran.stderr[-2000:]
-    found = json.loads(line[len("SAB-RUN ") :])
-    assert not found["exceptions"] and not found["said"], found
-    assert [len(frame) for frame in found["frames"]] == [3, 3]
 
 
 def test_connections_py_reads_a_connection_by_its_own_read_a_table(tmp_path: Path) -> None:

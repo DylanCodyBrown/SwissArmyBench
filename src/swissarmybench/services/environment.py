@@ -46,11 +46,9 @@ HEARD: frozenset[str] = frozenset(
         "structures_changed",
         "variables_changed",
         "blades_changed",
-        "cards_updated",
         "relationships_updated",
         "project_changed",
         "project_documents_changed",
-        "sandbox_changed",
         "file_changed",
     }
 )
@@ -62,7 +60,6 @@ ORIGIN_WORDS: dict[str, str] = {
     "query": "Made in the app · a query",
     "dropped": "A file dropped here",
     "structure": "Made in the app · from a structure",
-    "sandbox": "Sandbox",
 }
 
 
@@ -110,9 +107,8 @@ class Sources:
     # Their variables (names, types and sizes only: the watcher's report), each with the kernel it is.
     session_values: Callable[[], list[dict[str, Any]]] = list
     open_python: Callable[[str, str], bool] | None = None
-    # The code to look for names in, the board's cards.
+    # The code to look for names in.
     documents: Callable[[], list[Document]] = list
-    cards: Callable[[], list[Mapping[str, Any]]] = list
     relationships: Callable[[], Iterable[Any]] = list
     # Structures (services/structures.py) and the `${NAME}` settings (services/variables.py).
     structures: Any = None
@@ -240,8 +236,6 @@ class Environment:
                 {"id": g.id, "name": info.name, "steps": len([s for s in g.steps if s.enabled])}
                 for g in ws.grids.for_dataset(info.name)
             ]
-            origin = self._s.origin_of(info.name)
-            sandbox = getattr(origin, "kind", "") == "sandbox"
             tags = tuple(
                 t for t, on in (("Keep", info.name in kept), ("In Python", info.name in python)) if on
             )
@@ -254,7 +248,6 @@ class Environment:
                     size=rules.table_size(info.row_count, len(names)),
                     value=rules.columns_look(names),
                     origin=self._origin_words(info.name),
-                    sub="sandbox" if sandbox else None,
                     tags=tags,
                     grids=tuple(grids),
                     used=(*rules.grid_uses(grids), *uses.get(info.name, ())),
@@ -471,11 +464,9 @@ class Environment:
             str(r.get("name")) for s in self._s.session_values() for r in s.get("variables") or []
         }
         tables = {i.name for i in infos}
-        grids = {g.id: g.dataset for g in self.ws.grids.all()}
         uses = rules.merged(
             rules.cell_uses(documents, tables - python_names, fold=True),
             rules.cell_uses(documents, python_names),
-            rules.analysis_uses(self._s.cards(), grids),
             rules.erd_uses(self._s.relationships()),
             rules.made_from({i.name: i.query for i in infos}),
         )
@@ -990,7 +981,6 @@ def sources_from(
     sessions: Any,
     structures: Any,
     settings: Any,
-    cards: Any,
     models: Any,
     document_paths: Callable[[], list[str]],
     read: Callable[[str], tuple[str, str, float]],
@@ -1019,7 +1009,6 @@ def sources_from(
         session_values=sessions.values,
         open_python=sessions.open_table,
         documents=lambda: read_documents(document_paths(), read),
-        cards=cards.on_tables,
         relationships=lambda: models.model.relationships,
         structures=structures,
         settings=settings,

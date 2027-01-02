@@ -16,7 +16,6 @@ from swissarmybench.domain import (
     code_tree,
     dictionary,
     errors,
-    html_cells,
     notebook_flow,
     project_paths,
     project_python,
@@ -37,6 +36,11 @@ ORPHAN_SECONDS: float = 60.0
 # A document moving to another Workbench window (handoffs): how long it waits to be taken.
 HANDOFF_SECONDS: float = 120.0
 MAX_HANDOFFS: int = 20
+
+HTML_GONE = (
+    "HTML cells went (2027-01-01): Swiss Army Bench is for data modeling only. A %%html cell runs as the "
+    "Python cell it is (IPython draws its HTML)."
+)
 
 
 class Documents(Protocol):
@@ -93,8 +97,6 @@ class Kernel(Protocol):
     async def evaluate(self, expression: str) -> Any: ...
 
     async def variables(self, env_names: list[str]) -> dict[str, Any] | None: ...
-
-    async def html_marks(self, names: list[str]) -> dict[str, Any] | None: ...
 
     async def lineage_values(self, names: list[str]) -> dict[str, Any] | None: ...
 
@@ -660,9 +662,7 @@ class Workbench:
                 raise ValueError('A table\'s cell runs with {"kind": "table", "table": "its name", "code"}.')
             code = f"get_ipython().run_cell_magic('sab_table', {table!r}, {body['code']!r})"
         elif kind == "html":
-            if len(body["code"]) > rules.MAX_CELL_CHARS:
-                raise ValueError("An HTML cell holds at most a million characters.")
-            code = f"get_ipython().run_cell_magic('sab_html', '', {body['code']!r})"
+            raise ValueError(HTML_GONE)
         elif kind in ("sql", "dax"):
             connection = body.get("connection")
             named = connection if isinstance(connection, str) else None
@@ -913,45 +913,6 @@ class Workbench:
         if kernel is None:
             return {}
         return await kernel.lineage_values(names)
-
-    # ===== HTML cells =====
-
-    @staticmethod
-    def html_fill(body: Any) -> dict[str, Any]:
-        """An HTML cell's design: its HTML with each `{{ name }}` filled from `values` (what the cell's
-        last run gave; none: every name shows as written, marked). Nothing runs; the filling is
-        domain/html_cells.py's, so data can never become markup or script. A Markdown cell's text comes
-        as {"markdown": "..."} instead: its names filled as text (text cells on the canvas, 2026-11-15)."""
-        markdown = isinstance(body, dict) and isinstance(body.get("markdown"), str)
-        if not isinstance(body, dict) or not (markdown or isinstance(body.get("html"), str)):
-            raise ValueError(
-                'Send {"html": "...", "values": {name: value}} (values as a run gave them), or '
-                '{"markdown": "...", "values": ...} for a Markdown cell.'
-            )
-        text = str(body["markdown"] if markdown else body["html"])
-        if len(text) > rules.MAX_CELL_CHARS:
-            raise ValueError("A cell holds at most a million characters.")
-        sent = body.get("values") or {}
-        if not isinstance(sent, dict) or not all(isinstance(v, dict) for v in sent.values()):
-            raise ValueError("values is {name: value}, as an HTML cell's run gave them.")
-        if markdown:
-            filled = html_cells.fill_markdown(text, sent).to_json()
-            return {"markdown": filled.pop("html")} | filled
-        return html_cells.fill(text, sent).to_json() | {"policy": html_cells.FRAME_POLICY}
-
-    async def html_marks(self, kernel_id: str, body: Any) -> dict[str, Any]:
-        """A mark of what each name would draw in an HTML cell now. The page compares it with the mark
-        from the cell's last run: a different mark, and the cell is out of date. `busy`: the kernel is
-        running code (or its Python has no package); ask again later."""
-        names = body.get("names") if isinstance(body, dict) else None
-        if (
-            not isinstance(names, list)
-            or len(names) > html_cells.MAX_NAMES
-            or not all(isinstance(n, str) and n.isidentifier() for n in names)
-        ):
-            raise ValueError('Send {"names": ["orders", "total"]}: the names an HTML cell asks for.')
-        found = await self._kernel(kernel_id).html_marks(names)
-        return {"busy": True, "marks": {}} if found is None else {"busy": False, "marks": found}
 
     async def grid(self, kernel_id: str, body: Any) -> dict[str, Any]:
         """Open a table as a grid: a variable {"name"}, or a cell's result {"output": n, "name"?}

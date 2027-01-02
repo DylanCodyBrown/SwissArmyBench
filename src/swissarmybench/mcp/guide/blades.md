@@ -1,7 +1,7 @@
 # Blades and starters
 
 A blade is the user's saved Python that reaches outside Python: a database connection, a file, an
-API, a vault, or an analysis. In any Python, `conn = sab.blade("Warehouse")` runs it there. The blades
+API or a vault. In any Python, `conn = sab.blade("Warehouse")` runs it there. The blades
 are the Scripts page's Blades pane (no rail icon since 2026-11-22: `app_navigate` to `blades`, or
 `workbench_window` `view.blades`, shows it). A blade's screen is an IDE (the owner, 2026-11-21: "This is an IDE not a save
 form"): the code editable with the Workbench's intelligence, Run with its output, result and problems below,
@@ -10,11 +10,11 @@ Properties (name, description, tags, table name) at the right. The code's bytes 
 
 ## Using and making blades
 - `blades_list` (never a secret's value) and `blades_get`: reuse one before making another.
-- `blades_templates`: starters for connections (databases, files, vaults) and analyses; `id=` gives one's code.
+- `blades_templates`: starters for connections (databases, files, vaults); `id=` gives one's code.
 - `blades_inspect`: what code makes, asks for (secrets), imports and needs; its settings (server,
   database, path). `blades_fill` gives the code with values at those settings (a connection's form
   uses it); nothing is saved or run.
-- `blades_new(name, kind)`: kind `table`, `code`, `analysis`, `connection` (DuckDB in memory), `snippet` or
+- `blades_new(name, kind)`: kind `table`, `code`, `connection` (DuckDB in memory), `snippet` or
   `secret`: a blank, working `.blade.py` in the library's blades/ folder (comments on what to write, made-up
   rows: `blades_run` works at once; `line` is where its body starts). `template=` instead: the older choices.
   Connections from a form are `connections_create`.
@@ -22,7 +22,7 @@ Properties (name, description, tags, table name) at the right. The code's bytes 
   `catalog.command`, `dialect`, `variable`, `env_names`...); `fields={...}` sets any of them. Kind, secrets,
   template and web call follow from the code or file.
 - A save is refused (422, `line`) when the code does not compile or lacks its kind's part: a table blade's
-  function returns its table and takes no required argument; an analysis takes the rows; a Python connection
+  function returns its table and takes no required argument; a Python connection
   has How its tables are listed and Read a table; a vault's reader is a function.
 - `blades_update(code=, stamp=)`: its code, written into its file after the header (its variable follows a
   renamed function); `stamp` (from `blades_get`) refuses the save with 409 when the file changed on disk
@@ -45,12 +45,13 @@ Properties (name, description, tags, table name) at the right. The code's bytes 
   installs its packages into the app's Python.
 - `blades_pin`, `blades_delete`, `blades_folders` (folders searched for `.blade.py` files),
   `blades_export` (portable text, no secrets), `blades_import` (without apply: a review; nothing runs).
-- Analysis blades: `def analyze(df, columns): ...` returning markdown, a DataFrame or a figure; they
-  show on the Analyze toolbar (Yours). `blades_analyses` lists them, `blades_run_analysis` runs one on an open table.
+- Analysis blades went with the Analyze page (2027-01-01): an older one's file is kept, never run there.
 
 ## Starters (read-only, shipped with the app)
 - `blades_starters`: the pack by family: Power BI (refresh a dataset, its status, parameters...), Excel
-  (three: read a workbook through the adapter, make a workbook and fill a template through `sab_excel.build`; a cell-level starter's old name answers with where its effect is now), Files (combine or split CSVs), DAX, HTML, Markdown and Streamlit snippets, Components (your own HTML and JavaScript as Streamlit pieces, one way or two way), and Write (a Python cell that writes to a connection: dry run first; `guide(topic="writing")`).
+  (three: read a workbook through the adapter, make a workbook and fill a template through `sab_excel.build`; a cell-level starter's old name answers with where its effect is now), Files (combine or split CSVs) and Write (a Python cell that writes to a connection: dry run first; `guide(topic="writing")`).
+- The HTML, Markdown and DAX snippets went (2027-01-01, data modeling only): an old name answers in one
+  sentence. A snippet blade of your own still goes into a cell of its language.
 - A Python starter makes one function: run it in a kernel,
   `refresh = sab.blade("Power BI refresh dataset")`, then `refresh("Finance/Sales model")`.
 - `blades_copy` makes one the user's own to change.

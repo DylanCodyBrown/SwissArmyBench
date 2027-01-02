@@ -257,7 +257,6 @@ def test_the_at_list_offers_this_pages_objects_first(browser: Browser, server: d
         "environment",
         "workbench",
         "notebooks",
-        "analyze",
         "extensions",
         "widgets",
     ],

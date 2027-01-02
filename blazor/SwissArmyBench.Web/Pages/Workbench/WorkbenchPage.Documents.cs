@@ -16,15 +16,8 @@ public partial class WorkbenchPage
     {
         if (path.EndsWith(".design.json", StringComparison.OrdinalIgnoreCase))
         {
-            // A workbook's design opens as a tab of the Notebooks page (whatever the mode: the classic's own rule).
-            if (IsNotebooks)
-            {
-                OpenWorkbook(path);
-            }
-            else
-            {
-                _wrongPage = ($"{FilePaths.Name(path)} is a workbook: it opens on the Notebooks page.", $"notebooks?path={Uri.EscapeDataString(path)}");
-            }
+            // An Accounting workbook's design: the Excel canvas went with Accounting (2027-01-01), its file is left alone.
+            await Notes.SayAsync($"{FilePaths.Name(path)} is an Accounting workbook's design: Accounting went (Swiss Army Bench is for data modeling only), so it no longer opens here.");
             return;
         }
         if (StructureFiles.IsStructure(path))
@@ -192,8 +185,7 @@ public partial class WorkbenchPage
         await Notes.SayAsync("Saved");
     }
 
-    private Task SaveAsync(OpenDocument? doc) => doc is { WorkbookView: { } workbook } ? workbook.SaveAsync()
-        : doc is { StructureDoc: { } structure } ? structure.SaveAsync()
+    private Task SaveAsync(OpenDocument? doc) => doc is { StructureDoc: { } structure } ? structure.SaveAsync()
         : doc is null ? Task.CompletedTask : doc.Path is null ? SaveAsAsync(doc) : SaveToAsync(doc, doc.Path);
 
     private async Task SaveAsAsync(OpenDocument? doc)
@@ -201,11 +193,6 @@ public partial class WorkbenchPage
         if (doc is { BladeIde: { } blade })
         {
             await blade.AskSaveAs();
-            return;
-        }
-        if (doc is { WorkbookView: { } workbook })
-        {
-            await workbook.SaveAsync(asNew: true);
             return;
         }
         if (doc is { StructureDoc: { } structure })

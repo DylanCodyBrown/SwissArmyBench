@@ -44,12 +44,6 @@ server = [
     "starlette>=0.46",
     "uvicorn>=0.34",
     "websockets>=15",
-    # Power BI, built in (the owner, 2026-11-27: every extension merged into the one package). pbixray (MIT;
-    # approved 2026-11-19) reads a .pbix's model and measures, never its rows; pythonnet (MIT; approved
-    # 2026-11-19) drives Microsoft's model client libraries for Edit in Power BI Desktop, on Windows only (the
-    # libraries themselves are fetched once on first use, pinned and hash checked: never in the wheel).
-    "pbixray==0.15.5",
-    "pythonnet==3.0.5; sys_platform == 'win32'",
     # The history's search by meaning (the owner, 2026-12-02: "Small local model"): model2vec's static embeddings
     # (MIT). Its model (minishlab/potion-base-8M, pinned by revision, about 31 MB) is fetched once, on the first
     # search that wants it, into the state folder's models/; with none here the search is by words only. It brings
@@ -89,14 +83,12 @@ allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 # One wheel (the owner, 2026-11-27: "all extensions should be built in now"): the app's package and each built-in
-# feature's own package beside it (Accounting, Power BI, Git, GitHub Copilot; Streamlit and Power Apps went,
-# 2026-12-03: "This is going to be for data analysis and modeling only").
+# feature's own package beside it (Git, GitHub Copilot; Streamlit and Power Apps went, 2026-12-03: "This is going
+# to be for data analysis and modeling only"; Accounting and Power BI went, 2027-01-01: "data modeling only").
 packages = [
     "src/swissarmybench",
-    "src/swissarmybench_accounting",
     "src/swissarmybench_copilot",
     "src/swissarmybench_git",
-    "src/swissarmybench_powerbi",
 ]
 
 # The front end's published files (build.py copies blazor/publish/wwwroot here): ignored by Git, so named as
@@ -169,16 +161,7 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 "tests/e2e/blazor/test_workbench_power_query.py" = ["E501"]
 "src/swissarmybench/adapters/views.py" = ["S608"]
 "src/swissarmybench/services/profile.py" = ["S608"]
-"src/swissarmybench/domain/charts.py" = ["S608"]
-"src/swissarmybench/domain/analysis.py" = ["S608"]
-"src/swissarmybench/domain/regression.py" = ["S608"]
-"src/swissarmybench/domain/timeseries.py" = ["S608"]
-"src/swissarmybench/domain/tieout.py" = ["S608"]
-"src/swissarmybench/domain/analysis_facts.py" = ["S608"]
-"src/swissarmybench/domain/analysis_fixes.py" = ["S608"]
 "src/swissarmybench/domain/diff.py" = ["S608"]
-"src/swissarmybench/domain/proofs.py" = ["RUF001", "RUF003"]  # the proofs print real math signs (−, ×, ≤) for people to read
-"src/swissarmybench/services/charts.py" = ["S608"]
 "src/swissarmybench/domain/codegen.py" = ["S608", "E501"]
 # The one-script export holds the exported script's own text (its lines are the lines the user reads).
 "src/swissarmybench/domain/script_export.py" = ["E501"]
@@ -212,18 +195,9 @@ select = ["E", "F", "W", "I", "UP", "B", "S", "RUF"]
 # The command catalog: one-line help prose per command and argument, read by the agent as written.
 "src/swissarmybench/cli/commands.py" = ["E501"]
 "src/swissarmybench/cli/commands_*.py" = ["E501"]
-# The Accounting extension: its commands' help prose (as the base's), workbook.py's lines as the user reads
-# them, and the builder's queries over the blocks' own tables (every name through _quote; a block's query is
-# the user's, run in a DuckDB of its own with no files or network).
-"src/swissarmybench_accounting/commands.py" = ["E501"]
-"src/swissarmybench_accounting/exporter.py" = ["E501"]
-"src/swissarmybench_accounting/runtime.py" = ["S608", "E501"]
-"src/swissarmybench_accounting/service.py" = ["S608", "E501"]
-"src/swissarmybench_accounting/extension.py" = ["E501"]
 "src/swissarmybench_git/**" = ["E501"]
 "tests/test_scm*.py" = ["E501"]
 "tests/github_standin.py" = ["E501"]
-"tests/test_accounting_*.py" = ["E501", "S603", "S608"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

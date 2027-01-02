@@ -3,8 +3,8 @@
 A project is a folder (the owner, 2026-11-17): its notebooks, scripts, apps and structures are ordinary
 files at its top, so it can be a Git repository and shared like one. The app's own state is a hidden
 `.sab/` folder beside them, plain JSON that reads well in a diff: `.sab/project.json` (each table's source
-and steps, the tabs and windows, autosave), `.sab/visualizations.json` and `.sab/visualizations/`
-(the Analyze board and its saved dashboards), `.sab/model.json` (the relationships). Rows are written only
+and steps, the tabs and windows, autosave), `.sab/model.json` (the relationships); an older project's
+`.sab/visualizations.json` and `.sab/visualizations/` (the Analyze page's, gone 2027-01-01) are left as they are. Rows are written only
 on a tick, into `.sab/data/`, which Git ignores (`.gitignore`, `.sab/.gitignore`).
 
 ## The home page: the Project Explorer
@@ -56,7 +56,7 @@ or added outside Swiss Army Bench is said in one line. A release opened as a cop
   `path` makes the open work a project there.
 - `project_copy(path, data?)`: Copy project to a new or empty folder; `data=true` copies `.sab/data/`
   too, and then waits for the user's Allow.
-- `project_close(discard?)`: its tables, the Analyze board and relationships close; the folder stays.
+- `project_close(discard?)`: its tables and relationships close; the folder stays.
 - Nothing runs code on open: a table made by a notebook comes back when that notebook runs.
 - Pinned documents (the owner, 2026-12-02): `project_pins` lists the project's pinned Markdown files as Home's
   cards (title, a few lines, "4 of 9 done" for a to-do list, open annotations, when it changed and by whom);
@@ -71,8 +71,7 @@ or added outside Swiss Army Bench is said in one line. A release opened as a cop
 - Its notebooks, scripts and apps: `project_documents(kind?)`. A document from elsewhere is copied in
   with `project_import(source=<file>)`; `project_import(source, list=true)` shows what another project
   folder offers.
-- Connections, APIs, blades and variables are the library's (every project has them); its saved
-  the Analyze board's dashboards are the project's.
+- Connections, APIs, blades and variables are the library's (every project has them).
 - Never a password in a project: a connection's password comes from each computer's keyring,
   environment or vault, by name. Where none is set, `connections_list` gives the connection a
   `needs_password` with its fix, and its tables wait in `problems` with "Set the password".

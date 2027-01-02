@@ -53,7 +53,7 @@ def test_a_header_rests_renames_and_the_corner_selects_all(browser: Browser, ser
     page.close()
 
 
-def test_a_cells_value_and_the_analyze_sends(browser: Browser, server: dict[str, Any]) -> None:
+def test_a_cells_value_and_the_profile_with_no_sends(browser: Browser, server: dict[str, Any]) -> None:
     grid = orders(server)
     page = open_page(browser, server, f"workbench?grid={grid}")
     page.set_viewport_size(WIDE)
@@ -63,17 +63,15 @@ def test_a_cells_value_and_the_analyze_sends(browser: Browser, server: dict[str,
     viewer = page.locator(".dialog")
     expect(viewer).to_contain_text("status, row 1")
     expect(viewer.locator(".badge")).to_contain_text("Text")
-    viewer.get_by_role("button", name="Send to Analyze").click()
-    expect(page.locator(".note-corner")).to_contain_text("On the Analyze board: a note.")
+    expect(viewer.get_by_role("button", name="Send to Analyze")).to_have_count(0)  # went 2027-01-01
     viewer.locator(".dialog-foot").get_by_role("button", name="Close").click()
 
     cell.click(button="right")
     menu = page.locator(".context-menu")
-    expect(menu).to_contain_text("Send the row to Analyze")
-    menu.get_by_role("menuitem", name="Send the row to Analyze").click()
-    expect(page.locator(".note-corner")).to_contain_text("On the Analyze board")
+    expect(menu).not_to_contain_text("Send the row to Analyze")
+    page.keyboard.press("Escape")
 
-    # A header's menu: Profile… opens the column's profile; Profile to Analyze sends it.
+    # A header's menu: Profile… opens the column's profile.
     page.click(".ag-header-cell[col-id=amount] .sab-header-name", button="right")
     page.get_by_role("menuitem", name="Profile…").click()
     profile = page.locator(".dialog")
@@ -82,15 +80,7 @@ def test_a_cells_value_and_the_analyze_sends(browser: Browser, server: dict[str,
     expect(profile).to_contain_text("Distribution")
     profile.get_by_label("Column to profile").select_option("status")
     expect(profile).to_contain_text("Profile of status")
-    profile.get_by_role("button", name="Send to Analyze").click()
-    # Its own line, said once both cards are on the board: the row's line above ("... a note.") still shows
-    # for a few seconds, and waiting for the words they share read the board before the profile had arrived.
-    expect(page.locator(".note-corner")).to_contain_text("On the Analyze board: a note and its chart.")
-    cards = call(server, "GET", f"/grids/{grid}/cards")
-    assert any(
-        "Profile of status" in str(c)
-        for c in (cards.get("cards", cards) if isinstance(cards, dict) else cards)
-    )
+    expect(profile.get_by_role("button", name="Send to Analyze")).to_have_count(0)
     page.close()
 
 
@@ -155,8 +145,6 @@ def test_the_key_finder_finds_as_it_opens(browser: Browser, server: dict[str, An
     assert any(
         r["from_columns"] == ["customer_id"] for r in call(server, "GET", "/relationships")["relationships"]
     )
-    dialog.get_by_role("button", name="Send to Analyze").click()
-    expect(page.locator(".note-corner")).to_contain_text("On the Analyze board")
     page.close()
     grids.close()
 

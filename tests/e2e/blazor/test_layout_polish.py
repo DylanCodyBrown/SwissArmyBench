@@ -1,7 +1,6 @@
-"""Layout the pages keep, on made-up data: a project's card holds its long folder, the Analyze board's empty
-sentence reads on one line, an empty state is centred as a whole, the Scripts page's Files rows keep their
-mark and action apart, and in a narrow window (1,000 px) the Widgets window's bar and the status bar keep to
-one line."""
+"""Layout the pages keep, on made-up data: a project's card holds its long folder, an empty state is centred
+as a whole, the Scripts page's Files rows keep their mark and action apart, and in a narrow window (1,000 px)
+the Widgets window's bar and the status bar keep to one line."""
 
 from __future__ import annotations
 
@@ -39,16 +38,6 @@ def test_a_projects_card_holds_its_long_folder(browser: Browser, server: dict[st
              .map((e) => e.className || e.tagName); }"""
     )
     assert spills == []
-    page.close()
-
-
-def test_the_empty_boards_sentence_reads_on_one_line(browser: Browser, server: dict[str, Any]) -> None:
-    call(server, "POST", "/samples/store", {})
-    page = open_page(browser, server, "analyze")
-    sentence = page.locator(".analyze-board > p", has_text="The board is empty")
-    expect(sentence).to_be_visible()
-    box = sentence.bounding_box()
-    assert box is not None and box["height"] < 30  # one line (it broke a word a line in one of 12 columns)
     page.close()
 
 

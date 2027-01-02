@@ -5,12 +5,7 @@ Route modules, one per area, like ASP.NET controllers. Each is given its service
 and does nothing but read the request, call the use case and shape the answer:
   routes_datasets.py       push, list, close, load a file, paste, the "+" tab; health and shutdown
   routes_grids.py          rows, steps, profile, SQL, export, code for one grid
-  routes_analysis.py       the Analyze menu's analyses on one grid's view
-  routes_regression.py     regression and what-if predictions
-  routes_timeseries.py     time series and forecast
-  routes_tieout.py         the tie-out report on a compare
   routes_agent.py          the MCP door: the agent's reads, approvals, the current table
-  routes_cards.py          side-panel charts and notes (plan section 11)
   routes_catalog.py        catalogs (a source's names and types)
   routes_blades.py         blades (saved code that loads): the user's alone
   routes_connections.py    connections (database and file blades, seen apart): the user's alone
@@ -23,7 +18,7 @@ and does nothing but read the request, call the use case and shape the answer:
                            one moved, the code that named it pointed at the new one
   routes_apis.py           Add API: an OpenAPI document or a form made into API_<name>.py and a connection
   routes_api_explorer.py   the APIs page: the library's APIs, their operations, search, send, save a web call
-  routes_actions.py        every API's actions through api_adapter: list, describe, run, discover, build
+  routes_actions.py        every API's actions through api_adapter: list, describe, run, offer
   routes_structures.py     Structures: JSON, YAML, XML and TOML as documents, their steps, Open as grid, Save
   routes_folders.py        the page's own file picker: a folder's contents, its quick places, New folder
   routes_file_dialogs.py   the system's own file dialog, on the user's click (403 for the agent)
@@ -36,7 +31,6 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_project_scope.py  what belongs to the open project: its documents, and importing into it
   routes_project_outline.py  the project's outline: ARCHITECTURE.md, read or written
   routes_project_summary.py  Home's summary of the open project: one answer from the other services'
-  routes_script_export.py  Export as one Python script: a notebook or script as one .py
   routes_modes.py          project modes: the open project's type and its working set (families, languages)
   (each feature's)         a built-in feature or a folder extension brings its own routes (extensions.py)
   routes_explorer.py       the Data Explorer's search: connections, catalogs, open tables, variables, blades
@@ -52,7 +46,6 @@ and does nothing but read the request, call the use case and shape the answer:
   routes_project_guard.py  a project guarded by the app: files changed outside it, Keep their change, Put
                            mine back, Show the difference
   routes_presence.py       who is in the open project now (.sab/presence/)
-  routes_sandbox.py        the project's sandbox: tables, Reset, checkpoints, its grid's edits
   routes_scaffold.py       the project scaffold's made files: their state, a refresh, Take the new one
   routes_shared_catalog.py the shared catalog: the library's catalog/ (tables, keys, used_by), refreshed
   routes_connection_colours.py   each connection's colour (kept in its record), the cells' connections
@@ -110,8 +103,6 @@ from swissarmybench.extensions import manifest
 from swissarmybench.server import (
     routes_actions,
     routes_agent,
-    routes_analysis,
-    routes_analyze,
     routes_annotations,
     routes_api_explorer,
     routes_apis,
@@ -121,7 +112,6 @@ from swissarmybench.server import (
     routes_blades,
     routes_bundles,
     routes_call_stats,
-    routes_cards,
     routes_catalog,
     routes_changes,
     routes_claude,
@@ -160,14 +150,11 @@ from swissarmybench.server import (
     routes_project_summary,
     routes_projects,
     routes_query_history,
-    routes_regression,
     routes_relationships,
     routes_repository,
     routes_sab_projects,
-    routes_sandbox,
     routes_scaffold,
     routes_screen,
-    routes_script_export,
     routes_script_ide,
     routes_script_runs,
     routes_session_log,
@@ -177,8 +164,6 @@ from swissarmybench.server import (
     routes_structures,
     routes_table_cells,
     routes_team,
-    routes_tieout,
-    routes_timeseries,
     routes_updates,
     routes_variables,
     routes_workbench,
@@ -512,12 +497,7 @@ def create_app(
             [
                 *routes_datasets.routes(ctx.datasets),
                 *routes_grids.routes(ctx.grids, ctx.profiles, ctx.sql, ctx.exports, ctx.codes),
-                *routes_analysis.routes(ctx.grids, ctx.analysis),
-                *routes_analyze.routes(ctx.analyze),
-                *routes_regression.routes(ctx.grids, ctx.regression),
-                *routes_timeseries.routes(ctx.grids, ctx.timeseries),
                 *routes_agent.routes(ctx.agent, ctx.inbox),
-                *routes_cards.routes(ctx.cards),
                 *routes_catalog.routes(ctx.catalogs),
                 *routes_blades.routes(ctx.blades),
                 # Before the routes that read /connections/{name}: /connections/slots, /connections/queries.
@@ -552,7 +532,6 @@ def create_app(
                 *routes_project_scope.routes(ctx.project_scope),
                 *routes_project_outline.routes(ctx.project_outline),
                 *routes_project_summary.routes(ctx),
-                *routes_script_export.routes(ctx.script_exports),
                 *routes_modes.routes(ctx.modes),
                 # Each extension that is on: its routes, given the base's seams (services/hooks.py Seams,
                 # never the whole Services record); its own services are built from them.
@@ -570,7 +549,6 @@ def create_app(
                 *routes_team.routes(ctx.team),
                 *routes_bundles.routes(ctx.bundles),
                 *routes_repository.routes(ctx.repository),
-                *routes_sandbox.routes(ctx.sandbox),
                 *routes_scaffold.routes(ctx.scaffold),
                 *routes_app_registrations.routes(ctx.app_registrations),
                 *routes_shared_catalog.routes(ctx.shared_catalog),
@@ -596,7 +574,6 @@ def create_app(
                 *routes_relationships.routes(
                     ctx.models, ctx.finder, ctx.keys, ctx.compares, ctx.project_tables
                 ),
-                *routes_tieout.routes(ctx.tie_out),
                 *routes_processes.routes(ctx.sessions),
                 *routes_snapshots.routes(ctx.snapshots),
                 *routes_screen.routes(ctx.screen, ctx.catalog_loading.pieces),

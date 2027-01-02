@@ -13,7 +13,7 @@ from swissarmybench import bootstrap as root
 
 class Service:
     def __init__(self) -> None:
-        self.fixed: Any = lambda: None  # a constructor's stand-in, as the services' own defaults are
+        self.lint: Any = lambda: None  # a constructor's stand-in, as the services' own defaults are
 
 
 def _built() -> Any:
@@ -36,16 +36,16 @@ def test_a_whole_wiring_passes() -> None:
 
 def test_a_part_that_did_not_run_fails_at_start() -> None:
     b = _built()
-    del b.sandbox
-    with pytest.raises(RuntimeError, match="sandbox was not built"):
+    del b.actions
+    with pytest.raises(RuntimeError, match="actions was not built"):
         root._check_wired(b)
 
 
 def test_a_late_attribute_left_as_its_constructor_gave_it_fails_at_start() -> None:
     b = _built()
-    b.connection_colours = Service()
-    with pytest.raises(RuntimeError, match=r"connection_colours\.fixed was not set"):
+    b.blades = Service()
+    with pytest.raises(RuntimeError, match=r"blades\.lint was not set"):
         root._check_wired(b)
-    b.connection_colours.fixed = None
-    with pytest.raises(RuntimeError, match=r"connection_colours\.fixed was not set"):
+    b.blades.lint = None
+    with pytest.raises(RuntimeError, match=r"blades\.lint was not set"):
         root._check_wired(b)

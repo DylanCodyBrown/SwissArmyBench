@@ -92,10 +92,6 @@ public sealed class GridsClient
     /// <summary>A new table from a DuckDB query (the "+" tab's): its grid.</summary>
     public Task<MadeTable> QueryAsync(string name, string sql) => _api.PostAsync<MadeTable>($"/datasets/{ApiClient.Part(name)}/query", new { sql });
 
-    /// <summary>This view, after its steps, as a sandbox variant (its own name; it never writes back).</summary>
-    public Task<MadeTable> SandboxVariantAsync(string dataset) =>
-        _api.PostAsync<MadeTable>("/sandbox/tables/variant", new { from = "grid", table = dataset });
-
     public Task<TableConnection> ConnectionOfAsync(string table) => _api.GetAsync<TableConnection>($"/tables/{ApiClient.Part(table)}/connection");
 
     /// <summary>The table read from another connection, its steps kept; with a place (a pick) or SQL (a reviewed

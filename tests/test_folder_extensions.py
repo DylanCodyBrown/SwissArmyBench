@@ -24,10 +24,6 @@ from tests.conftest import AGENT, AUTH, make_client
 
 EXAMPLE = Path(__file__).parent / "folder_extension_example" / "stockroom"
 SOURCE = Path(__file__).resolve().parents[1] / "src"
-PACKAGED = {
-    "accounting": "swissarmybench_accounting",
-    "powerbi": "swissarmybench_powerbi",
-}
 
 
 def good() -> dict[str, Any]:
@@ -135,31 +131,8 @@ def test_new_project_files_and_the_mode_come_from_the_contract() -> None:
 # ===== the packaged extensions carry theirs, read by the same checker =====
 
 
-@pytest.mark.parametrize("ident", sorted(PACKAGED))
-def test_each_packaged_extension_has_a_contract_describing_what_it_has(ident: str, monkeypatch: Any) -> None:
-    package = PACKAGED[ident]
-    file = SOURCE / package / contract_rules.FILE
-    said = contract_rules.read(file.read_text(encoding="utf-8"))
-    assert contract_rules.write(said) == file.read_text(encoding="utf-8")  # written as the checker writes it
-    import importlib
-
-    module = importlib.import_module(f"{package}.extension")
-    mode = module.MODE
-    assert said["type"] == mode["type"] and said["name"] == mode["name"]
-    assert said["deliverable"] == mode["deliverable"] and said["export"] == mode["export"]
-    assert set(contract_rules.languages(said)) >= set(mode["languages"])
-    assert [c for c in said["cells"] if c not in contract_rules.BASE_CELLS] == mode["cell_kinds"]
-    assert (said["canvas"] or None) == (mode["canvases"][0] if mode["canvases"] else None)
-    assert loader.contract(module) == said  # the loader reads the package root's
-    # Every file its New project writes is one the contract lists.
-    scaffold = getattr(module, "scaffold", None)
-    if scaffold is not None:
-        written = scaffold("Spring Count", [])["files"]
-        listed = contract_rules.deliverable_files(said)
-        assert all(any(contract_rules.matches(path, entry) for entry in listed) for path in written), written
-
-
 def test_an_extension_with_no_project_type_has_no_contract() -> None:
+    # The two with a project type each went (Accounting and Power BI, 2027-01-01): none left has one.
     for ident in ("copilot", "git"):
         assert not (SOURCE / f"swissarmybench_{ident}" / contract_rules.FILE).exists()
 
@@ -280,11 +253,11 @@ def test_a_missing_import_is_offered_as_a_package(library: Path) -> None:
 
 
 def test_a_folder_with_a_built_in_features_id_loses_to_it(library: Path) -> None:
-    (library / "accounting").mkdir()
-    (library / "accounting" / "extension.py").write_text('raise SystemExit("never run")\n')
-    found = loader.folders()["accounting"]
-    assert found.shadowed and found.module is None and "accounting is built in, and that wins" in found.error
-    assert loader.load("accounting").__name__ == "swissarmybench_accounting.extension"  # type: ignore[union-attr]
+    (library / "git").mkdir()
+    (library / "git" / "extension.py").write_text('raise SystemExit("never run")\n')
+    found = loader.folders()["git"]
+    assert found.shadowed and found.module is None and "git is built in, and that wins" in found.error
+    assert loader.load("git").__name__ == "swissarmybench_git.extension"  # type: ignore[union-attr]
 
 
 def test_its_commands_join_the_agents_tools_and_one_in_no_area_is_left_out(library: Path) -> None:

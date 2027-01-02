@@ -58,7 +58,7 @@
     <div class="ex-results" role="region" aria-label="Results">
         @if (ShowsTree)
         {
-            <CatalogTree Answer="TreeAnswer" Searching="Typed" Actions="Actions" Previews="_previews" SandboxSort="@_sandboxSort" OnOnly="OnlyAsync" OnLoad="LoadCatalogAsync" OnSort="SortSandboxAsync" />
+            <CatalogTree Answer="TreeAnswer" Searching="Typed" Actions="Actions" Previews="_previews" OnOnly="OnlyAsync" OnLoad="LoadCatalogAsync" />
         }
         else if (_answer is { } answer)
         {

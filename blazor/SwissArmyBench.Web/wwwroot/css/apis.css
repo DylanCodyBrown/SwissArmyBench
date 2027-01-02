@@ -28,7 +28,10 @@
   background: var(--highlight);
   color: inherit;
 }
-/* The Extensions page (extensionsPage.ts): a card per extension. */
+/* Settings' Advanced section (the Extensions page was, extensionsPage.ts): a card per folder extension. */
+.extension-actions {
+  margin: 4px 0 10px;
+}
 .extension-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -546,12 +549,6 @@
   gap: 8px;
 }
 
-.api-built-code {
-  max-height: 50vh;
-  overflow: auto;
-  white-space: pre;
-}
-
 .api-params {
   width: 100%;
   border-collapse: collapse;
@@ -622,10 +619,4 @@
   gap: 8px;
   margin-top: 6px;
 }
-.apis-sandbox-link {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-  color: var(--muted);
-}
+

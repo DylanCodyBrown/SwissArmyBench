@@ -58,10 +58,11 @@ REFERENCE_KINDS = {
     "connection": "a connection",
     "endpoint": "an endpoint of API.py (an old message's: it went 2026-12-03)",
     "widget": "a canvas widget (an old message's: it went 2026-12-03)",
-    "analysis": "a saved analysis (a dashboard of the Analyze page)",
+    "analysis": "a saved analysis (an old message's: the Analyze page went 2027-01-01)",
 }
-# Kinds an old message may still name that are never offered again (the app builders went, 2026-12-03).
-GONE_KINDS = ("endpoint", "widget")
+# Kinds an old message may still name that are never offered again (the app builders went, 2026-12-03; the
+# Analyze page, 2027-01-01).
+GONE_KINDS = ("endpoint", "widget", "analysis")
 FILTERS = ("all", "mentions", "page", "unresolved")
 MAX_EMOJI = 32  # a reaction's characters (a family or a flag is several code points)
 IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
@@ -672,7 +673,7 @@ def href(ref: Reference, folder: str, line: int | None = None) -> str | None:
         return f"connections?name={quote(ref.path, safe='')}"
     if ref.kind == "widget":
         return f"scripts?path={at}"
-    return "analyze"
+    return ""  # an old message's analysis: Home (the Analyze page went, 2027-01-01)
 
 
 def cell_numbers(notebook: Mapping[str, Any]) -> dict[int, str]:

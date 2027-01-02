@@ -41,10 +41,10 @@ public sealed class CatalogClient
     }
 
     /// <summary>The tree with nothing typed: every connection's tables and the sections, narrowed by kind and
-    /// connection, the sandbox's tables in the order asked (name, rows, source, created, changed).</summary>
-    public Task<BrowseAnswer> BrowseAsync(IReadOnlyCollection<string> kinds, string connection, string sort = "name", string order = "asc")
+    /// connection.</summary>
+    public Task<BrowseAnswer> BrowseAsync(IReadOnlyCollection<string> kinds, string connection)
     {
-        var parts = new List<string> { $"sort={ApiClient.Part(sort)}", $"order={ApiClient.Part(order)}" };
+        var parts = new List<string>();
         if (kinds.Count > 0)
         {
             parts.Add($"kinds={ApiClient.Part(string.Join(',', kinds))}");

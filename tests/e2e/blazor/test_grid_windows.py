@@ -1,6 +1,6 @@
 """The grid page's pop-out windows (the owner's design: separate windows; the classic ?panel=steps,
-?panel=keys and ?panel=connsql), the Analyze page taking an analysis in its address with the palette's
-Analyze entries, and the Catalog's typed search as a narrowed tree, on the made-up sample store."""
+?panel=keys and ?panel=connsql) and the Catalog's typed search as a narrowed tree, on the made-up sample
+store."""
 
 from __future__ import annotations
 
@@ -40,25 +40,6 @@ def test_steps_and_the_key_finder_open_in_their_own_windows(browser: Browser, se
     keys.wait_for_selector(".panel-window", timeout=60_000)
     expect(keys.get_by_role("dialog")).to_contain_text("Key Finder: orders")
     keys.close()
-    page.close()
-
-
-def test_the_analyze_address_and_the_palettes_analyses(browser: Browser, server: dict[str, Any]) -> None:
-    made = call(server, "POST", "/samples/store", {})
-    grid = next(t["grid"] for t in made["tables"] if t["name"].startswith("orders"))
-    first = call(server, "GET", "/analyze")["analyses"][0]
-    page = open_page(browser, server, f"workbench?grid={grid}")
-    expect(page.locator(".ag-row").first).to_be_visible()
-    page.locator(".ag-root").first.click()
-    page.keyboard.press("Control+Shift+P")
-    palette = page.get_by_role("dialog", name="Command palette")
-    page.keyboard.type(f"{first['label']} ({first['name']})")
-    entry = palette.locator(".wb-palette-item").first
-    expect(entry).to_contain_text(first["label"])
-    page.keyboard.press("Enter")
-    page.wait_for_url(f"**/analyze?analysis={first['id']}*")
-    assert f"table={grid}" in page.url
-    expect(page.locator(".analyze-page")).to_contain_text(first["label"])
     page.close()
 
 

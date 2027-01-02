@@ -1,7 +1,8 @@
 """What a plan says, added for the endpoint wizard (adapter 1.5.0 on; docs/ideas.md "The endpoint wizard
 and its patterns"): a plan's values keep their type through JSON (a date sent as a date comes back as one),
 a group by a date's period folded into every source's own SQL, and a "contains, any case" filter. Each
-against every backend it touches: DuckDB, the sandbox through Remote, the SQL dialects (SQLite always; each
+against every backend it touches: DuckDB, the open tables through Remote (the data sandbox's door went,
+2027-01-01), the SQL dialects (SQLite always; each
 dialect's text read back by sqlglot), OData and Rows (DuckDB over the stream), Files and Excel. Made-up data
 only."""
 
@@ -9,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import decimal
+import io
 import json
 import sqlite3
 from collections.abc import Iterator
@@ -27,10 +29,43 @@ from swissarmybench.adapters.adapter import Filter, Period, Plan, Total
 from tests import dataverse_standin as made_up
 from tests import test_adapter_sql as sql_tests
 from tests import test_dataverse as dataverse_tests
-from tests.conftest import AUTH, make_client
+from tests.conftest import AUTH, make_client, push
 from tests.fake_keyring import memory_keyring
 from tests.test_dataverse import connect as dataverse_connect
-from tests.test_sandbox_query import TestRemote, _put
+
+
+class _Answer(io.BytesIO):
+    """A test client's answer read as Remote reads http.client's."""
+
+    def __init__(self, answer: Any) -> None:
+        super().__init__(answer.content)
+        self.headers = answer.headers
+
+    def getheader(self, name: str, default: str = "") -> str:
+        return str(self.headers.get(name, default))
+
+
+class TestRemote(adapter.Remote):
+    """The adapter's Remote source over the open tables' door (a kernel's sab.table), through the test's
+    client (the token's path) instead of HTTP."""
+
+    __test__ = False
+
+    def __init__(self, client: TestClient, connection: str = "Open tables") -> None:
+        super().__init__("", connection)
+        self.client = client
+
+    def _post(self, path: str, body: bytes) -> Any:
+        answer = self.client.post("/workbench/tables/adapter" + path, content=body, headers=AUTH)
+        if answer.status_code >= 400:
+            raise adapter.AdapterError(answer.json()["error"])
+        return _Answer(answer)
+
+
+def _put(client: TestClient, name: str, table: pa.Table) -> None:
+    answer = push(client, name, table)
+    assert answer.status_code == 200, answer.text
+
 
 keyring = dataverse_tests.keyring  # the Dataverse stand-in's fixtures: a memory keyring, the stand-in
 standin = dataverse_tests.standin
@@ -90,12 +125,12 @@ def boxed(tmp_path: Path) -> Iterator[TestClient]:
     with memory_keyring(), make_client(tmp_path) as client:
         made = client.post("/project/new", json={"path": str(tmp_path / "garden")}, headers=AUTH)
         assert made.status_code == 200, made.text
-        _put(client, tmp_path, "visits", VISITS)
+        _put(client, "visits", VISITS)
         yield client
 
 
-def test_the_sandbox_through_remote_reads_with_a_date_a_datetime_and_a_decimal(boxed: TestClient) -> None:
-    source = TestRemote(boxed, "Sandbox")
+def test_the_open_tables_through_remote_read_with_a_date_a_datetime_and_a_decimal(boxed: TestClient) -> None:
+    source = TestRemote(boxed)
     plan = Plan(
         columns=("id",),
         filters=(
@@ -108,7 +143,7 @@ def test_the_sandbox_through_remote_reads_with_a_date_a_datetime_and_a_decimal(b
     reader, folded = adapter.read(source, "visits", plan)
     assert reader.read_all().column("id").to_pylist() == [3, 4]
     assert folded.parts == ("filters", "columns", "sort")
-    db = adapter.Connection(source, "Sandbox")
+    db = adapter.Connection(source, "Open tables")
     january = [dt.date(2026, 1, 1), dt.date(2026, 1, 31)]
     found = db.read("visits", columns=["id"], filters=[["seen", "between", january]])
     assert sorted(found.read_all().column("id").to_pylist()) == [1, 2]
@@ -236,11 +271,11 @@ def test_postgresql_folds_every_period_when_the_test_bed_runs(postgres: Any) -> 
         assert _answered(reader) == _expected(unit), unit
 
 
-def test_a_period_and_a_group_through_the_sandbox_and_by_name_in_json(tmp_path: Path) -> None:
+def test_a_period_and_a_group_through_the_open_tables_and_by_name_in_json(tmp_path: Path) -> None:
     with memory_keyring(), make_client(tmp_path) as client:
         made = client.post("/project/new", json={"path": str(tmp_path / "shop")}, headers=AUTH)
         assert made.status_code == 200, made.text
-        _put(client, tmp_path, "sales", SALES)
+        _put(client, "sales", SALES)
         plan = adapter.plan_from(
             {"periods": [{"column": "placed", "unit": "quarter", "name": "quarter"}], "group": ["region"],
              "totals": [{"fn": "sum", "column": "amount", "name": "amount"}],
@@ -248,7 +283,7 @@ def test_a_period_and_a_group_through_the_sandbox_and_by_name_in_json(tmp_path: 
              "sort": [["quarter", "asc"], ["region", "asc"]]}
         )  # fmt: skip
         assert adapter.plan_from(json.loads(json.dumps(plan.to_json(typed=True)))) == plan
-        found = adapter.read(TestRemote(client, "Sandbox"), "sales", plan)[0].read_all().to_pylist()
+        found = adapter.read(TestRemote(client), "sales", plan)[0].read_all().to_pylist()
     assert found == [
         {"quarter": dt.date(2026, 1, 1), "region": "North", "amount": 27.0},
         {"quarter": dt.date(2026, 1, 1), "region": "South", "amount": 6.0},
@@ -381,12 +416,12 @@ def test_postgresql_contains_in_any_case_when_the_test_bed_runs(postgres: Any) -
     assert _found(source, "_", "pg_temp.gardens") == [5]
 
 
-def test_contains_through_the_sandbox_rows_and_odata(tmp_path: Path, standin: made_up.StandIn) -> None:
+def test_contains_through_the_open_tables_rows_and_odata(tmp_path: Path, standin: made_up.StandIn) -> None:
     with memory_keyring(), make_client(tmp_path) as client:
         made = client.post("/project/new", json={"path": str(tmp_path / "garden")}, headers=AUTH)
         assert made.status_code == 200, made.text
-        _put(client, tmp_path, "gardens", GARDENS)
-        assert _found(TestRemote(client, "Sandbox"), "ROSE") == [1, 3, 6]
+        _put(client, "gardens", GARDENS)
+        assert _found(TestRemote(client), "ROSE") == [1, 3, 6]
 
     class Shelf:
         def catalog(self) -> list[dict[str, str]]:

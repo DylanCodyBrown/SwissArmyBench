@@ -15,7 +15,7 @@ public sealed class ProjectCardViewTests : AppTestContext
     private const string Folder = "/home/made-up/work/s1/projects/larkfield_review";
 
     private static ProjectCard Card(bool open = false, string where = "local", ProjectCounts? counts = null, bool missing = false, string? gone = null) => new(
-        Folder, "larkfield_review", DateTimeOffset.Now.AddMinutes(-3).ToUnixTimeSeconds(), open, where, missing, "accounting", "Accounting workbook",
+        Folder, "larkfield_review", DateTimeOffset.Now.AddMinutes(-3).ToUnixTimeSeconds(), open, where, missing, "bi", "Analysis",
         DateTimeOffset.Now.AddDays(-2).ToUnixTimeSeconds(), null, counts ?? new ProjectCounts(2, 1, 4), [], Gone: gone);
 
     [Fact]
@@ -23,7 +23,7 @@ public sealed class ProjectCardViewTests : AppTestContext
     {
         var card = Render<ProjectCardView>(p => p.Add(c => c.Card, Card()));
 
-        Assert.Equal("Accounting workbook", card.Find("[data-fact=type]").TextContent);
+        Assert.Equal("Analysis", card.Find("[data-fact=type]").TextContent);
         Assert.Equal("Local", card.Find("[data-fact=where]").TextContent);
         Assert.Equal("Opened 3 minutes ago", card.Find("[data-fact=opened]").TextContent);
         Assert.Contains("Changed", card.Find("[data-fact=opened]").GetAttribute("title"));

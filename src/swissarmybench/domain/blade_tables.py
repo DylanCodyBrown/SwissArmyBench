@@ -286,14 +286,12 @@ NEW_BLADES: tuple[NewBlade, ...] = (
 
 
 def new_blade(choice: str, templates: Sequence[Template]) -> NewBlade:
-    """The New blade choice `choice`: one of NEW_BLADES, or an analysis starter (its id)."""
+    """The New blade choice `choice`: one of NEW_BLADES (the analysis starters went with the Analyze page,
+    2027-01-01)."""
     for made in NEW_BLADES:
         if made.id == choice:
             return made
-    for t in templates:
-        if t.id == choice and t.kind == "analysis":
-            return NewBlade(t.id, t.label, t.group, "analysis", t.code, t.variable, named=_safe(t.label))
-    offered = ", ".join([*(m.id for m in NEW_BLADES), *(t.id for t in templates if t.kind == "analysis")])
+    offered = ", ".join(m.id for m in NEW_BLADES)
     raise _BladeError(f"New blade makes one of: {offered}. A connection is added on the Connections page.")
 
 
@@ -303,9 +301,8 @@ def _safe(label: str) -> str:
 
 
 def new_blades(templates: Sequence[Template]) -> list[dict[str, object]]:
-    """What New blade offers: NEW_BLADES, then the analysis starters."""
-    analyses = [NewBlade(t.id, t.label, t.group, "analysis") for t in templates if t.kind == "analysis"]
-    return [m.to_json() for m in [*NEW_BLADES, *analyses]]
+    """What New blade offers: NEW_BLADES."""
+    return [m.to_json() for m in NEW_BLADES]
 
 
 # What a blade's code is given before it runs (adapters/blade_run.py's secret()), told to the lint so it is

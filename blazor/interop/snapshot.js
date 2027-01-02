@@ -9,7 +9,6 @@ const AREAS = {
   ribbon: ".ribbon",
   grid: ".ag-root-wrapper",
   steps: ".steps-strip",
-  analyze: ".analyze-board",
   projects: ".area-page",
 };
 

@@ -7,12 +7,12 @@ blades, language support (a cell kind, its completion, a runtime) or a deliverab
 underneath stay the same (design principles 1.0 and 13a).
 
 Read the built-in features before writing one, they have the same shape: `src/swissarmybench_copilot/` is the
-smallest (a panel, three commands), `src/swissarmybench_powerbi/` adds a project type and a rail page,
-`src/swissarmybench_accounting/` a deliverable (an Excel workbook).
+smallest (a panel, three commands), `src/swissarmybench_git/` adds a rail page; a project type and its
+deliverable are a folder extension's contract.json (tests/folder_extension_example/stockroom/).
 
 ## Built in, and your own
-Accounting, Power BI, Git and GitHub Copilot are **built in** (the owner, 2026-11-27; Streamlit and Power Apps
-went 2026-12-03, "This is going to be for data analysis and modeling only"): each
+Git and GitHub Copilot are **built in** (the owner, 2026-11-27; Streamlit and Power Apps went 2026-12-03,
+Accounting and Power BI 2027-01-01: "I want to make swiss army bench about data modeling only"): each
 a package of its own in the app's one wheel, on every install, never installed and never removed
 (`extensions_install` or `extensions_remove` with one's id answers in one sentence that it is built in). An
 extension you make is **a folder in the library**: no package, no install, no restart. Both have the same module
@@ -22,7 +22,7 @@ values (`extension.py` below), the same `commands.py` and the same `contract.jso
   it: `library_info` says where). Found when the app starts, trusted like the library's blades (no signing, no
   question), shared with the library (a team's Git repository too). It loads as the package `sab_ext_<id>`: its own
   files import each other relatively (`from .commands import COMMANDS`), never as top-level modules. One that fails
-  is listed on the My extensions page with its error and the line (the app starts anyway); a folder with a built-in
+  is listed in Settings' Advanced section with its error and the line (the app starts anyway); a folder with a built-in
   feature's id is not loaded (the built-in one wins), and says so.
 - `extensions_list` shows them (`source: "folder"`, its `path`, `on`, its `error`, its `missing` packages), and a
   built-in feature that has a panel of its own (`status: "builtin"`). `extensions_install` and
@@ -88,8 +88,8 @@ key, an unknown key, a newer format, a path out of the project or a core file.
   through the base's adapters.
 - `languages` maps file patterns to the IDE's languages; `cells` the notebook's cell kinds (beyond python, sql,
   dax, html and markdown they are the mode's extra cell kinds).
-- The built-in features with a project type each carry one (Accounting, Power BI); Copilot
-  and Git add none and have none.
+- No built-in feature has a project type now (Accounting's and Power BI's went, 2027-01-01): Copilot and Git
+  add none and have none.
 
 ## The layout
 Arranged like the base (Cosmic Python, REFACTOR.md): imports point inwards, one file per feature in each layer.
@@ -110,13 +110,13 @@ Plain module values the base reads; leave out what you do not use.
 
 | Name | What it is |
 |---|---|
-| `ID`, `NAME`, `VERSION`, `DESCRIPTION`, `ADDS` | who it is; `ADDS` is the My extensions card's list of what it adds |
+| `ID`, `NAME`, `VERSION`, `DESCRIPTION`, `ADDS` | who it is; `ADDS` is its card's list of what it adds (Settings' Advanced section) |
 | `describe()` | `{"id", "name", "description", "version", "adds"}` |
-| `MODE` | its project type as data (copy the exact keys from `src/swissarmybench_powerbi/extension.py`'s): `type`, `name`, `deliverable`, `canvases`, `families`, `languages`, its extra cell kinds, `tools` (its command prefix), `export`, `areas` (the features open in it), `title`, `for_whom`, `explain`, `example`, `first_open`, `tour` |
+| `MODE` | its project type as data (copy the exact keys from `src/swissarmybench/extensions.py`'s BASE_MODE): `type`, `name`, `deliverable`, `canvases`, `families`, `languages`, its extra cell kinds, `tools` (its command prefix), `export`, `areas` (the features open in it), `title`, `for_whom`, `explain`, `example`, `first_open`, `tour` |
 | `scaffold(name, data_names)` | a new project's own files: `{"app", "files", "requirements"}` |
 | `AREAS` | `((area, words),)`: its command prefix and what it covers |
 | `RAIL` | `[{"area", "name", "icon", "panel"}]`: a rail page drawn from the `panel` route's data |
-| `PANEL` | a route whose data draws its card on the My extensions page and in Settings |
+| `PANEL` | a route whose data draws its panel in Settings (the Built in section for a built-in feature) |
 | `PAGE_ACTIONS` | buttons it adds to a base page: `{"page", "id", "label", "icon", "title"}` |
 | `INLINE_COMPLETION` | the editors' ghost-text routes |
 | `OPENS` | `{".ext": "/<id>/opened"}`: files it opens when one is dropped on the app |
@@ -132,7 +132,7 @@ Rules for `routes(services)`:
 - take what you need from `services` (`settings.state_dir`, `ws.audit`, `agent.approvals`, `live`,
   `sab_projects`, `connections`, `connection_tables`, `variables`); keep your service on it
   (`services.<id> = service`) only for `stop` and tests;
-- reach data only through the base's tools (connections and their tables, the sandbox, the API adapter):
+- reach data only through the base's tools (connections and their tables, the API adapter):
   never your own reader, writer or client for something a shared tool does. If one is
   missing, it is added to the shared tool for every extension.
 

@@ -7,8 +7,8 @@ Larkfield Goods (tools/testbed/large_company.py, small scale): made up, every ro
     build(run, allow, data, folder) -> Built
 
 `run(command, **arguments)` runs one command and gives back its JSON; `allow()` is a context manager during
-which the user answers the app's questions (an export's Allow, a save that keeps the board's table cards'
-rows): the agent never answers its own. `data` is
+which the user answers the app's questions (an export's Allow, a save that keeps a
+table's rows): the agent never answers its own. `data` is
 a folder Larkfield Goods was written to (Parquet files and larkfield.duckdb); `folder` the new project's.
 
 What it makes, in the order a person would:
@@ -17,14 +17,13 @@ What it makes, in the order a person would:
                archive, a CSV file and a Python connection (sales targets); each tested and its tables
                listed; a colour; the queries' limits; one table's connection swapped (and undone, then again)
   grids        the tables opened, DuckDB SQL naming [Connection].table, every kind of step on customers,
-               a profile, compare and tie-out, the Key Finder, relationships found and set, the ERD and a
+               a profile, compare, the Key Finder, relationships found and set, the ERD and a
                relationship set, exports as CSV, Parquet and Excel
-  analyze      every analysis contract on the columns it fits, Make it fit on a text date, a dashboard
-  workbench    data.ipynb (SQL cells, a Python cell, an HTML cell, a uses line with an @cell link), a
-               script in the same Python session, lineage, Export data.py, both as one automation
+  workbench    data.ipynb (SQL cells, Python cells, a uses line with an @cell link), a
+               script in the same Python session, lineage, Export data.py
   structures   a JSON and a TOML file (and YAML when PyYAML is here): steps, Open as grid, Save as
   deliverable  an Excel workbook from the project by sab_excel (a design with a table and a total row)
-  read back    ARCHITECTURE.md, the change log, the statistics, the Environment's tabs, Power BI's plan
+  read back    ARCHITECTURE.md, the change log, the statistics, the Environment's tabs
   and again    Save, close, open again (every table back with its steps), Copy project to
 
 Laid out top to bottom: the example's own files, the notebook's cells, then one function a part, build().
@@ -74,10 +73,8 @@ CELLS: list[dict[str, Any]] = [
         "by_region",
     },
     {
-        "kind": "html",
-        "source": "<h2>Best region: {{ best_region }}</h2>\n"
-        "<p>Revenue over two years: {{ total_revenue }}</p>\n{{ by_region }}",
-        "height": 320,
+        "kind": "code",
+        "source": "print(f'Best region: {best_region}')\nprint(f'Revenue over two years: {total_revenue}')",
     },
 ]
 
@@ -89,7 +86,7 @@ JOIN [Larkfield Files]."order_lines.parquet" AS l ON l.order_id = o.order_id
 JOIN [Larkfield Warehouse].stores AS s ON s.store_id = o.store_id
 JOIN [Larkfield Warehouse].regions AS r ON r.region_id = s.region_id
 GROUP BY ALL ORDER BY region, month"""
-# The same, in the warehouse's own SQL on the warehouse (the tie-out's other side).
+# The same, in the warehouse's own SQL on the warehouse (the compare's other side).
 MONTHLY_WAREHOUSE = """SELECT r.region_name AS region, date_trunc('month', o.order_date) AS month,
        count(DISTINCT o.order_id) AS orders, round(sum(l.line_total), 2) AS revenue
 FROM orders AS o JOIN order_lines AS l ON l.order_id = o.order_id
@@ -353,10 +350,6 @@ def grids(run: Run, built: Built) -> None:
         keys=[["region", "region"], ["month", "month"]],
     )
     built.facts["compare"] = compare
-    built.facts["tie_out_choices"] = run("compare_tie_out", compare=compare["compare"])
-    built.facts["tie_out"] = run(
-        "compare_tie_out", compare=compare["compare"], group=["region"], measures=["revenue", "orders"]
-    )
     built.facts["key_finder"] = run("key_finder_run", grid=built.grids["orders"])
     named = ["orders", "order_lines", "customers", "stores", "regions", "products", "categories"]
     found = run("relationships_find", tables=named)["suggestions"]
@@ -384,7 +377,6 @@ def grids(run: Run, built: Built) -> None:
     }
     run("relationships_set", model=model, replace=True)
     built.facts["erd"] = run("erd_text")
-    built.facts["erd_card"] = run("erd_draw", grid=built.grids["orders"], title="Larkfield sales model")
     built.facts["set"] = run(
         "relationships_save_set", name="Larkfield sales", description="How the sales join"
     )
@@ -403,29 +395,6 @@ def exports(run: Run, allow: Allow, built: Built) -> None:
                 overwrite=True,
             )["saved"]
     built.facts["exports"] = saved
-
-
-def analyze(run: Run, built: Built) -> None:
-    ranked = run("analyze_check", table="sales_lines")["ranked"]
-    runs: dict[str, Any] = {}
-    for item in ranked:
-        runs[item["analysis"]] = run("analyze_run", analysis=item["analysis"], table="sales_lines")
-    for analysis in ("profile", "check"):
-        runs[analysis] = run("analyze_run", analysis=analysis, table="sales_lines")
-    built.facts["ranked"] = ranked
-    built.facts["runs"] = runs
-    # Make it fit: the archive keeps sign-up dates as text; the fix reads them as dates (a grid step).
-    archive_grid = run("tabs_create_grid", dataset="customers")["grid"]
-    check = run("analyze_check", table=archive_grid, analysis="time_series")
-    fix = next(f for f in check["fixes"] if f["kind"] == "text_to_date")
-    built.facts["fit_before"] = check
-    built.facts["fit"] = run("analyze_fix", analysis="time_series", table=archive_grid, fixes=[fix["id"]])
-    built.facts["fitted"] = run(
-        "analyze_run", analysis="time_series", table=archive_grid, columns={"date": fix["column"]}
-    )
-    built.facts["contracts"] = run("analyze_contracts")
-    built.facts["dashboard"] = run("analyze_dashboard", action="save", name="monthly_sales_review")
-    built.facts["dashboards"] = run("analyze_dashboards")
 
 
 def workbench(run: Run, built: Built) -> None:
@@ -456,13 +425,7 @@ def workbench(run: Run, built: Built) -> None:
     )
     built.facts["lineage"] = run("workbench_lineage", document=data, cell=5)
     built.facts["table_cells"] = run("workbench_table_cells")["tables"]
-    values = built.facts["ran"]["results"][-1]["outputs"][0]["values"]  # as the HTML cell's run gave them
-    built.facts["html"] = run("workbench_html_fill", html=CELLS[4]["source"], values=values)
     built.facts["data_py"] = run("project_export_data", folder=str(folder), replace=True)
-    built.facts["exported"] = {
-        "data": run("workbench_export_script", path=data, check=True),
-        "script": run("workbench_export_script", path=script),
-    }
     book = str(folder / "scripts" / "review_workbook.py")
     built.facts["workbook_ran"] = run(
         "workbench_run", kernel=kernel["kernel"], kind="file", path=book, document=book
@@ -502,7 +465,7 @@ def structures(run: Run, built: Built, yaml: bool) -> None:
     built.facts["structures"] = run("structures_list")
 
 
-def read_back(run: Run, built: Built, powerbi: bool) -> None:
+def read_back(run: Run, built: Built) -> None:
     built.facts["outline"] = run("project_outline", write=True)
     built.facts["changes"] = run("changes", action="search", n=200)["changes"]
     built.facts["stats"] = run("stats")
@@ -520,14 +483,12 @@ def read_back(run: Run, built: Built, powerbi: bool) -> None:
     environment["libraries"] = run("environment", action="libraries")
     environment["uses"] = run("variables_uses", name="LARKFIELD_DIR")
     built.facts["environment"] = environment
-    if powerbi:
-        built.facts["powerbi"] = run("powerbi_export", dry_run=True)
 
 
 def again(run: Run, allow: Allow, built: Built, copy_to: Path) -> None:
     run("project_autosave", on=False)
-    # The two tables opened from structures keep their rows (they are read again from no source); the board's
-    # table cards hold rows too: the agent's save asks the user first.
+    # The two tables opened from structures keep their rows (they are read again from no source): the agent's
+    # save asks the user first.
     with allow():
         built.facts["saved"] = run("project_save", keep_rows={"review_regions": True, "thresholds": True})
     run("project_autosave", on=True)
@@ -539,9 +500,7 @@ def again(run: Run, allow: Allow, built: Built, copy_to: Path) -> None:
         built.facts["copied"] = run("project_copy", path=str(copy_to))
 
 
-def build(
-    run: Run, allow: Allow, data: Path, folder: Path, yaml: bool = False, powerbi: bool = False
-) -> Built:
+def build(run: Run, allow: Allow, data: Path, folder: Path, yaml: bool = False) -> Built:
     """The whole app, part by part (see the module's words), into `folder`; what it made and read back."""
     built = Built(folder)
     built.facts["project"] = run("project_new", path=str(folder), type="bi")
@@ -549,10 +508,9 @@ def build(
     tables(run, built)
     grids(run, built)
     exports(run, allow, built)
-    analyze(run, built)
     workbench(run, built)
     structures(run, built, yaml)
-    read_back(run, built, powerbi)
+    read_back(run, built)
     again(run, allow, built, folder.parent / f"{folder.name}_copy")
     return built
 

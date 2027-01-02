@@ -48,10 +48,6 @@
             {
                 @if (!IsNotebooks) { <SwissArmyBench.Web.Pages.Grids.Query.TablesEmpty /> }
                 <WorkbenchLanding Page="@Page" Tree="_tree" Recent="_recent" NewWords="@(NewFileTypes.Count == 1 ? $"New {NewFileTypes[0].Label.ToLowerInvariant()}" : "New file")" OnCardAction="CardActionAsync" />
-                @if (IsNotebooks && _canvases.Contains("excel"))
-                {
-                    <SwissArmyBench.Web.Pages.Accounting.WorkbookLanding OnOpen="OpenWorkbookAsync" />
-                }
             }
             else
             {
@@ -259,11 +255,7 @@
                     }
                 </div>
             }
-            @if (doc.IsWorkbook)
-            {
-                <SwissArmyBench.Web.Pages.Accounting.WorkbookPage @key="doc.Key" @ref="doc.WorkbookView" Path="@doc.Path" OnSaved="p => WorkbookSavedAsync(doc, p)" OnDirty="d => doc.Dirty = d" />
-            }
-            else if (doc.IsStructure)
+            @if (doc.IsStructure)
             {
                 <StructureDoc @key="doc.Key" @ref="doc.StructureDoc" Path="@doc.Path" At="@doc.StructureAt" PythonBeside="_documents.Any(d => !d.IsStructure && !d.IsBlade)"
                               OnDirty="d => doc.Dirty = d" OnRenamed="p => StructureRenamedAsync(doc, p)" OnClose="() => CloseAsync(doc.Key, force: true)" />
@@ -330,11 +322,7 @@
 
     private RenderFragment<OpenDocument> ControlsFragment => doc =>
         @<text>
-            @if (doc.IsWorkbook)
-            {
-                @* The Excel canvas's own bar holds its Save, Play and the rest. *@
-            }
-            else if (doc.IsStructure || doc.IsText)
+            @if (doc.IsStructure || doc.IsText)
             {
                 <SwissArmyBench.Web.Pages.Workbench.Docs.TextFileBar Doc="doc" OnView="v => SetTextViewAsync(doc, v)" OnPicture="f => SavePictureAsync(doc, f)" />
                 @if (doc.IsText)

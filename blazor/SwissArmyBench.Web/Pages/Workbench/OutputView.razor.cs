@@ -20,10 +20,6 @@ public partial class OutputView
     [Parameter, EditorRequired]
     public JsonElement Output { get; set; }
 
-    /// <summary>The document's name: a card sent to Analyze is titled "From" it.</summary>
-    [Parameter]
-    public string Document { get; set; } = "the Workbench";
-
     /// <summary>A routed kernel's table result opened on the Tables page by its id (none: no button).</summary>
     [Parameter]
     public EventCallback<string> OnOpenTable { get; set; }

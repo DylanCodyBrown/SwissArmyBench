@@ -2,14 +2,14 @@ namespace SwissArmyBench.Web.Navigation;
 
 /// <summary>
 /// The rail's areas in the order of the work (the classic rail.ts AREAS; domain/navigation.py holds the same): where
-/// the data comes from, getting and shaping it, building, presenting, then the log. Extensions and Settings sit at
-/// the bottom. A built-in feature's own areas
+/// the data comes from, getting and shaping it, building, presenting, then the log. Settings sits at the bottom (My
+/// extensions went into it, 2027-01-01). A built-in feature's own areas
 /// (GET /app/areas) go before History.
 /// </summary>
 public static class Areas
 {
     public const string Session = "session";
-    public const string Extensions = "extensions";
+    public const string Settings = "settings";
 
     /// <summary>The Workbench's area (the owner, 2026-12-03: "just move all the script functionality to this page for
     /// tables and scripts and call it the workbench"): the Scripts page and the Tables page in one; its id stays
@@ -36,11 +36,9 @@ public static class Areas
         new("erd", "ERD", "diagram", "erd"),
         new(Workbench, "Workbench", "code", WorkbenchRoute, Kind: "script"),
         new("notebooks", "Notebooks", "notebook", "notebooks", Kind: "notebook"),
-        new("analyze", "Analyze", "sandbox", "analyze"),
         // History (the owner, 2026-12-02: "Change session page to history"): the area id stays session.
         new(Session, "History", "history", "history"),
-        new(Extensions, "My extensions", "extensions", "extensions"),
-        new("settings", "Settings", "cog", "settings"),
+        new(Settings, "Settings", "cog", "settings"),
     ];
 
     /// <summary>The structures viewer (off the rail: the Environment's rows open into it), marked as Environment.</summary>

@@ -1,9 +1,8 @@
 """Everything Swiss Army Bench keeps in its own state folder (~/.swissarmybench), and nothing else is
-written: the audit log, saved dashboards, the connection file and the model library's files.
+written: the audit log, the connection file and the model library's files (saved dashboards and themes went
+with the Analyze page, 2027-01-01: their folders are left as they are).
 
   the audit log        one JSON line per action, never a cell value
-  dashboards           Visualizations saved on the user's click: its cards as drawn, the last 60 versions
-  themes               Visualizations themes the user imported (colours only), one small file each
   the connection file  where the running server is, and its token (owner-only)
   the model library    relationship sets and models: the shipped ones, the user's, SWISSARMYBENCH_MODELS
   preferences          small JSON files the user's own choices are kept in: the kind colours
@@ -27,7 +26,6 @@ from typing import Any
 
 from swissarmybench.adapters.atomic_files import JsonFile as JsonFile  # its old place, still read
 from swissarmybench.adapters.atomic_files import write_atomic
-from swissarmybench.domain.datasets import validate_name
 from swissarmybench.domain.library import OLD_TANGS, RELATIONSHIP_SETS
 from swissarmybench.domain.relationships import (
     Model,
@@ -95,100 +93,6 @@ class AuditLog:
                 if actor is None or entry.get("actor") == actor:
                     newest_first.append(entry)
         return newest_first[::-1]
-
-
-# ===== saved dashboards =====
-# A dashboard is Visualizations frozen on the user's Save: every card's text, size and place, and what a
-# chart or a query table showed (its points or rows), so it opens even when its tables are gone. It
-# is written only on that click; each Save under the same name adds a version.
-
-DASHBOARD_VERSIONS: int = 60
-
-
-class DashboardFiles:
-    """The saved dashboards in one folder: what the service layer's `Dashboards` port is here."""
-
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-
-    def _path(self, name: str) -> Path:
-        return self.folder / f"{validate_name(name)}.json"
-
-    def names(self) -> list[dict[str, Any]]:
-        found = []
-        for path in sorted(self.folder.glob("*.json")) if self.folder.is_dir() else []:
-            body = self.read(path.stem)
-            if body and body["versions"]:
-                last = body["versions"][-1]
-                found.append(
-                    {
-                        "name": body["name"],
-                        "versions": len(body["versions"]),
-                        "saved": last.get("saved"),
-                        "cards": len(last.get("cards", [])),
-                    }
-                )
-        return found
-
-    def read(self, name: str) -> dict[str, Any] | None:
-        path = self._path(name)
-        try:
-            body = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        if not isinstance(body, dict) or not isinstance(body.get("versions"), list):
-            return None  # edited by hand into something else: ignore it
-        return {"name": name, "versions": [v for v in body["versions"] if isinstance(v, dict)]}
-
-    def add_version(self, name: str, cards: list[dict[str, Any]], saved: str) -> int:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        versions = [*(self.read(name) or {"versions": []})["versions"], {"saved": saved, "cards": cards}]
-        versions = versions[-DASHBOARD_VERSIONS:]
-        self._path(name).write_text(
-            json.dumps({"name": name, "versions": versions}, default=str), encoding="utf-8"
-        )
-        return len(versions)
-
-    def delete(self, name: str) -> bool:
-        path = self._path(name)
-        if path.exists():
-            path.unlink()
-            return True
-        return False
-
-
-# ===== the user's Visualizations themes =====
-
-
-class ThemeFiles:
-    """Imported Visualizations themes in one folder: what the service layer's `ThemeShelf` port is here."""
-
-    def __init__(self, folder: Path) -> None:
-        self.folder = folder
-
-    def all(self) -> list[dict[str, Any]]:
-        found = []
-        for path in sorted(self.folder.glob("*.json")) if self.folder.is_dir() else []:
-            try:
-                body = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
-            if isinstance(body, dict):
-                found.append(body)
-        return found
-
-    def write(self, theme_id: str, file: dict[str, Any]) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        (self.folder / f"{validate_name(theme_id)}.json").write_text(
-            json.dumps(file, indent=2), encoding="utf-8"
-        )
-
-    def delete(self, theme_id: str) -> bool:
-        path = self.folder / f"{validate_name(theme_id)}.json"
-        if path.exists():
-            path.unlink()
-            return True
-        return False
 
 
 # ===== a preference: one small JSON file =====

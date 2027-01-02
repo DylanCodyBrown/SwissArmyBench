@@ -30,20 +30,10 @@ public partial class RelationshipsDialog
     private RelationshipsClient Relationships { get; set; } = default!;
 
     [Inject]
-    private ApiClient Api { get; set; } = default!;
-
-    [Inject]
     private Notes Notes { get; set; } = default!;
 
     [Inject]
     private IJSRuntime Js { get; set; } = default!;
-
-    [Inject]
-    private NavigationManager Nav { get; set; } = default!;
-
-    /// <summary>The grid in front (Draw diagram sends its card there); none: a card of its own.</summary>
-    [Parameter]
-    public string? Grid { get; set; }
 
     /// <summary>Run the finder as the window opens (the ERD's Find relationships).</summary>
     [Parameter]
@@ -184,15 +174,4 @@ public partial class RelationshipsDialog
             _importing = (file.Name, text, review);
         });
     }
-
-    /// <summary>Draw diagram: the joins in use as a diagram card on the Analyze board, then Analyze in front.</summary>
-    private Task DrawDiagramAsync() => GuardAsync(async () =>
-    {
-        var erd = await Relationships.ErdAsync("all");
-        var card = new { kind = "diagram", title = "Relationships", body = erd.Mermaid };
-        await Api.PostAsync(Grid is null ? "/cards" : $"/grids/{ApiClient.Part(Grid)}/cards", card);
-        await OnClose.InvokeAsync();
-        _ = Notes.SayAsync("Diagram sent to Analyze.");
-        Nav.NavigateTo("analyze");
-    });
 }

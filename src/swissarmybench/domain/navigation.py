@@ -26,7 +26,7 @@ CODE_WINDOWS: tuple[str, ...] = ("notebooks", "scripts")
 # The rail's areas (the owner, 2026-11-16: "this app needs a navigation pane somehow"; a slim icon
 # rail down the left of every page and window), in its order: each is a place from every window, as a
 # rail click goes there (Layout/Rail.razor). A window that does not show the area brings forward the one
-# that does (the home window for the Tables page, Analyze and the ERD; the Workbench for notebooks,
+# that does (the home window for the Tables page and the ERD; the Workbench for notebooks,
 # scripts and apps, each its kind's mode; the blades page). Tables (Grids until 2026-11-23) is the open
 # tables as tabs, only the tables; projects (the mark, the rail's first item: the owner, 2026-11-18) is the
 # Projects page over the home page (the Project Explorer and the tour), and home goes there too.
@@ -47,9 +47,9 @@ AREAS: tuple[str, ...] = (
     # on the right (the owner, 2026-11-22: "remove blades rail icon").
     "scripts",
     "notebooks",
-    "analyze",
     "session",
-    "extensions",
+    # My extensions went into Settings (2027-01-01): a built-in feature's own panel and the library's folder
+    # extensions are Settings' sections; "extensions" is read as settings.
     "settings",
 )
 # The old names, one release (2026-11-18: the Start view is the Projects page).
@@ -61,6 +61,7 @@ SAME: dict[str, str] = {
     "tables": "scripts",  # 2026-12-03: the Tables page is the Workbench
     "workbench": "scripts",
     "history": "session",  # 2026-12-02: the Session page is History (its area id stays session)
+    "extensions": "settings",  # 2027-01-01: My extensions is Settings' Built in and Advanced sections
 }
 # The code areas: each may open in a Workbench window of its own (the owner's "external tab").
 CODE: tuple[str, ...] = ("notebooks", "scripts")
@@ -114,6 +115,14 @@ def extra_place(to: Any, extra: Mapping[str, str]) -> str | None:
     return f"x-{found}" if found else None
 
 
+# Places that went, each with its one sentence (the owner, 2027-01-01: "I want to make swiss army bench about
+# data modeling only").
+GONE_PLACES: dict[str, str] = {
+    "analyze": "The Analyze page went (2027-01-01): Swiss Army Bench is for data modeling only. Compare, the "
+    "Profile and the Key Finder are on each table's Output in the Workbench.",
+}
+
+
 def place(
     window: Any, to: Any, new_window: Any = None, extra: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
@@ -129,6 +138,8 @@ def place(
     if not isinstance(to, str) or not to.strip():
         raise NavigationError(f"to is where to go: {', '.join(places(window))}.")
     to = SAME.get(to.strip(), to.strip())
+    if to.casefold() in GONE_PLACES:
+        raise NavigationError(GONE_PLACES[to.casefold()])
     kind, _, name = to.partition(":")
     if kind in OLD_QUERY_WORDS:  # the New query page's words (2026-11-24): a new SQL file instead
         to, kind = (f"new_sql:{name}" if name else "new_sql"), "new_sql"
@@ -224,7 +235,7 @@ OLD_PAGES: dict[str, str] = {
 OPEN_PAGES: dict[str, str] = {"projects": "", "data": "catalog", "variables": "environment", "scm": "x-scm"}
 VIEW_PAGES: dict[str, str] = {
     "erd": "erd",
-    "analyze": "analyze",
+    "analyze": "analyze",  # the page went (2027-01-01): its old address says so in one line (Placeholders)
     "grids": "workbench",  # 2026-12-03: the Tables page is the Workbench
     "tables": "workbench",
     "new": "workbench",

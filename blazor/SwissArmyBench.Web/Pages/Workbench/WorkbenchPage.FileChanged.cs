@@ -85,9 +85,9 @@ public partial class WorkbenchPage
             await structure.ChangedOnDiskAsync(hash);
             return;
         }
-        if (doc.IsWorkbook || doc.IsBlade)
+        if (doc.IsBlade)
         {
-            return; // its own view follows its file (a workbook's design by its own notice): never read as a script
+            return; // its own view follows its file: never read as a script
         }
         if (hash is not null && hash == doc.Hash)
         {

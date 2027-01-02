@@ -122,10 +122,9 @@ def _calls(path: str, function: str) -> set[str]:
 
 def test_every_grid_query_and_engine_cursor_reaches_rows_through_the_adapter() -> None:
     """Phase 4, step 4 (the owner: "everything, the engine too"): every grid query (windows, counts, the
-    view cache, the SQL box, profiles, analyses, regression, time series) is handed the adapted cursor, and
-    the two engine paths that take a cursor themselves (an Analyze run, a highlight's check) adapt theirs."""
+    view cache, the SQL box, profiles) is handed the adapted cursor, and the engine path that takes a cursor
+    itself (a highlight's check) adapts its own (an Analyze run's went with the page, 2027-01-01)."""
     assert "adapted" in _calls("services/workspace.py", "grid_query")
-    assert "adapted" in _calls("services/analyze.py", "_on_view")
     assert "adapted" in _calls("services/grids.py", "set_highlights")
     assert "query" in _calls("adapters/views.py", "execute")
 

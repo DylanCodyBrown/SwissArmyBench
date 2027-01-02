@@ -237,8 +237,7 @@ def test_inspect_templates_and_install_checks(client: TestClient) -> None:
         "Vaults",
         "Your own code",  # a connection made of the user's own Python
         "Other",
-        "Analyses",
-    }
+    }  # the analysis starters went with the Analyze page (2027-01-01)
     for packages in [[], ["pyodbc; rm -rf /"], ["--index-url=http://evil"], ["a"] * 21, "pyodbc"]:
         refused = client.post("/blades/install", json={"packages": packages}, headers=AUTH)
         assert refused.status_code == 400, packages

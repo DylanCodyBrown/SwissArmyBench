@@ -48,7 +48,7 @@
                           OnActivate="FocusPaneAsync" OnCloseSide="UnsplitAsync" OnClearFocus="ClearFocusAsync"
                           OnCounted="n => Counted(shown.Grid, n)" OnShown="r => ShownRows(shown.Grid, r)" OnColumnRenamed="RenameColumnAsync" OnChanged="ReloadInfoAsync" OnFailed="RowsFailed"
                           OnSelectionChanged="SelectionChangedAsync" OnCellMenu="CellMenu" OnHeaderMenu="HeaderMenu" OnSaid="Say"
-                          OnRowPicked="row => RowPickedAsync(shown.Grid, row)" OnCellOpened="OpenCellAsync" Upto="shown.Grid == _active ? _previewUpto : null">
+                          OnRowPicked="row => RowPickedAsync(shown.Grid, row)" OnCellOpened="ViewCellAsync" Upto="shown.Grid == _active ? _previewUpto : null">
                     <Banner>
                         @if (shown.Query is { } query)
                         {
@@ -61,10 +61,6 @@
                                 <button type="button" class="btn small" @onclick="() => ReloadFromDiskAsync(shown.Dataset, false)">Reload</button>
                                 <button type="button" class="btn ghost small" @onclick="() => ReloadFromDiskAsync(shown.Dataset, true)">Not now</button>
                             </div>
-                        }
-                        @if (SandboxOf(shown.Dataset) is { } sandbox)
-                        {
-                            <SandboxBar Table="sandbox" OnAdd="() => _dialog = AddRow" OnDelete="() => DeleteSandboxRowsAsync(sandbox)" OnReset="() => ResetSandboxAsync(sandbox)" />
                         }
                         @if (shown.Grid == _active && _previewUpto is { } upto)
                         {
@@ -96,10 +92,6 @@
         <QueryDiff Diff="queryDiff.Diff" />
     </AppDialog>
 }
-@if (_variantOf is { } variantOf)
-{
-    <SwissArmyBench.Web.Pages.Connections.Sandbox.SandboxVariantDialog Origin="@variantOf" OnClose="_ => _variantOf = null" />
-}
 @if (_info is { } open)
 {
     @if (_editor is { } editor)
@@ -115,23 +107,20 @@
             <ExportDialog Info="open" Selection="_selection.Descriptor" SelectedRows="_selectedRows" OnClose="CloseDialog" />
             break;
         case "profile":
-            <TableProfileDialog Grid="@open.Grid" Dataset="@open.Dataset" Upto="_previewUpto" OnSend="p => SendCardsAsync(ProfileCards.Table(p, open.Dataset))" OnClose="CloseDialog" />
+            <TableProfileDialog Grid="@open.Grid" Dataset="@open.Dataset" Upto="_previewUpto" OnClose="CloseDialog" />
             break;
         case ColumnProfile when _profileColumn is { } profiled:
             <ColumnProfileDialog Grid="@open.Grid" Column="@profiled" Columns="EnteringColumns(_previewUpto).Select(c => c.Name).ToList()" Upto="_previewUpto"
-                                 OnFilter="FilterFromProfileAsync" OnSend="ProfileToAnalyzeAsync" OnClose="CloseDialog" />
+                                 OnFilter="FilterFromProfileAsync" OnClose="CloseDialog" />
             break;
         case ViewValue when _viewing is { } viewing:
-            <ValueViewer Title="@viewing.Title" Value="viewing.Value" OnSend="v => SendCardsAsync(GridCards.Value(v.Value, v.Trail, open.Dataset))" OnClose="CloseDialog" />
+            <ValueViewer Title="@viewing.Title" Value="viewing.Value" OnClose="CloseDialog" />
             break;
         case "code":
             <CodeDialog Grid="@open.Grid" Dataset="@open.Dataset" OnClose="CloseDialog" />
             break;
         case "connection":
             <ConnectionDialog Table="@open.Dataset" OnSwapped="SwappedAsync" OnReview="Review" OnUndone="UndoActiveSwapAsync" OnClose="CloseDialog" />
-            break;
-        case AddRow when SandboxOf(open.Dataset) is { } sandboxed:
-            <AddRowDialog Table="sandboxed" OnClose="CloseDialog" />
             break;
         case CompareKeys when SplitPair is { } pair:
             <CompareDialog Left="pair.Left" Right="pair.Right" Existing="_compare" OnCompare="StartCompareAsync" OnClose="CloseDialog" />
@@ -151,10 +140,6 @@
 @if (_repointing is { } repointing)
 {
     <RepointDialog From="@repointing.From" To="@repointing.To" References="repointing.References" OnClose="() => _repointing = null" />
-}
-@if (_editing is { } editing)
-{
-    <CellEditor Table="editing.Table" At="editing.At" Value="editing.Value" OnClose="() => _editing = null" />
 }
 @if (Palette.Open == "find")
 {

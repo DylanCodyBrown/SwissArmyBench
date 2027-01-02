@@ -9,8 +9,6 @@ alike (the golden rule); writing a file of code asks nothing (it holds no rows a
             (or changed, only when it is the one that loads this file; its variables' sources kept)
   try_it    one operation's first rows before Add: the client pasted into a draft connection, run in a
             child process (nothing written; a typed value used for that run only)
-  inline    the made clients a notebook's code imports, from beside it, as code to paste into an
-            exported script or notebook (the exporter calls this: an API_<name>.py travels inline)
 
 The rules are domain/apis.py and domain/api_clients.py; files and fetches adapters/apis.py.
 """
@@ -19,7 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Awaitable, Callable, Iterable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
@@ -45,8 +43,6 @@ class Files(Protocol):
     def read(self, path: str) -> str | None: ...
 
     def write(self, path: str, text: str) -> None: ...
-
-    def clients(self, folder: str) -> dict[str, str]: ...
 
 
 class Library(Protocol):
@@ -433,22 +429,3 @@ class Apis:
             )
             raise ApiError(said) from None
         return {"operation": operation, "table": table, **read}
-
-    def inline(self, folder: str, codes: Iterable[str]) -> list[dict[str, str]]:
-        """The made API clients the code imports (import API_Orders), found beside it in `folder`, each
-        as code to paste into an exported script or notebook: [{"module", "code"}], in the order first
-        imported. A file Add API did not make, or one not there, is left out (the import stays as it is)."""
-        wanted: list[str] = []
-        for code in codes:
-            wanted += [m for m in api_clients.imported(code) if m not in wanted]
-        if not wanted:
-            return []
-        found = self._files.clients(folder)
-        for module in wanted:  # the library's own (apis/<name>/API_<name>.py), whatever folder the code is in
-            if module not in found:
-                found |= self._files.clients(self._library.folder_for(module.removeprefix("API_")))
-        return [
-            {"module": module, "code": api_clients.inline(module, found[module])}
-            for module in wanted
-            if module in found and api_clients.is_made(found[module])
-        ]

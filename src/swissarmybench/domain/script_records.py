@@ -1,7 +1,7 @@
-"""The records of a notebook's or script's export (split from domain/script_export.py, which makes them):
+"""The records domain/script_export.py plans with (the project scaffold's connections.py; split from it):
 what the service gathers (each Piece: a connection, vault or blade as saved; each ExportCell), what cannot
-be exported (Problem), the one ordered Plan both renderings are made from (its Blocks), and what an export
-gives back (Exported). Standard library only, beside script_runtime's Secret."""
+be written out (Problem) and the one ordered Plan (its Blocks). Standard library only, beside
+script_runtime's Secret."""
 
 from __future__ import annotations
 
@@ -55,23 +55,6 @@ class Problem:
 
 
 @dataclass(frozen=True)
-class Exported:
-    text: str
-    requirements: tuple[str, ...]
-    settings: tuple[dict[str, object], ...]  # each variable, where it came from, whether it is a secret
-    problems: tuple[Problem, ...]  # not exported (with `stub`: each such cell is a stub)
-    stubs: tuple[str, ...]  # FILL IN: the tables and cells written as stubs
-    skipped: tuple[str, ...]  # what was left out, in words
-    places: tuple[tuple[int, int, str], ...]  # each cell's first and last line in the code, and its label
-    code: str = ""  # a notebook's code cells one after another (what the checks read); a script: its text
-
-    @property
-    def python(self) -> str:
-        """The Python the checks read: the script, or the notebook's code cells."""
-        return self.code or self.text
-
-
-@dataclass(frozen=True)
 class Block:
     """One step of the document, in order: a cell's Python (at the top level), or its Markdown."""
 
@@ -82,7 +65,7 @@ class Block:
 
 @dataclass(frozen=True)
 class Plan:
-    """The one ordered list both renderings are made from: the script, and the notebook."""
+    """The one ordered list connections.py is made from."""
 
     title: str
     source: str

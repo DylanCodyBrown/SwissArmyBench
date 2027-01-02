@@ -22,7 +22,6 @@ import swissarmybench as sab
 from swissarmybench.client import sql_cell
 from swissarmybench.domain import api_clients, apis
 from swissarmybench.server.app import create_app
-from swissarmybench.services.apis import Apis
 from swissarmybench.settings import Settings
 from tests import api_standins as standin
 from tests.api_standins import Service
@@ -416,31 +415,6 @@ def test_re_import_says_what_changes(service: Service) -> None:
     assert changes.added == ("list_stores",) and changes.removed == ("list_regions",)
     assert changes.changed == ("list_orders",) and changes.same == 3
     assert changes.auth and not changes.base_url and changes.any
-
-
-def test_the_exporter_pastes_a_made_file_inline(service: Service, tmp_path: Path) -> None:
-    """For the exporter (an API_<name>.py beside a notebook travels inside the exported script)."""
-    text = api_clients.write(spec_of(service, {"type": "none"}), apis.names_for("Orders"))
-    (tmp_path / "API_Orders.py").write_text(text, encoding="utf-8")
-    (tmp_path / "API_Mine.py").write_text("x = 1\n", encoding="utf-8")  # not made by Add API: left alone
-    from swissarmybench.adapters.apis import ApiFiles, ApiLibrary, SpecSource
-
-    library = ApiLibrary(tmp_path / "library")
-    apis_service = Apis(None, ApiFiles(), SpecSource(), None, library, None, lambda: "")  # type: ignore[arg-type]
-    cells = ["from API_Orders import OrdersApi\nimport API_Mine", "%time x = 1", "import API_Orders"]
-    found = apis_service.inline(str(tmp_path), cells)
-    assert [f["module"] for f in found] == ["API_Orders"]
-    code = found[0]["code"]
-    assert code.startswith("# Made by Swiss Army Bench") and code.rstrip().endswith(
-        '_sys.modules["API_Orders"] = API_Orders'
-    )
-    base = service.url + "/v1"
-    script = code + f"\nfrom API_Orders import OrdersApi\nprint(len(OrdersApi({base!r}).list_orders()))\n"
-    ran = subprocess.run(  # noqa: S603 (this Python, the made code under test)
-        [sys.executable, "-I", "-c", script], capture_output=True, text=True, timeout=60, cwd=tmp_path / ".."
-    )
-    assert ran.returncode == 0, ran.stderr
-    assert ran.stdout.strip() == "25"
 
 
 # ===== the made file in a plain Python, against the stand-in, with each auth type =====

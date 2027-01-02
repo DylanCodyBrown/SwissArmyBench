@@ -1,0 +1,56 @@
+@* Settings' Built in section (the owner, 2027-01-01: no My extensions page): a built-in feature's own panel where it
+   has one (its sign-in and switches), each under its name as the server lists it. Nothing here names a feature: it
+   draws GET /extensions' cards that have a panel. With none, the section draws nothing and the list leaves it out. *@
+@implements IDisposable
+@inject ExtensionsClient Extensions
+@inject LiveUpdates Live
+
+@foreach (var ext in Shown)
+{
+    <fieldset class="fieldset extension-builtin" data-extension="@ext.Id">
+        <legend><Icon Name="extensions" /> @ext.Name</legend>
+        <p class="extension-description muted">@ext.Description</p>
+        <ExtensionPanel Route="@ext.Panel!" />
+    </fieldset>
+}
+
+@code {
+    private ExtensionListing? _list;
+
+    [Parameter]
+    public EventCallback<Exception> OnError { get; set; }
+
+    private IEnumerable<ExtensionInfo> Shown => (_list?.Extensions ?? []).Where(e => e.Source != "folder" && e.Panel is not null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Live.NoticeArrived += OnNotice;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _list = await Extensions.CardsAsync();
+        }
+        catch (ApiException error)
+        {
+            await OnError.InvokeAsync(error);
+        }
+    }
+
+    private void OnNotice(Notice notice)
+    {
+        if (notice.Type is "extensions_changed")
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    public void Dispose() => Live.NoticeArrived -= OnNotice;
+}

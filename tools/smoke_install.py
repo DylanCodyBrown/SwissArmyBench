@@ -139,31 +139,30 @@ def workbench(info: dict[str, Any]) -> None:
 
 
 BUILT_IN_ROUTES = {
-    "/accounting/functions": None,
-    "/powerbi/setup": None,
     "/git/mark": None,
     "/copilot/panel": None,
 }
 
 
 def built_in(info: dict[str, Any]) -> None:
-    """One wheel holds every feature (the owner, 2026-11-27): each project type is offered, each feature's
-    routes answer, the rail has its areas, and nothing is listed to install."""
+    """One wheel holds every feature (the owner, 2026-11-27): each feature's routes answer, the rail has its
+    areas, and nothing is listed to install. Accounting and Power BI went (2027-01-01: data modeling only):
+    their project types are not offered."""
     modes = [m["type"] for m in get(info, "/app/modes")["modes"]]
-    for wanted in ("accounting", "powerbi"):
-        if wanted not in modes:
-            sys.exit(f"The {wanted} project type is missing: {modes}")
+    for gone in ("accounting", "powerbi"):
+        if gone in modes:
+            sys.exit(f"The {gone} project type is still offered: {modes}")
     for route, key in BUILT_IN_ROUTES.items():
         said = get(info, route)
         if key is not None and key not in said:
             sys.exit(f"{route} does not answer with {key}.")
     areas = [a["area"] for a in get(info, "/app/areas")["areas"]]
-    if "scm" not in areas or "powerbi" not in areas:
-        sys.exit(f"The rail lacks Source Control or Power BI: {areas}")
+    if "scm" not in areas or "powerbi" in areas or "analyze" in areas:
+        sys.exit(f"The rail lacks Releases, or still has Power BI or Analyze: {areas}")
     listed = get(info, "/extensions")["extensions"]
     if any(e["status"] != "builtin" and e.get("source") != "folder" for e in listed):
         sys.exit(f"The Extensions page lists something to install: {listed}")
-    print("Every feature is built in: its project types, routes and rail areas answer.")
+    print("Every feature is built in: its routes and rail areas answer.")
 
 
 def main() -> None:

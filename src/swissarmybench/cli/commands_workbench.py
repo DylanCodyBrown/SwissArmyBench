@@ -277,7 +277,7 @@ def workbench_format(a: dict[str, Any]) -> Any:
     opt(
         "cells",
         '[{"kind", "source", "connection"?, "outputs"?, "height"?}]. '
-        '[{"kind": "code" | "sql" | "dax" | "html" | "markdown", "source", "connection"?, "outputs"?, "height"?}]',
+        '[{"kind": "code" | "sql" | "dax" | "markdown", "source", "connection"?, "outputs"?, "height"?}]',
         "json",
     ),
     opt("text", "A script's text."),
@@ -289,22 +289,6 @@ def workbench_save(a: dict[str, Any]) -> Any:
     keys = ("path", "cells", "text", "modified", "force", "pages", "next_cell")
     body = {k: a[k] for k in keys if a.get(k) is not None}
     return api.call("POST", "/workbench/save", body)
-
-
-@command(
-    "workbench_export_script",
-    "Export a notebook or script as one runnable file. "
-    "Export a notebook or script as ONE .py that runs with plain python anywhere (an Azure Function too), "
-    "or as one linear .ipynb: its connections, vault lookups and table steps written out, no passwords, no rows",
-    req("path", "The notebook (.ipynb) or script (.py)."),
-    opt("format", "script (one .py, the default) or notebook (one self-contained .ipynb)."),
-    opt("to", "Where it goes (default: beside it, <name>_automation.py or .ipynb)."),
-    opt("stub", "Export the rest when a cell cannot be: each such cell a stub that raises FILL IN.", "bool"),
-    opt("check", "Write nothing: the text, and what would stop it.", "bool"),
-)
-def workbench_export_script(a: dict[str, Any]) -> Any:
-    body = {k: a[k] for k in ("path", "format", "to", "stub", "check") if a.get(k) is not None}
-    return api.call("POST", "/workbench/export-script", body)
 
 
 @command(
@@ -353,20 +337,6 @@ def _outputs(lines: list[Any]) -> dict[str, Any]:
             )
         elif item.get("output_type") in ("execute_result", "display_data"):
             data = item.get("data", {})
-            cell = data.get("application/vnd.swissarmybench.html-cell+json")
-            if isinstance(cell, dict):
-                # An HTML cell's run: the design with its names filled, and what filled it (the values
-                # go back to workbench_html_fill as they are; the marks to workbench_html_marks).
-                shown.append(
-                    {
-                        "design": str(data.get("text/html", ""))[:200_000],
-                        "missing": cell.get("missing", []),
-                        "notes": cell.get("notes", []),
-                        "marks": cell.get("marks", {}),
-                        "values": cell.get("values", {}),
-                    }
-                )
-                continue
             shown.append({"result": data.get("text/plain", ""), "kinds": sorted(data)})
         elif "input_request" in item:
             shown.append(
@@ -399,17 +369,15 @@ def _outputs(lines: list[Any]) -> dict[str, Any]:
 
 @command(
     "workbench_run",
-    "Run code in a kernel (kind: sql, dax, file, table, html). "
+    "Run code in a kernel (kind: sql, dax, file, table). "
     "Run code in a kernel (kind sql: a SQL cell on its connection; kind dax: a DAX cell on a Power BI "
-    "workspace's dataset; kind file: a script as python would; kind table: a table's cell; kind html: an "
-    "HTML cell, its {{ names }} filled from the kernel)",
+    "workspace's dataset; kind file: a script as python would; kind table: a table's cell)",
     req("kernel", "The kernel's id."),
     opt(
         "code",
-        "Python; SQL with kind sql; DAX with kind dax; an unsaved script's text with kind file; HTML "
-        "with kind html.",
+        "Python; SQL with kind sql; DAX with kind dax; an unsaved script's text with kind file.",
     ),
-    opt("kind", "code (default), sql, dax, file, table or html."),
+    opt("kind", "code (default), sql, dax, file or table."),
     opt("connection", "A SQL cell's connection; a DAX cell's dataset: `Finance/Sales model`."),
     opt("table", "kind table: the table (its cell starts from the table as made, so a rerun is safe)."),
     opt("path", "kind file: a saved script to run (its __file__)."),
@@ -606,18 +574,6 @@ def workbench_cell_goto(a: dict[str, Any]) -> Any:
 
 
 @command(
-    "workbench_html_add",
-    "Add an HTML cell to the front document. "
-    "Add an HTML cell to the front Workbench document: a design drawn from its HTML; {{ name }} in it "
-    "is filled from the kernel when the cell runs",
-    opt("source", "The cell's HTML."),
-    opt("height", "Its pane's height in pixels, 60 to 2000 (default: the design's own).", "int"),
-)
-def workbench_html_add(a: dict[str, Any]) -> Any:
-    return _window("html.add", {k: a[k] for k in ("source", "height") if a.get(k) is not None})
-
-
-@command(
     "workbench_dax_add",
     "Add a DAX cell to the front document. "
     "Add a DAX cell to the front Workbench document, on one dataset of a Power BI workspace connection "
@@ -633,8 +589,8 @@ def workbench_dax_add(a: dict[str, Any]) -> Any:
 @command(
     "workbench_snippet_insert",
     "Insert a filled snippet into the front document. "
-    "Insert a filled snippet into the front Workbench document: DAX, HTML or Markdown into a cell of its "
-    "kind, Python as a Python cell",
+    "Insert a filled snippet into the front Workbench document: DAX or Markdown into a cell of its kind, "
+    "Python as a Python cell",
     req("name", "The snippet."),
     opt("values", '{"placeholder": "value"} (default: each one\'s own)', "json"),
     opt("number", "The cell's own number (default: a new cell, or the selected one).", "int"),
@@ -642,67 +598,6 @@ def workbench_dax_add(a: dict[str, Any]) -> Any:
 def workbench_snippet_insert(a: dict[str, Any]) -> Any:
     args = {k: a[k] for k in ("name", "values", "number") if a.get(k) is not None}
     return _window("snippet.insert", args)
-
-
-@command(
-    "workbench_html_cells",
-    "The front document's HTML cells. "
-    "The front Workbench document's HTML cells (and Markdown cells with names): number, text, names, "
-    "height, and whether it needs a run",
-)
-def workbench_html_cells(a: dict[str, Any]) -> Any:
-    return _window("html.list", {})
-
-
-@command(
-    "workbench_html_run",
-    "Run an HTML cell: fill its names and draw it. "
-    "Run an HTML cell (or a Markdown cell with names) in the front Workbench document: fill its names "
-    "and draw it (default: every one "
-    "that needs a run)",
-    opt("number", "The cell's own number.", "int"),
-)
-def workbench_html_run(a: dict[str, Any]) -> Any:
-    return _window("html.run", {"number": a["number"]} if a.get("number") is not None else {})
-
-
-@command(
-    "workbench_html_resize",
-    "Size an HTML cell's pane. "
-    "Size an HTML cell's pane in the front Workbench document (saved with the cell)",
-    req("number", "The cell's own number.", "int"),
-    opt("height", "Pixels, 60 to 2000 (without it: the design's own height).", "int"),
-)
-def workbench_html_resize(a: dict[str, Any]) -> Any:
-    args = {"number": a["number"]} | ({"height": a["height"]} if a.get("height") is not None else {})
-    return _window("html.resize", args)
-
-
-@command(
-    "workbench_html_fill",
-    "An HTML cell's design with its names filled, as text. "
-    "An HTML cell's design as text: its HTML with each {{ name }} filled from a run's values (nothing runs)",
-    req("html", "The cell's HTML (or a Markdown cell's text, with markdown)."),
-    opt(
-        "values", "{name: value} from a run's output (default: none, so every name shows as written).", "json"
-    ),
-    opt("markdown", "It is a Markdown cell's text: each value is written as text.", "bool"),
-    values=True,
-)
-def workbench_html_fill(a: dict[str, Any]) -> Any:
-    key = "markdown" if a.get("markdown") else "html"
-    return api.call("POST", "/workbench/html/fill", {key: a["html"], "values": a.get("values") or {}})
-
-
-@command(
-    "workbench_html_marks",
-    "What each name of an HTML cell would draw now. "
-    "A mark of what each name would draw in an HTML cell now (differs from a run's mark: out of date)",
-    req("kernel", "The kernel's id."),
-    req("names", 'The names, like ["orders", "total"].', "json"),
-)
-def workbench_html_marks(a: dict[str, Any]) -> Any:
-    return api.call("POST", f"/workbench/kernels/{_q(a['kernel'])}/html-marks", {"names": a["names"]})
 
 
 @command(

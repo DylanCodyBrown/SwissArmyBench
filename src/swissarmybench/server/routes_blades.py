@@ -30,12 +30,10 @@ carries the saved password values (they never reach the agent):
   GET    /blades/{name}/export       the blade as a portable .blade.py file
   GET    /blades/export?names=       several (or all) as a zip of them
   POST   /blades/import              review what files hold (nothing saved or run), then apply choices
-  GET    /blades/analyses            the analysis blades, for the Analyze menu
   GET    /blades/starters            the built-in starter pack, by family (read-only)
   POST   /blades/{name}/copy         {"name"}: a starter's (or a pack's) blade copied as the user's own
   GET    /blades/{name}/snippet      a snippet for its form: text, placeholders, options (?dataset=)
   POST   /blades/{name}/snippet      {"values"}: the snippet filled, ready to insert
-  POST   /grids/{id}/blade-analysis  {"name", "columns", "env"}: run an analysis blade on the grid's rows
 
 The use cases are services/blades.py.
 """
@@ -254,24 +252,6 @@ def routes(blades: BladeService) -> list[BaseRoute]:
         except RefreshError as error:
             return _run_failed(error, request.path_params["name"])
 
-    async def analyses(request: Request) -> Response:
-        return json_response(blades.analysis_blades.analyses())
-
-    async def analyze(request: Request) -> Response:
-        """The user's own analysis on the grid's rows as shown, run in a child process like Test."""
-        try:
-            body = await read_json(request)
-            if not isinstance(body, dict) or not isinstance(body.get("name"), str):
-                raise ValueError('Send {"name": the analysis blade, "columns": [the selected columns]}.')
-            grid, info = blades.ws.grid_and_info(request.path_params["grid_id"])
-            return json_response(
-                await blades.analysis_blades.analyze(body["name"], grid, info, body, actor(request))
-            )
-        except NeedsValues as error:
-            return _needs(error)
-        except RefreshError as error:
-            return _run_failed(error, body.get("name") if isinstance(body, dict) else None)
-
     async def python(request: Request) -> Response:
         """What sab.blade() runs in the caller's Python. Secret values included: only the user's own
         Python asks (the token is the user's; the agent is refused)."""
@@ -353,9 +333,7 @@ def routes(blades: BladeService) -> list[BaseRoute]:
         Route("/blades/inspect", inspect_code, methods=["POST"]),
         Route("/blades/fill", fill_settings, methods=["POST"]),
         Route("/blades/install", install, methods=["POST"]),
-        Route("/blades/analyses", analyses),
         Route("/blades/starters", starters),
-        Route("/grids/{grid_id}/blade-analysis", analyze, methods=["POST"]),
         Route("/blades/{name}", get_blade),
         Route("/blades/{name}", save_blade, methods=["PUT"]),
         Route("/blades/{name}", remove_blade, methods=["DELETE"]),

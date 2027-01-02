@@ -33,11 +33,6 @@ public sealed class OpenDocument
 
     public StructureDoc? StructureDoc { get; set; }
 
-    /// <summary>A workbook's design on the Excel canvas (the Accounting extension's; the classic tab kind workbook).</summary>
-    public bool IsWorkbook { get; init; }
-
-    public SwissArmyBench.Web.Pages.Accounting.WorkbookPage? WorkbookView { get; set; }
-
     /// <summary>A .sql file (the owner, 2026-11-24): SQL run on its connection, its result an open table.</summary>
     public bool IsSql => Path is { } path && path.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
 
@@ -67,7 +62,7 @@ public sealed class OpenDocument
     public TextFileView? TextView { get; set; }
 
     /// <summary>A notebook or a script: code that runs in the session (not a blade, structure, workbook, SQL or text file).</summary>
-    public bool IsCode => !IsBlade && !IsStructure && !IsWorkbook && !IsQueryFile && !IsText;
+    public bool IsCode => !IsBlade && !IsStructure && !IsQueryFile && !IsText;
 
     /// <summary>A project's data.ipynb's view: cells, lineage or dictionary.</summary>
     public string DataView { get; set; } = "cells";
@@ -145,7 +140,7 @@ public sealed class OpenDocument
 
     /// <summary>Whether the tab has an Output: a SQL or Power Query file (its table), a script (its run), a notebook
     /// (the tables it made). A text document, a structure, a blade or a workbook design has none.</summary>
-    public bool HasOutput => IsQueryFile || (IsCode && !IsBlade && !IsWorkbook);
+    public bool HasOutput => IsQueryFile || (IsCode && !IsBlade);
 
     /// <summary>The open table a query file's Output shows (its grid's id), once known: its run made it, or the
     /// table's tab was opened for it.</summary>
@@ -163,13 +158,13 @@ public sealed class OpenDocument
     /// <summary>Its text changed since its Output was made: the slider's Output wears the out-of-date ring.</summary>
     public bool OutputStale { get; set; }
 
-    public string KindWord => IsWorkbook ? "workbook" : IsStructure ? "structure" : IsNotebook ? "notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "document" : "script";
+    public string KindWord => IsStructure ? "structure" : IsNotebook ? "notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "document" : "script";
 
     /// <summary>Its tab's words: the blade's name, else its file's (every document is a named file).</summary>
     public string Title => Blade ?? FilePaths.Name(Path ?? KindWord);
 
     /// <summary>The kind's word on its tab's icon (the classic tab kinds: Notebook, Script).</summary>
-    public string KindLabel => IsBlade ? "Blade" : IsWorkbook ? "Workbook" : IsStructure ? "Structure" : IsNotebook ? "Notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "Document" : "Script";
+    public string KindLabel => IsBlade ? "Blade" : IsStructure ? "Structure" : IsNotebook ? "Notebook" : IsSql ? "SQL file" : IsPowerQuery ? "Power Query file" : IsText ? "Document" : "Script";
 
     /// <summary>Renamed from its tab (Rename…): a notebook, a script, a SQL file or a text file; a blade, a
     /// structure and a workbook keep their own ways.</summary>

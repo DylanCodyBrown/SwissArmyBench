@@ -29,8 +29,6 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from swissarmybench.client.analyze_client import analyze
-    from swissarmybench.client.api_client import records, run
     from swissarmybench.client.blades_client import blade, blades, load, read, table
     from swissarmybench.client.blades_client import blade as connection
     from swissarmybench.client.completion import complete
@@ -46,7 +44,6 @@ __all__ = [
     "DatasetTooLargeError",
     "ServerNotRunningError",
     "__version__",
-    "analyze",
     "blade",
     "blades",
     "complete",
@@ -55,8 +52,6 @@ __all__ = [
     "load",
     "push",
     "read",
-    "records",
-    "run",
     "show_structure",
     "sql",
     "structure",
@@ -70,9 +65,6 @@ __all__ = [
 # Public name -> (module, attribute), imported when first asked for.
 _LAZY: dict[str, tuple[str, str]] = {
     "push": ("swissarmybench.client.push_client", "push"),
-    # Any API's action through api_adapter, its one envelope: sab.run("Orders", "list_orders", {...}).
-    "run": ("swissarmybench.client.api_client", "run"),
-    "records": ("swissarmybench.client.api_client", "records"),
     "load": ("swissarmybench.client.blades_client", "load"),
     "blade": ("swissarmybench.client.blades_client", "blade"),
     "blades": ("swissarmybench.client.blades_client", "blades"),
@@ -87,9 +79,6 @@ _LAZY: dict[str, tuple[str, str]] = {
     "sql": ("swissarmybench.client.sql_cell", "sql"),
     # DAX on one dataset of a Power BI workspace connection: sab.dax("Finance/Sales model", ...).
     "dax": ("swissarmybench.client.sql_cell", "dax"),
-    # The Analyze page from Python: sab.analyze.benford(df), sab.analyze.contract("odds"), and anything
-    # visual as a card on its board: sab.analyze(fig).
-    "analyze": ("swissarmybench.client.analyze_client", "analyze"),
     "complete": ("swissarmybench.client.completion", "complete"),
     # Structures (JSON, YAML, XML, TOML): a saved one's value, its records as a table, a value shown.
     "structure": ("swissarmybench.client.structures_client", "structure"),
@@ -102,9 +91,23 @@ _LAZY: dict[str, tuple[str, str]] = {
 }
 
 
+# Public names that went, each with its one sentence (the owner, 2027-01-01: "I want to make swiss army bench
+# about data modeling only").
+_GONE: dict[str, str] = {
+    "analyze": "sab.analyze went with the Analyze page (2027-01-01): Swiss Army Bench is for data modeling "
+    "only; run the analysis in your own Python (pandas, SciPy, statsmodels) on sab.table(name).",
+    "run": "sab.run went with API building (2027-01-01): Swiss Army Bench is for data modeling only; an "
+    "API's tables stay, read by name in DuckDB SQL like any connection's.",
+    "records": "sab.records went with sab.run and API building (2027-01-01): an API's tables stay, read by "
+    "name in DuckDB SQL like any connection's.",
+}
+
+
 def __getattr__(name: str) -> Any:
     target = _LAZY.get(name)
     if target is None:
+        if name in _GONE:
+            raise AttributeError(_GONE[name])
         raise AttributeError(f"module 'swissarmybench' has no attribute {name!r}")
     value = getattr(import_module(target[0]), target[1])
     globals()[name] = value  # later lookups skip this function

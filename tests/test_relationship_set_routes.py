@@ -512,6 +512,6 @@ def test_the_erd_draws_only_the_tables_the_project_uses(client: TestClient, tmp_
     # The agent's: the same answers (the golden rule).
     from swissarmybench.cli import commands
 
-    assert {"relationships_scope", "erd_text", "erd_draw"} <= set(commands.REGISTRY)
-    assert "scope" in {x.name for x in commands.REGISTRY["erd_draw"].args}
+    assert {"relationships_scope", "erd_text"} <= set(commands.REGISTRY)
+    assert "scope" in {x.name for x in commands.REGISTRY["erd_text"].args}
     assert client.get("/relationships/scope?scope=all", headers=AGENT).json()["hidden"] == []

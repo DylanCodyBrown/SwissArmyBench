@@ -46,10 +46,6 @@ else
 {
     <InstallLibraryDialog OnDone="InstallTypedAsync" />
 }
-@if (_variantOf is { } variantOf)
-{
-    <SwissArmyBench.Web.Pages.Connections.Sandbox.SandboxVariantDialog Origin="@variantOf" OnClose="VariantClosedAsync" />
-}
 @if (_setting is { } setting)
 {
     <VariableAddDialog Name="@setting" OnClose="() => _setting = null" OnAdded="SettingAddedAsync" />
@@ -68,7 +64,7 @@ else
         <div class="env-row @(_selected == item.Id ? "sel" : null)" role="treeitem" tabindex="@(_selected == item.Id ? 0 : -1)" aria-selected="@(_selected == item.Id ? "true" : "false")" aria-level="1" aria-expanded="@(kids.Count > 0 ? (open ? "true" : "false") : null)" data-id="@item.Id" data-name="@item.Name" @onclick="() => Select(item.Id)" @ondblclick="() => OpenItemAsync(item)">
             <span class="env-twist" data-twist="@item.Id" aria-hidden="true" @onclick="() => ToggleAsync(item, null)" @onclick:stopPropagation="true">@(kids.Count > 0 ? (open ? "▾" : "▸") : string.Empty)</span>
             <span class="env-name">
-                <span class="env-kind env-k-@(item.Sub is "secret" or "sandbox" ? item.Sub : item.Kind)" title="@_tabWords[item.Kind]" aria-hidden="true"></span>
+                <span class="env-kind env-k-@(item.Sub is "secret" ? item.Sub : item.Kind)" title="@_tabWords[item.Kind]" aria-hidden="true"></span>
                 <span>@Marked(item.Name)</span>
                 @foreach (var tag in item.Tags ?? [])
                 {

@@ -1,6 +1,6 @@
 namespace SwissArmyBench.Web.Api.Connections;
 
-/// <summary>One card of the Connections page (GET /connections/usage): its type, its status word (a cheap check, never a run), its calls, what it is (about), the Sandbox's own words.</summary>
+/// <summary>One card of the Connections page (GET /connections/usage): its type, its status word (a cheap check, never a run), its calls, what it is (about).</summary>
 public sealed record ConnectionCard(
     string Name,
     string Connection,

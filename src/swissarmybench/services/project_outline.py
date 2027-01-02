@@ -4,8 +4,8 @@ the services, metadata only.
   build    the open project's outline as markdown: its files, the connections and APIs it uses (each one's
            kind, sign-in, portability and the variables it needs by name and source), the tables it uses
            (seam A) with their columns' names and types, their steps as one DuckDB query, the data
-           notebook's named cells, the lineage, the deliverables (its notebooks, scripts and
-           dashboards), what it needs to run, and what is open
+           notebook's named cells, the lineage, the deliverables (its notebooks and scripts), what it needs
+           to run, and what is open
   write    the same text as ARCHITECTURE.md at the project folder's top, atomically and only when its
            bytes change (the user's Export outline, and the agent's `project_outline` with write)
 
@@ -46,7 +46,6 @@ from swissarmybench.domain.projects import data_requirements
 from swissarmybench.domain.script_runs import ScriptRunError, split_arguments
 from swissarmybench.domain.table_cells import Origin
 from swissarmybench.services.lineage import document_cells
-from swissarmybench.services.ports import Dashboards
 from swissarmybench.services.workspace import NotFound, Workspace
 
 MAX_DOCUMENTS: int = 200
@@ -229,17 +228,6 @@ class _Read:
     sources: tuple[tuple[str, str], ...]
 
 
-def saved_dashboards(dashboards: Dashboards) -> list[dict[str, Any]]:
-    """The open project's saved dashboards (the Deliverables section): each one's name and its last
-    version's cards."""
-    out = []
-    for listed in dashboards.names():
-        body = dashboards.read(str(listed["name"])) or {"versions": []}
-        last = body["versions"][-1] if body["versions"] else {}
-        out.append({"name": listed["name"], "cards": last.get("cards") or []})
-    return out
-
-
 class ProjectOutline:
     def __init__(
         self,
@@ -254,7 +242,6 @@ class ProjectOutline:
         origin_of: Callable[[str], Origin],
         kernel_document: Callable[[str | None], str | None],
         relationships: Callable[[], Mapping[str, Any]],
-        dashboards: Callable[[], list[dict[str, Any]]],
         run_settings: Callable[[str], dict[str, Any]],
         used_tables: UsedTables | None = None,
         portability: Portability | None = None,
@@ -270,7 +257,6 @@ class ProjectOutline:
         self._origin_of = origin_of
         self._kernel_document = kernel_document
         self._model = relationships
-        self._dashboards = dashboards
         self._run_settings = run_settings
         # SEAM A (relationship sets): the tables the project uses.
         self.used_tables: UsedTables = used_tables or ProjectTables(
@@ -594,12 +580,7 @@ class ProjectOutline:
                 continue
             reads, makes, sources = self._document_flow(cells)
             out.append(rules.Deliverable(str(d["kind"]), str(d["path"]), reads, makes, sources=sources))
-        for board in sorted(self._dashboards(), key=lambda b: str(b.get("name")).casefold()):
-            cards = [c for c in board.get("cards") or [] if isinstance(c, dict)]
-            reads = tuple(sorted({str(c["dataset"]) for c in cards if c.get("dataset")}, key=str.casefold))
-            kinds = tuple(sorted({str(c.get("kind") or "card") for c in cards}))
-            out.append(rules.Deliverable("dashboard", str(board.get("name")), reads, kinds))
-        order = {"notebook": 0, "script": 1, "dashboard": 2}
+        order = {"notebook": 0, "script": 1}
         return sorted(out, key=lambda d: (order.get(d.kind, 9), d.name.casefold()))
 
     def _packages(self, folder: str) -> tuple[str, ...]:

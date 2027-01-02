@@ -108,9 +108,9 @@ def test_every_sort_and_the_custom_order() -> None:
 def test_filters_by_type_and_words_in_name_folder_or_notebook() -> None:
     cards = [
         {"path": "/w/sales", "name": "sales", "type": "bi", "documents": ["data.ipynb", "regions.ipynb"]},
-        {"path": "/w/books", "name": "books", "type": "accounting", "documents": ["data.ipynb"]},
+        {"path": "/w/books", "name": "books", "type": "ledger", "documents": ["data.ipynb"]},
     ]
-    assert [c["name"] for c in rules.filtered(cards, "accounting")] == ["books"]
+    assert [c["name"] for c in rules.filtered(cards, "ledger")] == ["books"]
     assert [c["name"] for c in rules.filtered(cards, None, "REGIONS")] == ["sales"]
     assert [c["name"] for c in rules.filtered(cards, None, "w data")] == ["sales", "books"]
 
@@ -119,9 +119,9 @@ def test_the_types_are_explained_for_beginners_and_an_extension_brings_its_own()
     from swissarmybench import extensions
 
     base = rules.kinds(extensions.modes())
-    assert [k["type"] for k in base] == ["bi", "accounting", "powerbi"]
-    assert all(k["title"] and k["for_whom"] and k["explain"] and k["example"] for k in base[:2])
-    assert base[1]["make"] == {"type": "accounting"}
+    assert [k["type"] for k in base] == ["bi"]  # Accounting's and Power BI's went (2027-01-01)
+    assert all(k["title"] and k["for_whom"] and k["explain"] and k["example"] for k in base)
+    assert base[0]["make"] == {"type": "bi"}
     with_ledger = rules.kinds(
         [
             *extensions.modes(),
@@ -145,7 +145,14 @@ def test_an_app_projects_card_says_it_went_instead_of_open() -> None:
         "Power Apps code app"
         in rules.card("/w/app", facts | {"type": "codeapp"}, {}, None, None, True)["gone"]
     )
-    assert "gone" not in rules.card("/w/books", facts | {"type": "accounting"}, {}, None, None, True)
+    assert "gone" not in rules.card("/w/books", facts | {"type": "bi"}, {}, None, None, True)
+    # Accounting and Power BI went too (2027-01-01: data modeling only).
+    assert rules.card("/w/books", facts | {"type": "accounting"}, {}, None, None, True)["gone"] == (
+        "This is an Accounting workbook project; Swiss Army Bench is for data modeling only now, and its "
+        "Accounting feature went."
+    )
+    pbi = rules.card("/w/pbi", facts | {"type": "powerbi"}, {}, None, None, True)
+    assert "Power BI feature went" in pbi["gone"]
 
 
 def test_an_app_project_is_refused_when_opened_and_left_as_it_is(tmp_path: Path) -> None:
@@ -185,9 +192,10 @@ def test_cards_from_the_projects_folder_and_the_ones_opened_elsewhere(tmp_path: 
         assert cards["Sales"]["git"] == {"repository": True, "branch": "q3-close"}
         assert cards["Survey"]["open"] is True and cards["Survey"]["in_folder"] is False
         assert cards["Survey"]["opened"] is not None and cards["Sales"]["opened"] is None
-        # Accounting is built in: its project is one like any other, with nothing to install.
-        assert cards["Books"]["type"] == "accounting" and "needs" not in cards["Books"]
-        assert [t["type"] for t in listed["types"]] == ["bi", "accounting", "powerbi"]
+        # Accounting went (2027-01-01): its project's card says so instead of Open.
+        books = cards["Books"]
+        assert books["type"] == "accounting" and books["gone"].startswith("This is an Accounting")
+        assert [t["type"] for t in listed["types"]] == ["bi"]
         assert [
             c["name"] for c in ok(client.get("/projects/explorer?q=regions", headers=AUTH))["projects"]
         ] == ["Sales"]
@@ -303,12 +311,12 @@ def test_the_projects_folder_is_where_new_goes_and_the_agents_change_waits_for_a
 def test_a_features_types_are_explained(tmp_path: Path) -> None:
     with make_client(tmp_path) as client:
         types = {t["type"]: t for t in ok(client.get("/projects/types", headers=AUTH))["types"]}
-        assert list(types) == ["bi", "accounting", "powerbi"]
-        assert types["accounting"]["title"] == "Accounting workbook" and types["accounting"]["explain"]
-        made = ok(client.post("/project/new", json={"name": "Books", "type": "accounting"}, headers=AUTH))
-        assert made["project"]["type"] == "accounting"
-        card = ok(client.get("/projects/explorer", headers=AUTH))["projects"][0]
-        assert card["type"] == "accounting" and "needs" not in card
+        assert list(types) == ["bi"]
+        assert types["bi"]["title"] == "Analysis" and types["bi"]["explain"]
+        # A type that went (Accounting, 2027-01-01) is refused in one sentence, and nothing is made.
+        refused = client.post("/project/new", json={"name": "Books", "type": "accounting"}, headers=AUTH)
+        assert refused.status_code == 400 and refused.json()["error"].startswith("This is an Accounting")
+        assert ok(client.get("/projects/explorer", headers=AUTH))["projects"] == []
 
 
 def test_the_agents_commands(tmp_path: Path, client: TestClient) -> None:

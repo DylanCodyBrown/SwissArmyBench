@@ -66,7 +66,7 @@ public partial class GridsPage
                 await RecountCompareAsync();
             });
         }
-        else if (notice.Type is "file_changed" or "sandbox_changed" or "project_changed")
+        else if (notice.Type is "file_changed" or "project_changed")
         {
             _ = InvokeAsync(async () =>
             {

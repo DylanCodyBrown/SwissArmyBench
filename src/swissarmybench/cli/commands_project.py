@@ -1,4 +1,4 @@
-"""The agent's project_* commands: projects: a folder (its files, and .sab/: tables, steps, Analyze, relationships).
+"""The agent's project_* commands: projects: a folder (its files, and .sab/: tables, steps, relationships).
 
 Registered into cli/commands.py's REGISTRY when it imports this module (the tool list's order is the areas',
 then each command's place here). Standard library only.
@@ -156,7 +156,7 @@ def project_import(a: dict[str, Any]) -> Any:
 
 @command(
     "project_open",
-    "Open a project's folder. Tables read again with their steps, Analyze, relationships. Refused "
+    "Open a project's folder. Tables read again with their steps, relationships. Refused "
     "while unsaved changes are open, unless discard; a plain folder answers not_a_project (make: "
     "true)",
     req("path", "The project's folder."),
@@ -170,7 +170,7 @@ def project_open(a: dict[str, Any]) -> Any:
 
 @command(
     "project_save",
-    "Write the open project's .sab/. Tables, steps, Analyze, relationships. Rows are kept only for "
+    "Write the open project's .sab/. Tables, steps, relationships. Rows are kept only for "
     "tables ticked in keep_rows: then it waits for the user's Allow",
     opt("keep_rows", '{"pasted_1": true}: keep its rows in .sab/data/.', "json"),
     opt("path", "No project open: a new or empty folder to make the open work one."),
@@ -208,7 +208,7 @@ def project_recent(a: dict[str, Any]) -> Any:
 @command(
     "project_close",
     "Close the project and its tables. "
-    "Close the project: its tables, Analyze and relationships. Refused with unsaved changes, unless discard",
+    "Close the project: its tables and relationships. Refused with unsaved changes, unless discard",
     opt("discard", "true: let its unsaved changes go.", "bool"),
 )
 def project_close(a: dict[str, Any]) -> Any:

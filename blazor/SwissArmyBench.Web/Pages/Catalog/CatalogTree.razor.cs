@@ -13,13 +13,10 @@ namespace SwissArmyBench.Web.Pages.Catalog;
 
 /// <summary>The Catalog's tree (the classic dataBrowse.ts): its nodes from the browse answer, what is open (kept
 /// across answers), the selected node and its detail, a connection's table's columns read when it opens, the keys,
-/// the sandbox's sort, a dataset's relationships imported.</summary>
+/// a dataset's relationships imported.</summary>
 public partial class CatalogTree
 {
     private const int LongCopy = 60;
-
-    private static readonly (string Key, string Words)[] _sandboxSorts =
-        [("name", "Name"), ("rows", "Rows"), ("source", "Source"), ("created", "Created"), ("changed", "Last changed")];
 
     private readonly HashSet<string> _opened = [];
     private readonly Dictionary<string, Task<TableDetail>> _details = [];
@@ -52,10 +49,6 @@ public partial class CatalogTree
     [Parameter]
     public IReadOnlyDictionary<string, RenderFragment> Previews { get; set; } = new Dictionary<string, RenderFragment>();
 
-    /// <summary>The sandbox's order, "name asc" and the like.</summary>
-    [Parameter]
-    public string SandboxSort { get; set; } = "name asc";
-
     /// <summary>A typed search's narrowed tree: everything open, "Nothing matches" when empty.</summary>
     [Parameter]
     public bool Searching { get; set; }
@@ -65,9 +58,6 @@ public partial class CatalogTree
 
     [Parameter]
     public EventCallback<string> OnLoad { get; set; }
-
-    [Parameter]
-    public EventCallback<string> OnSort { get; set; }
 
     public IReadOnlySet<string> Opened => _opened;
 
@@ -86,8 +76,8 @@ public partial class CatalogTree
         }
     }
 
-    /// <summary>What a line offers: a result's actions; a connection's Load, Show only this and Copy name; the
-    /// sandbox's Sort; a dataset's or schema's Import its relationships.</summary>
+    /// <summary>What a line offers: a result's actions; a connection's Load, Show only this and Copy name; a
+    /// dataset's or schema's Import its relationships.</summary>
     public IReadOnlyList<ExplorerAction> ActionsOf(TreeNode node)
     {
         if (node.Result is { } r && node.Kind is "table" or "item" or "column")
@@ -104,10 +94,6 @@ public partial class CatalogTree
             }
             own.Add(new("Show only this", "filter", () => OnOnly.InvokeAsync(c.Name)));
             own.Add(new("Copy name", "copy", () => CopyAsync(c.Name)));
-        }
-        if (node is { Kind: "section", Key: "section/sandbox" })
-        {
-            own.Add(new("Sort", "sortup", SortMenu, "Sort the sandbox's tables"));
         }
         if (node is { Kind: "group", Group: { } g } && c is { Relationships: true })
         {
@@ -230,16 +216,6 @@ public partial class CatalogTree
             _details[key] = found;
         }
         return found;
-    }
-
-    private Task SortMenu()
-    {
-        var (by, order) = SandboxSort.Split(' ') is [var b, var o] ? (b, o) : ("name", "asc");
-        _menu = ("Sort the sandbox's tables", [.. _sandboxSorts.Select(s => new MenuEntry(
-            s.Words,
-            s.Key == by ? (order == "desc" ? "sortdown" : "sortup") : "rows",
-            () => OnSort.InvokeAsync($"{s.Key} {(s.Key == by && order == "asc" ? "desc" : "asc")}")))], 240, 160);
-        return Task.CompletedTask;
     }
 
     private async Task ImportAsync(string connection, string dataset)

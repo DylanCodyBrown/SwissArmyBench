@@ -129,7 +129,8 @@ def test_where_a_reference_opens() -> None:
         rules.href(rules.Reference("connection", "Finance Captive"), folder)
         == "connections?name=Finance%20Captive"
     )
-    assert rules.href(rules.Reference("analysis", ".sab/visualizations/q3.json"), folder) == "analyze"
+    # An old message's saved analysis: Home (the Analyze page went, 2027-01-01).
+    assert rules.href(rules.Reference("analysis", ".sab/visualizations/q3.json"), folder) == ""
     with pytest.raises(rules.CollaborationError):
         rules.reference({"kind": "change", "path": "avery-lin", "id": "abc"})  # the change log stays out
 

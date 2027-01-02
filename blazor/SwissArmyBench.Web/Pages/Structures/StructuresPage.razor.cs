@@ -31,7 +31,6 @@ public partial class StructuresPage
     private string? _textError;
     private bool _pasting;
     private CancellationTokenSource? _typing;
-    private string? _variantPath;
     private StructureLineage? _lineage;
     private (ReturnedAsTable Saved, string Api, string Operation)? _asTable;
 

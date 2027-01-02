@@ -23,6 +23,7 @@ from starlette.testclient import TestClient
 
 from swissarmybench.domain import blades, keystores, script_runs
 from swissarmybench.domain import script_export as se
+from swissarmybench.domain import script_runtime as runtime
 from swissarmybench.domain.blades import FillError, apply_settings, detect_settings, env_settings
 from swissarmybench.domain.connections import form_order, picker
 from swissarmybench.domain.script_export import ExportCell, Piece, Secret
@@ -311,7 +312,19 @@ def trino_piece(code: str) -> Piece:
     return Piece("Lake", "sql", "database", code, "conn", "trino", secrets=(password,))
 
 
-def test_the_export_lists_a_mapped_keystore_and_its_password_and_never_the_file(
+def written(
+    cells: list[ExportCell], pieces: dict[str, Piece]
+) -> tuple[str, list[dict[str, object]], list[str]]:
+    """The connections' code as the project's connections.py writes it (services/script_export.py
+    connections_code): the settings, the helpers, each piece, the registry; its settings listed; its
+    requirements."""
+    made = se.plan("connections", "connections.py", cells, pieces, {})
+    shared = se.shared_parts(made)
+    text = "\n\n".join([shared.settings_text, shared.helpers, *shared.pieces, shared.registry])
+    return text, runtime.settings_block(made.settings)[1], list(shared.requirements.values())
+
+
+def test_connections_py_lists_a_mapped_keystore_and_its_password_and_never_the_file(
     m: made_up.Material, tmp_path: Path
 ) -> None:
     keystore = tmp_path / "lake.keystore"
@@ -321,8 +334,7 @@ def test_the_export_lists_a_mapped_keystore_and_its_password_and_never_the_file(
         code, {setting(code, "keystore").id: {"value": str(keystore), "env": "TRINO_KEYSTORE_PATH"}}
     )
     cells = [ExportCell("sql", "SELECT * FROM sales.orders", "Lake -> orders", number=1)]
-    made = se.export("Lake report", "/work/lake.ipynb", cells, {"Lake": trino_piece(mapped)}, {})
-    text = made.text
+    text, listed, requirements = written(cells, {"Lake": trino_piece(mapped)})
     settings = text[text.index("SETTINGS: dict") : text.index("FROM_VAULTS")]
     assert (
         "'TRINO_KEYSTORE_PATH': None,  # Lake's TRINO_KEYSTORE_PATH: a certificate or keystore file's path"
@@ -332,16 +344,16 @@ def test_the_export_lists_a_mapped_keystore_and_its_password_and_never_the_file(
     assert (
         "'TRINO_KEYSTORE_PASSWORD': None,  # Lake's TRINO_KEYSTORE_PASSWORD: saved in the keyring" in settings
     )
-    assert {s["variable"]: s["secret"] for s in made.settings} == {
+    assert {s["variable"]: s["secret"] for s in listed} == {
         "TRINO_KEYSTORE_PASSWORD": True,
         "TRINO_KEYSTORE_PATH": False,
     }
     assert made_up.PASSWORD not in text
     raw = keystore.read_bytes()
     assert raw.hex() not in text and "MII" not in text  # never the file, as hex or base64
-    assert {"pyjks>=", "cryptography>="} & {r.split(">")[0] + ">=" for r in made.requirements}
-    plain = se.export("Lake report", "/work/lake.ipynb", cells, {"Lake": trino_piece(code)}, {})
-    assert "TRINO_KEYSTORE_PATH" not in plain.text.split("FROM_VAULTS")[0]  # not mapped: not listed
+    assert {"pyjks>=", "cryptography>="} & {r.split(">")[0] + ">=" for r in requirements}
+    plain, _, _ = written(cells, {"Lake": trino_piece(code)})
+    assert "TRINO_KEYSTORE_PATH" not in plain.split("FROM_VAULTS")[0]  # not mapped: not listed
 
 
 def test_run_settings_list_a_mapped_file_of_a_connection_the_script_names() -> None:

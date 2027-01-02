@@ -1,43 +1,26 @@
-"""Export as one Python script (the owner, 2026-11-15: "export any data analysis notebook as an inline
-python automation where all connections, vault logic, and data transformations are bundled into one
-python script that is just downloadable"; and: "runnable as standalone from any Python terminal").
+"""A document's connections, vaults and blades written out as Python, the project scaffold's connections.py's
+engine (services/script_export.py connections_code, domain/scaffold.py). Pure rules, no I/O.
 
-A notebook or a script becomes ONE .py file that runs with plain `python <file>` in any Python 3.10 or later,
-with no Swiss Army Bench: on a schedule, in an Azure Function's timer trigger, anywhere. Pure rules, no I/O:
+It was the engine of Export as one Python script (the owner, 2026-11-15); the export itself, its .py and .ipynb
+renderings and its command went 2027-01-01 (data modeling only: "Exported automations"). What stays is what
+connections.py is made from:
 
-  requirements  what its code imports, as pip requirements (REQUIREMENTS in the script, checked
-                before anything else is imported; `--install` installs the missing ones with pip,
-                in the same Python, only when asked). A PEP 723 header says the same, for uv
-  settings      every environment variable it reads, one per line, each with where it came from in
-                the app (the keyring, a key vault's entry, a secret blade, a plain value). A
-                secret's value is never written: only a plain value, which is no secret
-  vaults        a key vault a password comes from, written out as its own code (the vault blade's):
-                read at run time when the variable is not set already (an Azure Function's Key Vault
-                reference sets it), with a managed identity or the app registration in the
-                environment, as DefaultAzureCredential does
-  connections   each connection and blade the document uses, written out as a small function of
-                its own code: a database's Connect, a file's path, a Power BI workspace's sign-in
-                and DAX, a connection from the user's own Python (Connect, Read a table), a blade
-                (the Excel starters' functions). `%%sql <conn>` and `%%dax <conn>/<dataset>` cells
-                and `sab.sql`, `sab.dax`, `sab.read`, `sab.blade` and `sab.connection` call them
-  tables        each table's read-only cell: its load, then the grid's steps as one DuckDB query. A
-                table the app cannot read again (pasted, dropped, sent from Python) is a stub that
-                raises "FILL IN: ...". No rows are ever written
-  cells         the code cells in order, Markdown as comments. What only shows something (HTML
-                cells, display(), a cell's last bare expression, sab.push) is left
-                out with a line that says so. IPython's own lines are translated where Python has
-                the same (%pip, %env, %cd, %time) or refused, naming the cell
-  check         the script compiles, holds no saved password's value and no row
+  settings      every environment variable the connections read, one per line, each with where it came from
+                in the app (the keyring, a key vault's entry, a secret blade, a plain value); never a secret's
+                value
+  vaults        a key vault a password comes from, written out as its own code (the vault blade's)
+  connections   each connection and blade, a small function of its own code; `connection(name)` and the
+                registry over them
+  references    the connections and blades a document's code names (Run settings, domain/script_runs.py)
+  check         the text compiles and holds no saved password's value and no row
 
-The script is laid out as: the header, REQUIREMENTS and their check, SETTINGS, the helpers the connections
-need, the vaults, the connections and blades, `run()` (the cells), and `main()`, which an Azure Function's
-timer trigger calls; `python <file>` runs `cli()`: logging to stdout, an exit code that is not 0 on failure.
+The plan still reads a document's cells (their SQL, DAX and `sab.*` calls, a table's cell), because the
+connections a document uses are named there.
 """
 
 from __future__ import annotations
 
 import ast
-import json
 import re
 import shlex
 from collections.abc import Iterable, Mapping, Sequence
@@ -49,11 +32,9 @@ from swissarmybench.domain import variable_refs as refs
 from swissarmybench.domain.blades import BladeCodeError, detect_settings, env_name_for_secret, env_settings
 from swissarmybench.domain.codegen import python_string, variable_name
 from swissarmybench.domain.connections import env_name_for
-from swissarmybench.domain.script_records import Block, ExportCell, Exported, Piece, Plan, Problem
+from swissarmybench.domain.script_records import Block, ExportCell, Piece, Plan, Problem
 from swissarmybench.domain.script_runtime import Secret
 
-SUFFIX: str = "_automation.py"
-REQUIRES_PYTHON: str = ">=3.10"
 _Imported = tuple[set[str], dict[str, str]]  # the package's names a document imported so far
 # What a cell's `sab.<name>(...)` becomes, or that it only shows something in the app.
 _CALLS: dict[str, str] = {"sql": "run_sql", "dax": "run_dax", "read": "read_table"}
@@ -83,13 +64,6 @@ class ScriptExportError(ValueError):
 # ===== what the service gathers: the records are domain/script_records.py's =====
 
 
-def file_name(document: str | None, suffix: str = SUFFIX) -> str:
-    """The export's file name: the notebook's or script's, as `<name>_automation.py` (or .ipynb)."""
-    stem = re.split(r"[\\/]", document or "")[-1]
-    stem = re.sub(r"\.(ipynb|py)$", "", stem, flags=re.I)
-    return f"{module_name(stem)}{suffix}"
-
-
 def module_name(stem: str) -> str:
     """A name Python can import the script by (an Azure Function's `import orders_automation`)."""
     words = re.sub(r"\W+", "_", stem.strip()).strip("_").lower()
@@ -101,7 +75,7 @@ def script_cells(text: str) -> list[ExportCell]:
     parsed = table_cells.parse_script(text)
     return [
         ExportCell(
-            "html" if c.html else "code",
+            "code",
             c.source,
             role=c.role,
             table=c.table,
@@ -771,11 +745,6 @@ class _Planning:
             return  # the Tables group's headings: the app's own
         if cell.kind == "markdown":
             self.blocks.append(Block(label, tuple(cell.source.strip().split("\n")), markdown=True))
-        elif cell.kind == "html":
-            self.skipped.append(f"{label}: an HTML cell only shows a design")
-            self.blocks.append(
-                Block(label, (f"# {label}: an HTML cell, a design shown in the notebook: left out",))
-            )
         elif cell.kind in ("sql", "dax"):
             self.query(cell, label, index)
         else:
@@ -808,7 +777,7 @@ class _Planning:
             )
             return True
         if held.lstrip().startswith("%%html"):
-            self.skipped.append(f"{label}: an HTML cell only shows a design")
+            self.skipped.append(f"{label}: a %%html cell only shows HTML")
             return True
         return False
 
@@ -910,15 +879,13 @@ def _piece_settings(piece: Piece, vault_pieces: Sequence[Piece]) -> list[Secret]
 
 @dataclass(frozen=True)
 class _Shared:
-    """What both renderings hold, as text: the requirements, the settings, the helpers, the pieces."""
+    """What connections.py holds, as text: the requirements, the settings, the helpers, the pieces."""
 
     requirements: dict[str, str]
-    requirements_text: str  # REQUIREMENTS and their check
     settings_text: str  # SETTINGS, SETTINGS_FROM, REQUIRED, FROM_VAULTS
     helpers: str  # setting(), check_settings(), secrets_of(), prepare(), from_vault()
     pieces: tuple[str, ...]  # each connection, vault and blade as its function
     registry: str  # MADE, VARIABLES, VAULTS, READERS, connection(), and the SQL, DAX and Read helpers
-    inlined: str  # what is written out, in words
     clients: tuple[str, ...] = ()  # each API client, inline (its code, then what makes its import work)
 
 
@@ -991,296 +958,13 @@ def shared_parts(made: Plan) -> _Shared:
             module in p.code for p in pieces if not dataverse.is_dataverse(p.dialect)
         ):
             requirements.pop(module, None)
-    listing = "\n".join(f"    {m!r}: {r!r}," for m, r in requirements.items())
-    requirements_text = (
-        "# ===== REQUIREMENTS: what it needs installed (checked before anything of them is imported) =====\n"
-        "# module -> what pip installs. The same list goes in an Azure Function app's requirements.txt.\n"
-        "REQUIREMENTS: dict[str, str] = {\n"
-        + listing
-        + ("\n" if listing else "")
-        + "}\n\n"
-        + runtime.REQUIREMENTS_CHECK.strip("\n")
-    )
-    words = []
-    if pieces:
-        words.append("its connections and blades")
-    if made.clients:
-        words.append("the API clients it imports (" + ", ".join(f"{m}.py" for m, _ in made.clients) + ")")
-    if has_vault:
-        words.append("the key vault lookups")
-    words.append("the table's steps (as DuckDB SQL)")
-    words.append(
-        "the notebook's cells, in order" if made.source.lower().endswith(".ipynb") else "its code, in order"
-    )
-    inlined = ", ".join(words[:-1]) + " and " + words[-1] if len(words) > 1 else words[0]
     return _Shared(
         requirements,
-        requirements_text,
         runtime.settings_block(made.settings)[0].strip("\n"),
         "\n\n\n".join(helpers),
         tuple(texts),
         "\n\n\n".join(registry),
-        inlined,
         tuple(code.rstrip("\n") for _, code in made.clients),
-    )
-
-
-def _exported(
-    made: Plan, text: str, requirements: Mapping[str, str], places: Sequence[tuple[int, int, str]]
-) -> Exported:
-    _, listed = runtime.settings_block(made.settings)
-    return Exported(
-        text,
-        tuple(requirements.values()),
-        tuple(listed),
-        made.problems,
-        made.stubs,
-        made.skipped,
-        tuple(places),
-    )
-
-
-def export(
-    title: str,
-    source: str | None,
-    cells: Sequence[ExportCell],
-    pieces: Mapping[str, Piece],
-    code_names: Mapping[str, str],
-    stub: bool = False,
-    file: str | None = None,
-    clients: Sequence[tuple[str, str]] = (),
-) -> Exported:
-    """The document as one script (`plan` says what each argument is)."""
-    made = plan(title, source, cells, pieces, code_names, stub, clients)
-    return render_script(made, file or file_name(source or title))
-
-
-def render_script(made: Plan, file: str) -> Exported:
-    """The steps as one .py: `python <file>` runs it; main() is what an Azure Function calls."""
-    shared = shared_parts(made)
-    module = file.removesuffix(".py")
-    run_body: list[str] = []
-    places: list[tuple[str, int, int]] = []  # label, first line, last line (in run()'s body)
-    for block in made.blocks:
-        start = len(run_body)
-        if block.markdown:
-            run_body += [f"# {line}".rstrip() for line in block.lines]
-        else:
-            if not all(
-                line.startswith("#") or not line.strip() for line in "\n".join(block.lines).split("\n")
-            ):
-                run_body += [f"# ----- {block.label} -----", f"log.info({block.label!r})"]
-            run_body += "\n".join(block.lines).split("\n")
-        run_body.append("")
-        places.append((block.label, start, len(run_body)))
-    if not any(line.strip() and not line.lstrip().startswith("#") for line in run_body):
-        run_body.append("pass")
-    requirements = shared.requirements
-    head = runtime.HEAD_DOC.format(
-        title=made.title.replace('"""', "'''"),
-        source=re.split(r"[\\/]", made.source)[-1],
-        inlined=shared.inlined,
-        python_version=REQUIRES_PYTHON.lstrip(">="),
-        file=file,
-        module=module,
-        pip_line=" ".join(shlex.quote(r) for r in requirements.values()) or "(nothing: it needs only Python)",
-        requirements_txt="\n".join(f"    {r}" for r in requirements.values()) or "    (nothing)",
-    )
-    pep = "# dependencies = [\n" + "".join(f'#     "{r}",\n' for r in requirements.values()) + "# ]"
-    shown = re.split(r"[\\/]", made.source)[-1]
-    out = [
-        "#!/usr/bin/env python3",
-        "# /// script",
-        f'# requires-python = "{REQUIRES_PYTHON}"',
-        pep if requirements else "# dependencies = []",
-        "# ///",
-        head.rstrip("\n"),
-        "",
-        "from __future__ import annotations",
-        "",
-        runtime.IMPORTS,
-        "",
-        f"log = logging.getLogger({module!r})",
-        "",
-        shared.requirements_text,
-        "",
-        "",
-        shared.settings_text,
-        "",
-        "",
-        shared.helpers,
-    ]
-    if made.pieces:
-        out += [
-            "",
-            "",
-            "# ===== the connections, vaults and blades: each one's own code, as saved in the app =====",
-            "",
-            "",
-            "\n\n\n".join(shared.pieces),
-            "",
-            "",
-            shared.registry,
-        ]
-    if shared.clients:
-        out += [
-            "",
-            "",
-            "# ===== the API clients it imports: each made by Add API, inline (its import finds it here) =====",
-            "",
-            "",
-            "\n\n\n".join(shared.clients),
-        ]
-    out += [
-        "",
-        "",
-        "# ===== the notebook's cells, in order ====="
-        if shown.lower().endswith(".ipynb")
-        else "# ===== the script's cells, in order =====",
-        "",
-        "",
-        "def run() -> None:",
-        f'    """The cells of {shown}, in order."""',
-        *(f"    # Not exported: {p}" for p in made.problems),
-    ]
-    first = len("\n".join(out).split("\n")) + 1
-    out.append(cell_facts.indented("\n".join(run_body).rstrip("\n")))
-    out.append(runtime.MAIN.replace("{file}", file).rstrip("\n"))
-    text = "\n".join(out) + "\n"
-    lines = [(first + s, first + e - 1, label) for label, s, e in places]
-    return _exported(made, text, requirements, lines)
-
-
-# ===== the notebook: the same steps, one cell each =====
-
-NOTEBOOK_SUFFIX: str = "_automation.ipynb"
-
-
-def export_notebook(
-    title: str,
-    source: str | None,
-    cells: Sequence[ExportCell],
-    pieces: Mapping[str, Piece],
-    code_names: Mapping[str, str],
-    stub: bool = False,
-    file: str | None = None,
-    clients: Sequence[tuple[str, str]] = (),
-) -> Exported:
-    """The document as one self-contained, linear notebook (`plan` says what each argument is)."""
-    made = plan(title, source, cells, pieces, code_names, stub, clients)
-    return render_notebook(made, file or file_name(source or title, NOTEBOOK_SUFFIX))
-
-
-def _settings_parameters(settings: Sequence[Secret]) -> tuple[str, str]:
-    """The `parameters` cell (each setting a variable: None, or a plain value) and SETTINGS from it."""
-    _, listed = runtime.settings_block(settings)
-    values = {s.variable: s for s in settings}
-    names = [str(row["variable"]) for row in listed]
-    lines = [
-        "# Settings: every environment variable this notebook reads. A value here (papermill's -p) is used",
-        "# when the environment has none. A secret's value is never written here.",
-    ]
-    for row in listed:
-        name = str(row["variable"])
-        secret = values[name]
-        default = repr(secret.value) if secret.where == "value" else "None"
-        lines.append(f"{name} = {default}  # {row['where']}")
-    if not names:
-        lines.append("# (it reads none)")
-    block = runtime.settings_block(settings)[0]
-    taken = block.split("SETTINGS: dict[str, str | None] = {", 1)[1].split("\n}\n", 1)[1]
-    built = (
-        "SETTINGS: dict[str, str | None] = {\n"
-        + "".join(f"    {n!r}: {n},\n" for n in names)
-        + "}\n"
-        + taken.strip("\n")
-    )
-    return "\n".join(lines), built
-
-
-def render_notebook(made: Plan, file: str) -> Exported:
-    """The steps as one .ipynb (nbformat 4, no outputs, no app's own metadata): the package check,
-    the settings (tagged `parameters`), the helpers, the vaults and connections, then the cells."""
-    shared = shared_parts(made)
-    requirements = shared.requirements
-    cells: list[dict[str, object]] = []
-    places: list[tuple[int, int, str]] = []
-    code_lines: list[str] = []  # every code cell, one after another: what ruff reads
-
-    def add(kind: str, text: str, label: str = "", tags: Sequence[str] = ()) -> None:
-        metadata: dict[str, object] = {"tags": list(tags)} if tags else {}
-        cell: dict[str, object] = {
-            "cell_type": kind,
-            "id": f"cell-{len(cells) + 1}",
-            "metadata": metadata,
-            "source": text.split("\n")
-            and [line + "\n" for line in text.split("\n")[:-1]] + [text.split("\n")[-1]],
-        }
-        if kind == "code":
-            cell |= {"execution_count": None, "outputs": []}
-            first = len(code_lines) + 1
-            code_lines.extend([*text.split("\n"), ""])
-            places.append((first, len(code_lines), label or f"notebook cell {len(cells) + 1}"))
-        cells.append(cell)
-
-    add(
-        "markdown",
-        runtime.NOTEBOOK_HEAD.format(
-            title=made.title,
-            source=re.split(r"[\\/]", made.source)[-1],
-            inlined=shared.inlined,
-            python_version=REQUIRES_PYTHON.lstrip(">="),
-            file=file,
-            requirements_txt="\n".join(f"    {r}" for r in requirements.values()) or "    (nothing)",
-        ).strip("\n"),
-    )
-    add(
-        "code",
-        "# What it needs installed: checked before anything of it is imported.\n"
-        "INSTALL = False  # True: pip installs the missing ones into this kernel's Python first\n\n"
-        + runtime.IMPORTS
-        + '\n\nlogging.basicConfig(stream=sys.stdout, level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", force=True)\n'
-        + f"log = logging.getLogger({file.removesuffix('.ipynb')!r})\n\n"
-        + shared.requirements_text
-        + "\n\n\ncheck_requirements(INSTALL)",
-        "the package check",
-    )
-    parameters, built = _settings_parameters(made.settings)
-    add("code", parameters, "the settings", tags=("parameters",))
-    add("code", built + "\n\n\n" + shared.helpers + "\n\n\ncheck_settings()", "the settings' check")
-    for piece_text in shared.pieces:
-        add("code", piece_text, "a connection")
-    if shared.registry:
-        add("code", shared.registry, "the connections by name")
-    for (module, _), client in zip(made.clients, shared.clients, strict=True):
-        add("code", client, f"{module}.py")
-    for problem in made.problems:
-        add("markdown", f"**Not exported:** {problem}")
-    for block in made.blocks:
-        if block.markdown:
-            add("markdown", "\n".join(block.lines))
-        else:
-            add("code", f"# ----- {block.label} -----\n" + "\n".join(block.lines), block.label)
-    notebook = {
-        "cells": cells,
-        "metadata": {
-            "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-            "language_info": {"name": "python"},
-        },
-        "nbformat": 4,
-        "nbformat_minor": 5,
-    }
-    text = json.dumps(notebook, indent=1, ensure_ascii=False) + "\n"
-    exported = _exported(made, text, requirements, places)
-    return Exported(
-        exported.text,
-        exported.requirements,
-        exported.settings,
-        exported.problems,
-        exported.stubs,
-        exported.skipped,
-        exported.places,
-        code="\n".join(code_lines),
     )
 
 
@@ -1437,25 +1121,14 @@ def check(text: str, secret_values: Iterable[str]) -> list[str]:
     return found
 
 
-def place_of(places: Sequence[tuple[int, int, str]], line: int) -> str:
-    """Which cell a line of the script is in (for a lint finding)."""
-    for first, last, label in places:
-        if first <= line <= last:
-            return label
-    return f"line {line}"
-
-
 __all__ = [
     "ExportCell",
-    "Exported",
     "Piece",
     "Problem",
     "ScriptExportError",
     "Secret",
     "check",
     "env_name_for_secret",
-    "export",
-    "file_name",
     "python_sources",
     "references",
     "script_cells",

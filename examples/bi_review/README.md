@@ -5,7 +5,7 @@ built as a BI project the way a user's agent builds it: every step is one of the
 tools) against a running Swiss Army Bench. It exercises the base app end to end: a project, five kinds of
 connection (a folder of Parquet files whose path is the `${LARKFIELD_DIR}` variable, a DuckDB file, a SQLite
 archive, a CSV file and a Python connection), DuckDB SQL naming `[Connection].table`, every kind of grid step,
-profile, compare and tie-out, the Key Finder, relationships and the ERD, exports, every Analyze contract,
+profile, compare, the Key Finder, relationships and the ERD, exports,
 data.ipynb with SQL, Python and HTML cells, a script in the same Python session, data.py and the one-file
 automation, Structures, an Excel deliverable through sab_excel, the outline, the change log and statistics.
 

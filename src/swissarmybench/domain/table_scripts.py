@@ -196,7 +196,6 @@ _WHERE_WORDS: dict[str, str] = {
     "dropped": "dropped on the page",
     "sample": "the made-up sample data",
     "structure": "read from a structure",
-    "sandbox": "the project's sandbox",
     "connection": "read from a connection",
 }
 

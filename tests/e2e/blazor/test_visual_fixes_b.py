@@ -1,8 +1,8 @@
 """The visual review's fixes on the editors and the other pages (the owner, 2026-11-29), in Chromium on
 made-up data: Run all's bar and its Not run marks, a notebook error naming its cell, a script's own fixes, Run
 file's Running… and Cancel and its Output line, the session chip, the Problems list inside the window, New
-file's free name, Test connection's checks, Analyze's best table and its offer, the ERD's held joins, the
-Canvas at Fit, the Analyze cards at 1024 wide."""
+file's free name, Test connection's checks and the ERD's held joins (Analyze's went with its page,
+2027-01-01)."""
 
 from __future__ import annotations
 
@@ -169,23 +169,6 @@ def test_test_connection_marks_the_empty_boxes_first(browser: Browser, server: d
     page.close()
 
 
-def test_analyze_starts_on_the_table_that_fits_and_offers_one(
-    browser: Browser, server: dict[str, Any]
-) -> None:
-    call(server, "POST", "/samples/store", {})
-    grids = {g["dataset"]: g["grid"] for g in call(server, "GET", "/grids")["grids"]}
-    page = open_page(browser, server, f"analyze?analysis=benford&table={grids['customers']}")
-    form = page.locator(".analyze-form")
-    expect(form.locator(".analyze-instead button")).to_have_text(re.compile(r"Use (orders|products) instead"))
-    form.locator(".analyze-instead button").click()
-    expect(form.locator(".analyze-run")).to_be_enabled()
-    page.close()
-    page = open_page(browser, server, "analyze")
-    page.locator(".analyze-pick[data-analysis=benford]").click()
-    expect(page.locator(".analyze-form .analyze-run")).to_be_enabled()  # a table that fits, picked by itself
-    page.close()
-
-
 def test_the_erd_offers_a_date_and_a_name_unticked(browser: Browser, server: dict[str, Any]) -> None:
     call(server, "POST", "/samples/store", {})
     made = "SELECT customer_id, name, joined FROM customers ORDER BY customer_id LIMIT 10"
@@ -201,22 +184,4 @@ def test_the_erd_offers_a_date_and_a_name_unticked(browser: Browser, server: dic
     expect(
         page.locator(".suggestion", has_text="orders").first.locator("input[type=checkbox]")
     ).to_be_checked()
-    page.close()
-
-
-def test_analyze_cards_take_the_row_when_narrow(browser: Browser, server: dict[str, Any]) -> None:
-    call(server, "POST", "/samples/store", {})
-    grids = {g["dataset"]: g["grid"] for g in call(server, "GET", "/grids")["grids"]}
-    call(server, "POST", "/analyze/run", {"analysis": "benford", "table": grids["orders"]})
-    page = open_page(browser, server, "analyze")
-    page.set_viewport_size({"width": 1024, "height": 768})
-    board = page.locator(".analyze-board")
-    cards = board.locator(".board-card")
-    expect(cards.first).to_be_visible()
-    width = board.bounding_box()
-    first = cards.first.bounding_box()
-    assert width and first and first["width"] > width["width"] * 0.85
-    note = board.locator(".board-card[data-kind=note]").first
-    style = note.get_attribute("style") or ""
-    assert "min-height" in style
     page.close()

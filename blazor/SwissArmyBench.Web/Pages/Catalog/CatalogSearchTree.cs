@@ -5,7 +5,7 @@ namespace SwissArmyBench.Web.Pages.Catalog;
 /// <summary>
 /// A typed search as the same tree, narrowed to what matches (the classic dataBrowse.ts showSearch): a connection's
 /// matched tables under it by database and schema, a matched column under its table; a connection matched by its
-/// name with all of its tables; the other kinds as their own sections (Open tables, Sandbox, Structures, APIs,
+/// name with all of its tables; the other kinds as their own sections (Open tables, Structures, APIs,
 /// Variables, Blades, From the shared catalog).
 /// </summary>
 public static class CatalogSearchTree
@@ -15,7 +15,6 @@ public static class CatalogSearchTree
     private static readonly (string Kind, string Label)[] _sections =
     [
         ("open", "Open tables"),
-        ("sandbox", "Sandbox"),
         ("structures", "Structures"),
         ("apis", "APIs"),
         ("variables", "Variables"),
@@ -73,7 +72,6 @@ public static class CatalogSearchTree
     private static string HomeOf(SearchResult r, string other) => r.Source switch
     {
         "shared" => "shared",
-        "sandbox" => "sandbox",
         _ => other,
     };
 

@@ -83,7 +83,4 @@ public partial class NotebookView
     /// <summary>The document's tables and each one's cell (the palette's tables.list).</summary>
     public IReadOnlyList<(string Table, int Cell)> TablesShown() =>
         _kept.Cells.Where(c => c.Role == "transformations" && c.Table is not null).Select(c => (c.Table!, c.Number)).ToList();
-
-    /// <summary>The HTML cells (the palette's html.list and html.run).</summary>
-    public IReadOnlyList<CellModel> HtmlCells() => _kept.Cells.Where(c => c.Kind == "html").ToList();
 }

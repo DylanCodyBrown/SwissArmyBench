@@ -55,6 +55,7 @@ CORE_FILES: frozenset[str] = frozenset(
     {"adapter.py", "connections.py", "API.py", "data.py", "data.ipynb", "requirements.txt"}
 )
 # Cell kinds every project has: the rest of a contract's cells are its extra cell kinds (a mode's cell_kinds).
+# The base's cells, never a mode's own kind ("html": HTML cells went 2027-01-01; no mode brings them back).
 BASE_CELLS: frozenset[str] = frozenset({"python", "sql", "dax", "html", "markdown"})
 OWNERS: tuple[str, ...] = ("user", "app")
 WORKBOOKS: tuple[str, ...] = (".xlsx", ".xlsm")  # an Excel workbook: a file any type may deliver

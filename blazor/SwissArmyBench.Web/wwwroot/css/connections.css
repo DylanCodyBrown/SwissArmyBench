@@ -1,6 +1,6 @@
 /* The Connections page's own styles (the classic grid.css's rules for the same classes, the same tokens):
    the cards and their groups, a detail's sections, the tables' tree, the forms' parts, the colour palette, the
-   Queries window, Find connections, the sandbox. Loaded after app.css. */
+   Queries window, Find connections. Loaded after app.css. */
 /* A badge after words on a line (a relationship's "inactive", "in use") keeps a space from them. */
 .set-text .badge {
   margin-left: 6px;
@@ -45,17 +45,7 @@
 .badge {
   font-size: max(0.9em, 11.5px);
 }
-/* Visualizations' title: centered and large, in the accent color, like a table's name. */
-.sandbox-title {
-  margin: 4px 0 14px;
-  color: var(--accent);
-  font-size: calc(30px * var(--ui-zoom, 1));
-  font-weight: 800;
-  line-height: 1.2;
-  text-align: center;
-}
-.badge.tie-ties { background: var(--surface-2); }
-.badge.tie-off { color: var(--danger, #a3141f); border: 1px solid currentColor; background: transparent; }
+
 /* ===== CONNECTIONS (connectionsWindow.ts) and the file chooser (fileChooser.ts) ===== */
 .connection-types {
   display: grid;
@@ -1328,80 +1318,8 @@ body.queries-window {
 .queries-table td:nth-child(5) {
   width: 112px;
 }
-/* ===== the project's sandbox (dataSandbox.ts) and the local sandbox APIs (localApis.ts) ===== */
-.sandbox-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-}
-.sandbox-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.sandbox-head h2 {
-  margin: 0 auto 0 0;
-  font-size: 15px;
-}
-.sandbox-tables {
-  width: 100%;
-  border-collapse: collapse;
-}
-.sandbox-tables th,
-.sandbox-tables td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
-}
-.sandbox-tables td.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
+
 /* A date and its time on one line (they broke as "Nov 22, 2026, 10:57 / AM"), and their headings too. */
-.sandbox-tables td.when,
-.sandbox-tables th {
-  white-space: nowrap;
-}
-.sandbox-actions {
-  white-space: nowrap;
-  text-align: right;
-}
-.sandbox-checkpoints ul {
-  margin: 0;
-  padding-left: 18px;
-}
-.sandbox-checkpoints h3 {
-  margin: 4px 0;
-  font-size: 13px;
-}
-.sandbox-tables td.bad {
-  color: var(--error);
-}
-.sandbox-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-left: 3px solid var(--sandbox); background: color-mix(in srgb, var(--sandbox) 8%, transparent); flex-wrap: wrap; }
-.sandbox-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--sandbox); font-weight: 600; }
-.sandbox-badge .icon-svg, .sandbox-mark .icon-svg, .tab-sandbox .icon-svg { width: 14px; height: 14px; }
-.sandbox-mark { color: var(--sandbox); margin-right: 4px; vertical-align: -2px; }
-.sandbox-variant td:first-child { border-left: 3px solid var(--sandbox); }
-.sandbox-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-weight: 600; }
-.sandbox-sort.on { color: var(--sandbox); }
-.sandbox-sort .icon-svg { width: 12px; height: 12px; }
-.sandbox-cell-edit { position: fixed; z-index: 1000; }
-.sandbox-cell-input { width: 100%; box-sizing: border-box; font: inherit; padding: 2px 4px; border: 2px solid var(--sandbox); }
-.sandbox-cell-json { font-family: var(--mono, ui-monospace, monospace); resize: vertical; min-height: 4.5em; }
-.sandbox-never-live { color: var(--sandbox); }
-.connection-card.fam-sandbox { border-left: 4px solid var(--sandbox); }
-.connection-card.fam-sandbox .connection-card-icon { color: var(--sandbox); }
-/* The Sandbox card's status words: the status row's place at the left, across the card (no calls beside). */
-.connection-card-log { grid-row: 2; grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sandbox-mocked select { margin-top: 2px; }
-.sandbox-cell-edit .error-note { margin-top: 2px; max-width: 420px; box-shadow: 0 2px 8px rgb(0 0 0 / 18%); }
 
 .hint { color: var(--muted); font-size: 12px; }
 .field-row { display: flex; flex: 1 1 260px; align-items: center; gap: 6px; }

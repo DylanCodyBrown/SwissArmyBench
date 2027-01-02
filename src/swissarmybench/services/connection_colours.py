@@ -43,8 +43,8 @@ class ConnectionColours:
         self.ws = ws
         self._blades = blades
         self._kept = kept
-        # Connections whose colour is fixed, not chosen (the open project's Sandbox: its own indigo, none of
-        # the palette's), set by bootstrap: [(name, colour)].
+        # Connections whose colour is fixed, not chosen, set by bootstrap: [(name, colour)] (none since the
+        # data sandbox went, 2027-01-01).
         self.fixed: Callable[[], list[tuple[str, str]]] = lambda: []
 
     def _chosen(self) -> dict[str, str]:
@@ -122,9 +122,7 @@ class ConnectionColours:
             raise ValueError('Send {"colour": "#0e7c7b"} (null: the next free one).')
         colour = self.check(body["colour"])
         if any(n.casefold() == name.casefold() for n, _ in self.fixed()):
-            raise ValueError(
-                f"{name}'s colour is its own: the Sandbox always wears it, so it is never mistaken."
-            )
+            raise ValueError(f"{name}'s colour is its own: it always wears it, so it is never mistaken.")
         found = next((b for b in self._connections() if b.name.casefold() == name.casefold()), None)
         if found is None:
             raise NotFound(f"There is no connection called {name}.")

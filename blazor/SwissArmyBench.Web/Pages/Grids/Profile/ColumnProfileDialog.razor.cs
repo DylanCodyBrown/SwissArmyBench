@@ -35,10 +35,6 @@ public partial class ColumnProfileDialog
     [Parameter]
     public EventCallback<object> OnFilter { get; set; }
 
-    /// <summary>Send to Analyze: the column shown.</summary>
-    [Parameter]
-    public EventCallback<string> OnSend { get; set; }
-
     [Parameter]
     public EventCallback OnClose { get; set; }
 

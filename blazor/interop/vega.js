@@ -1,7 +1,6 @@
 // vega.js: Vega-Lite (blazor/package.json's pinned version: vega, vega-lite, vega-embed) for the <VegaChart>
-// component: the Analyze board's chart cards and Open large. The server already aggregated the data and made the
-// Vega-Lite spec (domain/charts.py); this draws it in the app's theme (the classic lazy/charts.ts's rules: colours
-// from the tokens, fill patterns for bar and area series so they never differ by colour alone, wheel zoom on
+// component: a .vl.json or .vg.json document's preview. This draws its spec in the app's theme (the classic
+// lazy/charts.ts's rules: colours from the tokens, fill patterns for bar and area series so they never differ by colour alone, wheel zoom on
 // scatter and line charts, a click on a bar, point or heatmap cell told back as its value for the cross-filter),
 // and gives its pictures (PNG, SVG) for Download image and Download as HTML.
 import embed from "vega-embed";

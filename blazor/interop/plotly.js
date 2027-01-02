@@ -1,5 +1,5 @@
 // plotly.js: Plotly (blazor/package.json's pinned version, plotly.js-dist-min) for the <PlotlyChart> component: the
-// Analyze board's cards and a notebook's figures.
+// notebook's figures.
 //
 // A figure is Plotly JSON ({"data": [...], "layout": {...}}), what Python's fig.to_json() writes: no functions. The
 // page loads nothing from outside, so pictures in a layout must be inline (data:) and map traces, which fetch
@@ -7,7 +7,7 @@
 // colours ("theme:accent", "theme:accent/0.2"): read from the page's tokens at each draw.
 import Plotly from "plotly.js-dist-min";
 
-// The board's markdown export takes each figure's picture (board.js pictures) through Plotly.toImage.
+// Kept on the window for Plotly.toImage (a figure's picture).
 window.Plotly ??= Plotly;
 
 const MAP_TRACES = /^(scattergeo|choropleth|scattermapbox|choroplethmapbox|densitymapbox|scattermap|choroplethmap|densitymap)$/;

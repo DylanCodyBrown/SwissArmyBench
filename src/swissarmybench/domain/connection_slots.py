@@ -47,7 +47,6 @@ KINDS: dict[str, str] = {
     "datasets": "catalog listing",
     "test": "test",
     "blade": "blade run",
-    "analyze": "Analyze",
     "probe": "access check",
     "write": "write",
     "lake": "lake look",

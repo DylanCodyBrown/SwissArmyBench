@@ -16,32 +16,11 @@ public partial class GridsPage
     [Microsoft.AspNetCore.Components.Inject]
     private Commands Palette { get; set; } = default!;
 
-    [Microsoft.AspNetCore.Components.Inject]
-    private Api.Analyze.AnalyzeClient AnalyzeApi { get; set; } = default!;
-
-    // The Analyze page's analyses, from its own toolbar data (8.3: one list feeds the toolbar, the palette, the
-    // agent), read once as the page opens.
-    private IReadOnlyList<Api.Analyze.AnalysisEntry> _analyses = [];
-
     private void OfferCommands()
     {
         Palette.FindData = true;
         Palette.SetInnerCommands(PageCommands);
         Palette.Changed += PaletteChanged;
-        _ = ReadAnalysesAsync();
-    }
-
-    private async Task ReadAnalysesAsync()
-    {
-        try
-        {
-            _analyses = (await AnalyzeApi.ToolbarAsync(null)).Analyses;
-        }
-        catch (Api.ApiException)
-        {
-            // No Analyze entries in the palette: the rest of it stands.
-            _analyses = [];
-        }
     }
 
     private void WithdrawCommands()
@@ -74,7 +53,6 @@ public partial class GridsPage
             all.AddRange(QueryCommands(info.Dataset));
         }
         all.AddRange(_tabs.Select(t => new PaletteCommand($"tabs.go.{t.Grid}", "Tabs", $"Go to {TabOrder.Label(t, _tabs, _order)}", () => ActivateAsync(t.Grid))));
-        all.Add(new("tabs.analyze", "Tabs", "Go to Analyze", () => Navigate("analyze")));
         all.Add(new("tabs.erd", "Tabs", "Go to ERD", () => Navigate("erd")));
         all.Add(new("tabs.closeTab", "Tabs", "Close the tab", () => _active is { } a ? CloseGridAsync(a) : Task.CompletedTask, WhyNot: _tabs.Count > 0 ? null : "no tab is open"));
         all.Add(new("tabs.next", "Tabs", "Next tab", () => CycleAsync(1), WhyNot: _tabs.Count > 1 ? null : "one table or none is open"));
@@ -82,11 +60,6 @@ public partial class GridsPage
         all.Add(new("tabs.reopen", "Tabs", "Reopen the last closed tab", ReopenAsync));
         all.Add(new("application.zoom-reset", "Application", "Zoom 100%", () => Js.InvokeVoidAsync("sab.zoomReset").AsTask(), "Ctrl+0"));
         all.Add(new("application.find-data", "Application", "Find data…", () => { Palette.Show("find"); return Task.CompletedTask; }, "Ctrl+K"));
-        all.AddRange(_analyses.Select(a => new PaletteCommand(
-            $"analyze.{Slug($"{a.Label} ({a.Name})")}",
-            "Analyze",
-            $"{a.Label} ({a.Name})",
-            () => Navigate(_active is { } grid ? $"analyze?analysis={Uri.EscapeDataString(a.Id)}&table={Uri.EscapeDataString(grid)}" : $"analyze?analysis={Uri.EscapeDataString(a.Id)}"))));
         return all;
     }
 

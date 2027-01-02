@@ -99,13 +99,6 @@ def build_project(client: TestClient, tmp_path: Path) -> dict[str, Any]:
         client.post("/datasets/kept_paste/paste", content="city\tvisits\nOgdenville\t4\n", headers=AUTH)
     )
     ok(client.post("/datasets/lost_paste/paste", content="fruit\tcrates\nPear\t2\n", headers=AUTH))
-    ok(
-        client.post(
-            "/cards",
-            json={"kind": "note", "title": "Made-up note", "body": "North sells most."},
-            headers=AUTH,
-        )
-    )
     model = {
         "name": "current",
         "relationships": [
@@ -165,9 +158,9 @@ def test_a_project_folder_is_made_saved_closed_and_opened_with_everything_back(t
             ".sab/project.json",
             ".sab/.gitignore",
             ".sab/model.json",
-            ".sab/visualizations.json",
             ".sab/data/kept_paste.parquet",
         } <= set(inside)
+        assert ".sab/visualizations.json" not in inside  # the Analyze page went (2027-01-01)
         assert ".sab/data/lost_paste.parquet" not in inside
         manifest = manifest_of(folder)
         assert "saved" not in manifest and "name" not in manifest  # no timestamp; the name is the folder's
@@ -193,7 +186,6 @@ def test_a_project_folder_is_made_saved_closed_and_opened_with_everything_back(t
         # Close: everything goes from the app; the folder is the user's and stays.
         ok(client.post("/project/close", json={}, headers=AUTH))
         assert folder.is_dir() and ok(client.get("/datasets", headers=AUTH))["datasets"] == []
-        assert ok(client.get("/cards", headers=AUTH))["cards"] == []
 
         # Open: the tables read again (the steps applied), Visualizations, the model.
         opened = ok(client.post("/project/open", json={"path": str(target), "wait": True}, headers=AUTH))[
@@ -209,7 +201,6 @@ def test_a_project_folder_is_made_saved_closed_and_opened_with_everything_back(t
         assert ok(client.get(f"/grids/{grids['orders']}/count", headers=AUTH))["row_count"] == 3
         assert ok(client.get(f"/grids/{grids['customers']}", headers=AUTH))["row_count"] == 2
         assert ok(client.get(f"/grids/{grids['kept_paste']}", headers=AUTH))["row_count"] == 1
-        assert [c["title"] for c in ok(client.get("/cards", headers=AUTH))["cards"]] == ["Made-up note"]
         assert len(ok(client.get("/relationships", headers=AUTH))["relationships"]) == 1
         # Remove the table whose rows were not kept; untick the kept one: its rows leave .sab/data.
         ok(client.post("/project/fix", json={"table": "lost_paste", "remove": True}, headers=AUTH))

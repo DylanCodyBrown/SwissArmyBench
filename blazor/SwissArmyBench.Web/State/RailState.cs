@@ -100,7 +100,7 @@ public sealed class RailState : IDisposable
                 Changed?.Invoke();
                 break;
             case "mode_changed":
-                // A built-in feature's project was made or opened: the areas it shows (Power BI).
+                // A built-in feature's project was made or opened: the areas it shows.
                 await ReadAreasAsync();
                 Changed?.Invoke();
                 break;

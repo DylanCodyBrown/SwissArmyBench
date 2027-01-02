@@ -33,7 +33,7 @@ function commandFor(event) {
   if (event.key === "Enter" && ctrl) return "run";
   if (event.key === "Enter" && !event.altKey) return "edit";
   if (ctrl || event.altKey) return null;
-  const keys = { a: "above", b: "below", d: "d", y: "code", m: "markdown", s: "sql", x: "dax", h: "html", c: "copy", v: "paste", z: "undo", j: "down", k: "up", o: "output", arrowdown: "down", arrowup: "up" };
+  const keys = { a: "above", b: "below", d: "d", y: "code", m: "markdown", s: "sql", x: "dax", c: "copy", v: "paste", z: "undo", j: "down", k: "up", o: "output", arrowdown: "down", arrowup: "up" };
   return event.shiftKey ? null : keys[event.key.toLowerCase()] ?? null;
 }
 
@@ -127,7 +127,7 @@ export function under(element) {
   return [box.left, box.bottom + 2, box.right];
 }
 
-// An HTML cell's design (the classic workbenchHtml.ts designPane): drawn in a frame of its own, sandboxed (its
+// A cell's page (a TSX cell's; the classic workbenchHtml.ts designPane): drawn in a frame of its own, sandboxed (its
 // scripts run, but not as the app's origin: it cannot reach the app, its cookie, its storage or the user's data), whose
 // page (/blazor/design.html) loads nothing over the network. The page's HTML goes in once the frame says it is ready;
 // the design tells its own height back.

@@ -46,7 +46,6 @@ public partial class WorkbenchPage
         {
             "file.newSql" => "sql",
             "file.newPowerQuery" => "powerquery",
-            "workbook.new" => "workbook",
             _ => IsNotebooks ? "notebook" : "python",
         };
         var made = await ScriptIde.NewFileAsync(new Api.Workbench.NewFileRequest(type, name, TextOf(args, "folder") ?? await NewFileFolderAsync(type)));

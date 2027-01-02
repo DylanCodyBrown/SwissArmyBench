@@ -37,7 +37,6 @@ from swissarmybench.domain import (
 from swissarmybench.domain import blades as rules
 from swissarmybench.domain import connections as connection_rules
 from swissarmybench.domain import project_scope as scope_rules
-from swissarmybench.domain import sandbox as sandbox_rules
 from swissarmybench.domain import vault_names as vault_rules
 from swissarmybench.domain.blades import (
     Blade,
@@ -52,7 +51,6 @@ from swissarmybench.domain.blades import (
 from swissarmybench.domain.codegen import variable_name
 from swissarmybench.domain.connections import code_names, connection_kind, opens_in_code
 from swissarmybench.domain.packages import blade_feature, connection_feature, missing_packages
-from swissarmybench.services.analysis_blades import AnalysisBlades
 from swissarmybench.services.catalogs import CatalogService
 from swissarmybench.services.changes import connection_change, raised
 from swissarmybench.services.vault_names import KeptVaultNames
@@ -184,10 +182,8 @@ class BladeService:
         self._templates = templates
         # The packages a blade's code needs, each marked installed here or not (adapters/blade_run.py).
         self._packages = packages
-        # Run a blade in a child process: "catalog", "test" or "analysis" (server/blade_runner.py).
+        # Run a blade in a child process: "catalog" or "test" (server/blade_runner.py).
         self._run_blade = run_blade
-        # Analysis blades (AnalysisBlades, below): the Analyze page's own analyses.
-        self.analysis_blades = AnalysisBlades(ws, blades, self._typed_values, run_blade)
         # A web call blade saved (its Return as table, its inputs): its API's tables are made again
         # (services/api_explorer.py), by the API's name.
         self.web_call_saved: list[Callable[[str], Awaitable[None]]] = []
@@ -787,12 +783,6 @@ class BladeService:
 
     async def save(self, body: Any, previous: str | None, who: str = "user") -> dict[str, Any]:
         read_names: list[str] | None = None
-        if (
-            isinstance(body, dict)
-            and connection_rules.is_connection(str(body.get("kind", "")), body.get("template"))
-            and sandbox_rules.is_sandbox(body.get("name") or previous)
-        ):
-            raise BladeError(sandbox_rules.NAME_TAKEN)
         if isinstance(body, dict):
             self._table_free(body.get("table"), str(body.get("name") or previous or ""))
             if body.get("kind") == "vault":

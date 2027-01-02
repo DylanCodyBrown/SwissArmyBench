@@ -87,12 +87,12 @@ public partial class WorkbenchPage
             new("Python", "code", add("code"), Keys: "B"),
             new("SQL", "sql", add("sql")),
             new("DAX", "group", add("dax")),
-            new("HTML", "image", add("html")),
             new("Markdown", "edit", add("markdown")),
             .. ModeCellEntries(),
         ]);
     }
 
+    // "html": HTML cells went (2027-01-01), and no mode brings them back.
     private static readonly string[] _baseCellKinds = ["code", "python", "sql", "dax", "html", "markdown"];
 
     private static readonly Dictionary<string, string> _languageWords = new() { ["typescript"] = "TypeScript", ["tsx"] = "TSX", ["javascript"] = "JavaScript" };
@@ -138,7 +138,6 @@ public partial class WorkbenchPage
             MenuEntry.Separator,
             doc.IsNotebook ? MenuEntry.Separator : LinesEntry(),
             new("Rename…", "edit", () => RenameTabAsync(doc.Key), Keys: "F2"),
-            .. ExportEntries(doc),
             MenuEntry.Separator,
             .. doc.IsQueryFile ? [] : SessionEntries(),
             MenuEntry.Separator,
@@ -159,13 +158,6 @@ public partial class WorkbenchPage
             LineSwitch.Toggle();
             return Task.CompletedTask;
         });
-
-    /// <summary>A notebook's or a script's exports (a SQL or Power Query file has none: its run is its tables).</summary>
-    private List<MenuEntry> ExportEntries(OpenDocument doc) => doc.IsQueryFile ? [] :
-    [
-        new("Export as one Python script…", "export", () => GuardAsync(() => ExportDocumentAsync(doc, "script"))),
-        new("Export as one notebook…", "export", () => GuardAsync(() => ExportDocumentAsync(doc, "notebook"))),
-    ];
 
     /// <summary>The session's entries: for a project's document they say whose they are, with its Libraries….</summary>
     private List<MenuEntry> SessionEntries() => Session.Shared is null

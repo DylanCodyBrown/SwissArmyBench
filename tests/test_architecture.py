@@ -41,8 +41,6 @@ CLIENT_MODULES = (
     "swissarmybench.client.blades_client",
     "swissarmybench.client.connection_use",
     "swissarmybench.client.standalone",
-    "swissarmybench.client.visualizations_client",
-    "swissarmybench.client.analyze_client",
     "swissarmybench.client.completion",
     "swissarmybench.client.sql_cell",
     "swissarmybench.client.kernel_connections",
@@ -51,7 +49,6 @@ CLIENT_MODULES = (
     "swissarmybench.client.structures_client",
     "swissarmybench.domain.structures",
     "swissarmybench.client.table_cells",
-    "swissarmybench.client.html_cells",
     "swissarmybench.client.lineage_values",
     "swissarmybench.client.context_hook",
     "swissarmybench.client.writes",
@@ -64,7 +61,7 @@ CLIENT_MODULES = (
     # What the client borrows from the layers: blades as text, and running one in this Python.
     "swissarmybench.domain.blades",
     "swissarmybench.domain.catalogs",
-    "swissarmybench.domain.html_cells",
+    "swissarmybench.domain.cell_text",
     "swissarmybench.domain.notebooks",
     "swissarmybench.adapters.blade_run",
     "swissarmybench.adapters.blades",
@@ -214,8 +211,6 @@ def test_only_the_composition_root_and_the_server_build_adapters() -> None:
         "client/writes.py",
         # 2026-11-22 (phase 4): the SQL Write starters' write is the adapter's Sql, imported when one runs.
         "client/write_sql.py",
-        # 2026-11-22 (Plans/api-adapter.plan.md): sab.records: an envelope's records, api_adapter's table.
-        "client/api_client.py",
         # 2026-11-22 (Plans/excel.plan.md): a workbook's sheets in a SQL cell are the adapter's Excel read,
         # imported when a cell names a workbook.
         "client/sql_cell.py",

@@ -3,9 +3,9 @@ of the six had no such test and two had a breach): its domain does no I/O and kn
 touch nothing themselves and import no adapter or door, its adapters do not know its doors, nothing is deeper
 than a folder, and the base imports none of it.
 
-Five packages are laid out in folders (domain/, services/, adapters/, server/). Accounting is flat (one file a
-layer, the owner's layout for a small package), so its files are declared here by layer; a new file there
-must be added to FLAT or the test refuses it.
+The packages are laid out in folders (domain/, services/, adapters/, server/). A flat package (one file a
+layer, the owner's layout for a small package: Accounting's was, until it went on 2027-01-01) declares its
+files here by layer; a new file there must be added to FLAT or the test refuses it.
 """
 
 from __future__ import annotations
@@ -18,19 +18,12 @@ from tests.test_architecture import DOMAIN_FORBIDDEN, SERVICES_FORBIDDEN, _impor
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "src" / "swissarmybench"
-EXTENSIONS = ("accounting", "copilot", "git", "powerbi")
+EXTENSIONS = ("copilot", "git")
 LAYERS = ("domain", "services", "adapters", "server")
 # The package's root: its manifest, composition root and commands (they may import any layer).
 ROOT_FILES = {"__init__.py", "extension.py", "commands.py"}
 # A flat package's files by layer.
-FLAT: dict[str, dict[str, tuple[str, ...]]] = {
-    "accounting": {
-        "domain": ("design.py", "templates.py", "exporter.py"),
-        "services": ("service.py",),
-        "adapters": ("files.py",),
-        "server": ("routes.py",),
-    },
-}
+FLAT: dict[str, dict[str, tuple[str, ...]]] = {}
 # What a layer may not import, as (package layer) names: `swissarmybench*.<layer>`.
 OUTWARD: dict[str, tuple[str, ...]] = {
     "domain": ("services", "adapters", "server", "cli", "mcp", "client", "bootstrap", "extensions"),

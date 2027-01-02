@@ -5,7 +5,6 @@ using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Grids;
-using SwissArmyBench.Web.Pages.Grids.Cards;
 using SwissArmyBench.Web.State;
 
 namespace SwissArmyBench.Web.Pages.Grids;
@@ -23,9 +22,6 @@ public partial class PanelWindow
 
     [Inject]
     private GridsClient Grids { get; set; } = default!;
-
-    [Inject]
-    private ApiClient Api { get; set; } = default!;
 
     [Inject]
     private LiveUpdates Live { get; set; } = default!;
@@ -157,25 +153,6 @@ public partial class PanelWindow
             _error = error;
         }
         StateHasChanged();
-    }
-
-    /// <summary>The Key Finder's Send to Analyze: its note on the board.</summary>
-    private async Task SendKeysAsync(KeyFinderResult result)
-    {
-        var targets = result.Targets.Select(t => t.GetProperty("dataset").GetString() ?? string.Empty).ToList();
-        var cards = GridCards.KeyFinder(result, targets);
-        try
-        {
-            foreach (var card in cards)
-            {
-                await Api.PostAsync($"/grids/{ApiClient.Part(Grid!)}/cards", card);
-            }
-            _ = Notes.SayAsync($"On the Analyze board: {(cards.Count == 1 ? "a note" : "a note and its chart")}.");
-        }
-        catch (ApiException error)
-        {
-            Notes.Error(error);
-        }
     }
 
     private Task SwappedAsync(Swapped done) =>

@@ -28,6 +28,7 @@ from starlette.testclient import TestClient
 
 from swissarmybench.domain import certificate_files, keystores, portability
 from swissarmybench.domain import script_export as se
+from swissarmybench.domain import script_runtime as runtime
 from swissarmybench.domain.blades import FillError, apply_settings, detect_settings, env_settings
 from swissarmybench.domain.script_export import ExportCell, Piece
 from swissarmybench.server.blade_templates import BY_ID
@@ -383,6 +384,18 @@ def vault_folder(where: Path, m: made_up.Material, certificate: str) -> Path:
     return where
 
 
+def written(
+    cells: list[ExportCell], pieces: dict[str, Piece]
+) -> tuple[str, list[dict[str, object]], list[str]]:
+    """The connections' code as the project's connections.py writes it (services/script_export.py
+    connections_code): the settings, the helpers, each piece, the registry; its settings listed; its
+    requirements."""
+    made = se.plan("connections", "connections.py", cells, pieces, {})
+    shared = se.shared_parts(made)
+    text = "\n\n".join([shared.settings_text, shared.helpers, *shared.pieces, shared.registry])
+    return text, runtime.settings_block(made.settings)[1], list(shared.requirements.values())
+
+
 MAPPING = {
     CERT: "lake-client-certificate",
     CA: "lake-ca",
@@ -390,48 +403,19 @@ MAPPING = {
 }
 
 
-def test_the_export_reads_the_certificate_from_its_vault_and_never_holds_it(m: made_up.Material) -> None:
+def test_connections_py_reads_the_certificate_from_its_vault_and_never_holds_it(m: made_up.Material) -> None:
     lake = Piece("Lake", "sql", "database", lake_code(443), "conn", "trino")
     vault = Piece("Team vault", "vault", "vault", VAULT_CODE, "get", vault_mapping=MAPPING)
     cells = [ExportCell("sql", "SELECT * FROM sales.orders", "Lake -> orders", number=1)]
-    made = se.export("Lake report", "/work/lake.ipynb", cells, {"Lake": lake, "Team vault": vault}, {})
-    text = made.text
+    text, settings, _ = written(cells, {"Lake": lake, "Team vault": vault})
     vaults = text[text.index("FROM_VAULTS: dict") : text.index("}", text.index("FROM_VAULTS: dict"))]
     assert f"'{CERT}': ('Team vault', 'lake-client-certificate')," in vaults
     assert f"'{CA}': ('Team vault', 'lake-ca')," in vaults
     assert "def vault_team_vault():" in text and "def certificate_file(value):" in text
-    assert {s["variable"]: s["from"] for s in made.settings}[CERT] == "vault"
+    assert {s["variable"]: s["from"] for s in settings}[CERT] == "vault"
     assert "BEGIN" not in text.replace("-----BEGIN", "") and "MII" not in text
     assert [n for n in portability.export_notes([("Lake", lake.code, "trino", ())])] == []
     compile(text, "script", "exec")
-
-
-@needs_trino
-def test_the_exported_script_signs_in_with_the_vaults_certificate(
-    m: made_up.Material, tmp_path: Path, trino_server: made_up.StandIn
-) -> None:
-    folder = vault_folder(tmp_path / "vault-entries", m, b64(pkcs12_plain(m)))
-    lake = Piece("Lake", "sql", "database", lake_code(trino_server.port), "conn", "trino")
-    vault = Piece("Team vault", "vault", "vault", VAULT_CODE, "get", vault_mapping=MAPPING)
-    cells = [ExportCell("sql", "SELECT * FROM sales.orders", "Lake -> orders", number=1)]
-    made = se.export(
-        "Lake report", str(tmp_path / "lake.ipynb"), cells, {"Lake": lake, "Team vault": vault}, {}
-    )
-    script = tmp_path / "lake_report.py"
-    script.write_text(made.text, encoding="utf-8")
-    clean = {k: v for k, v in os.environ.items() if k not in (CERT, CA)}
-    done = subprocess.run(  # noqa: S603 (this Python, the made-up script)
-        [sys.executable, str(script)],
-        capture_output=True,
-        text=True,
-        timeout=180,
-        check=False,
-        cwd=tmp_path,
-        env={**clean, "MADE_UP_VAULT_FOLDER": str(folder)},
-    )
-    assert done.returncode == 0, done.stdout + done.stderr
-    assert {s["client"] for s in trino_server.seen} == {made_up.CLIENT}
-    assert "MII" not in done.stdout + done.stderr
 
 
 # ===== end to end in the app: Test, save and open as a grid, the agent's way (the golden rule) =====

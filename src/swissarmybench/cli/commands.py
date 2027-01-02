@@ -3,7 +3,7 @@
 The Tables page has buttons; this has commands. Each command is named for the part of the app it
 works on, then the action: `tabs_new_query` (the + tab), `table_filter` (the ribbon's Table row),
 `column_keep` (the Column row), `cell_exclude` (a cell's right-click menu), `steps_add` (the Table
-Transformations panel), `compare_create`, `analyze_add`. The prefix is the area, so a flat tool
+Transformations panel), `compare_create`. The prefix is the area, so a flat tool
 list sorts itself into the app's layout; AREAS below lists them in the order the app shows them.
 Some commands are composites of several server handlers that match one button on the page
 (`steps_apply_sql`, `steps_delete`, `table_matching`).
@@ -106,21 +106,17 @@ from swissarmybench.cli.command_kit import (
 # The MCP server also serves each as a resource: swissarmybench://index, swissarmybench://guide/<topic>.
 GUIDE_TOPICS: dict[str, str] = {
     "grids": "Tables and steps: data in, reading, the ribbon, steps, SQL, the page",
-    "analyze": "The Analyze page: the analyses, their cards on the board, dashboards, themes",
-    "relationships": "Keys and relationships: the finder, saved sets, the ERD, compare and tie-out",
+    "relationships": "Keys and relationships: the finder, saved sets, the ERD, compare",
     "connections": "Connections and catalogs: databases, files, Power BI, your own Python; key vaults, variables",
     "apis": "APIs: the library's API and web call blades, the explorer, calls, Return as table, Refresh",
     "structures": "Structures: JSON, YAML, XML and TOML as documents, their steps, lineage, tables, saving",
     "environment": "The Environment: tables, variables, structures, settings and secrets, libraries; Used in",
-    "sandbox": "The project's sandbox: a DuckDB file of tables to try changes on, variants, Reset, checkpoints",
     "blades": "Blades and starters: saved code, the starter pack",
     "workbench": "The Workbench: notebooks, scripts, kernels, SQL, DAX, HTML and table cells, windows",
     "projects": "Projects as folders: open, save, recent, fixes; a repository as a workspace; Databricks bundles",
     "library": "The library: connections, APIs, vaults, blades, relationship sets, variables as a Git repo's files",
-    "accounting": "Accounting (built in): the Excel canvas, Play, workbook.py, templates, statements",
     "writing": "Writing data: which connections write, the Write starters, a dry run first",
     "privacy": "Approvals and privacy: what waits for the user, passwords, untrusted data, the beta log",
-    "powerbi": "Power BI (built in): the model exported as a Power BI Project from the ERD",
     "git": "Git (built in): Releases, a project's versions on GitHub",
     "extensions": "Making a folder extension: the manifest, commands, routes, the rules, tests",
     "collaboration": "Collaboration: the team's notes, threads, @ references, reactions and activity in a project",
@@ -171,7 +167,6 @@ def health(a: dict[str, Any]) -> Any:
 from swissarmybench.cli import (  # noqa: E402, F401 (each registers its commands on import)
     commands_actions,
     commands_agent,
-    commands_analyze,
     commands_apis,
     commands_app,
     commands_blades,
@@ -198,7 +193,6 @@ from swissarmybench.cli import (  # noqa: E402, F401 (each registers its command
     commands_relationships,
     commands_repository,
     commands_row,
-    commands_sandbox,
     commands_stats,
     commands_steps,
     commands_structures,
@@ -217,7 +211,6 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("table", "Ribbon, Table row"),
     ("column", "Ribbon, Column row"),
     ("cell", "A cell's right-click menu"),
-    ("analyze", "The Analyze page: every analysis (analyze_run), its cards on the board, dashboards, themes"),
     ("row", "Rows"),
     ("steps", "Table Transformations panel and SQL box"),
     ("key_finder", "Key Finder"),
@@ -228,14 +221,13 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("variables", "Settings and secrets (the Environment's tab): this computer's variables, sources, uses"),
     ("library", "The library: the folder of connections, APIs, vaults, blades, variables (a Git repository)"),
     ("team", "Settings' Team box: join, start or leave a team (one GitHub repository, its projects/)"),
-    ("actions", "Every API's actions through api_adapter: list, run, shapes and drift, discover, build"),
-    ("sandbox", "The project's sandbox: a DuckDB file of tables to try changes on, Reset, checkpoints"),
+    ("actions", "Every API's actions through api_adapter: list, run, shapes and drift"),
     ("environment", "The Environment: everything the project holds, where each is used, its libraries"),
     ("apis", "APIs: each API added with Add API, its operations' inputs and outputs, Try it, Refresh"),
     ("structures", "Structures: JSON, YAML, XML and TOML as documents, their steps, Open as table, Save"),
     ("files", "Folders and files on this computer (the file chooser)"),
     ("workbench", "Workbench: notebooks, scripts, kernels, environments"),
-    ("project", "Projects: a folder (its files, and .sab/: tables, steps, Analyze, relationships)"),
+    ("project", "Projects: a folder (its files, and .sab/: tables, steps, relationships)"),
     ("repository", "A repository opened as a workspace: its bundles, .sql files and data model found"),
     ("bundles", "Databricks Asset Bundles: check, validate, deploy, run, summary, destroy; the CLI"),
     ("projects", "The Project Explorer: every project as a card, sorted; the project types explained"),
@@ -248,7 +240,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("collaboration", "Collaboration: the team's notes, threads, reactions and activity in the project"),
     ("app", "The page itself: snapshots"),
     ("desktop", "The desktop app: its windows, a page opened in one"),
-    ("extensions", "My extensions: your own folder extensions, and a built-in feature's panel"),
+    ("extensions", "Settings' extensions: your own folder extensions, and a built-in feature's panel"),
     ("agent", "What only the agent has: the table in front, the inbox, approvals, live events"),
 )
 HELP_COMMANDS = frozenset({"guide", "commands", "health"})
@@ -290,16 +282,17 @@ OLD_ARGS: dict[tuple[str, str], str] = {("relationships_check", "tang"): "set"}
 
 # Commands that went, one release: an old call says why instead of "unknown".
 GONE_NAMES: dict[str, str] = {
-    "analyze_shape": "analyze_shape went (2026-11-19): analyze_check(table, analysis) says whether a table suits "
-    "an analysis, from its contract: what fits each slot, what is missing, the fixes.",
-    "analyze_defaults": "analyze_defaults went (2026-11-19): analyze_plan(analysis, table) gives the columns a "
-    "form starts on (never an identifier), and analyze_check each column's fit.",
+    "analyze_shape": "analyze_shape went (2026-11-19), and the Analyze page with it (2027-01-01): Swiss Army "
+    "Bench is for data modeling only.",
+    "analyze_defaults": "analyze_defaults went (2026-11-19), and the Analyze page with it (2027-01-01): Swiss "
+    "Army Bench is for data modeling only.",
     "app_autostart": "app_autostart went (2026-11-18): there is no tray and no start at sign-in any more; the "
     "server runs while the app is open (app_lifecycle says when it stops).",
     "app_frontend": "app_frontend went (2026-11-23): the Blazor front end is the only one, nothing to choose.",
 }
 
 GONE_NAMES |= gone.APP_BUILDERS  # the app builders went (2026-12-03): cli/gone.py
+GONE_NAMES |= gone.MODELING_ONLY  # Analyze, Accounting and Power BI went (2027-01-01): cli/gone.py
 
 
 def current_name(name: str) -> str:

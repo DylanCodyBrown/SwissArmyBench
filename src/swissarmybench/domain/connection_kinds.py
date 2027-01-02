@@ -707,19 +707,6 @@ _RECORDS: tuple[Kind, ...] = (
         unchanged="a list's last change is not read through the app's read",
         whole_listing="the site's lists come from Microsoft Graph in one call",
     ),
-    # The open project's sandbox (domain/sandbox.py): local test data, never live; never exported as a
-    # connection (an export names the real connection a table is Mocked as, or none). It is written only
-    # by its own edits (its grid's on the Tables page, the adapter's door).
-    Kind(
-        "sandbox",
-        "Sandbox",
-        lists="the project's sandbox's tables (its own DuckDB file, sandbox/)",
-        reads="the table whole, from the sandbox (following every write)",
-        reads_with="own",
-        naming="single",
-        read_only="the sandbox is written by its edits on the Tables page, not a Write starter",
-        unchanged="the sandbox changes only by your own writes",
-    ),
     Kind(
         "sharepoint_docs",
         "SharePoint documents",

@@ -28,8 +28,6 @@ public partial class ApiExplorerView
     private bool _saving;
     private string? _sqlName;
     private bool _writing;
-    private bool _discovering;
-    private string? _allowedSince;
     private IReadOnlyDictionary<string, ActionLearned> _learned = new Dictionary<string, ActionLearned>();
     private ApiExplorer? _learnedFor;
 
@@ -82,50 +80,17 @@ public partial class ApiExplorerView
 
     private IReadOnlyDictionary<string, string> TypedInputs() => _inputs.Where(i => i.Value.Length > 0).ToDictionary(i => i.Key, i => i.Value);
 
-    /// <summary>What was learned of each action (the operations' kind and drift marks) and since when Discover is
-    /// allowed.</summary>
+    /// <summary>What was learned of each action (the operations' kind and drift marks).</summary>
     private async Task LearnedAsync()
     {
         try
         {
             var got = (await Apis.ActionsAsync(Explorer.Name)).Apis.FirstOrDefault();
-            _allowedSince = got?.AllowedSince;
             _learned = (got?.Actions ?? []).ToDictionary(a => a.Name);
         }
         catch (ApiException)
         {
             _learned = new Dictionary<string, ActionLearned>(); // nothing learned to show
-        }
-    }
-
-    /// <summary>Discover: the read-only probe on the user's Allow (asked once per API, then remembered).</summary>
-    private async Task DiscoverAsync()
-    {
-        _discovering = true;
-        try
-        {
-            var got = await Apis.DiscoverAsync(Explorer.Name);
-            _ = Notes.SayAsync($"{Explorer.Name}: {got.Calls} call{(got.Calls == 1 ? string.Empty : "s")} made, nothing that writes.");
-            await LearnedAsync();
-            _error = null;
-        }
-        catch (ApiException error)
-        {
-            _error = error;
-        }
-        _discovering = false;
-    }
-
-    private async Task ForgetAsync()
-    {
-        try
-        {
-            await Apis.ForgetDiscoverAsync(Explorer.Name);
-            _allowedSince = null;
-        }
-        catch (ApiException error)
-        {
-            _error = error;
         }
     }
 

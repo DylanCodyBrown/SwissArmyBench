@@ -40,7 +40,7 @@ window opens where you last left it. `swissarmybench open ~/sales` opens a proje
   run `swissarmybench open --browser`: the same app in a browser tab, on the same server.
 - **Links** to anything that is not the app open in your browser. **Downloads** ask where to save (the system's
   Save dialog), then the window's bottom line shows the progress and **Show in folder**. **Print to PDF**
-  (Analyze's button, or Ctrl+P) asks where to save the PDF.
+  (Ctrl+P) asks where to save the PDF.
 - **Keys:** F11 full screen, F12 the developer tools, Alt+Left and Alt+Right back and forward, F5 reload
   (in the Workbench F5 runs). In the app the browser's tab keys are the app's: **Ctrl+W** closes the tab in
   front (a table's, or the Workbench's document), and the window once no tab is left (a page with unsaved work
@@ -70,15 +70,26 @@ window opens where you last left it. `swissarmybench open ~/sales` opens a proje
 - **Update to X** asks first only if a notebook has unsaved changes or a kernel is running (nothing is saved for you). The app closes, installs the new version and opens again (its windows close and the new version's home window opens). If that fails, the old version opens again and the status bar says **Update failed**, with the reason.
 - **Settings, Updates, Check for updates** turns the check off. The check asks PyPI (then GitHub) which version is the latest; it is the only thing that leaves your computer, and it sends nothing about you or your data.
 
-## My extensions
+## What is built in, and your own extensions
 
-Everything that used to be an extension is **built in**: Accounting (an Excel workbook built by a repeatable Python automation; cession statements and invoices), Power BI (your model as a Power BI Desktop file), Git (Releases, and GitHub sync for a team library) and GitHub Copilot (code completion in the Workbench). They come with every install: there is nothing to install and nothing to remove. Streamlit (the Canvas and widgets) and Power Apps went on 2026-12-03: Swiss Army Bench is for data analysis and modeling only, and an older app project is refused in one sentence when opened (its files are left alone). Their project types are in New project, and the rail shows Releases and Power BI.
+Git (Releases) and GitHub Copilot (code completion in the Workbench) are **built in**: they come with every
+install, with nothing to install and nothing to remove. Swiss Army Bench is for **data modeling only**
+(2027-01-01): the Analyze page, Accounting, the Power BI feature (Power BI projects, Export to Power BI, Edit in
+Power BI Desktop), the data sandbox, API building (Build and Discover, `sab.run`), exported automations (Export
+as one Python script or notebook), HTML cells and the HTML, Markdown and DAX snippets went, as Streamlit and
+Power Apps went on 2026-12-03. An older project of a type that went is refused in one sentence when opened, and
+its files are left alone. A Power BI workspace stays a connection (its datasets read with DAX).
 
-**My extensions** (the puzzle piece at the bottom of the rail, above Settings) is for your own extensions, one card each: its name, what it is for, what it adds, its status and version.
+**Settings** has the rest of what the My extensions page had:
 
-- **New extension…** makes a folder extension in your library (a page route and an agent command to grow from), loaded at once. Its card says **Installed (folder)**, with its folder's path, **Delete…** (asked first: its folder goes to the trash) and **Show its folder**; one that needs packages offers **Install**, and one that did not load says why, with **Load again**. Nothing restarts.
-- **GitHub Copilot** has a card too, marked **Built in**: its Install of GitHub's language server, Sign in and its switch are there. It stays off until you sign in.
-- The version mark at the bottom left of each status bar names the app, **Swiss Army Bench**; its tooltip lists your own extensions.
+- **Built in**: a built-in feature's own panel. GitHub Copilot's is there: its Install of GitHub's language
+  server, Sign in and its switch. It stays off until you sign in.
+- **Advanced**: your own extensions, one card each. **New extension…** makes a folder extension in your library
+  (a page route and an agent command to grow from), loaded at once. Its card says **Installed (folder)**, with its
+  folder's path, **Delete…** (asked first: its folder goes to the trash) and **Show its folder**; one that needs
+  packages offers **Install**, and one that did not load says why, with **Load again**. Nothing restarts.
+- The version mark at the bottom left of each status bar names the app, **Swiss Army Bench**; its tooltip lists
+  your own extensions.
 - Your agent can list them and make one; its Install and Delete of a folder extension wait for your Allow.
 
 ## Launch Claude
@@ -97,7 +108,7 @@ Everything that used to be an extension is **built in**: Accounting (an Excel wo
 
 The page has these parts:
 
-- **Tab bar.** Each open table has its own tab (Analyze, ERD and the Workbench are on the rail). Right-click a table's tab for **Compare with…**, **Rename** and **Close**. After the last tab: + starts a new table from a query (see below), the folder opens a file, and ≡ opens **Tables**, one list of the open tables, the closed ones and the tables in your Python sessions (see Tables, below).
+- **Tab bar.** Each open table has its own tab (the ERD and the Workbench are on the rail). Right-click a table's tab for **Compare with…**, **Rename** and **Close**. After the last tab: + starts a new table from a query (see below), the folder opens a file, and ≡ opens **Tables**, one list of the open tables, the closed ones and the tables in your Python sessions (see Tables, below).
 - **Title.** The dataset name, and its version from the second push on (a new push to the same dataset raises it). Beside it, the **steps strip**: how many steps the table has (a sort made by clicking a header counts), with Undo, Redo, Clear and Edit steps. Hover the count to see the steps in plain words, each with a remove button. The steps as code are the table's own read-only cell in the Workbench (see The Workbench: every table has its own cell).
 - **Application row.** Above the ribbon, on every tab: the project's group (its name, Save, Save as…, Close, **Autosave**) and **Zoom**. The **Tour** (a guided walk down the rail: it opens each place in turn and lights up the control it is talking about, with two small made-up tables it opens to show things on and closes again at the end; Escape stops it and brings you back) is on the **Projects** page (**Home** at the top of the rail); on your first visit a **New here?** bubble sits beside it.
 - **Ribbon.** Two rows under the Application row, each named for what its buttons act on. **Table** works on the whole view. **Column** works on the selected column or columns. A cell's tools are on its right-click menu. Buttons that have nothing to act on are greyed out, and the caption under each row name says what it is looking at.
@@ -114,15 +125,15 @@ The page has these parts:
 
 ### Getting around
 
-- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**), presenting (**Analyze**), then the project's history (**History**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
-  - **Every icon lands on a page**, in the tab you are in: Tables, Analyze and the ERD on the open tables' page; **Notebooks** and **Scripts** on their own pages (your documents of that kind as cards, the open ones first; on Scripts and Notebooks, above them, each open table's **Transformations**: its name, its steps in plain words, and a click opens its read-only cell; **New** and **Open…** are in the Workbench's top bar); **Blades** on the Scripts page's Blades pane; **Connections** and **Settings** on pages of their own over whatever you were doing (your open tables and kernels stay as they were). A card opens its document, and Back comes back to the cards.
+- **The rail** down the left of every page and window has an icon for each area, in the order you work: first **Home** (a house: the Projects page), then where the data comes from (**Connections**, **APIs**, **Environment**: everything the project holds, **Catalog**: the one place to browse tables), getting and shaping it (**Tables**, **ERD**), tools and building (**Blades**, **Scripts**, **Notebooks**), then the project's history (**History**), and **Settings** at the bottom. **Notebooks** and **Scripts** are two pages, each a window of its own: a notebook opens only on the Notebooks page, a .py only on the Scripts page. The Scripts page is a Python IDE: the project's code by module on the left (with each module's outline, the library's connections and APIs, and what the app generates), the Blades below it, the files as tabs; F12 goes to a definition (into an installed library: its file opens in a tab of its own marked **read-only**), Shift+F12 lists the references, F2 renames across the project, Ctrl+Shift+F searches every script, F11 is full screen (in the desktop app the window goes full screen too) and Ctrl+B folds the explorer. **Debug a script:** click the gutter beside a line (or F9) for a breakpoint; right-click there for a conditional breakpoint (it stops only when a condition holds) or a log point (it prints a message with `{values}` instead of stopping). The bug button (Ctrl+Shift+D) starts debugging: the script runs in its kernel and pauses at a breakpoint, its line highlighted, with the panel below: Call stack, Variables (unfold a value), Watch (expressions shown at each stop), Output, and the Debug console (type an expression to evaluate it where it stopped). F5 continues, F10 steps over, F11 into, Shift+F11 out, Shift+F5 stops. Right-click a module in the explorer (or F2, Delete on it) to **Rename…** it (every import of it in the project follows, shown first), **Duplicate** it or **Delete** it (to the trash); an `__init__.py` also renames, deletes or adds to its package, and **New package** is at the explorer's head. Point at an icon (or Tab to it) to see its name; the area you are in has a bar beside it. The arrow keys move along the rail and Enter goes.
+  - **Every icon lands on a page**, in the tab you are in: Tables and the ERD on the open tables' page; **Notebooks** and **Scripts** on their own pages (your documents of that kind as cards, the open ones first; on Scripts and Notebooks, above them, each open table's **Transformations**: its name, its steps in plain words, and a click opens its read-only cell; **New** and **Open…** are in the Workbench's top bar); **Blades** on the Scripts page's Blades pane; **Connections** and **Settings** on pages of their own over whatever you were doing (your open tables and kernels stay as they were). A card opens its document, and Back comes back to the cards.
   - **Right-click** any icon (or Ctrl+click, or middle-click) for **Open in a new window**: for Notebooks or Scripts a Workbench window of its own, for another screen.
-  - The rail is always there. The tabs along the top are only your open tables, and the Application row keeps the Tour and Zoom: Analyze, ERD, the Workbench, Settings, Connections and Blades are the rail's.
+  - The rail is always there. The tabs along the top are only your open tables, and the Application row keeps the Tour and Zoom: ERD, the Workbench, Settings, Connections and Blades are the rail's.
 - **The mark** (the red square at the top of the rail, on every page and window) takes you home: the **Projects** page, every project as a card (see Projects: a folder, below), with New project, Open project… and the Tour. It is a page of its own: the open tables' page is only your open tables, and with no table open it is the **New query** page (the same page the tab row's **+** opens, Ctrl+T): **Local tables** while a table is open, then each connection that runs SQL, with its kind and colour; click one (or arrow to it and press Enter) and a new query opens with **Query from** already set to it, the editor ready. Open a file is the folder button beside the **+**, and Ctrl+V pastes a table. From the Workbench, the blades page or the Key Finder window the mark brings the open tables' window to the front showing Projects (and opens it if you closed it). **Alt+Home** does the same. The app opens on Projects when no table and no project is open.
 - **The browser's Back and Forward** (Alt+Left, Alt+Right, or your mouse's back button) move between what you looked at: the tabs, the Settings and Connections pages, a connection's detail and its forms, a kind's page of documents, a blade's screen. Back closes the dialog on top first, and walks out of Connections one form at a time, so it never leaves the app by surprise. An agent's question (Allow or Deny) stays until you answer it.
-- **Reload** (F5 on the Tables page) keeps what you were looking at, Analyze, a table or a Connections form, because each is in the address. Bookmark one to come straight back to it.
+- **Reload** (F5 on the Tables page) keeps what you were looking at, a table or a Connections form, because each is in the address. Bookmark one to come straight back to it.
 - **Back buttons** say where they go ("← Connections", "← Add connection", "← sales"), and a place two levels deep shows its trail, each step a link: **Connections › Add connection › PostgreSQL**.
-- **The browser tab** names the place: the table's name, "Analyze", "Workbench · sales.ipynb", "Blades · Warehouse › sales › orders".
+- **The browser tab** names the place: the table's name, "Workbench · sales.ipynb", "Blades · Warehouse › sales › orders".
 
 ### Choosing a file or folder
 
@@ -142,14 +153,14 @@ An agent never opens a file dialog on your screen: it passes paths to its comman
 A project is a **folder**: its notebooks, scripts, apps and structures are ordinary files you can open in
 any editor, and the whole folder can be a Git repository (share it, review it, branch it). The app keeps
 its own state beside them in a hidden **.sab** folder (plain text that reads well in a diff): the open
-tables with where each came from and its steps, Analyze and its saved dashboards, the
+tables with where each came from and its steps, the
 relationships, and where your windows were. Run `swissarmybench open <folder>` to open one from a
 terminal (it starts the app when it is not running).
 
 - **The Projects page is the Project Explorer** (the mark, or Alt+Home, brings it): every project in one
   place, as cards: the ones in your **projects folder** (Settings: **Projects folder**; by default
   *Swiss Army Bench Projects* in your home folder) and every project you opened from elsewhere. Each card
-  shows its name, its type (Analysis, Accounting or Power BI; an older Streamlit or Power Apps
+  shows its name, its type (Analysis; an older Streamlit, Power Apps, Accounting or Power BI
   project says it can no longer be opened), when you last opened and changed it, its folder (hover
   for the whole path), what it holds, and its Git branch when it is a repository. A click opens it; its
   **⋯** menu has Open, **Show in folder**, **Copy project to…**, **Rename**, **Move left/right**,
@@ -185,8 +196,7 @@ terminal (it starts the app when it is not running).
   again: the first Save asks **Keep its rows** for each one (off unless you tick it). Kept rows go into
   `.sab/data/`, which the project's `.gitignore` leaves out: data is sensitive. Remove that line to
   commit them on purpose. No password, token or secret is ever written.
-- **The project's own:** its documents, tables and their tabs, Structures, Analyze and its saved
-  dashboards. Your connections, APIs, key vaults, blades and variables are your **library** (below), and
+- **The project's own:** its documents, tables and their tabs and Structures. Your connections, APIs, key vaults, blades and variables are your **library** (below), and
   every project has them. In the Workbench, **In this project…** lists its documents, and **Import…**
   copies notebooks, scripts or apps in from another project (its folder) or a single file.
 - **Passwords stay on each computer.** A connection names where its password comes from (your keyring,
@@ -278,7 +288,7 @@ Each kind of Workbench document has its colour: app pages violet, notebooks blue
 
 ![The Settings window: the theme, the setup prompt with its copy button.](images/02-preferences.png)
 
-Two settings sit beside what they change. **Column profiles in the headers** (each column's distinct count, blanks and a small histogram) is the small button in the table's top-left corner, above the row numbers. **Zoom** is in the Application row and covers the whole page, Analyze included.
+Two settings sit beside what they change. **Column profiles in the headers** (each column's distinct count, blanks and a small histogram) is the small button in the table's top-left corner, above the row numbers. **Zoom** is in the Application row and covers the whole page.
 
 The "Connect an agent" box holds a prompt you can copy into Claude Code or another agent that has a shell. It tells that agent how to add the Swiss Army Bench MCP server.
 
@@ -349,10 +359,6 @@ Profile in the Table row profiles every column at once, with the type, blank cou
 
 ![The whole-view profile: one row per column with its type, blanks, distinct count and minimum.](images/08-table-profile.png)
 
-### The analyses are on the Analyze page
-
-The Tables page has no analysis on it any more (the fit test, outliers, odds, find predictors, regression, time series, forecast and tie-out moved): see **Analyze** below. A column's quick **Profile** stays here, and so do **Profile to Analyze** and **Distinct values to Analyze** on a column header's right-click menu.
-
 ### Auto width
 
 Auto width in the Table row fits every column to its header and the rows on screen. The same button in the Column row fits only the selected columns.
@@ -371,7 +377,7 @@ Double-click a cell that holds a long text or a JSON value, or press Enter or F2
 
 Export in the Table row writes the table as CSV, text, Excel or Parquet. The file is built from the table's steps, so it matches what you see. Choose a download or the export folder.
 
-The zoom control in the Application row changes the text and row size of the whole page: the table, the ribbon and Analyze. Ctrl+= and Ctrl+- step the zoom, and Ctrl+0 resets it to 100%.
+The zoom control in the Application row changes the text and row size of the whole page: the table and the ribbon. Ctrl+= and Ctrl+- step the zoom, and Ctrl+0 resets it to 100%.
 
 ## Comparing two tables
 
@@ -410,143 +416,10 @@ The Compare row in the ribbon switches the mode.
 - **Anti join** shows only the keys with no match on the other side. Choose both sides, only the left table or only the right table.
 - **Cross compare** keeps each table on its own rows. Click a row on one side to filter the other side to that key.
 - **Diff** lines the two tables up as Outer join does and keeps only the rows that differ: a changed cell in a column both tables have (names matched ignoring letter case, the keys left out), or a key on one side only. Changed cells are marked on both sides. The Compare row says how many matched rows differ and has a button per changed column with its count ("price 280"): click one to see only the rows where that column changed, and again to go back. **How values compare…** sets a tolerance for numbers (an amount, or a percentage of the left value), whether text ignores spaces at either end (on) and letter case (off), and which columns are compared; a blank equals a blank, and an empty text is a blank. **Every row** goes back to Outer join.
-- **Tie-out** (do these two tables add up the same?) is an analysis now: **Do two tables add up the same?** on the Analyze page.
 - The ribbon's counts (matched, only on one side) follow each table's steps.
 - In **Diff**, each side shows only its key and the columns that differ, so the changes are in front of you; **Only differing columns** in the Compare row (on to start) switches every column back on. Both halves scroll sideways together and start at the first column that differs; a column's own button takes both halves to it.
 - A compare survives a reload of the page: the two tables come back side by side, in the same mode.
 - **Stop compare** returns to two independent tables. The side-by-side view stays, with no keys.
-
-## Analyze
-
-Analyze (on the rail; it was called Visualizations, and the Sandbox before that) is where every analysis is run and where every result lands: a toolbar of the analyses across the top, and under it one board for every table, where charts, notes, result tables, Mermaid diagrams, Plotly and Vega-Lite figures and images live. Each card names the table it is drawn on; a card that belongs to no table (an analysis's result, a note added here, or anything from Python) says where it came from, and stays when tables close.
-
-**Resize a card** by dragging the grip in its bottom right corner: it snaps to the dashboard's twelve columns and rows, and the chart inside redraws to fill it. With the grip focused, the arrow keys do the same (left and right for width, up and down for height); a double-click returns the card's usual size. Sizes are kept in this browser.
-
-To add a chart, press Add chart. Choose the table, the chart type, the column for the X axis, the aggregate (such as sum) and the column for the Y axis. To add a note, press Add note, give it a title and write its text in Markdown.
-
-![The Analyze board with a bar chart of summed quantity by product and a note with a title and a short list.](images/16-analysis-sandbox.png)
-
-Clicking a bar in a chart filters the table to that value. Each card has a pin, a zoom button for a larger view, and a remove button.
-
-### Running an analysis
-
-The toolbar has a button for every analysis, by group, each with its everyday question and its technical name under it:
-
-| Group | Button | What you get |
-|---|---|---|
-| Describe | **What can I do with a column?** | The table's columns; pick one and only the analyses that fit it show, as big buttons that run in one click. |
-| Describe | **What is in this table?** (profile) | Every column's type, blanks, different values and range, in one table. |
-| Describe | **Check this table** (data shape check) | The three analyses that suit the table best, each one click, and every other one with why it fits or not. |
-| Test | **Do the first digits look natural?** (Benford's law) | In natural amounts about 30% start with 1 and under 5% with 9; numbers someone made up rarely do. With Nigrini's conformity rating. |
-| Test | **Is each value as common as expected?** (fit test) | Whether some values turn up more or less often than they should: every value equally common, or as common as in another open table. |
-| Test | **Are these two related?** (chi-square test) | Whether two columns go together, and the combinations furthest from chance. |
-| Test | **Find unusual values** (outliers) | Values far from the rest (robust by default; within each vendor, store or month if you say), or values seen far too often or too rarely. **Show these rows** and **Exclude these** on the result add the step. |
-| Test | **How likely is each value?** (odds) | Each value's share and odds; with a yes/no outcome, each value's rate of it against the rest and its odds ratio with a 95% range. |
-| Test | **What explains this?** (find predictors) | Every other column ranked by how much it tells about this one (Cramér's V), identifiers and dates skipped, columns that say the same thing marked. |
-| Model | **Predict a number** (regression) | How much each column moves the target, the others held steady, with ranges; a yes/no target gets a logistic one (odds ratios). |
-| Model | **What if…?** (what-if) | The prediction for one row you describe, with its range. |
-| Time | **Spot the trend and the seasons** (time series) | The trend, the season, the periods that stand out and where the level stepped. |
-| Time | **What comes next?** (forecast) | The periods ahead with 80% and 95% ranges, checked on the last periods held back. |
-| Compare | **Do two tables add up the same?** (tie-out) | Per group, whether both tables' rows and totals match, and which groups are off. |
-| Compare | **Which columns join two tables?** (Key Finder) | The column pairs that share values, how much of each side, and the table's likely key. |
-| Yours | each of your analysis blades | Your own analysis, run on the table (see Analysis blades). |
-
-A button opens its form in a panel **beside** the board, so the board stays in view. The form asks as little as it can:
-
-- **The table is already picked**: the table you came from, else the one Analyze last used, on one line with its steps and rows ("orders, with 2 steps · 12,400 rows"). **Change** picks another open table, or **Find data…** for a connection's.
-- **The columns are picked for you** and shown as chips, each saying why ("the only date column", "the likeliest, by its name"). Open a chip to pick another: it lists only the columns that fit, each with its type and a few of its values, and under **Does not fit** every other column with the reason ("region: is a text column: amounts needs a number column"). An identifier (a name ending in id or key, or a different value on every row) is never offered as a measure.
-- **One sentence says what will run**: "Test whether amount follows Benford's first-digit law, on 12,400 rows of orders."
-- **Run.** The form is covered while it runs, with **Cancel**; an error stays in the form, in the same shape as everywhere else.
-- **More options** holds everything else, each with its default and one line of what it means.
-- The columns and options you last ran come back the next time you open that analysis on that table.
-
-![An analysis's form beside the board: the table line, the columns as chips, one sentence and Run.](images/analyze-form.png)
-
-**Every result lands on the board by itself**: its note (the verdict in words, the key rows as a table, the cautions) and its chart appear at the top, come into view and are briefly outlined. There is no Send step. Under the result's note:
-
-- **Show the math**: every number worked out step by step, as a note beside it.
-- **Open as table**: the result's table in a tab of its own.
-- **Copy code**: the analysis as Python for a notebook (the table's steps as DuckDB SQL, then one `swissarmybench.stats` call), on the clipboard.
-- **The next tool**: "Predict it from these", "Test the two together", "What comes next?", "Show these rows".
-- **Run again…**: the form reopens filled with what it ran with; change something and run.
-
-### What your data should look like
-
-Each analysis has a **data contract**: which kinds of column it takes (a number, a whole number, a date, a text category, a yes/no), how many, what each must be (not an identifier, at least two values, values spanning 10s to 1,000s for Benford's law) and how the table is shaped ("one row per order, not totals"). **What your data should look like**, folded at the foot of the form, shows it: the shape in a sentence, each slot in plain words, and a small made-up table with the slots' columns marked. **Try it on this sample** opens that sample as a table and runs the analysis on it, so you can see what comes out before you bring your own data.
-
-### Make it fit
-
-When the table does not fit, the form says what is missing in one sentence and how to make it fit:
-
-- **Read amount as numbers**: a text column whose values are numbers ("1,240 of 1,250 values are numbers (10 become blank)").
-- **Read when as dates**: a text column of dates, read in one style for the whole column (year-month-day, month/day/year or day/month/year); when both of the last two read every value, both are offered and you choose.
-- **Group ordered by month**: a date column as a category of months.
-- **Keep the 10 most common**, the rest called Other: a text column with too many different values.
-- **Leave out rows with no value**, **Keep amounts above zero**.
-- **Make a yes/no column**: from Y/N, yes/no, true/false and 1/0 in any spelling, or from one value of a text column ("late, or not").
-- **Total amount by month** or **per customer** (for Find unusual values: unusual months or customers instead of unusual rows).
-
-Each says how many rows it touches and has **Apply**. Nothing is applied by itself. A fix is added to the table as its own **steps**, which you see in the steps strip and can undo there; your original rows never change. **Check this table** ranks every analysis for the table: fits now, fits after its fixes (the button says so: "Read when as dates and run" applies the fix and runs in that one click), or does not fit, with the reason.
-
-![Make it fit: what is missing in one sentence, and the fix with Apply.](images/analyze-make-it-fit.png)
-
-### Analyze as a report
-
-- **Move a card** by dragging its title bar onto another card (the left half puts it before, the right half after), or with Move earlier and Move later in its **⋯** menu.
-- **Notes** are markdown: headings, **tables** (`| Region | Late |` rows under a `|---|---:|` rule; numbers line up right), lists, `code`, and `>` cautions. Double-click a note (or Edit note in its menu) to change it, an analysis's note too: add your own reading of the result.
-- **Page view** shows Analyze as **letter** or **letter landscape** pages, edges drawn, cards in their order; a card never splits across pages, and **Start a new page here** (in a card's menu) begins a page with it. Notes grow on paper so no text is cut.
-- **Print to PDF** prints exactly those pages: choose Save as PDF in the print dialog. A dark theme prints on light paper.
-- **Export markdown** saves all of Analyze as one `.md` file: every note as its markdown, tables as markdown tables, every chart and diagram as a picture inside the file. Ready to keep, or to hand to an AI model to help read it.
-
-### Analyze's theme
-
-Analyze can wear a theme of its own, apart from the table's: pick one from the theme menu in its toolbar. Its cards, charts, Page view, the PDF and the markdown export's pictures all take it; the table keeps the app's theme. There are twenty: **high contrast light and dark** and **colourblind-safe light and dark** (Okabe and Ito's eight colours) first, then Steel light and dark (the app's own), Paper (made to print), Ink, Arctic, Sand, Meadow, Rose, Mint, Sunrise, Graphite, Midnight, Forest, Slate, Plum and Carbon. **Theme: follow the app** goes back to the app's theme (and prints on light paper as before).
-
-Every theme is readable: text stands at least 7:1 against its background, quieter text 4.5:1, and chart colours and lines 3:1. **Import theme** takes a theme file of your own (`{"name": "Harbour", "dark": false, "tokens": {"bg": "#f4f8fb", "fg": "#14202b", "accent": "#0b6e99", "cat": ["#0b6e99", "#c2410c"]}}`): colours left out come from the light or dark base, and any colour too faint for its place is darkened (or lightened) just enough. Imported themes are kept until you remove one (**Remove this theme**, beside the picker while an imported theme is chosen; the 20 built-in themes stay); **Export theme** saves the one in use as a file to share or start from. An agent can propose a theme too: it shows marked as proposed, and **Keep this theme** keeps it. A saved dashboard remembers its theme.
-
-### Saved dashboards
-
-**Dashboards…** on the Analyze board' toolbar saves Analyze under a name: every card as it is drawn now, its size and place, a chart's points and a query table's rows included, so the dashboard opens even when its tables are gone. Saving again under the same name adds a version (the last 60 are kept); **History** lists them, newest first, with their cards, and **Open this version** brings one back. Opening replaces the cards on Analyze (it asks first). A chart or query whose table is open draws live on it; one whose table isn't shows what it showed when saved ("As saved") and turns live by itself once that table is pushed again. Nothing is saved unless you press Save; dashboards live in your Swiss Army Bench folder (`~/.swissarmybench/dashboards`). An agent can list a dashboard's versions, never save, open or delete one.
-
-### Sending things to the Analyze board
-
-Anything that shows details can go to the Analyze board, as a readable note and, where there is one, a chart beside it:
-
-- **Every analysis** lands by itself: there is nothing to send.
-- **Right-click a cell**: Send value to the Analyze board, Send the row to the Analyze board (each column and its value), Keep these, Exclude these, View value, Copy.
-- **Right-click a column header**: Profile to the Analyze board (its numbers, most common values and a histogram), Distinct values to the Analyze board (the Analyze page's own count of them), Profile.
-- **Send to Analyze** also sits on the column profile, the whole-table profile, the value viewer and the Key Finder.
-
-### From Python: sab.analyze
-
-`sab.analyze(thing, "Title")` puts anything visual from your own Python on the Analyze board:
-
-```python
-sab.analyze(fig)  # matplotlib or seaborn: a picture
-sab.analyze(plotly_fig, "Sales by month")  # Plotly: drawn live, in the theme
-sab.analyze(chart)  # Altair: drawn as Vega-Lite
-sab.analyze(frame, "Top stores")  # a DataFrame or Arrow table: its first 100 rows
-sab.analyze("## Findings\n- North leads")  # Markdown: a note
-sab.analyze("chart.png")  # a file: a picture, .md, .mmd
-sab.analyze(text, kind="mermaid")  # Mermaid or Plotly text
-sab.analyze(fig, key="monthly", size=(8, 10))
-```
-
-`key=` names the card, so running the cell again replaces it where it is, at the size you gave it, instead of adding another. `size=(w, h)` is 2 to 12 columns by 3 to 30 rows. Nothing is drawn automatically: the script decides what is worth showing.
-
-`sab.analyze` also runs every analysis, by the same contracts and the same checker as the page:
-
-```python
-sab.analyze.benford(invoices)  # the columns picked as the page picks them
-sab.analyze.odds(orders, column="region", outcome="late")
-sab.analyze.forecast(sales, horizon=3)  # options by their names
-sab.analyze.tie_out("orders", other="ledger")  # an open table by its name runs in the app
-sab.analyze.check(orders)  # which analyses suit this table, and its fixes
-sab.analyze.contract("benford")  # the analysis's data contract
-sab.analyze.sample("benford")  # its made-up sample, as a DataFrame
-```
-
-On a DataFrame the analysis runs in your own Python (the function `swissarmybench.stats` has, so the numbers are the page's) and returns a plain dictionary; when the app is running its cards land on the board too (`board=False` keeps them off). A table that does not fit raises `ValueError` with what is missing and how to make it fit.
 
 ### How an agent sees the open tables
 
@@ -585,13 +458,13 @@ A saved set of relationships is a **relationship set** (it was called a tang unt
 **Saved sets** at the top lists every set found, searchable by name, description, tag or author, with how many of its tables you have open. **Apply** uses one (merged into what you use now; the toast says if it changed a join you had, with **Undo**). **Check** runs a set against your tables before you trust it. Its **⋯** menu **Renames** it (its file too), **Exports** it, or **Deletes** its file (a built-in set cannot be deleted). **Import relationships** opens a set's file: you see what it holds and what it would change before applying it, and can keep it in your saved sets or share it. **Export** downloads the joins in use as a `.relationships.json` file. Older `.tang` files still read for this release. Ordinary JSON files in those folders are left alone; older model files (`~/.swissarmybench/models`, `SWISSARMYBENCH_MODELS`) still work.
 
 
-Draw diagram adds a copy of the diagram to the Analyze board; the ERD tab always shows the joins in use. Tables are matched by the names you pushed them with, so push with the names the set uses. An agent can do all of this for you too (its delete of a saved set waits for your Allow).
+The ERD tab always shows the joins in use. Tables are matched by the names you pushed them with, so push with the names the set uses. An agent can do all of this for you too (its delete of a saved set waits for your Allow).
 
 ## The ERD tab
 
 With a project open, the ERD draws only the tables the project uses: the open tables, the project's tables, and the tables its notebooks and scripts name (a `%%sql` or `%%dax` cell, `sab.sql`, `sab.read`, `[Connection].table`). A join is drawn when both its tables are used. **Tables in this project** (the default) and **All tables** switch between them, and beside them it says how many are not drawn ("34 more tables from FI-Atlas are not used in this project."). Nothing is removed: importing forty foreign keys keeps all forty, and **All tables** draws them. The Relationships window's **In use now** has the same switch. With no project open, the ERD draws the open tables as before.
 
-The ERD (on the rail, after Analyze; it was called the Diagram) draws the keys and joins between the open tables as an entity relationship diagram: one box per table holding only its key columns (PK for a primary key, FK for a column a join uses), with crow's-foot lines showing one-to-many and one-to-one joins. A line's label is the join's note, such as an outlier or a caveat about how it matches; joins without one carry no text. In a star schema the central table is drawn in the middle, with its spokes above and below it.
+The ERD (on the rail; it was called the Diagram) draws the keys and joins between the open tables as an entity relationship diagram: one box per table holding only its key columns (PK for a primary key, FK for a column a join uses), with crow's-foot lines showing one-to-many and one-to-one joins. A line's label is the join's note, such as an outlier or a caveat about how it matches; joins without one carry no text. In a star schema the central table is drawn in the middle, with its spokes above and below it.
 
 ![The ERD tab with no relationships yet, offering Find relationships, Import relationships and Manage relationships.](images/18-erd-empty.png)
 
@@ -603,10 +476,6 @@ With no relationships for the open tables it says so and offers these ways in:
 ![The ERD for orders, orders_v2 and customers, with the keys and the crow's-foot joins between them.](images/19-erd.png)
 
 The diagram is fitted to the window as it is drawn, and follows the window's size. **Actual size** shows a large diagram at its own size (it then scrolls); **Fit** puts it back.
-
-**Export to Power BI…** makes the tables the ERD shows into a Power BI Project that Power BI Desktop opens with a double-click: each table with its columns and how it is read (its Power Query: from its database, file, lake, SharePoint list or Dataverse), and the relationships between them. You build the report in Power BI Desktop. The dialog lists the tables with a tick each; a table Power Query cannot read (pasted, or pushed from Python) says so, with **Include its rows** to send its rows with the model. A database table's steps go as the database's own SQL when they can (else the table goes as it is, said); a file is read as it is. Of two joins between the same tables, one stays active, as Power BI wants; a join on two columns, or between columns of different types, is left out and said. With a project open it is written into the project's `powerbi/` folder (shared in Git like the rest; Power BI's own cache is ignored), then **Open in Power BI Desktop** (on Windows) or **Show its folder**; with no project open it downloads as a zip. A `${NAME}` becomes a Power Query parameter; no password is ever written: Power BI Desktop asks for it. (Export to Power BI is built in, with the **Power BI** feature.)
-
-**Use an existing report's pages**: drop a `.pbix`, `.pbit` or `.pbip` on the dialog (or **Choose file…**) and its pages, visuals and theme go into the export, pointed at your model. Each field the report uses is listed: the ones found in your model by name are ticked; for the rest, pick one of your columns or **Leave it** (Power BI then shows that field as broken). The report's measures come along with their column names rewritten; one that names a column you did not map is said and left out. The file you dropped is never changed.
 
 ## The Workbench
 
@@ -665,8 +534,7 @@ their own, run in an IPython kernel on this computer.
 - **The status bar** is for the document in front: its kernel (click for Interrupt and Restart; it
   says its state only while it is not ready), its environment, the cursor, and **Console** and
   **Variables**, which open the console under the groups and Variables on the right. Both start
-  closed; running a script opens the console. A picture or chart a run draws has **Send to Analyze**:
-  Analyze is where they gather. Splitters can be dragged, or focused and moved with the arrow keys.
+  closed; running a script opens the console. Splitters can be dragged, or focused and moved with the arrow keys.
 - **Running a script:** F5 runs the file as Python would (`__name__ == "__main__"`, `sys.argv`,
   multiprocessing), saving it first. Ctrl+Enter (or Shift+Enter, F9) runs the whole statement at the
   cursor, a `for` block or a function, then moves to the next one. Run to here and Run from here are in
@@ -779,7 +647,7 @@ Click a card for its **detail**:
   - **Keystore:** the keystore file (**Browse…**: `.keystore`, `.jks`, `.p12`, `.pfx`; PKCS#12, JKS or JCEKS, told by its contents, not its name). A JKS or JCEKS keystore needs the `pyjks` package (the form's **Install**). **Keystore alias** names the entry when the file holds more than one key. Its password is **TRINO_KEYSTORE_PASSWORD**: from an environment variable of that name, this computer's keyring, or a key vault; never in the code.
   - **Test connection** signs in with the certificate: "It works: signed in." A wrong password, a file with no private key, an unknown format or a missing file is said in words.
 - **A certificate or keystore file from an environment variable:** under any certificate or keystore file (Trino's keystore and certificate file, a PostgreSQL `sslrootcert`, a client certificate or key), choose **From an environment variable** instead of **Path**. The name is suggested (**TRINO_KEYSTORE_PATH** for the keystore, otherwise the connection's name and the setting's: **WAREHOUSE_CERTIFICATE_FILE**) and can be changed; the path you chose stays as the default on this computer. Wherever the variable is set, its value wins.
-  - **In an Azure Function app:** put the keystore file in the function app, then in its **Configuration › Application settings** add **TRINO_KEYSTORE_PATH** set to the file's path there, and **TRINO_KEYSTORE_PASSWORD** (a value, or a Key Vault reference: `@Microsoft.KeyVault(SecretUri=...)`). **Export as one script** and a script's **Run settings** list both; the file itself is never copied into the export.
+  - **In an Azure Function app:** put the keystore file in the function app, then in its **Configuration › Application settings** add **TRINO_KEYSTORE_PATH** set to the file's path there, and **TRINO_KEYSTORE_PASSWORD** (a value, or a Key Vault reference: `@Microsoft.KeyVault(SecretUri=...)`). A script's **Run settings** and the project's connections.py list both; the file itself is never copied.
 - **A Power BI workspace:** one connection reaches every dataset (semantic model) in the workspace, each read with DAX. Fill in the **Workspace id** (it is in the workspace's address in Power BI: `.../groups/<workspace id>/...`); the form asks for no dataset. Then choose how to sign in:
   - **App registration, from a key vault** (the first choice): the **Tenant id**, the **Client id** and the **Client secret** each start on **A key vault**; pick each one's entry from **Entry in the vault**. The connection then reads them by name, so the same notebook runs in an Azure Function whose Key Vault references put those names in its environment. This way needs no package installed.
   - **App registration, ids typed here:** type the tenant id and the client id; only the client secret comes from a vault, an environment variable or this computer.
@@ -829,7 +697,7 @@ Click a card for its **detail**:
   (`https://<name>.crm.dynamics.com`: Power Apps, Settings, Session details), then choose how to sign in:
   - **As you** (the first choice): the Azure command line's sign-in (`az login`), else Microsoft's
     sign-in window. It needs `azure-identity` (the form's **Install** button), and its catalog waits for
-    first use. In Azure (an exported script in a Function App) it signs in as the app's managed identity.
+    first use. In Azure (the project's code in a Function App) it signs in as the app's managed identity.
   - **Managed identity:** for a run in Azure (a Function App, App Service or VM); fill in a **Client
     id** for a user-assigned identity. It needs no package. The identity must be an application user of
     the environment.
@@ -881,8 +749,8 @@ Click a card for its **detail**:
 - **An Azure Key Vault signs in** **As you** (the Azure command line or Azure PowerShell) or as a
   **Managed identity**, for runs in Azure (a Function App, App Service or VM; fill in a client id for a
   user-assigned identity). Nothing is entered on this computer to open a vault: an app registration
-  (Power BI's, say) lives in the vault, as entries other connections use. An exported script reads the
-  vault the same way, with no package installed (Export as one Python script, below).
+  (Power BI's, say) lives in the vault, as entries other connections use. The project's connections.py reads
+  the vault the same way, with no package installed.
 - **Every Workbench kernel starts with those variables set.** `os.environ["WAREHOUSE_PASSWORD"]` works in any notebook or script, and so does a connection whose password is `secret("WAREHOUSE_PASSWORD")`. The Variables pane's Environment section shows each one as set or not set, never its value. A vault that cannot be read (signed out of Azure, say) says so when the kernel starts, and the kernel starts without its variables.
 - No vault yet? Choose **A key vault** for a password and press **New vault**: the connection's form waits and comes back with the new vault in its list.
 
@@ -960,11 +828,10 @@ The rail's **APIs** icon (after the ERD) is every API you added, from this compu
 
 - **Write rows with this call** (on a POST, PUT, PATCH or DELETE): pick an open table; each request field (the body's, nested ones too, and the parameters) takes a column (matched by name to start with) or a value; a required field left out is named and stops the run. **Dry run** shows the first three requests exactly as they will be sent, the rows and the calls, and sends nothing. **Send** writes them one at a time (or **One call for many rows**, where the API takes a list), slowing down when the API says so. The results open on the Tables page and in Structures: each row's status, the new id, the error; Retry the failed rows sends only those. **Save as web call** keeps the mapping in a blade.
 
-- **What it answers** (each operation, under its inputs): what the app has learned the operation answers, read from its real answers, not only its document: its kind (a list of records, one record, a value, a file), what it maps to (a table or an open table, a detail card or a form, a metric, a download), and each field with its type. Until it has been called it shows what the document declares, marked so. **Discover** (at the foot of an API) learns every read operation at once: it asks you first, then calls each one once at its smallest page, never one that changes anything; what was learned shows on each operation. Only the shape is kept (field names and types, beside the API in your library), never a value. Once it has been called in the open project, its line adds how its calls went ("12 calls · usually 140 ms"; rest on it for the rest).
+- **What it answers** (each operation, under its inputs): what the app has learned the operation answers, read from its real answers, not only its document: its kind (a list of records, one record, a value, a file), what it maps to (a table or an open table, a detail card or a form, a metric, a download), and each field with its type. Until it has been called it shows what the document declares, marked so. Only the shape is kept (field names and types, beside the API in your library), never a value. Once it has been called in the open project, its line adds how its calls went ("12 calls · usually 140 ms"; rest on it for the rest).
 - **When an API changes**: a field it stopped sending is empty (and marked **missing**), a new one appears (**new**), a number that now comes as text still reads as a number (**retyped**), and the line above says what changed and since when, once. A field that looks renamed (`customerNo` for `customer_id`) is offered: **Use it** or **No**, remembered. Nothing breaks unless code said a field is required.
-- **Run** calls it with its saved inputs and says what came back. **Build** puts it where it is used: a **Notebook cell** goes at the end of the open project's `data.ipynb` and the Notebooks page opens on it (`sab.run("Shop", "list_orders", {...})`, its records as a table with `sab.records(answer)`); a **Script function** asks which script (one of the project's, or a new one: `api_functions.py`) and the Scripts page opens on the function. With no project open the code is shown to copy. Nothing is built until you pick it.
-- **Discover** (at the API's foot) calls each read endpoint once to learn what it answers. It asks first; your **Allow** is remembered for that API (it is kept with the API in the library, so a team's library shares it) and said beside the button: **Discover allowed since <day>**, with **Take it back** (the next Discover asks again). Your agent's discovery uses the same Allow.
-- **Every call goes through one adapter** (`api_adapter.py`): a notebook cell's `sab.run`, a script function and the agent's `actions` call an API the same way, and an exported script carries what it needs to make the calls.
+- **Run** calls it with its saved inputs and says what came back. (**Build** and **Discover** went with API building, 2027-01-01: `sab.run` and `sab.records` with them. The API's tables stay.)
+- **Every call goes through one adapter** (`api_adapter.py`): the page's Run, an API's tables and the agent's `actions` call an API the same way.
 
 ## Structures
 
@@ -974,7 +841,7 @@ A JSON, YAML, XML or TOML **file** is edited in one place, its tab on the **Scri
 
 - Each open structure is a tab. Its **tree** and its **text** sit side by side (or one of them). Click a node to see its path (`$.orders[3].lines`; **Copy path**). **Search** marks the words and unfolds the way to them.
 - **Steps**, on the Tables page's: **Pick** (the tree becomes that branch), **Filter…** a list on a field, **Sort…**, **Flatten** a list of records (dotted keys), **Add key…**, **Rename key…**, **Set value…**, **Remove**; a double click in the tree sets a value or renames a key. Each step is in the strip (× removes it); **Undo** and **Redo**. The original is never changed until **Save**; while there are steps the text shows their result and is read-only.
-- **Open as table**: a list of records at any path becomes a table (SQL and the Analyze page work on it).
+- **Open as table**: a list of records at any path becomes a table (SQL works on it).
 - **Save** writes an answer's or a paste's file (once it has one); **Save as** picks JSON, YAML, XML or TOML (TOML has no null: it says so) and goes in the project's `structures/` folder, which is the project's own and opens again with it. YAML needs PyYAML (the app offers to install it). XML with a DOCTYPE or an entity is refused.
 - An API's answer has **Run again** (the same call, your steps kept), **Return as table…** on a list, and **Lineage**: the call (what was sent, and when), the structure, each step, each table made from it, and the notebook and script cells that read it.
 - In code: `sab.structure("gates")` is a saved structure's value, `sab.structure_table("payload", "$.orders")` its records as a DataFrame.
@@ -1077,7 +944,7 @@ What you can do there:
   that goes there: tabs, notebook and script cells by number, analyses, the ERD,
   tables made from it.
 - **Open** (Enter or a double click), **Insert into code**, **Copy SQL name** (a table's), **Rename…** (F2), **Keep with the
-  project** (a table's rows saved in the project's `.sab/data/`, never shared in Git), **Make a sandbox variant…**,
+  project** (a table's rows saved in the project's `.sab/data/`, never shared in Git),
   **Send to the agent**, **Remove…** (Delete). Removing a table closes it and its tabs; tick **Also delete it in
   Python** to delete its variable too. **Clear…** takes what you tick; kept tables, settings and libraries stay.
 - **Libraries**: **Pin** keeps a library at its version (`name==version` in requirements.txt); **→ x.y** updates
@@ -1227,7 +1094,7 @@ place to release: the Releases page has no button of its own and points here.
 changed and made since the app started, each line a link to the thing; **Everyone / Me / The agent** and **Changes**
 filter it; with nothing yet it offers Launch Claude.
 
-- **Follow the agent** (a switch at the top, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a card opens Analyze scrolled to the card, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
+- **Follow the agent** (a switch at the top, on unless you turn it off; kept across restarts): each thing the agent does comes to the front in the open tables' window: a relationship it adds opens the ERD with the new line highlighted, a step brings its table back with the steps count pulsing. A cell it adds in the Workbench is scrolled to and highlighted there. The highlight is a soft pulse in the theme's accent (a still outline if your system asks for reduced motion).
 - **Never while you type**: if you are typing in a box, have a dialog open, or are reading History, Settings or Connections, nothing moves; the move waits until you leave the box, and the History icon shows a count of what arrived.
 - **Follow off**: nothing moves at all; the entries arrive in History and the icon counts them until you open it.
 - Never a cell value, a row or a password in the history: a difference's lines that look like they hold a secret are masked. In SQL the history is four read-only tables: `SELECT * FROM [History].changes` (and `sessions`, `comments`, `releases`). The agent reads and searches it (`history`), says what it is about to do, comments, and restores only on your Allow; it cannot turn Follow on or off.
@@ -1257,18 +1124,18 @@ columns appear as `table#1`, `col#3`.
 
 **Blades** on the rail opens the Scripts page's **Blades** pane, below its files; a blade opens there as a tab. The old blades page's address (`/catalog`, `/catalog?blade=<name>`) goes there too. The pane's **…** holds **Import blades…** (you review each first), **Import from a project…**, **Export every blade** and **Blade folders…**. A connection's tables are on the **Connections** page (its tree) and in the **Data Explorer**; the blades page has no catalog panel.
 
-- **A blade** is any Python that reaches outside Python to load something: a table, an API, a vault, an analysis. Each blade is a `.blade.py` file in your library (or a blade folder), and its screen is an IDE where you write it. Press **New blade** and pick what it starts as (**A table (a DataFrame)**, **Any code**, **Secret blade**, **Snippet**, or an analysis): the file is made in the library's `blades/` folder and opens in the IDE. If you edit the file in your own editor instead, the IDE takes the change at once; with unsaved changes of yours it asks **Reload** or **Keep mine**. Connections are added on the Connections page. Then in any Python: `conn = sab.blade("Warehouse")`.
+- **A blade** is any Python that reaches outside Python to load something: a table, an API, a vault. Each blade is a `.blade.py` file in your library (or a blade folder), and its screen is an IDE where you write it. Press **New blade** and pick what it starts as (**A table (a DataFrame)**, **Any code**, **Secret blade**, **Snippet**, or an analysis): the file is made in the library's `blades/` folder and opens in the IDE. If you edit the file in your own editor instead, the IDE takes the change at once; with unsaved changes of yours it asks **Reload** or **Keep mine**. Connections are added on the Connections page. Then in any Python: `conn = sab.blade("Warehouse")`.
 - **The blade's IDE:** one slim bar at the top: **Back**, the name (a dot while something is unsaved), **Cancel** (back to the file; it asks first if you changed anything), **▶ Run** (F5 or Ctrl+Enter; **Stop** while it runs), **Properties**, and **…** (**Show its file**, **Export**, **Remove**). The editor completes names, shows signatures and help on hover, and underlines problems as you type (the Workbench's own, with Copilot's suggestions when that extension is on). **Run** runs the blade as Test does (its own Python, its passwords and vaults) with what is in the editor, saved or not: the panel at the bottom opens on **Output** (what it prints), then **Result** (a table with its row count and **Open as table**, or a value's text; a failure shows the error panel and marks the line). **Problems** lists what the checker found; click one to go to its line. **Properties** (closed until you open it) holds the **Name**, **Description**, **Tags** and **Its table is called**, written into the file's header. The page's top bar's **Save** (Ctrl+S) and **Save as…** (a new name, checked as you type) are the blade's. Save writes the file only when it changed. A starter is read-only: Save says so, with **Copy as your own**.
 - **Its table is called:** a blade whose result is a table (a function or code that makes a DataFrame) has a table name of its own, kept in its file (`table = "monthly_sales"`), so it travels with the library's Git repository. As you type, the line under it says **available**, or why not: **orders is already a table**, **Warehouse is a connection**, **monthly_sales is Monthly sales's table**, or **not a valid name** (1 to 64 letters, digits, `_` or `-`; not a word DuckDB's SQL keeps for itself). Save refuses a taken name with the same words. Left empty, the table is called what its code makes. In a notebook, `sab.blade(...)` makes its result (a function's, each time it is called) the variable of that name, so `%%sql SELECT * FROM monthly_sales` works, and the Variables panel and the Open list show it by that name; the Data Explorer lists it under that name too.
 - **Passwords** go in the code as `secret("password")`. Type the value on the blade's screen: it is kept in Windows Credential Manager (or macOS Keychain), never in the blade.
-- **Analysis blades** are your own analyses: the code is a function of the table's rows, `def analyze(df, columns): ...`, where `df` is the rows as the table shows them (a pandas DataFrame, its steps applied) and `columns` the columns you selected. Return markdown text, a table (a DataFrame), a figure (matplotlib, Plotly, Altair), or a list of them. It appears under **Your analyses** in the Analyze menu; it runs in the table server's own Python, in a process of its own, and its result shows in a window with **Send to Analyze**.
+- **Analysis blades** went with the Analyze page (2027-01-01): an older one's file is kept, never run.
 - **Vault blades** read secrets from Azure Key Vault, AWS, Google, HashiCorp Vault, 1Password, a `.env` file or the operating system's vault, and set each one as an environment variable (key vaults are added on the Environment's Settings and secrets tab). **Secret blades** keep only variable names: you type the values once per session.
 - **Packages:** the blade's screen lists the packages the code needs that are missing. A missing one is asked for as the blade opens (**Install now**, **Not now**), and **Install <package>** asks again; they go into the table server's Python.
 - **A connection's tables are always listed.** On a connection's screen, **How its tables are listed** in Properties is the query that lists them; a connection saved before without one uses its starter's. Drag a blade into a script or a cell for its `sab.blade` line (on a line of its own, after the line you drop it on).
 - **Find a blade:** the search box above the blades matches names, descriptions and tags, and the tag chips under it narrow the list. The star pins a favourite to the top.
 - **Share a blade:** **Export** on its screen downloads it as one `.blade.py` file (its code under a short header; passwords never go in it). The download arrow above the blades exports them all as a zip. To bring blades in, press the up arrow or drop the files on the blades: you see each blade's code first, and choose what happens when a name is taken. Importing runs nothing. **Fill in your values** on an import offers the values your other blades use for its server, database, user and path.
 - **Blade folders:** the folder button lists folders to search for `.blade.py` files (a team's Git repository, say). Only files that start with the blade header count. A blade from a folder shows **file**; its screen writes only the file's header, and its **Remove** is yours to do in the folder.
-- **New blade** (the Blades pane's **+**, or **New blade** in the palette) asks only a name and a kind: **Table**, **Code**, **Analysis**, **Connection**, **Snippet** or **Secret**. It makes a blank blade that already works: comments say what to write, and the body uses a few made-up rows, so **Run** works at once. It opens as a tab with the cursor in its body and **Properties** open.
+- **New blade** (the Blades pane's **+**, or **New blade** in the palette) asks only a name and a kind: **Table**, **Code**, **Connection**, **Snippet** or **Secret**. It makes a blank blade that already works: comments say what to write, and the body uses a few made-up rows, so **Run** works at once. It opens as a tab with the cursor in its body and **Properties** open.
 - **Properties** holds every field of the file's header that the blade's kind has: name, description, tags, family; what it hands back; a table blade's table name; a connection's SQL dialect, rows to open, queries at once, the agent's share and the wait, and how its tables are listed (and a Python connection's Read a table); a snippet's language and cell name; a vault's variables; a secret blade's variable names. Each is checked as you type. The editor shows the code after the header; Save writes both. Save refuses code that does not compile or lacks its kind's part (a table blade's function must return its table), marking the line.
 - Your agent does the same: `blades_new(name, kind)`, `blades_header_set` (any header field), `blades_update` (the code), `blades_table_name_check`. It never gets a password's value.
 
@@ -1304,20 +1171,8 @@ version never touches your copy.
   an option of a design, and each old name answers with one line saying which.
 - **Files:** combine CSVs (a folder of them as one table), split CSV (one file per value of a
   column), change delimiter or encoding.
-- **DAX** (each a query a DAX cell runs, its measures defined at the top to copy into your model): year
-  to date (TOTALYTD), same period last year (SAMEPERIODLASTYEAR, with the change), running total, top N
-  by a measure (TOPN), percent of total, measure by month (SUMMARIZECOLUMNS over the date table), date
-  table checks (missing and repeated days), and the model's tables, columns, measures and relationships
-  (the INFO functions, to document a model).
-- **HTML** (inline styles only, readable in a light and a dark Workbench; a value can be one of the
-  kernel's variables in double braces, `{{ total }}`): styled table (a DataFrame by its name), KPI
-  tile, KPI row, progress bar, badge, bar chart (drawn in CSS from a table's rows), list, header block,
-  card grid, invoice layout.
-- **Markdown** (for a Markdown cell; each says in its description which `{{ names }}` it reads):
-  title with subtitle, section heading with a value (`## Sales in {{ region }}`), KPI sentence
-  (`Total for {{ region }}: **{{ total_sales }}**`), callout, key figures table, what this page shows,
-  executive summary, data dictionary entry, change log entry, footer with source and refresh time. What
-  you type in a blank is written as text: a `*` or a `[` you type shows as itself.
+- The **DAX**, **HTML** and **Markdown** snippets went (2027-01-01, data modeling only): an old name answers
+  in one sentence.
 - **Write** (below: Writing data): a Python cell that writes rows to a connection, a dry run first.
 - For the agent: `blades_starters` lists the pack, `blades_copy` copies one as yours, `blades_snippet`
   gives a snippet's blanks (or its filled text), and `workbench_snippet_insert` puts one in a cell.
@@ -1465,81 +1320,6 @@ with **+ Cell** › **DAX**, the kind picker in a cell's head, the palette (**Ad
   (`workbench_dax_add`) and runs DAX (`workbench_run` with kind `dax` and the dataset as its
   connection).
 
-### HTML cells: a design drawn from its HTML
-
-An HTML cell holds HTML and shows it as a design: a card, a screen mock-up, a page of a story told
-with your data. Add one with **+ Cell** › **HTML**, the kind picker in a cell's head, the palette, or
-H in a notebook's command mode.
-
-- **Two faces.** While you edit it, the cell shows its HTML, coloured as HTML. When you leave it
-  (click elsewhere, or Escape), it shows the design. Plain HTML draws by itself: no Run is needed. To
-  edit again, click the cell's head, its **Edit HTML** button, or press Enter on the selected cell. A
-  click inside the design goes to the design, so its own buttons work.
-- **The pane resizes.** Drag the design's bottom edge, or focus it and use the arrow keys (Shift for
-  bigger steps); a double-click or Enter fits the pane to the design again. The height is saved with
-  the cell.
-- **Scripts run inside the design, walled off.** The design is drawn in a frame of its own that is
-  not part of the app: it cannot reach the app, its token, the page's storage or your data. Nothing
-  loads from the internet: only what is inside the cell works (its own scripts and styles, and
-  pictures and fonts written into it as data addresses). A remote picture, stylesheet or script does
-  not load, and a script's `fetch()` fails. Links and forms go nowhere.
-- **Python data by name.** `{{ total }}` in the HTML is filled with the variable `total` from the
-  cell's kernel when the cell runs (Ctrl+Enter, its **Run**, Run all, Run file). Only a variable's
-  name: nothing else between the braces runs.
-  - A single value shows as its text.
-  - A table (a pandas or Polars DataFrame, an Arrow table, a DuckDB relation) shows as an HTML table
-    of its first 50 rows and 30 columns, and says so: *first 50 of 1,204 rows*.
-  - A matplotlib figure or a picture shows as an image.
-  - Inside a `<script>` a name becomes a JavaScript value: a number, a quoted text, or a table as a
-    list of rows (up to 1,000), ready for a chart: `const rows = {{ orders }};`.
-  - Inside a tag (an attribute) or a `<style>` only plain words and numbers go in (a width, a colour,
-    a class name); anything else is left out, and the cell says so under the design.
-  - A name the kernel does not hold shows as *{{ name }} not found* in the design. The design never
-    breaks on its data.
-
-  Data can never become markup or script: it is escaped where it is read.
-- **A cell with names needs a run,** and says so the way a table's cell does: **Not run yet**, **Not
-  run since opening**, or yellow **Out of date · last run 10:42** with **Run**, when its HTML changed
-  since its last run or a variable it names would now draw something else (*Out of date · total
-  changed*). Meanwhile the design keeps following your HTML, with the values of the last run. Undo an
-  edit and the yellow clears by itself. A cell that is current, and any plain HTML, says nothing.
-- **The uses line.** An HTML cell that asks for an open table starts with
-  `<!-- uses orders @cell3 -->`, kept by the app like the other cells' lines (in a script it is a
-  Python comment above the HTML: `# uses orders @cell3`).
-- **In the file.** In a notebook it is a code cell that starts with `%%html`, IPython's own cell
-  magic, so plain Jupyter draws it when run (there `{{ name }}` stays as written); its last filled
-  design is saved as the cell's output, and its height in the cell's metadata. In a script it is a
-  `# %% [7] [html] height=320` cell holding the HTML as one Python string that does nothing, so the
-  file still runs as plain Python:
-
-  ```python
-  # %% [7] [html] height=320
-  r"""
-  <h1>{{ total }} orders</h1>
-  """
-  ```
-
-  With the cursor in the cell its lines show; with the cursor elsewhere they are put away and the
-  design shows under the marker (click the marker line to edit). In a script the HTML is coloured as a
-  Python string. Run file fills the script's HTML cells once the file has run.
-- **Markdown cells take names too.** `{{ total }}` in a Markdown cell is filled the same way when the
-  cell runs (Shift+Enter, its **Run**, Run all), and the cell shows the filled text when you are not
-  editing it. A value is always text: its `*`, `_`, `[`, backticks and markup show as typed, never as
-  formatting, a link or HTML. A table alone on its line shows as a Markdown table (its first 50 rows);
-  elsewhere it says its size. Inside code (a `span` or a fenced block) only plain words and numbers go
-  in. Out of date and Not run yet work as for an HTML cell. A Markdown cell without names is plain
-  Markdown, as before. (Saved notebooks keep no values for a Markdown cell: it shows its names as
-  written until it runs again.)
-- **Diagrams in Markdown.** A ```mermaid block in a Markdown cell is drawn as a diagram (a flowchart,
-  a sequence, an entity diagram...) when you are not editing the cell, by the app's own Mermaid:
-  nothing comes from the internet. A diagram that cannot be drawn says why in its place. A `{{ name }}`
-  inside it is filled as text: its marks show in their full-width form (`－－＞`), so a value never
-  changes the diagram.
-- **The agent** adds an HTML cell (`workbench_html_add`), reads them and their state
-  (`workbench_html_cells`), runs one (`workbench_html_run`), sizes its pane (`workbench_html_resize`),
-  and can fill a design without the window (`workbench_run` with kind html, `workbench_html_fill`,
-  `workbench_html_marks`).
-
 ### Lineage: where a value comes from
 
 Right-click a notebook cell (its head or its output, or a line of
@@ -1599,82 +1379,11 @@ variables. **data.py** is its export, never edited by hand. Your other notebooks
 
 - **The agent** works projects (`project_new`, `project_files`, `project_export_data`, `workbench_project_open`).
 
-### Export as one Python script (or one notebook)
+## GitHub Copilot (built in)
 
-**Export as one Python script…** (a notebook's or script's **…** Document menu, and the palette)
-turns the document into ONE `.py` that runs on its own, unattended, on any machine with Python 3.10 or
-later: a scheduler, a CI job, an Azure Function. **Export as one notebook…** gives the same as one
-linear `.ipynb`, for a scheduler that runs notebooks. The name starts as the document's:
-`orders_report_automation.py`. The file chooser says where it goes.
+With GitHub Copilot, the Workbench's notebook cells (Python and SQL) and scripts show GitHub Copilot's suggestions as grey ghost text as you type. It is off until you install it and sign in; nothing is sent before.
 
-- **Everything is written out in it:** each connection the document uses (its own Connect code, a
-  file's path, a Power BI workspace's sign-in and DAX, your own Python's Connect and Read a table, a
-  blade such as the Excel starters' `make_workbook`), each key vault a password comes from, each table's
-  load and its steps as one DuckDB query, then your cells in order. `%%sql` and `%%dax` cells,
-  and `sab.sql`, `sab.dax`, `sab.read`, `sab.blade` and `sab.connection`, call those. It needs no
-  Swiss Army Bench.
-- **No password and no row is ever in it.** SETTINGS at the top names every environment variable it
-  reads, one per line, with where it came from in the app (the keyring, a key vault's entry, a plain
-  value). Set the passwords where it runs. A pasted, dropped or pushed table has no load: it is a stub
-  that raises `FILL IN: ...` until you write the code that reads it.
-- **Left out, with a line that says so:** what only shows something: HTML cells, Streamlit's cells,
-  `display(...)`, a cell's last bare expression, `sab.push`. IPython's own lines become Python where
-  Python has the same (`%pip install` goes into REQUIREMENTS, `%env`, `%cd`, `%time`); any other
-  (`!ls`, `%run`) is named by its cell, and you are asked whether to export the rest with a stub for
-  each.
-- **Checked before it is written:** it compiles, Python's own checks (ruff, when the app's Python has
-  it) find no name that nothing makes, and it holds no saved password's value and no row.
-- **Run it:** `python orders_report_automation.py`. It first checks its packages (REQUIREMENTS, before
-  anything else is imported) and, when one is missing, says the exact `pip install` for that Python and
-  stops; `--install` installs them first. It logs to the terminal and exits 0 when it worked, 1 when it
-  failed, 2 when a setting is missing, 3 when a package is. (`uv run` reads the header too.)
-- **The notebook** runs top to bottom in any plain Jupyter kernel: `jupyter nbconvert --to notebook
-  --execute orders_report_automation.ipynb`, or papermill. Its first cell checks the packages (set
-  `INSTALL = True` there to install them); its settings cell is tagged `parameters`, so `papermill
-  ... -p REPORT_FOLDER out` passes one (give passwords as environment variables: papermill writes its
-  parameters into the notebook it runs). No magics, no outputs, plain nbformat 4.
-- **In an Azure Function** (Python, the v2 model): put the script beside `function_app.py`, put its
-  REQUIREMENTS in the function app's requirements.txt (the script's top comment lists them), and call
-  `main()` from a timer trigger:
-
-  ```python
-  import azure.functions as func
-
-  import orders_report_automation as job
-
-  app = func.FunctionApp()
-
-
-  @app.timer_trigger(schedule="0 0 6 * * *", arg_name="timer")  # every day at 06:00 UTC
-  def orders_report(timer: func.TimerRequest) -> None:
-      job.main()
-  ```
-
-  `main()` raises when the job fails, so the run shows as failed. Put the settings in the function
-  app's **Application settings**, or let the key vault give them: an Azure Key Vault is read by the
-  function app's **managed identity** (give it the **Key Vault Secrets User** role on the vault), with
-  no secret in the function's settings. The script asks the vault itself, with the standard library:
-  the variable when it is set already, then the managed identity, then (for a vault that signs in as
-  you, and only when `azure-identity` is installed) `az login`. It needs only "get secret", never list.
-  A Power BI workspace's app registration can live in the same vault, as entries.
-- **The agent** exports too: `workbench_export_script` (`format` notebook for the notebook), and the
-  window's palette commands `file.exportScript` and `file.exportNotebook`.
-
-## Accounting (an extension)
-
-**Accounting** is built in: a project whose deliverable is an Excel workbook, built by a Python automation you can run anywhere. The workflow is connection, data, then the workbook.
-
-- **New Accounting project…** (New project on Home) makes `data.ipynb`, `workbook.design.json` (the workbook's design: sheets and blocks, never data) and `workbook.py` (the automation). While it is open, the Notebooks page's **New file** offers **Workbook design**, and the Blades page and Insert a snippet… show the Excel, Write and Files families first (**Show all** for the rest).
-- **The Excel canvas** shows a sheet on the Tables page of cells. **+ Block** adds a title, text, a **table** (an open table, or a DuckDB query; its columns, number formats such as currency, percent or date, widths, a total row, a colour rule), a **pivot** (rows, columns, sums, counts or averages: a summary DuckDB computes, written as a formatted table, never an Excel pivot table) or a **chart** (Excel's own: column, bar, line, pie, or a combo of columns and lines, drawn from a table or a pivot). Drag a block to move it, drag its corner to size it; Properties edits the selected block, or the sheet's freeze panes and print setup when none is selected. Sheets are tabs.
-- **Play** builds the workbook from your open tables (each with its steps) and shows each sheet as Excel will; **Download** gives the .xlsx. **Export workbook.py** writes the automation beside the design: `python workbook.py` builds the same workbook from `data.py`, with only openpyxl and duckdb.
-- **Templates…** imports a workbook you already have (a cession statement, an invoice): its layout, formats, merged cells and named ranges are kept. Click a cell to bind it: to a column of the data, to text, to the statement's number or date, or to a table of lines that grows (the totals under it follow).
-- **Statements and invoices…**: the template, a table with one row per party or period, a table of lines, the columns to group by, the file name (`{cedant} {period}.xlsx`), the numbering (`INV-{n:05d}`) and the date. **Dry run** lists every file with its rows and totals and writes nothing; **Build** writes them, and **Register** opens what was built on the Tables page. In workbook.py, `build_statements(...)` does the same.
-
-## GitHub Copilot (an extension)
-
-With the GitHub Copilot extension installed, the Workbench's notebook cells (Python and SQL) and scripts show GitHub Copilot's suggestions as grey ghost text as you type. It is off until you install it and sign in; nothing is sent before.
-
-- **Install:** GitHub Copilot is built in: **Install the language server** on its card on the My extensions page: GitHub's Copilot Language Server, pinned, goes into the app's own folder with npm. It needs **Node.js 20.8 or later** (the card says the command to install it when it is missing).
+- **Install:** GitHub Copilot is built in: **Install the language server** in Settings' **Built in** section: GitHub's Copilot Language Server, pinned, goes into the app's own folder with npm. It needs **Node.js 20.8 or later** (the card says the command to install it when it is missing).
 - **Sign in:** **Sign in to GitHub** shows a code. **Copy** it, then **Open github.com/login/device**, enter the code there and allow it. The card then says **Signed in as** your login and Copilot is **On**. You need a **GitHub Copilot plan** (Copilot Free counts); signed in without one, the card says so. The sign-in is the language server's own: the app never sees or keeps the token. **Sign out** on the same card.
 - **Using it:** **Tab** takes the suggestion, **Esc** lets it go (a second Esc leaves the cell as before), **Ctrl+Right** takes one word, **Alt+]** and **Alt+[** go through the suggestions when there are several. The Workbench's status bar says **Completions: GitHub Copilot · on**; a click turns it off or on (Settings has the same **On** switch).
 - **What is sent to GitHub:** only the document you are editing: a cell with the notebook's other code cells, or a script. Never outputs, tables' rows or variables' values. Telemetry is switched off.
@@ -1737,26 +1446,3 @@ GitHub's web API). It bumps versions; it does not track progress.
 - Read the Key Finder list before you pick a key. The top row is the best match, not always the column you mean.
 - Use Pin as a new table for a SQL result you want to keep as its own table.
 - The status bar shows the sum and average of the selected numbers, so a quick total needs no step.
-
-## The sandbox
-
-The project's **sandbox** is test data you can change and reset, never live data (the local sandbox API, API.py,
-went on 2026-12-03 with the app builders: Swiss Army Bench is for data analysis and modeling).
-
-- On an open table's Table row, **Make a sandbox variant** copies the table as you see it (after
-  its steps) into the project's sandbox (`sandbox/` at the project's top, kept out of Git) as a *variant*: its own name ("orders ·
-  sandbox", "orders · sandbox 2", or yours), its origin kept and shown (its tab, the bar over it, the
-  lists), a branch mark. It never writes back to the table it came from. The Structures page makes one from a
-  list of records the same way. The Connections page's Sandbox panel adds a file, an empty table by its columns, or an
-  open table, and shows each table's rows, where it came from and the client its rows answer as ("Mock of
-  Warehouse (sqlserver)" for a table read from that connection). A table from a file or its columns can be
-  **Mocked as** one of your connections (the picker on its row). Click a column heading (Table, Rows, From, Created, Last changed) to sort; again, the other way. The
-  Catalog's Sandbox section sorts the same way (its Sort button).
-  - **Edit it on the Tables page.** Open a sandbox table on the Tables page: double-click a cell (or Enter, F2), type, Enter. A value
-    its column cannot hold is said under the box. **Add row** and **Delete rows** are on the bar over the table.
-    Every edit is counted in the change log, and Reset undoes it.
-  - **The Sandbox is a connection.** The Connections page shows the project's Sandbox (local test data, never
-    live) in its own indigo, with its tables, the change log and Reset. DuckDB SQL names its tables
-    `[Sandbox].orders`. It is never exported as a connection.
-- **Reset** puts every sandbox table back to its baseline (a table's own Reset, that one alone); **Save
-  checkpoint…** keeps a state to come back to.

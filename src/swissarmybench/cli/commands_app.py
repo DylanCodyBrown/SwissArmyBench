@@ -18,7 +18,7 @@ from swissarmybench.cli.command_kit import ImageResult, command, opt, req
     "app_snapshot",
     "A PNG of the app as the user sees it. Your scroll, selection, splits and panels. Shows real "
     "cell values, and the user's browser tab must be visible.",
-    opt("area", "app (the whole window, default), ribbon, grid, steps, analyze or projects."),
+    opt("area", "app (the whole window, default), ribbon, grid, steps or projects."),
     opt("scale", "1 (default) or 2 for a sharper picture.", "int"),
     opt("out", "Also save the PNG to this file path."),
     image=True,
@@ -281,7 +281,7 @@ def app_audit(a: dict[str, Any]) -> Any:
     "Move a window as the user does: home (the mark: the Projects page), back, forward, or a view",
     req(
         "to",
-        "the rail: projects (the mark), data (browse tables), tables (or grids), analyze, erd, notebooks, "
+        "the rail: projects (the mark), data (browse tables), tables (or grids), erd, notebooks, "
         "scripts, apps, blades, connections, environment, structures, session, settings; back, forward, "
         "add_connection, add_api; home: "
         "new_sql (a new SQL file on the Scripts page; new_sql:<connection> its header set; new_query and query "

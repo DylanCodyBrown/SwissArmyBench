@@ -243,18 +243,6 @@ NOT_COMMANDS = {
     "/connections/{}/tree/schema": "the tree opening one schema: the agent's is connections_load_catalog "
     "with its schema, then catalog_tables",
     # The built-in features' routes (each was its own package's before 2026-11-27).
-    "/accounting": "the Accounting page's own facts (its mode, its block kinds): app_mode reads the mode",
-    "/accounting/designs/{}/sheets": "workbook_sheet calls it: its address is built from the design's",
-    "/accounting/designs/{}/sheets/{}": "workbook_sheet calls it: its address is built from the design's",
-    "/accounting/designs/{}/sheets/{}/blocks": "workbook_block calls it, from the design's address",
-    "/accounting/designs/{}/blocks/{}": "workbook_block calls it, from the design's address",
-    "/accounting/designs/{}/play": "workbook_play calls it, from the design's address",
-    "/accounting/designs/{}/save": "workbook_save calls it, from the design's address",
-    "/accounting/designs/{}/export": "workbook_export calls it, from the design's address",
-    "/accounting/designs/{}/preview": "the page's read of the last Play's preview: workbook_play answers it",
-    "/accounting/designs/{}/download": "the page's download of the last Play's .xlsx (a file for the user's "
-    "browser): workbook_save and workbook_export write files the agent names",
-    "/accounting/functions": "the Excel functions a formula box offers: blades_starters lists them",
     "/copilot/inline": "the editors' question whether inline completion is on (plumbing): copilot_status",
     "/copilot/complete": "the editor's own request as the user types (ghost text): the agent writes its own",
     "/copilot/cancel": "the editor's own (a completion no longer wanted)",
@@ -269,21 +257,9 @@ NOT_COMMANDS = {
     "/git/sign-in/device": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-in/device/poll": "signing in to GitHub is the user's own (403 for the agent)",
     "/git/sign-out": "signing out of GitHub is the user's own (403 for the agent)",
-    "/powerbi/page": "the Power BI rail page as data (page plumbing): powerbi_setup_status and "
-    "powerbi_source read the same",
-    "/powerbi/panel": "the Power BI page's panel as data (page plumbing): powerbi_edit_plan is its review",
-    "/powerbi/live": "whether a Power BI Desktop is open (the page's mark): powerbi_edit_model reads it",
-    "/powerbi/open": "Open in Power BI Desktop starts a program on the user's computer: the user's click",
-    "/powerbi/opened": "a .pbix opened with the app (the desktop app's hand-over): powerbi_import_project",
-    "/powerbi/report": "a report file dropped on the page (its bytes): powerbi_export takes its path",
     "/team/pull": "the Team box's Pull: github_pull (the team library's folder) is the same",
     "/team/push": "the Team box's Push: github_push (the team library's folder) is the same",
     "/team/pending": "the Team box's step kept over a restart (page plumbing): team_status reads it",
-    "/sandbox/adapter/tables": "adapter's tables(source) with the token: an in-app caller's, a test's",
-    "/sandbox/adapter/read": "adapter's read with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/query": "adapter's query with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/write": "adapter's write with the token, as Arrow: an in-app caller's, a test's",
-    "/sandbox/adapter/write_all": "adapter's write_all with the token, as Arrow: an in-app caller's",
     "/environment/columns": "a table's columns for the row that unfolds: environment's show answers them",
     "/team/show": "Show its folder opens the user's own file manager: the user's click only (403 for the "
     "agent)",
@@ -488,94 +464,7 @@ def test_grids_datasets_and_files(live: Live, clients: str, tmp_path: Path) -> N
     assert code["verified"] is True and "code" in code
 
 
-# ===== Analyze, Key Finder, relationships, compare =====
-
-
-def test_cards_including_a_saved_query(live: Live, clients: str) -> None:
-    table = run(
-        "analyze_add",
-        grid=clients,
-        kind="table",
-        title="Top",
-        sql="SELECT client FROM grid ORDER BY balance DESC LIMIT 2",
-    )
-    chart = run(
-        "analyze_add",
-        grid=clients,
-        kind="chart",
-        spec={"mark": "bar", "x": {"field": "region"}, "y": {"aggregate": "count"}},
-    )
-    note = run("analyze_add", grid=clients, kind="note", title="n", body="**hi**")
-    cards = run("analyze_list", grid=clients)["cards"]
-    assert {c["id"] for c in cards} == {table["card"], chart["card"], note["card"]}
-    assert next(c for c in cards if c["id"] == table["card"])["rows"] == [["Globex"], ["Acme"]]
-    assert len(run("analyze_all")["cards"]) == 3
-    assert run("analyze_update", card=note["card"], pinned=True, body="edited")["card"] == note["card"]
-    assert "alt" in run("analyze_chart_code", card=chart["card"])["code"].lower()
-    assert run("analyze_select", card=chart["card"], value="east")["steps"] == 1
-    assert run("tabs_get", grid=clients)["steps"][0]["params"]["value"] == "east"
-    assert run("analyze_delete", card=note["card"])["removed"] == note["card"]
-
-
-def test_the_agent_reaches_every_analysis_through_its_contract(live: Live) -> None:
-    """analyze_contracts, analyze_check, analyze_plan, analyze_run: one source for the page and the agent."""
-    rows = "\n".join(
-        f"client {i}\t{100 + (i * 37) % 900}.5\t{('east', 'west', 'north')[i % 3]}" for i in range(30)
-    )
-    clients = str(run("datasets_paste", name="clients", text="client\tbalance\tregion\n" + rows)["grid"])
-    contracts = run("analyze_contracts")
-    ids = [c["id"] for c in contracts["contracts"]]
-    assert "benford" in ids and run("analyze_contracts", analysis="odds")["slots"][0]["key"] == "column"
-    assert data_of(execute("analyze_tables", {}))["current"] == clients
-    checked = data_of(execute("analyze_check", {"table": clients}))
-    assert {e["analysis"] for e in checked["ranked"]} == set(ids) - {"profile", "check"}
-    one = data_of(execute("analyze_check", {"table": "clients", "analysis": "outliers"}))
-    assert one["columns"] == {"column": "balance"} and one["ready"] is True
-    plan = data_of(execute("analyze_plan", {"analysis": "outliers", "table": clients}))
-    assert plan["sentence"].startswith("Find the unusual values of balance")
-    assert data_of(execute("analyze_column", {"table": clients, "column": "balance"}))["analyses"]
-    ran = data_of(execute("analyze_run", {"analysis": "profile", "table": clients}))
-    assert ran["cards"] and ran["cards"][0] in {c["id"] for c in run("analyze_all")["cards"]}
-    listed = data_of(execute("analyze_runs", {}))
-    assert listed["runs"][0]["run"] == ran["run"] and listed["runs"][0]["who"] == "agent"
-    assert data_of(execute("analyze_runs", {"run": ran["run"]}))["analysis"] == "profile"
-    opened = data_of(execute("analyze_runs", {"run": ran["run"], "show": "grid"}))
-    assert opened["dataset"] == "clients_profile"
-    with pytest.raises(CommandError, match="has no math to show"):
-        execute("analyze_runs", {"run": ran["run"], "show": "math"})
-    with pytest.raises(CommandError, match="has no code to copy"):
-        execute("analyze_runs", {"run": ran["run"], "show": "code"})
-    sample = run("analyze_sample", analysis="benford")
-    assert sample["dataset"] == "sample_benford" and sample["columns"] == {"column": "amount"}
-    tried = data_of(execute("analyze_run", {"analysis": "benford", "sample": True}))
-    assert tried["dataset"] == "sample_benford" and "math" in tried["actions"]
-    assert "markdown" in data_of(execute("analyze_runs", {"run": tried["run"], "show": "math"}))
-    assert "stats.fit_test" in data_of(execute("analyze_runs", {"run": tried["run"], "show": "code"}))["code"]
-    assert run("analyze_cancel", token="nothing-running") == {"cancelled": False}
-    with pytest.raises(CommandError, match="Nothing in clients fits dates"):
-        execute("analyze_run", {"analysis": "time_series", "table": clients})
-
-
-def test_the_agent_applies_a_fix_with_the_steps_commands_or_analyze_fix(live: Live) -> None:
-    """analyze_check's fixes carry their steps: steps_add applies one, and so does analyze_fix by its id."""
-    rows = "\n".join(f"invoice {i}\t${10 ** (1 + i % 4) + i * 7}" for i in range(40))
-    text = "invoice\tamount\n" + rows
-    for way in ("analyze_fix", "steps_add"):
-        grid = run("datasets_paste", name=f"sales_{way}", text=text)["grid"]
-        checked = data_of(execute("analyze_check", {"table": grid, "analysis": "benford"}))
-        assert checked["ready"] is False
-        fix = next(f for f in checked["fixes"] if f["level"] == "needed")
-        assert fix["sentence"] == "Read amount as numbers: 40 of 40 values are numbers."
-        step = fix["steps"][0]
-        assert step["kind"] == "sql" and run("tabs_get", grid=grid)["steps"] == []
-        if way == "analyze_fix":
-            fixed = run("analyze_fix", analysis="benford", table=grid, fixes=[fix["id"]])
-            assert fixed["ready"] is True and fixed["columns"] == {"column": "amount"}
-        else:
-            run("steps_add", grid=grid, kind=step["kind"], params=step["params"])
-        assert len(run("tabs_get", grid=grid)["steps"]) == 1
-        ran = data_of(execute("analyze_run", {"analysis": "benford", "table": grid}))
-        assert ran["columns"] == {"column": "amount"} and ran["cards"]
+# ===== Key Finder, relationships, compare =====
 
 
 def test_key_finder_relationships_and_compare(live: Live, clients: str) -> None:
@@ -599,7 +488,7 @@ def test_key_finder_relationships_and_compare(live: Live, clients: str) -> None:
     }
     run("relationships_set", model=model)
     assert "clients" in json.dumps(run("relationships_get"))
-    assert "mermaid" in run("erd_text") and run("erd_draw", grid=clients)["card"]
+    assert "mermaid" in run("erd_text")
     assert isinstance(run("relationships_library"), dict)
 
     counts = run("compare_grids", left=clients, right=other, keys=[["client", "client"]])["counts"]

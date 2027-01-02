@@ -5,7 +5,7 @@
    files as cards, each opening in Scripts; ?path= goes to Scripts too. One structure: its Format, Tree | Both | Text,
    Search, Undo, Redo, Run again (an API's answer), Lineage, Save (a file's: Open in the Workbench, its text read-only
    here), Save as…; where an answer came from; the steps strip (each ×); the selected node's
-   path and its actions (Copy path, Pick, Filter…, Sort…, Flatten, Open as table, Make a sandbox variant, Return as
+   path and its actions (Copy path, Pick, Filter…, Sort…, Flatten, Open as table, Return as
    table…, Add key…, Rename key…, Set value…, Remove); the tree and the text side by side. Logic in
    StructuresPage.razor.cs and StructuresPage.Steps.cs. *@
 @page "/structures"
@@ -97,10 +97,6 @@
             }
         </div>
     </AppDialog>
-}
-@if (_variantPath is { } variantPath && _doc is { } variantOf)
-{
-    <SwissArmyBench.Web.Pages.Connections.Sandbox.SandboxVariantDialog From="structure" Origin="@variantOf.Name" Path="@variantPath" OnClose="_ => _variantPath = null" />
 }
 
 @code {
@@ -223,10 +219,6 @@
                     @if (records || _node?.GetArrayLength() > 0)
                     {
                         <button type="button" class="btn structures-to-grid" @onclick="() => OpenAsGridAsync(where)"><Icon Name="grids" /> Open as table</button>
-                        @if (records)
-                        {
-                            <button type="button" class="btn structures-to-sandbox" @onclick="() => _variantPath = where"><Icon Name="branch" /> Make a sandbox variant</button>
-                        }
                     }
                     @if (doc.Origin is { Kind: "api", Api: not null, Operation: not null })
                     {

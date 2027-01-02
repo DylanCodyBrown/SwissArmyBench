@@ -9,7 +9,7 @@ using SwissArmyBench.Web.Components;
 namespace SwissArmyBench.Web.Pages.Environment;
 
 /// <summary>What a row does (the classic environmentPage.ts actionsOf): open it where it lives, insert it as code,
-/// copy its name, rename, keep, make a sandbox variant, send it to the agent, remove; a setting's Change and Show;
+/// copy its name, rename, keep, send it to the agent, remove; a setting's Change and Show;
 /// a library's Update, Pin and Install; Clear…; following a use to its place.</summary>
 public partial class EnvironmentView
 {
@@ -18,7 +18,6 @@ public partial class EnvironmentView
     private ClearChoices? _clearing;
     private bool _installing;
     private string? _setting;
-    private string? _variantOf;
     private (string Title, IReadOnlyList<MenuEntry> Entries, double X, double Y)? _menu;
 
     /// <summary>A row's actions, as its menu and the viewer list them (the first, primary, opens it).</summary>
@@ -37,7 +36,6 @@ public partial class EnvironmentView
                 insert,
                 new EnvAction("Copy SQL name", () => CopyAsync(item.Name, "Copied its SQL name.")),
                 .. open ? [rename, Keeping(item)] : Array.Empty<EnvAction>(),
-                .. open && item.Grids is { Count: > 0 } ? [new EnvAction("Make a sandbox variant…", () => Ask(() => _variantOf = item.Name))] : Array.Empty<EnvAction>(),
                 agent,
                 remove,
             ],
@@ -153,7 +151,7 @@ public partial class EnvironmentView
             case "connection" when link.Name is { } connection:
                 Nav.NavigateTo($"connections?name={Uri.EscapeDataString(connection)}");
                 break;
-            case "analyze" or "erd":
+            case "erd":
                 Nav.NavigateTo(link.To);
                 break;
             default:
@@ -232,15 +230,6 @@ public partial class EnvironmentView
         await Environment.AnswerOfferAsync(offer.Document, add);
         await LoadAsync();
     });
-
-    private async Task VariantClosedAsync(bool made)
-    {
-        _variantOf = null;
-        if (made)
-        {
-            await LoadAsync();
-        }
-    }
 
     private void AddSetting(string name) => _setting = name;
 

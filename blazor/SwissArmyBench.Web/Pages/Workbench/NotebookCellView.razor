@@ -26,7 +26,6 @@
                 <option value="code">Python</option>
                 <option value="sql">SQL</option>
                 <option value="dax">DAX</option>
-                <option value="html">HTML</option>
                 <option value="markdown">Markdown</option>
                 @foreach (var (kind, words) in RoutedKinds)
                 {
@@ -52,10 +51,6 @@
         @if (!Cell.IsAppCell)
         {
             <button type="button" class="btn small ghost wb-run-to" title="Run every cell from the top to this one" @onclick="() => OnRunTo.InvokeAsync(Cell)"><Icon Name="play" /> Run up to here</button>
-            @if (Cell.Kind == "html" && !Cell.Editing)
-            {
-                <button type="button" class="btn small ghost wb-edit-html" aria-label="Edit HTML" title="Edit the HTML (Enter)" @onclick="EditAsync"><Icon Name="edit" /></button>
-            }
         }
         @if (Cell.Kind != "markdown" && (!Cell.IsAppCell || Cell.Role == "transformations"))
         {
@@ -78,10 +73,6 @@
             @((MarkupString)MarkdownText.ToHtml(Cell.Source))
         </div>
     }
-    else if (Cell.Kind == "html" && !Cell.Editing)
-    {
-        <HtmlDesign Cell="Cell" OnRun="() => OnRun.InvokeAsync(Cell)" OnResized="() => OnChanged.InvokeAsync(Cell)" />
-    }
     else
     {
         <CodeEditor @ref="_editor" Value="@Cell.Source" Language="@EditorLanguage" ReadOnly="Cell.IsAppCell" Grow="true" MinLines="2"
@@ -91,7 +82,7 @@
     }
     @if (Cell.Kind == "tsx" && Cell.Preview is { } drawn)
     {
-        <HtmlDesign Cell="Cell" Page="@drawn" OnRun="() => OnRun.InvokeAsync(Cell)" OnResized="() => OnChanged.InvokeAsync(Cell)" />
+        <HtmlDesign Cell="Cell" Page="@drawn" OnResized="() => OnChanged.InvokeAsync(Cell)" />
     }
     @if (Cell.OutputHidden)
     {

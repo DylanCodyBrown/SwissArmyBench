@@ -1,8 +1,8 @@
 """The Blazor Connections page against the classic one's elements, on made-up data: the cards' groups and
 their colour (the palette), a card's detail (its tools, the tables' tree, Used in, the configuration,
 Queries' limits), Add connection's types (the search, Enter), a kind's form (Sign in, Options, the flags,
-a password's one box), Find connections on this computer over a made-up Windows home, Import…, the Queries
-window and the project's sandbox."""
+a password's one box), Find connections on this computer over a made-up Windows home, Import… and the Queries
+window (the project's sandbox went, 2027-01-01)."""
 
 from __future__ import annotations
 
@@ -210,7 +210,7 @@ def test_find_and_import(browser: Browser, server: dict[str, Any]) -> None:
     page.close()
 
 
-def test_queries_window_and_the_sandbox(browser: Browser, server: dict[str, Any]) -> None:
+def test_queries_window(browser: Browser, server: dict[str, Any]) -> None:
     saved_shop(server)
     page = open_page(browser, server, "connections?queries=Shop")
     expect(page.locator(".queries-main h1")).to_contain_text("Queries")
@@ -218,24 +218,6 @@ def test_queries_window_and_the_sandbox(browser: Browser, server: dict[str, Any]
     expect(page.locator(".queries-finished")).to_contain_text("catalog listing")
     page.locator(".queries-finished button:has-text('Clear')").click()
     expect(page.locator(".queries-finished")).to_have_count(0)
-    page.goto(page.url.replace("queries=Shop", "sandbox=1"))
-    page.wait_for_selector(".sandbox-panel")
-    expect(page.locator(".sandbox-panel")).to_contain_text("Open a project: its sandbox lives in its folder.")
-    call(server, "POST", "/project/new", {"name": "Made up sandbox"})
-    expect(page.locator(".sandbox-panel")).to_contain_text("No tables yet")
-    page.click("text=Add table…")
-    dialog = page.locator(".dialog[aria-label='Add a table to the sandbox']")
-    dialog.locator("select[aria-label=From]").select_option("columns")
-    dialog.locator("textarea[aria-label=Columns]").fill("id integer key\nnote text")
-    dialog.locator("input[aria-label='Its name in the sandbox']").fill("notes")
-    dialog.locator("button:has-text('Add')").click()
-    row = page.locator(".sandbox-tables tr[data-table=notes]")
-    expect(row).to_contain_text("Made empty, by its columns")
-    page.locator(".sandbox-sort:has-text('Rows')").click()
-    expect(page.locator("th[aria-sort=ascending]")).to_contain_text("Rows")
-    row.locator("button[aria-label='Remove notes']").click()
-    note(page, "notes is out of the sandbox.")
-    call(server, "POST", "/project/close", {})
     page.close()
 
 

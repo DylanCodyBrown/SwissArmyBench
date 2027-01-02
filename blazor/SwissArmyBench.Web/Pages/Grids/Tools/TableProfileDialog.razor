@@ -1,5 +1,5 @@
 @* The whole view's profile (the classic profileView.ts openTableProfile): its rows, duplicate rows and columns, and
-   every column's type, blanks, distinct values and range; Send to Analyze, Export profile (CSV). *@
+   every column's type, blanks, distinct values and range; Export profile (CSV). *@
 
 <AppDialog Wide="true" Title="Profile of the whole view" OnClose="OnClose">
     <ChildContent>
@@ -39,7 +39,6 @@
         </div>
     </ChildContent>
     <Foot>
-        <button type="button" class="btn" disabled="@(_profile is null)" @onclick="() => OnSend.InvokeAsync(_profile!)"><Icon Name="image" /> Send to Analyze</button>
         <button type="button" class="btn" @onclick="ExportAsync"><Icon Name="export" /> Export profile (CSV)</button>
         <button type="button" class="btn primary" @onclick="OnClose">Close</button>
     </Foot>
@@ -64,9 +63,6 @@
     /// <summary>A step's preview: the view after that many steps.</summary>
     [Parameter]
     public int? Upto { get; set; }
-
-    [Parameter]
-    public EventCallback<TableProfile> OnSend { get; set; }
 
     [Parameter]
     public EventCallback OnClose { get; set; }

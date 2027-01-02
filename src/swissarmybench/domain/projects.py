@@ -42,7 +42,7 @@ DATA_NOTEBOOK: str = "data.ipynb"
 DATA_FILE: str = "data.py"
 REQUIREMENTS_FILE: str = "requirements.txt"
 # The project's type (Plans/editions.plan.md: "a project folder's .sab/project.json records its type"):
-# the base's "bi", a built-in feature's (accounting) or a folder extension's. It sets the project's mode.
+# the base's "bi" or a folder extension's. It sets the project's mode.
 TYPE_FILE: str = ".sab/project.json"
 BASE_TYPE: str = "bi"
 _TYPE = re.compile(r"^[a-z][a-z0-9_-]{0,39}$")
@@ -72,30 +72,35 @@ def check_folder_name(name: str) -> str:
 
 
 def check_type(value: object) -> str:
-    """A project type's id (bi, accounting, ...): lower-case letters, digits, _ and -."""
+    """A project type's id (bi, or a folder extension's): lower-case letters, digits, _ and -."""
     if value is None or value == "":
         return BASE_TYPE
     if not isinstance(value, str) or not _TYPE.match(value.strip().lower()):
-        raise ProjectError("A project's type is its id: bi, accounting, powerbi, or a folder extension's.")
+        raise ProjectError("A project's type is its id: bi, or a folder extension's.")
     return value.strip().lower()
 
 
-# The app types that went (the owner, 2026-12-03: "Pull the streamlit and powerapps canvas out of the app.
-# This is going to be for data analysis and modeling only."): such a project is refused when opened, its
-# files never touched.
-GONE_TYPES: dict[str, str] = {
-    "streamlit": "a Streamlit app project",
-    "codeapp": "a Power Apps code app project",
-}
+# The project types that went, each with why (the owner, 2026-12-03: "Pull the streamlit and powerapps canvas
+# out of the app. This is going to be for data analysis and modeling only."; then 2027-01-01: "I want to make
+# swiss army bench about data modeling only", Accounting and Power BI chosen to go): such a project is refused
+# when opened, its files never touched.
 APPS_GONE = "Swiss Army Bench no longer builds apps (it is for data analysis and modeling only)"
+MODELING_ONLY = "Swiss Army Bench is for data modeling only now"
+GONE_TYPES: dict[str, tuple[str, str]] = {
+    "streamlit": ("a Streamlit app project", APPS_GONE),
+    "codeapp": ("a Power Apps code app project", APPS_GONE),
+    "accounting": ("an Accounting workbook project", f"{MODELING_ONLY}, and its Accounting feature went"),
+    "powerbi": ("a Power BI project", f"{MODELING_ONLY}, and its Power BI feature went"),
+}
 
 
 def gone_type(project_type: str | None) -> str | None:
     """The one sentence a project of a type that went is refused with; None: its type is still here."""
-    words = GONE_TYPES.get(str(project_type or ""))
-    if words is None:
+    found = GONE_TYPES.get(str(project_type or ""))
+    if found is None:
         return None
-    return f"This is {words}; {APPS_GONE}."
+    words, why = found
+    return f"This is {words}; {why}."
 
 
 def type_file(project_type: str) -> str:

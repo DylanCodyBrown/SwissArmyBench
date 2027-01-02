@@ -23,7 +23,7 @@ def test_the_rail_in_the_classic_order_and_a_click_moves_this_tab(
     page = open_page(browser, server)
     names = page.locator(".nav-rail-item .nav-rail-name").all_inner_texts()
     assert names[: len(RAIL)] == RAIL
-    assert names[-2:] == ["My extensions", "Settings"]
+    assert names[-2:] == ["History", "Settings"]  # My extensions went into Settings (2027-01-01)
     # The token is gone from the address once traded for the page's cookie.
     assert "token" not in page.url
     page.click(".nav-rail-item[data-area=settings]")
@@ -99,13 +99,13 @@ def test_the_agents_navigate_moves_the_main_window(browser: Browser, server: dic
     page = open_page(browser, server, "")
     expect(page.locator("h1.area-page-title")).to_be_visible()
 
-    assert call(server, "POST", "/navigate", {"to": "analyze"})["sent"] == {"window": "home", "to": "analyze"}
-    expect(page).to_have_url(re.compile(r"/blazor/analyze$"))
+    assert call(server, "POST", "/navigate", {"to": "erd"})["sent"] == {"window": "home", "to": "erd"}
+    expect(page).to_have_url(re.compile(r"/blazor/erd$"))
     call(server, "POST", "/navigate", {"to": f"grid:{grid}"})
     expect(page).to_have_url(re.compile(rf"/blazor/workbench\?grid={grid}$"))
     expect(page.locator(".ag-row").first).to_be_visible()
     call(server, "POST", "/navigate", {"to": "back"})
-    expect(page).to_have_url(re.compile(r"/blazor/analyze$"))
+    expect(page).to_have_url(re.compile(r"/blazor/erd$"))
     call(server, "POST", "/navigate", {"to": "home"})
     expect(page).to_have_url(re.compile(r"/blazor/$"))
     page.close()
@@ -137,6 +137,6 @@ def test_the_agents_snapshot_is_drawn_by_the_page(browser: Browser, server: dict
     assert status == 200 and picture.startswith(b"\x89PNG\r\n\x1a\n")
     assert headers["x-snapshot-width"] == "1360" and headers["x-snapshot-height"] == "860"
 
-    status, words, _ = snapshot(server, "analyze")  # Home shows no Analyze board
-    assert status == 502 and b"does not show the analyze area" in words
+    status, words, _ = snapshot(server, "steps")  # Home shows no steps strip
+    assert status == 502 and b"does not show the steps area" in words
     page.close()

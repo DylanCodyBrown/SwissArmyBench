@@ -133,7 +133,7 @@ def structures_edit(a: dict[str, Any]) -> Any:
 @command(
     "structures_open_as_grid",
     "Open the records at a path as a table. "
-    "Open the list of records at path on the Tables page (a table: SQL and Analyze work on it)",
+    "Open the list of records at path on the Tables page (a table: SQL works on it)",
     req("structure", "Its id or name."),
     opt("path", "$.orders (default $)."),
     opt("name", "The table's name."),

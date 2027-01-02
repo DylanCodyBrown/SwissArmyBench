@@ -97,12 +97,12 @@ public sealed class ProjectSummaryTests : AppTestContext
     [Fact]
     public void ATypeWithADeliverableSaysItAndItsFiles()
     {
-        var canned = Canned() with { Deliverable = new SummaryDeliverable("accounting", "An Excel workbook", [new DeliverableFile("workbook.py", "The workbook's code")]) };
+        var canned = Canned() with { Deliverable = new SummaryDeliverable("ledger", "A ledger", [new DeliverableFile("ledger.md", "The ledger this project hands over")]) };
         var summary = Render<SummarySections>(p => p.Add(s => s.Summary, canned));
 
         var deliverable = summary.Find("[data-section=deliverable]");
-        Assert.Contains("An Excel workbook", deliverable.TextContent);
-        Assert.Contains("workbook.py", deliverable.TextContent);
+        Assert.Contains("A ledger", deliverable.TextContent);
+        Assert.Contains("ledger.md", deliverable.TextContent);
         Assert.Contains("(not made yet)", deliverable.TextContent);
     }
 }

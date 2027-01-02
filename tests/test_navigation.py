@@ -20,7 +20,9 @@ HOST = {"Host": f"127.0.0.1:{PORT}"}
 def test_each_window_names_the_places_it_has() -> None:
     assert rules.place(None, "home") == {"window": "home", "to": "home"}
     assert rules.place("home", "back") == {"window": "home", "to": "back"}
-    assert rules.place("home", " analyze ") == {"window": "home", "to": "analyze"}
+    assert rules.place("home", " erd ") == {"window": "home", "to": "erd"}
+    with pytest.raises(rules.NavigationError, match="The Analyze page went"):
+        rules.place("home", "analyze")
     assert rules.place("scripts", "erd") == {"window": "scripts", "to": "erd"}
     # The old blades page went (2026-11-21): its window is the Scripts page's, one release.
     assert rules.place("catalog", "erd") == {"window": "scripts", "to": "erd"}
@@ -75,10 +77,8 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
         "erd",
         "scripts",  # its Blades pane on the right: no Blades icon (2026-11-22)
         "notebooks",
-        "analyze",
         "session",
-        "extensions",
-        "settings",
+        "settings",  # My extensions went into it (2027-01-01)
     )
     for old in rules.WINDOWS:
         window = rules.OLD_WINDOWS.get(old, old)
@@ -88,6 +88,7 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             # the Projects page (2026-11-18).
             assert rules.place(window, area) == {"window": window, "to": area}
         assert rules.place(window, " grids ") == {"window": window, "to": "scripts"}
+        assert rules.place(window, "extensions") == {"window": window, "to": "settings"}
         assert rules.place(window, "home") == {"window": window, "to": "home"}
         # Notebooks and Scripts open in a Workbench window of their own too (the "external tab").
         for code in ("notebooks", "scripts"):
@@ -95,9 +96,9 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             assert rules.place(window, code, False) == {"window": window, "to": code}
     assert rules.said(rules.place("home", "scripts", True)) == "home window to scripts, in a new window"
     with pytest.raises(rules.NavigationError, match="Only notebooks, scripts open in a new window"):
-        rules.place("home", "analyze", True)
+        rules.place("home", "erd", True)
     with pytest.raises(rules.NavigationError, match="new_window is true or false"):
-        rules.place("home", "analyze", "yes")
+        rules.place("home", "erd", "yes")
 
 
 @pytest.mark.parametrize(
@@ -127,7 +128,7 @@ def test_a_place_that_is_not_one_says_what_is(window: str, to: object, words: st
 def test_the_window_is_told_and_the_audit_log_says_where(tmp_path: Path) -> None:
     with make_client(tmp_path) as client:
         # No home page open: said, not sent into nothing.
-        refused = client.post("/navigate", json={"to": "analyze"}, headers=AGENT)
+        refused = client.post("/navigate", json={"to": "erd"}, headers=AGENT)
         assert refused.status_code == 409 and "No home window is open" in refused.text
         assert client.post("/navigate", json={"to": "kitchen"}, headers=AGENT).status_code == 400
         with client.websocket_connect("/ws?workspace=1", headers=AUTH | HOST) as page:

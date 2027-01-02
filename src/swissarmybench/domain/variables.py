@@ -263,7 +263,7 @@ def document_uses(path: str, title: str, text: str) -> dict[str, list[Use]]:
             script = table_cells.parse_script(text)
         except ValueError:
             return {}
-        pieces = [(c.number, c.source, text) for c in script.cells if not c.html and not c.role]
+        pieces = [(c.number, c.source, text) for c in script.cells if not c.role]
     else:
         return {}
     for number, source, whole in pieces:

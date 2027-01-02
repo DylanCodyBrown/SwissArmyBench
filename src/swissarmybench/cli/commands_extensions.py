@@ -15,8 +15,9 @@ from swissarmybench.cli.command_kit import command, opt, req
 
 @command(
     "extensions_list",
-    "The My extensions page: the folder extensions. "
-    "The My extensions page: the library's folder extensions (and a built-in feature's own panel)",
+    "Settings' extensions: the folder extensions. "
+    "Settings' extensions: the library's folder extensions (its Advanced section) and a built-in feature's own "
+    "panel (its Built in section)",
 )
 def extensions_list(a: dict[str, Any]) -> Any:
     return api.call("GET", "/extensions")

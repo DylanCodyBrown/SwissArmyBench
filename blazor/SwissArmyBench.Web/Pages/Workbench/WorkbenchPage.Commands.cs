@@ -30,7 +30,6 @@ public partial class WorkbenchPage
         .. PaneCommands(),
         .. ModeCommands(),
         .. WindowCommands(),
-        .. WorkbookCommands(),
         .. ReviewCommands(),
         .. PinCommands(),
         .. TextCommands(),
@@ -56,8 +55,6 @@ public partial class WorkbenchPage
         new("file.rename", "File", "Rename the document…", () => Front is { } doc ? RenameTabAsync(doc.Key) : Task.CompletedTask,
             WhyNot: NeedsDocument ?? (Front is { CanRename: false } ? TabMenus.RenameElsewhere : null)),
         new("file.close", "File", "Close the document", () => Front is { } doc ? CloseAsync(doc.Key) : Task.CompletedTask, WhyNot: NeedsDocument),
-        new("file.exportScript", "File", "Export as one Python script…", () => Front is { } doc ? ExportDocumentAsync(doc, "script") : Task.CompletedTask, WhyNot: NeedsDocument),
-        new("file.exportNotebook", "File", "Export as one notebook…", () => Front is { } doc ? ExportDocumentAsync(doc, "notebook") : Task.CompletedTask, WhyNot: NeedsDocument),
     ];
 
     private List<PaletteCommand> ProjectCommands()
@@ -128,9 +125,7 @@ public partial class WorkbenchPage
             new("cell.sql", "Cell", "Make it a SQL cell", () => nb.MakeKindAsync("sql"), WhyNot: cell),
             new("cell.markdown", "Cell", "Make it a Markdown cell", () => nb.MakeKindAsync("markdown"), "M", cell),
             new("cell.dax", "Cell", "Make it a DAX cell", () => nb.MakeKindAsync("dax"), WhyNot: cell),
-            new("cell.html", "Cell", "Make it an HTML cell", () => nb.MakeKindAsync("html"), WhyNot: cell),
             new("cell.addDax", "Cell", "Add a DAX cell", () => nb.AddCellAsync("dax")),
-            new("cell.addHtml", "Cell", "Add an HTML cell", () => nb.AddCellAsync("html")),
             new("cell.duplicate", "Cell", "Duplicate the cell", nb.DuplicateAsync, WhyNot: cell),
             new("cell.copy", "Cell", "Copy the cell (for a paste into a notebook)", () => now(nb.CopySelected), "C", cell),
             new("cell.paste", "Cell", "Paste the copied cell", nb.PasteBelowAsync, "V", NotebookView.HasCopied ? null : "Copy a cell first"),

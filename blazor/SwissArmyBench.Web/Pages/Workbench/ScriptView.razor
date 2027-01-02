@@ -9,7 +9,6 @@
         <CodeEditor HistoryPath="@Path" @ref="_editor" Value="@Text" Language="python" Label="Script" Intel="IntelFor" OnChange="TextChangedAsync" OnKey="KeyAsync" OnProblems="OnProblems" OnIde="OnIde" OnGutter="GutterAsync"
                     Inline="Inline" InlineDocument="InlineDocument" AgentWhere="@DocumentName" MenuActions="_lineageMenu" OnMenuAction="MenuActionAsync" />
     </div>
-    <ScriptHtmlCells Cells="HtmlCells" OnGoTo="RevealCellAsync" OnRun="RunHtmlAsync" />
     <DebugPanel @ref="_debug" Editor="_editor" Path="@Path" />
     <section class="wb-console" aria-label="@(Output ? "Output" : "Console")" hidden="@(ConsoleHidden && !Output)">
         <div class="wb-console-head">

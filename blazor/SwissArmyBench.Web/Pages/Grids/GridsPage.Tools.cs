@@ -51,7 +51,7 @@ public partial class GridsPage
 
     private async Task RunToolAsync(string tool)
     {
-        if (_info is not { } info)
+        if (_info is null)
         {
             return;
         }
@@ -76,9 +76,6 @@ public partial class GridsPage
                 break;
             case "autowidth":
                 await AutoSizeAsync([]);
-                break;
-            case "variant":
-                await MakeVariantAsync(info.Dataset);
                 break;
             default:
                 await RunColumnToolAsync(tool, target, one);
@@ -231,13 +228,6 @@ public partial class GridsPage
         {
             await _grid.AutoSizeAsync(columns);
         }
-    }
-
-    /// <summary>Make a sandbox variant…: its dialog (a name of its own, its origin kept) over the grid.</summary>
-    private Task MakeVariantAsync(string dataset)
-    {
-        _variantOf = dataset;
-        return Task.CompletedTask;
     }
 
     private async Task LoadConnectionAsync()

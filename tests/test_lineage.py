@@ -190,10 +190,11 @@ def test_a_widget_cell_is_a_controller() -> None:
     assert graph.nodes[0].kind == "controller"
 
 
-def test_a_markdown_cell_reads_its_named_values() -> None:
+def test_a_markdown_cell_reads_nothing() -> None:
+    """Its {{ name }}s were filled once (with the HTML cells, which went 2027-01-01): now it is text."""
     doc = book(cell(1, "total = 3"), cell(2, "Total: **{{ total }}**", kind="markdown"))
     graph = rules.trace((BOOK, 2), {BOOK: doc}, {})
-    assert [n.kind for n in graph.nodes] == ["cell", "text"]
+    assert [n.kind for n in graph.nodes] == ["text"]
 
 
 def test_a_name_imported_from_data_goes_back_into_data_ipynb() -> None:

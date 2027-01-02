@@ -6,12 +6,12 @@ domain/sab_files.py). For the home page, the Workbench window and the agent alik
             the project): its scaffold (services/projects.py: data.ipynb with the tables open now, data.py,
             the type's own files), .gitignore and README.md, then .sab/ written and the project opened
   open      a folder: its .sab/project.json read; each table read again from where it came from, as a
-            grid with its steps; Visualizations, the relationships and the windows' layout as they were.
+            grid with its steps; the relationships and the windows' layout as they were.
             A table that cannot come back says so, with the click that fixes it (fix). A folder with the
             scaffold but no .sab/ opens as a project with no tables yet; any other folder is not opened but
             answered `not_a_project`, and `make: true` scaffolds it around what is there (never writing
             over a file)
-  save      .sab/ written from the open tables, Visualizations and the model, each file only when its bytes
+  save      .sab/ written from the open tables and the model, each file only when its bytes
             change. The documents are saved by their own Save. A pasted or pushed table's rows go into
             .sab/data/ only when ticked (keep_rows); the agent's save waits for the user's Allow when it
             would keep rows. Never a password
@@ -19,14 +19,14 @@ domain/sab_files.py). For the home page, the Workbench window and the agent alik
             settles, quietly
   copy      Copy project to: the folder copied elsewhere (saved first; .sab/data/ only on a tick, and the
             agent's with rows waits for the user's Allow)
-  close     the tables, Visualizations and the model closed
-  scope     the open project's saved dashboards are its own (.sab/visualizations/): each open, new and
-            close tells the stores (scope). Connections, APIs, vaults, blades and variables are the
-            library's: an older project's own .sab/blades go into the library as it opens (adopt)
+  close     the tables and the model closed
+  scope     each open, new and close tells the stores that follow the project (scope). Connections,
+            APIs, vaults, blades and variables are the library's: an older project's own .sab/blades go
+            into the library as it opens (adopt)
   recent    the projects opened, by folder (recent_projects.json)
 
 Whether there are unsaved changes is worked out, not tracked: what a save would write (the tables, their
-sources and steps, Visualizations, the model) against what the last save or open wrote, and the
+sources and steps, the model) against what the last save or open wrote, and the
 Workbench's own unsaved documents. Opening another project when that would lose work asks first
 (Conflict), and only then. One project is open at a time (memory only).
 """
@@ -48,7 +48,6 @@ from swissarmybench.domain.steps import ViewSettings, steps_from_json
 from swissarmybench.domain.table_cells import Origin
 from swissarmybench.services import background
 from swissarmybench.services.changes import raised
-from swissarmybench.services.charts import Cards
 from swissarmybench.services.connections import ConnectionService
 from swissarmybench.services.datasets import DatasetService
 from swissarmybench.services.ports import BACKGROUND, Approvals
@@ -110,8 +109,6 @@ class Archive(Protocol):
     def rows_bytes(self, table: Any) -> bytes: ...
 
     def read_rows(self, path: str) -> Any: ...
-
-    def move_old_dashboards(self, folder: str) -> bool: ...
 
     def ensure_ignored(self, folder: str, name: str) -> list[str]: ...
 
@@ -178,7 +175,6 @@ class SabProjects:
         recent: Recent,
         datasets: DatasetService,
         connections: ConnectionService,
-        cards: Cards,
         models: Models,
         projects: Projects,
         reader: Any,  # query_table(cursor, sql): a table's rows (adapters/datasets.py)
@@ -207,7 +203,6 @@ class SabProjects:
         self._recent = recent
         self._datasets = datasets
         self._connections = connections
-        self._cards = cards
         self._models = models
         self._projects = projects
         self._reader = reader
@@ -216,7 +211,7 @@ class SabProjects:
         self._now = now
         self._kernel_document = kernel_document
         self._ask_workbench = ask_workbench
-        # The stores that follow the open project (its saved dashboards): its folder, or None.
+        # The stores that follow the open project: its folder, or None.
         self._scope = scope
         # An older project's own connections and blades (.sab/blades) moved into the library (folder, name).
         self._adopt_blades = adopt
@@ -280,10 +275,10 @@ class SabProjects:
         tables = [t.to_json() for t in self._tables()]
         model = self._models.model.to_json() if self._models.model.tables() else None
         keep = sorted(k for k, v in (current.keep_rows if current else {}).items() if v)
-        return json.dumps([tables, self._cards.state_key(), model, keep], default=str, sort_keys=True)
+        return json.dumps([tables, model, keep], default=str, sort_keys=True)
 
     def _has_work(self) -> bool:
-        return bool(self.ws.store.all()) or self._cards.holds_cards or bool(self._models.model.tables())
+        return bool(self.ws.store.all()) or bool(self._models.model.tables())
 
     def dirty(self) -> bool:
         """Would something be lost if the project (or the loose work, with none open) closed now?"""
@@ -405,10 +400,9 @@ class SabProjects:
     # ===== clearing the workspace =====
 
     async def _clear(self, who: str) -> None:
-        """Every table closed, Visualizations and the model emptied."""
+        """Every table closed and the model emptied."""
         for info in list(self.ws.store.all()):
             await self._datasets.close(info.name, who)
-        await self._cards.clear()
         if self._models.model.tables() or self._models.model.relationships:
             await self._models.replace(Model())
         self.current = None
@@ -582,8 +576,8 @@ class SabProjects:
     async def _open_folder(
         self, folder: str, who: str, keep_work: bool = False, wait: bool = False, workspace: bool = False
     ) -> None:
-        """The project in `folder` as the open one: its tables read again, Visualizations, the model.
-        `keep_work`: the open tables, Visualizations and model (no project open) become its own. `workspace`:
+        """The project in `folder` as the open one: its tables read again, the model.
+        `keep_work`: the open tables and model (no project open) become its own. `workspace`:
         a repository with no .sab/ yet opens with Autosave off, so nothing is written into it by itself."""
         raw = await asyncio.to_thread(self._archive.read_state, folder, rules.MANIFEST_PATH)
         try:
@@ -607,7 +601,6 @@ class SabProjects:
         if not keep_work:
             await self._clear(who)
         self._asked = None
-        await asyncio.to_thread(self._archive.move_old_dashboards, folder)
         self._serial += 1
         self.current = Current(
             name=_base(folder),
@@ -639,14 +632,6 @@ class SabProjects:
                 await self._load(table, who)
         if later:
             background.keep(self._read_again(later, who, self._serial), "the project's tables read again")
-        cards_text = await self._state_text(folder, manifest.visualizations)
-        if cards_text is not None:
-            try:
-                saved = json.loads(cards_text)
-                cards = saved["versions"][-1]["cards"] if isinstance(saved, dict) else []
-            except (ValueError, KeyError, IndexError, TypeError):
-                cards = []
-            await self._cards.restore(cards, who)
         model_text = await self._state_text(folder, manifest.model)
         if model_text is not None:
             try:
@@ -895,14 +880,12 @@ class SabProjects:
         async with self._busy:
             tables = self._tables()
             rows_tables = [t.name for t in tables if t.source.needs_rows and current.keep_rows.get(t.name)]
-            cards, card_rows = self._cards.snapshot()
-            if who == "agent" and (rows_tables or card_rows):
+            if who == "agent" and rows_tables:
                 detail = "\n".join(
                     [
                         "Save the project, with these rows kept in its folder:",
                         f"  {current.folder}",
                         *(f"  {name} ({self._rows(name):,} rows)" for name in rows_tables),
-                        *(["  The Analyze board's table cards"] if card_rows else []),
                     ]
                 )
                 await self._approvals.allowed(
@@ -912,7 +895,7 @@ class SabProjects:
                     detail=detail,
                     otherwise="the project was not saved",
                 )
-            written = await self._write(current, rows_tables, cards)
+            written = await self._write(current, rows_tables)
             current.saved_key = self._key()
             current.unsaved = []
             if who != AUTOSAVE:
@@ -931,9 +914,10 @@ class SabProjects:
         info = self.ws.store.get(name)
         return info.row_count if info else 0
 
-    async def _write(self, current: Current, rows_tables: list[str], cards: list[Any]) -> list[str]:
-        """.sab/: the manifest, Visualizations, the model, ticked rows; each only when its bytes change,
-        and what is no longer there taken away. The files written."""
+    async def _write(self, current: Current, rows_tables: list[str]) -> list[str]:
+        """.sab/: the manifest, the model, ticked rows; each only when its bytes change, and what is no
+        longer there taken away. The files written. An older project's saved dashboards
+        (.sab/visualizations.json, the Analyze page's until it went, 2027-01-01) are left as they are."""
         folder = current.folder
         written: list[str] = []
 
@@ -981,14 +965,7 @@ class SabProjects:
                 and before.rows_file.startswith(rules.DATA_FOLDER)
             ):
                 await drop(before.rows_file)  # its tick taken off (or the table closed): its rows go
-        shown = [c for c in cards if c.get("kind") != "theme"]
-        visualizations = rules.VISUALIZATIONS_PATH if shown else None
-        if visualizations:
-            body = {"name": current.name, "versions": [{"cards": cards}]}
-            text = json.dumps(body, default=str, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
-            await put(visualizations, text.encode("utf-8"))
-        else:
-            await drop(rules.VISUALIZATIONS_PATH)
+        visualizations = earlier.visualizations if earlier else None  # never written now, never taken away
         model = self._models.model
         model_entry = rules.MODEL_PATH if model.tables() or model.relationships else None
         if model_entry:

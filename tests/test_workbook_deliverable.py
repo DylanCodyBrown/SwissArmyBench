@@ -20,7 +20,8 @@ from swissarmybench.domain import project_contract as contracts
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "forms_recon"
-ACCOUNTING = ROOT / "src/swissarmybench_accounting/contract.json"
+# A project type's contract: the made-up folder extension's (Accounting's went, 2027-01-01).
+STOCKROOM = ROOT / "tests/folder_extension_example/stockroom/contract.json"
 MONTHLY: dict[str, Any] = {
     "path": "workbooks/{slug}.xlsx",
     "owner": "app",
@@ -31,7 +32,7 @@ MONTHLY: dict[str, Any] = {
 
 
 def test_any_project_type_may_declare_a_workbook_in_its_contract() -> None:
-    raw = json.loads(ACCOUNTING.read_text(encoding="utf-8"))
+    raw = json.loads(STOCKROOM.read_text(encoding="utf-8"))
     raw["files"].append(MONTHLY)
     raw["requirements"] = ["openpyxl>=3.1"]
     contract = contracts.read(contracts.write(raw))  # checked, written and read back the same
@@ -41,10 +42,6 @@ def test_any_project_type_may_declare_a_workbook_in_its_contract() -> None:
     assert (
         "workbooks/forms_recon.xlsx" not in contracts.scaffold(contract, "Forms recon")["files"]
     )  # made later
-    for ident in ("accounting", "powerbi"):  # every packaged type's contract takes one too
-        other = json.loads((ROOT / f"src/swissarmybench_{ident}/contract.json").read_text())
-        other["files"].append(MONTHLY)
-        assert contracts.workbooks(contracts.check(other)) == ["workbooks/{slug}.xlsx"]
     with pytest.raises(contracts.ContractError, match=r"files\[\d+\] is an Excel workbook: it is made"):
         contracts.check(raw | {"files": [MONTHLY | {"starter": "not a workbook"}]})
 

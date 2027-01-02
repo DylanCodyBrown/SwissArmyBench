@@ -83,7 +83,7 @@ def test_a_structures_steps_and_actions(browser: Browser, server: dict[str, Any]
     tree = page.locator(".structure-tree")
     tree.locator(".structure-row[data-path='$.orders']").click()
     actions = page.locator(".structures-node-actions")
-    for words in ("Pick", "Filter…", "Sort…", "Flatten", "Open as table", "Make a sandbox variant", "Remove"):
+    for words in ("Pick", "Filter…", "Sort…", "Flatten", "Open as table", "Remove"):
         expect(actions.locator(f"button:has-text('{words}')")).to_be_visible()
     actions.locator("button:has-text('Filter…')").click()
     dialog = page.locator(".dialog[aria-label=Filter]")
