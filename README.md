@@ -18,7 +18,7 @@ What the Tables page does:
   Ctrl adds. The status bar shows Count, Average and Sum over the whole selection, loaded or not,
   and Ctrl+C copies it as tab-separated text.
 - **Ribbon:** the transformation tools grouped by what they act on: **Table** (filter, sort,
-  columns, group by, distinct, profile, analyze, export) and **Column** (sort, filter, rename,
+  columns, group by, distinct, profile, export) and **Column** (sort, filter, rename,
   remove, keep, clean, bucket, categorize, group by and profile, for the selected columns); a
   cell's tools (keep or exclude rows with its value, view, copy) are on its right-click menu.
   **Ctrl+Shift+P** lists every action of the page by name.
@@ -41,23 +41,11 @@ What the Tables page does:
   Tables group that folds to one line. Every cell has a number that never changes, `@cell7` in a
   comment links to it, and a cell that names a table starts with `# uses orders @cell3`. A SQL step
   (Edit steps, Add a SQL step) is one guarded SELECT over the table entering it.
-- **HTML cells:** a notebook or script cell that holds HTML and shows it as a design in a pane that
-  resizes: the HTML while you edit it, the design when you leave it. Its scripts run walled off from
-  the app and nothing loads from the internet. `{{ total }}` is filled with a Python variable when
-  the cell runs (a value as text, a table as its first 50 rows); such a cell turns yellow (Out of
-  date · Run) when its HTML or a variable it names changes. In a notebook file it is a `%%html` cell.
 - **Tabs pop out:** any Workbench tab pops out into a window of its own (its unsaved changes and kernel go
   with it), and back.
 - **Projects:** a folder that starts with the data. `data.ipynb` is where you work on the tables and
   variables; `data.py` is its export, and what your notebooks and pages import (`from data import
   orders`).
-- **Export as one Python script… / as one notebook…** (a document's **…** menu): any notebook or
-  script as ONE self-contained file for a scheduler or an Azure Function: its connections, key vault
-  lookups and steps (as DuckDB SQL) written out, no Swiss Army Bench, no passwords, no rows.
-  `python orders_report_automation.py` checks its packages first (`--install` pips them), names every
-  setting it reads and where it came from, and has a `main()` for a timer trigger; an Azure Key Vault
-  is read by the function app's managed identity with the standard library. The notebook runs top to
-  bottom with nbconvert or papermill.
 - **New table from a query:** the **+** after the last tab opens a SQL tray over a blank table.
   A table name reads that table as its tab shows it (after its steps); Run turns the result into a
   table of its own, with every tool a pushed table has. The tray stays on the tab, so Run again
@@ -83,35 +71,6 @@ What the Tables page does:
   stay. With a project open, the ERD and **In use now** show only the tables the project uses (open,
   its own, or named in its notebooks' and scripts' code) and a join only when both ends are; **All
   tables** shows the rest, and the ERD says how many are not drawn.
-- **Analyze** (its own page on the rail): a toolbar of every analysis and one guided form beside the board.
-  The table is already picked, the columns are picked for you as chips (only the ones that fit are offered,
-  the rest listed with why), one sentence says what will run, and the result lands on the board by itself.
-  **Check this table** suggests the three analyses that suit a table; **Make it fit** proposes the steps
-  that would (text read as numbers or dates, a yes/no column...), applied only on your click; each form
-  shows a made-up sample of the data it needs. The analyses hand off to each other. **Odds**:
-  how often each value shows up, and with an outcome, each value's odds of it against the rest ("West:
-  late 46% of the time, against 15% elsewhere: 4.85 times the odds"). **Find predictors**: every column
-  tested against a target by chi-square, ranked by strength, with the pairs that say the same thing.
-  **Fit test** and **Outliers** (below). **Show the math** on any result puts its proof on the Analyze board:
-  each formula with the result's own numbers, worked to the values shown. Every result can go to
-  Analyze, open on the Tables page, or go to the notebook as Python (`swissarmybench.stats`, the same code the window ran). **Regression**: linear or
-  logistic (odds ratios), effects in words with ranges, what-if predictions, predicted and miss columns,
-  and the miss column for outliers of what the model cannot explain.
-  **Time series**: a metric per period from a date column, its trend, its season in words ("December
-  runs 31% above a typical month"), the periods that stand out (Show these rows), steps in the level and
-  how much one period predicts the next. **Forecast**: trend, season and steps carried forward with 80%
-  and 95% ranges, predictors each with their own future, and the miss it earns on held-back periods.
-- **Analyze as a report:** results arrive as a readable note (with real tables) and a chart side by
-  side; drag cards to arrange them, edit any note, see it as letter or landscape pages, **Print to PDF**,
-  or **Export markdown** (one file, charts embedded as pictures, ready for an AI model). Right-click a
-  cell or a header to send a value, a row, a profile or distinct values; every details window has
-  Send to Analyze.
-- **Fit test and outliers** (on the Analyze page): ask whether a column's values spread as expected (chi-square
-  against even shares, Benford's law on the first one or two digits, another open table's spread, or two
-  columns together), with the verdict in words and an effect size; or find the outliers in a column, by
-  amount (robust median fences, Tukey's quartiles or z-scores, within each vendor or month if you like)
-  or by frequency (a typo seen once, an amount copied forty times). **Show these rows** adds a step
-  that keeps just them; **Exclude these**, one that leaves them out.
 - **Key Finder:** pick another open table (or every other one) and get the likely join columns:
   each column pair that shares values, with the percent of each side's distinct values found in
   the other, whether each side is unique (so which one looks like the key), and a score. Columns
@@ -124,11 +83,6 @@ What the Tables page does:
   sides ticked, and compare keeps both tables aligned row by row (outer, anti, cross, or diff: only
   the rows and the columns that differ). A compare survives a reload. The ≡ button beside +
   lists every table: open, closed (each with Open) and in your Python sessions.
-- **Analyze** (on the rail): a dashboard of cards for any table: Vega-Lite charts, notes,
-  result tables, Mermaid diagrams, Plotly figures, and images. Every card
-  resizes from its corner on a 12-column grid, and what it draws fills it. Charts open large with
-  wheel zoom, and clicking a bar filters the table. The page loads nothing from the internet: figures
-  that need outside maps or pictures say so instead.
 - **Agent door (MCP):** the agent sees what the page shows; its exports wait for the user's
   Allow. Settings lists its activity and has a copyable prompt that installs the MCP in any agent.
 - **Connections** (the Application row's **Connections**): your databases and files. Add one with a
@@ -148,8 +102,8 @@ What the Tables page does:
 - **Jupyter and Python in the terminal** are where code goes: drag a blade, table or column from the
   Scripts page's Blades pane into a cell or an editor for its line, query or name.
 - **Themes:** light, dark, high contrast light and high contrast dark, following the system by
-  default; Windows forced colors are supported. One zoom for the whole page, Analyze
-  included: Ctrl+= and Ctrl+-.
+  default; Windows forced colors are supported. One zoom for the whole page:
+  Ctrl+= and Ctrl+-.
 
 The design is [Plans/swissarmybench-build-plan.md](Plans/swissarmybench-build-plan.md); what has
 been checked against real versions is in [docs/verified.md](docs/verified.md); decisions and
@@ -175,15 +129,14 @@ metadata, blade header, keyring service and remembered page settings are no long
 The installers remove the old `swissarmygrid` uv tool before installing the new one; by hand, that is
 `uv tool uninstall swissarmygrid`, then the install below. The GitHub repository is now DylanCodyBrown/SwissArmyBench (the old address redirects).
 
-**Visualizations is now Analyze, and the analyses live there** (the owner, 2026-11-19): the rail's Analyze page has a
-toolbar of every analysis and one guided form beside the board; every result lands on the board by itself, and
-the Tables page has no analysis on it. Each analysis has a data contract the form, the agent (`analyze_contracts`,
-`analyze_check`, `analyze_run`) and Python (`sab.analyze.benford(df)`) share. The old names
-(`?view=visualizations`, `visualizations_*` and `sandbox_*` tools, `sab.visualizations`) went in 0.0.32.
-
-**The Sandbox is now Visualizations, and the Diagram is the ERD** (the owner, 2026-11-16): the rail, the
-pages' titles, the menus (Send to Analyze) and the help. The old names (`sab.sandbox`, `app_navigate` to
-`sandbox` or `diagram`, `?view=sandbox`, `?view=diagram`, a project.json's `sandbox` key) went in 0.0.32.
+**Data modeling only (the owner, 2027-01-01):** Swiss Army Bench is about data modeling. The Analyze page (its
+analyses, board, dashboards and themes), Accounting, the Power BI feature (Power BI projects, Export to Power BI,
+Edit in Power BI Desktop), the data sandbox, API building (Build, Discover, `sab.run`, `sab.records`), exported
+automations (Export as one Python script or notebook), HTML cells with the HTML, Markdown and DAX snippets, and
+the My extensions page (its contents are Settings' Built in and Advanced sections) went. Each removed agent
+command answers in one sentence; an older project of a type that went is refused in one sentence when opened, and
+its files are left alone. Compare, the Profile, the Key Finder, relationships and the ERD, a Power BI workspace
+as a connection, Add API and an API's tables, and the project's connections.py stay.
 
 **A tang is now a relationship set** (the owner, 2026-11-17: "drop tang its cheesy"): a saved, shared set of
 relationships, a `.relationships.json` file in the library's `relationship-sets/` folder, and the dialog
@@ -313,8 +266,7 @@ of `http://127.0.0.1:<port>/blazor/` works; with no cookie the page says to open
 
 A project is a folder: its notebooks, scripts, apps and structures are ordinary files at its top, so it can
 be a Git repository and shared like one. The app's own state is a hidden `.sab/` folder beside them
-(`project.json`: each table's source and steps, the tabs and windows; Analyze and its saved
-dashboards; the relationships), plain JSON that reads well in a diff. Open it on any computer: each table
+(`project.json`: each table's source and steps, the tabs and windows; the relationships), plain JSON that reads well in a diff. Open it on any computer: each table
 is read again from its source (a connection by name, never a password; a file inside the project first),
 and one that cannot come back offers its fix (Add connection, Find orders.csv). A pasted or pushed table's
 rows are kept only when you tick **Keep its rows**, in `.sab/data/`, which Git ignores.
@@ -508,7 +460,7 @@ won = conn.read("opportunity", columns=["name", "estimatedvalue"], filter="state
 rows = conn.fetch('<fetch top="10"><entity name="account"><attribute name="name"/></entity></fetch>')
 ```
 
-Export as one Python script writes the connection out as it is, so a managed identity signs in inside
+The project's connections.py writes the connection out as it is, so a managed identity signs in inside
 an Azure Function. Tested against a stand-in on this computer; not yet run against a real environment.
 
 A **connection made of your own Python** (**Python (your own code)**, under Your own code) reaches
@@ -586,20 +538,10 @@ sab.blades(search="orders-function-app")  # by name, description or tag
 sab.blades(tag="sales")
 ```
 
-Analyze can wear its own theme (the table keeps the app's): twenty built in, high contrast and
-colourblind-safe first, every one readable by construction; import your own as a small JSON file (and remove an imported
-one with the button beside the picker). The PDF and the markdown export take it.
-
-`sab.analyze(fig, "Title", key="monthly")` puts a matplotlib, seaborn, Plotly or Altair
-figure, a picture, a DataFrame's first rows, Markdown text or a file on the Analyze board; the same `key`
-replaces the card in place when the cell runs again.
-
 - **Kinds:** SQL connection (with its dialect), other (any code), vault (Azure Key Vault, AWS,
   Google, HashiCorp, 1Password, a `.env` file, the operating system's vault: each secret mapped to an
   environment variable), secret (variable names only; the values are typed each session) and
-  **analysis**: your own analysis, `def analyze(df, columns): ...` over the table's rows as a pandas
-  DataFrame, returning markdown, a table or a figure. It shows under **Your analyses** in the Analyze
-  menu, runs in a child process like Refresh, and its result can go to the Analyze board. Three starters.
+  snippet (text for a cell; the Write calls). Analysis blades went with the Analyze page (2027-01-01).
 - **Secrets:** `secret("password")` in a blade's code. Its value is kept in the operating system's
   vault (Windows Credential Manager, macOS Keychain), never in the blade's file; an environment
   variable of the same name works too.
@@ -615,7 +557,7 @@ sab.load(conn.execute("SELECT * FROM INFORMATION_SCHEMA.COLUMNS").df(), name="Wa
 
 ### The starter pack
 
-Every install has **Swiss Army Bench starters**, 90 read-only blades and snippets shipped inside the
+Every install has **Swiss Army Bench starters**, 63 read-only blades and snippets shipped inside the
 package (`src/swissarmybench/starters/*.blade.py`), listed under **Starters** in the blade list by
 family. **Copy as your own** makes one of your blades from a starter; a new version of the app brings
 new starters and never touches your copies.
@@ -626,16 +568,17 @@ new starters and never touches your copies.
 | Dataverse (2) | a FetchXML query's rows, a choice column's options (numbers and labels) | `fetch_xml = sab.blade("Dataverse FetchXML query")`, `fetch_xml("<fetch>...</fetch>")`: through the Dataverse connection's own sign-in |
 | Excel (3) | read a workbook (a sheet or a named table, by the adapter), make a workbook (plain, or laid out by a design: formats, totals, colour rules, pivots, charts), fill a template (its table grows) | `make_workbook = sab.blade("Excel make a workbook")`, `make_workbook("report.xlsx", {"Orders": orders})` (one module, `sab_excel.build`, on openpyxl; the twelve cell-level starters went: each old name says where its effect is now) |
 | Files (3) | combine a folder of CSVs, split a CSV by a column, change a delimiter or encoding | a function each |
-| DAX (11) | year to date, same period last year, running total, top N, percent of total, a measure by month, date table checks, the INFO functions | a **snippet**: dragged onto a DAX cell |
-| HTML (10) | a styled table, KPI tile and row, progress bar, badge, CSS bar chart, list, header, card grid, invoice | a snippet for an HTML cell |
+| Write (37) | a function and a call for each target a connection writes to | a function, or a **snippet** (the call) dragged onto a Python cell |
+
+The DAX, HTML and Markdown snippets went (2027-01-01, data modeling only): an old name answers in one sentence.
 
 **Snippets** are a blade kind of their own: text for a cell with `<<name>>` placeholders
 (`<<measure>>`, `<<date column>>`, `<<name: by_{column}>>`), kept in their file as one Python string
 (`snippet = r"""..."""`) so a blade file stays Python. A placeholder asks for what its name says (a
 table, a column of it, a measure, a Python name, a number, text); the form fills it from a DAX cell's
 dataset or the open tables, and the server writes each value safely for where it stands (DAX's quotes
-doubled, Python strings escaped, names only where code goes, HTML escaped). `sab.blade("DAX year to
-date")` gives a snippet's text.
+doubled, Python strings escaped, names only where code goes, HTML escaped). `sab.blade("SQLite write")`
+gives a snippet's text.
 
 ### Portable blades, blade folders, tags and favourites
 
@@ -713,7 +656,7 @@ It asks the running server and never starts one (`SWISSARMYBENCH_COMPLETE=0` tur
 ## The agent commands: `sab` and the MCP server
 
 **The golden rule: everything you can do, the agent can do too** (215 commands, each an MCP tool):
-tables and steps, analyses, Analyze and dashboards, connections and blades (made, changed, tested,
+tables and steps, connections and blades (made, changed, tested,
 refreshed), packs and relationship sets, and the Workbench (open and save notebooks and scripts, start
 kernels and run code in them, read their variables, make environments). It acts directly, no prompts,
 with two exceptions: its exports still wait for your Allow (and it cannot answer an approval), and no
@@ -724,8 +667,8 @@ Every action the page has is a named command in one registry (`swissarmybench/cl
 them. A command is named for the part of the app it works on, then the action, so a flat list sorts
 into the app's layout: `tabs_new_query` (the + tab), `table_filter` and `table_group_by` (the ribbon's
 Table row), `column_keep` and `column_bucket` (the Column row), `cell_exclude` (a cell's right-click menu),
-`steps_add` and `steps_apply_sql` (Table Transformations), `compare_create`, `visualizations_add`,
-`relationships_set`, `erd_draw`, and `agent_context` / `agent_events` for what only an agent has. The
+`steps_add` and `steps_apply_sql` (Table Transformations), `compare_create`,
+`relationships_set`, and `agent_context` / `agent_events` for what only an agent has. The
 registry is ordered the same way, and `commands` returns the catalog grouped by area. Two front ends
 run it:
 
@@ -746,7 +689,7 @@ run it:
 opened, an export approval asked for), so an agent can work alongside the user instead of polling.
 
 `app_snapshot` returns a PNG of the page as the user sees it (the whole window, or the ribbon, grid (the table),
-steps strip or Analyze). The server draws nothing: it asks the open page, which draws itself with
+steps strip). The server draws nothing: it asks the open page, which draws itself with
 html-to-image and uploads the picture, and the server hands it to the agent without writing it to disk.
 The MCP returns it as image content; `sab app_snapshot` saves it and prints the path. It shows real
 cell values, and each one is written to the audit log.
@@ -797,7 +740,7 @@ with a Qt WebEngine view, every window on one persistent profile in `~/.swissarm
   a frame that would load from elsewhere is refused. The clipboard is granted to the app's origin; every other
   permission is denied.
 - **Downloads** ask with the system's Save dialog, then show their progress and **Show in folder**;
-  `window.print()` (Analyze's Print to PDF) and Ctrl+P save a PDF where you say.
+  `window.print()` and Ctrl+P save a PDF where you say.
 - **Keys:** F11 full screen, F12 the developer tools (a window of their own), Alt+Left/Right back and forward,
   F5 reload, Ctrl+W close the window (its page asked first: unsaved work says so), Ctrl+Shift+B or the
   right-click menu's **Open in browser**: the page in the browser.
@@ -838,21 +781,19 @@ added, and never touches your library (connections, key vaults, variables), your
 ## Built in, and your own extensions
 
 Everything is built in (the owner, 2026-11-27: "Also I think all extensions should be built in now").
-**Accounting** (an Excel workbook from a Python automation, statements and invoices), **Power BI** (your model as
-a Power BI Desktop file, a .pbix as a project), **Git** (Releases, and GitHub sync for a team library) and
-**GitHub Copilot** (ghost text in the Workbench's cells and scripts) were extensions of their own, installed and
-removed one at a time. They are part of the one wheel now, on every install, with nothing to install and nothing
-to remove: their project types are offered in New project, the rail shows Releases and Power BI, and the agent has
-every one's tools. Streamlit (the Canvas and widgets) and Power Apps (code apps) were built in too, until the
+**Git** (Releases) and **GitHub Copilot** (ghost text in the Workbench's cells and scripts) were extensions of
+their own, installed and removed one at a time. They are part of the one wheel now, on every install, with nothing
+to install and nothing to remove: the rail shows Releases, and the agent has every one's tools. Accounting and the
+Power BI feature were built in too, until 2027-01-01 (data modeling only). Streamlit (the Canvas and widgets) and Power Apps (code apps) were built in too, until the
 owner's call of 2026-12-03: "This is going to be for data analysis and modeling only." A Streamlit or code app
 project is no longer opened (its card says why; its files are left as they are), and Share a running app and the
-local sandbox API (API.py) went with them. GitHub Copilot stays off until you sign in (its panel is on the
-Extensions page). An update needs nothing but the app's own package; the libraries you added are kept.
+local sandbox API (API.py) went with them. GitHub Copilot stays off until you sign in (its panel is Settings'
+Built in section). An update needs nothing but the app's own package; the libraries you added are kept.
 
-The rail's **Extensions** page is for your own: a **folder extension** is a folder in your library
+Settings' **Advanced** section is for your own (the Extensions page went into it, 2027-01-01): a **folder extension** is a folder in your library
 (`extensions/<id>/`: `extension.py`, `commands.py`, an optional `contract.json` for a project type), found at
 start and trusted like your blades. **New extension…** makes one with a page route and an agent command to grow
-from; its card has Install (its missing packages, then Load again), Remove (its folder goes to the trash, asked
+from; its card has Install (its missing packages, then Load again), Delete… (its folder goes to the trash, asked
 first) and Show its folder, with no restart. The agent has `extensions_list`, `extensions_new`,
 `extensions_install` and `extensions_remove` (each waits for your Allow); asked to install or remove something
 built in, they answer that it is built in.
