@@ -357,7 +357,7 @@ class Copilot:
 
     def _users(self, who: str, what: str) -> None:
         if who == "agent":
-            raise Refused(f"{what} is the user's own: they do it on the My extensions page.")
+            raise Refused(f"{what} is the user's own: they do it in Settings' Built in section.")
 
     async def sign_in(self, who: str) -> dict[str, Any]:
         self._users(who, "Signing in to GitHub Copilot")

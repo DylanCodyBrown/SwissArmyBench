@@ -26,7 +26,7 @@ public partial class SettingsPage : IAsyncDisposable
     private IEnumerable<SettingsSection> Listed => SettingsSection.All.Where(s => _drawn?.Contains(s.Id) ?? AlwaysDrawn(s.Id));
 
     // Before the page has looked: the boxes that come and go are left out, never shown and then taken away.
-    private static bool AlwaysDrawn(string id) => id is not (SettingsSection.Project or SettingsSection.Updates);
+    private static bool AlwaysDrawn(string id) => id is not (SettingsSection.Project or SettingsSection.Updates or SettingsSection.BuiltIn);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

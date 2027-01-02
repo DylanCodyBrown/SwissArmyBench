@@ -48,7 +48,8 @@ AREAS: tuple[str, ...] = (
     "scripts",
     "notebooks",
     "session",
-    "extensions",
+    # My extensions went into Settings (2027-01-01): a built-in feature's own panel and the library's folder
+    # extensions are Settings' sections; "extensions" is read as settings.
     "settings",
 )
 # The old names, one release (2026-11-18: the Start view is the Projects page).
@@ -60,6 +61,7 @@ SAME: dict[str, str] = {
     "tables": "scripts",  # 2026-12-03: the Tables page is the Workbench
     "workbench": "scripts",
     "history": "session",  # 2026-12-02: the Session page is History (its area id stays session)
+    "extensions": "settings",  # 2027-01-01: My extensions is Settings' Built in and Advanced sections
 }
 # The code areas: each may open in a Workbench window of its own (the owner's "external tab").
 CODE: tuple[str, ...] = ("notebooks", "scripts")

@@ -78,8 +78,7 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
         "scripts",  # its Blades pane on the right: no Blades icon (2026-11-22)
         "notebooks",
         "session",
-        "extensions",
-        "settings",
+        "settings",  # My extensions went into it (2027-01-01)
     )
     for old in rules.WINDOWS:
         window = rules.OLD_WINDOWS.get(old, old)
@@ -89,6 +88,7 @@ def test_every_rail_area_is_a_place_from_every_window() -> None:
             # the Projects page (2026-11-18).
             assert rules.place(window, area) == {"window": window, "to": area}
         assert rules.place(window, " grids ") == {"window": window, "to": "scripts"}
+        assert rules.place(window, "extensions") == {"window": window, "to": "settings"}
         assert rules.place(window, "home") == {"window": window, "to": "home"}
         # Notebooks and Scripts open in a Workbench window of their own too (the "external tab").
         for code in ("notebooks", "scripts"):

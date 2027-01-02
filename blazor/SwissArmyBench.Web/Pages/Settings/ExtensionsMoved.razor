@@ -1,0 +1,9 @@
+@* My extensions' old address (/extensions): it went into Settings (the owner, 2027-01-01), so the address lands on
+   Settings' Advanced section, where your own extensions are; a built-in feature's own panel is its Built in
+   section. *@
+@page "/extensions"
+@inject NavigationManager Nav
+
+@code {
+    protected override void OnInitialized() => Nav.NavigateTo($"settings?section={SettingsSection.Advanced}", replace: true);
+}

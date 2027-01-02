@@ -8,7 +8,7 @@
         {
             var here = area.Area == Current;
             <a href="@area.Route"
-               class="nav-rail-item @(area.Kind is null ? string.Empty : $"nav-rail-kind km-{area.Kind}") @(area.Area == Areas.Extensions ? "nav-rail-bottom" : string.Empty) @(here ? "current" : string.Empty)"
+               class="nav-rail-item @(area.Kind is null ? string.Empty : $"nav-rail-kind km-{area.Kind}") @(area.Area == Areas.Settings ? "nav-rail-bottom" : string.Empty) @(here ? "current" : string.Empty)"
                data-area="@area.Area"
                aria-label="@LabelOf(area)"
                aria-current="@(here ? "page" : null)">

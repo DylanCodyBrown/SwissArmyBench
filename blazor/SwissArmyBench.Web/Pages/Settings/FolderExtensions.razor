@@ -1,0 +1,87 @@
+@* Settings' Advanced section: your own extensions (the library's folders, Plans/folder-extensions.plan.md), where the
+   My extensions page was until 2027-01-01. New extension…; a card for each folder extension (its name, Installed
+   (folder), its version, what it does and adds, the project type it adds, its path, its error, its note); its
+   Install <packages>, Load again, Delete… (asked first: its folder to the trash) and Show its folder. What is built
+   in has nothing to install or delete here (its own panel is the Built in section's). Logic in
+   FolderExtensions.razor.cs. *@
+@implements IDisposable
+
+<fieldset class="fieldset extensions-fieldset">
+    <legend><Icon Name="extensions" /> Your extensions</legend>
+    <ErrorNote Error="_error" OnRetry="LoadAsync" OnClose="() => _error = null" />
+    <p class="muted">An extension of your own is a folder in your library that adds a page, a route and an agent command to the app.@(Folders.Count == 0 ? " None yet." : string.Empty)</p>
+    <div class="extension-actions">
+        <button type="button" class="btn extension-new" @onclick="() => _newing = true"><Icon Name="plus" /> New extension…</button>
+    </div>
+    <div class="extension-cards">
+        @foreach (var ext in Folders)
+        {
+            <article class="extension-card @ext.Status" data-extension="@ext.Id">
+                <header class="extension-head">
+                    <span class="extension-name"><Icon Name="extensions" /> @ext.Name</span>
+                    <span class="extension-status status-@ext.Status">Installed (folder)</span>
+                    @if (ext.Version is { } version)
+                    {
+                        <span class="extension-version muted">@version</span>
+                    }
+                </header>
+                <p class="extension-description">@ext.Description</p>
+                @if (ext.Adds.Count > 0)
+                {
+                    <ul class="extension-adds">
+                        @foreach (var adds in ext.Adds)
+                        {
+                            <li>@adds</li>
+                        }
+                    </ul>
+                }
+                @if (ProjectLine(ext) is { } project)
+                {
+                    <p class="extension-project muted">@project</p>
+                }
+                @if (ext.Path is { } path)
+                {
+                    <p class="extension-path muted" title="@path">@path</p>
+                }
+                @if (ext.Error is { } problem)
+                {
+                    <ErrorNote Error="@(new ApiException(0, new Refusal(problem, ext.Name), string.Empty))" />
+                }
+                @if (ext.Note is { } note)
+                {
+                    <p class="extension-said" role="status">@note</p>
+                }
+                <div class="extension-foot folder">
+                    @if (ext.Missing is { } missing)
+                    {
+                        <Busy IsBusy="_busy == ext.Id" Words="Installing…"><button type="button" class="btn primary extension-install" title="@missing.Command" @onclick="() => LoadAgainAsync(ext)"><Icon Name="import" /> Install @string.Join(", ", missing.Packages)</button></Busy>
+                    }
+                    else if (ext.Error is not null)
+                    {
+                        <Busy IsBusy="_busy == ext.Id" Words="Loading…"><button type="button" class="btn extension-load" @onclick="() => LoadAgainAsync(ext)"><Icon Name="reset" /> Load again</button></Busy>
+                    }
+                    <button type="button" class="btn extension-remove" @onclick="() => RemoveAsync(ext, false)"><Icon Name="trash" /> Delete…</button>
+                    <button type="button" class="btn ghost extension-show" @onclick="() => ShowAsync(ext)"><Icon Name="folder" /> Show its folder</button>
+                    @if (_said.GetValueOrDefault(ext.Id) is { } said)
+                    {
+                        <p class="extension-said" role="status">@said</p>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+</fieldset>
+@if (_newing)
+{
+    <NewExtensionDialog OnDone="NewDoneAsync" />
+}
+@if (_asking is { } asking)
+{
+    <AppDialog Title="@($"Delete {asking.Ext.Name}")" OnClose="() => _asking = null">
+        <ChildContent><p>@asking.Question</p></ChildContent>
+        <Foot>
+            <button type="button" class="btn" @onclick="() => _asking = null">Cancel</button>
+            <button type="button" class="btn danger" @onclick="ConfirmedAsync">Delete @asking.Ext.Name</button>
+        </Foot>
+    </AppDialog>
+}

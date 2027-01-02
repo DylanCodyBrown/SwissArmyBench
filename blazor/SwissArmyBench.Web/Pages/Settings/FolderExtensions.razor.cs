@@ -1,13 +1,12 @@
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 using SwissArmyBench.Web.Api;
 using SwissArmyBench.Web.Api.Extensions;
 using SwissArmyBench.Web.State;
 
-namespace SwissArmyBench.Web.Pages.Extensions;
+namespace SwissArmyBench.Web.Pages.Settings;
 
-public partial class ExtensionsPage
+public partial class FolderExtensions
 {
     private readonly Dictionary<string, string> _said = [];
     private ExtensionListing? _list;
@@ -22,13 +21,12 @@ public partial class ExtensionsPage
     [Inject]
     private LiveUpdates Live { get; set; } = default!;
 
-    [Inject]
-    private IJSRuntime Js { get; set; } = default!;
+    /// <summary>The library's folder extensions (what is built in is the Built in section's).</summary>
+    private IReadOnlyList<ExtensionInfo> Folders => [.. (_list?.Extensions ?? []).Where(e => e.Source == "folder")];
 
     protected override async Task OnInitializedAsync()
     {
         Live.NoticeArrived += OnNotice;
-        await Js.InvokeVoidAsync("sab.setTitle", "My extensions");
         await LoadAsync();
     }
 
@@ -44,13 +42,6 @@ public partial class ExtensionsPage
             _error = error;
         }
     }
-
-    private static string StatusWords(ExtensionInfo ext) => ext.Source == "folder" ? "Installed (folder)" : ext.Status switch
-    {
-        "builtin" => "Built in",
-        "installed" => "Installed",
-        _ => ext.Status,
-    };
 
     /// <summary>What its contract.json adds: the project type and the files a new project of it gets.</summary>
     private static string? ProjectLine(ExtensionInfo ext)

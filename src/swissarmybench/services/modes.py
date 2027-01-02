@@ -75,7 +75,7 @@ class Modes:
         "projects": "Projects", "connections": "Connections", "apis": "APIs", "variables": "Variables",
         "data": "Data", "grids": "Grids", "erd": "ERD", "structures": "Structures", "blades": "Blades",
         "notebooks": "Notebooks", "scripts": "Scripts",
-        "session": "History", "extensions": "My extensions", "settings": "Settings",
+        "session": "History", "settings": "Settings",
     }  # fmt: skip
 
     def gates(self) -> dict[str, Any]:

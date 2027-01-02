@@ -236,7 +236,7 @@ AREAS: tuple[tuple[str, str], ...] = (
     ("collaboration", "Collaboration: the team's notes, threads, reactions and activity in the project"),
     ("app", "The page itself: snapshots"),
     ("desktop", "The desktop app: its windows, a page opened in one"),
-    ("extensions", "My extensions: your own folder extensions, and a built-in feature's panel"),
+    ("extensions", "Settings' extensions: your own folder extensions, and a built-in feature's panel"),
     ("agent", "What only the agent has: the table in front, the inbox, approvals, live events"),
 )
 HELP_COMMANDS = frozenset({"guide", "commands", "health"})
