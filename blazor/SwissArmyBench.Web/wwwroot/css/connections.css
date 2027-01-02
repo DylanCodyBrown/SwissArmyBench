@@ -1429,3 +1429,41 @@ body.queries-window {
 .erd-diagram[data-fitted="true"] svg { display: block; margin: 0 auto; }
 .rel-found-diagram svg { display: block; width: 100% !important; max-width: 100% !important; height: auto !important; max-height: 60vh; margin: 0 auto; }
 .rel-held { display: flex; align-items: center; gap: 4px; color: var(--warn); }
+/* Browse lakes (BrowseLake.razor): the folder and depth above the found Delta tables (the find list's looks). */
+.browse-lake .browse-lake-bar {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+/* Delta table (DeltaTableDialog.razor): where the table is, its columns, constraints, ticks, the dry run's words. */
+.delta-table .delta-table-place,
+.delta-table .delta-constraint,
+.delta-table .delta-ticks {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 8px 0;
+}
+.delta-table .delta-columns {
+  width: 100%;
+  border-collapse: collapse;
+}
+.delta-table .delta-columns th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: normal;
+}
+.delta-table .delta-columns td,
+.delta-table .delta-columns th {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+}
+.delta-table .delta-plan {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-strong);
+}
+.delta-table .delta-refused {
+  color: var(--error);
+}

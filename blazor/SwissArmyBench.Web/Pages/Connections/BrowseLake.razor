@@ -1,0 +1,53 @@
+@* Browse lakes (the owner, 2027-01-01: "Walk a container or bucket, find every Delta table in it, and add them to a
+   connection in one step"), a dialog over a lake connection's detail: a folder below its place and how deep to look;
+   Find walks it (in the connection's own child process, with Cancel) and lists every Delta table with its version,
+   last commit, columns and size; the ticked ones are added to the connection at once (written into its code), and
+   one it lists already says so. Logic in BrowseLake.razor.cs. *@
+
+<AppDialog Title="@($"Browse lakes: {Name}")" Wide="true" OnClose="() => OnClose.InvokeAsync(_added)">
+    <ChildContent>
+        <div class="find-connections browse-lake">
+            <ErrorNote Error="_error" OnRetry="FindAsync" OnClose="() => _error = null" />
+            <div class="browse-lake-bar">
+                <label>Folder <input type="text" placeholder="Its top" aria-label="The folder to look in, below the connection's place" @bind="_path" /></label>
+                <label>Folders down <input type="number" min="0" max="10" aria-label="How many folders down to look" @bind="_depth" /></label>
+                <button type="button" class="btn primary" disabled="@_looking" @onclick="FindAsync"><Icon Name="zoom" /> Find Delta tables</button>
+            </div>
+            <Busy IsBusy="_looking" Words="Looking for Delta tables…" OnCancel="CancelAsync">
+                @if (_found is { } found)
+                {
+                    <p class="muted" role="status">@found.Words</p>
+                    @if (found.Tables.Count > 0)
+                    {
+                        <label class="find-all"><input type="checkbox" aria-label="Select all" checked="@AllTicked" disabled="@(Addable.Count == 0)" @onchange="e => SelectAll(e.Value is true)" /> <span>Select all</span></label>
+                        <ul class="find-list" aria-label="Delta tables found">
+                            @foreach (var table in found.Tables)
+                            {
+                                <li class="find-row @(table.Listed ? "find-off" : null)" data-path="@table.Path">
+                                    <label class="find-main">
+                                        <input type="checkbox" aria-label="@($"Add {table.Path}")" disabled="@table.Listed" checked="@_ticked.Contains(table.Path)" @onchange="e => Tick(table.Path, e.Value is true)" />
+                                        <span class="find-icon" aria-hidden="true"><Icon Name="folder" /></span>
+                                        <span class="find-text">
+                                            <strong class="find-name">@table.Path</strong>
+                                            <span class="find-place">@table.Words</span>
+                                        </span>
+                                    </label>
+                                    @if (table.Listed)
+                                    {
+                                        <span class="badge ok">Listed already</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                }
+            </Busy>
+        </div>
+    </ChildContent>
+    <Foot>
+        <button type="button" class="btn ghost" @onclick="() => OnClose.InvokeAsync(_added)">Close</button>
+        <Busy IsBusy="_adding" Words="Adding…">
+            <button type="button" class="btn primary" disabled="@(Ticked.Count == 0)" @onclick="AddAsync"><Icon Name="import" /> @AddWords</button>
+        </Busy>
+    </Foot>
+</AppDialog>

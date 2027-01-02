@@ -25,6 +25,7 @@ public partial class ErdPage
     private bool _fitted = true;
     private bool _noneHere;
     private bool? _window;
+    private bool _deltaTable;
     private Exception? _error;
 
     [Inject]
